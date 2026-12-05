@@ -620,3 +620,11 @@ Entry format:
 - Reason: Keeps the commit transaction and its rules exactly as they were, and puts the owner's decisions in one place before it.
 - Alternatives considered: Splitting matching into its own stage; not needed, since its output is already held on the concepts run.
 - Approved by owner: not needed (implements plan v2 section 5 and 6A)
+
+## D-068 (2026-12-05) Review decisions are carried to a new proposal by fingerprint (M6R-T5)
+
+- Context: Plan v2 section 6A, "Surviving a reprocess", and M6R-T5.
+- Decision: Fingerprints are as the plan sets them (a statement: its source and quote span in the whole source; a concept: its type and normalised name; a relationship: its type and both ends' fingerprints), stored as a SHA-256 hash so the column holds no content (`atlas/review/fingerprints.py`). When a source pauses for review, and again at commit, every earlier decision on that source whose fingerprint matches an item of the new proposal is copied onto the new run with `carried_from` set; the newest earlier decision for a fingerprint wins, and an item already decided on the new run keeps its decision. With review on, the window shows them pre-filled; with review off, commit applies them. Earlier decisions that match nothing are kept and listed by `unmatched_decisions` for the window. An edited relationship carries its type and dates but not its ends, which name proposal ids that a reprocess changes. Owner edits and deletes made after commit (`item_edits`) are re-applied by fingerprint in M6R-T7, where they are first written.
+- Reason: The plan's rule, applied at the two points where a proposal meets the owner's decisions.
+- Alternatives considered: Matching by item key; keys are new ids after a reprocess. Storing fingerprints as readable strings; they would hold names and quote positions, which are content.
+- Approved by owner: not needed (implements plan v2 section 6A)

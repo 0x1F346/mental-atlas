@@ -39,7 +39,7 @@ from atlas.domain.generated.vocabulary import (
 from atlas.domain.rules import EvidenceFact
 from atlas.domain.text import normalize_name
 from atlas.pipeline.concepts import latest_run
-from atlas.pipeline.review import existing_node, rulings
+from atlas.pipeline.review import carry_forward, existing_node, rulings
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.segments import quote_time
 from atlas.pipeline.sources import is_test_data
@@ -177,6 +177,8 @@ def commit_stage(ctx: StageContext) -> Outcome:
         concepts_run.status = "succeeded"
 
     # The owner's review decisions, if any: rejected items are left out, edits applied.
+    # With review off, decisions from before a reprocess are carried forward here.
+    carry_forward(session, ctx.source, concepts_run, drafts, proposal)
     applied = apply_rulings(
         drafts,
         proposal,

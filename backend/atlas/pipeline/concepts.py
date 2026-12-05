@@ -739,7 +739,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
     )
     # Matching is done, so the review can show what is new and what joins the atlas.
-    return pause_for_review(ctx, outcome)
+    return pause_for_review(ctx, outcome, statements_run.raw_output["statements"])
 
 
 def _item_key(section: str, item: object) -> tuple[str, ...]:

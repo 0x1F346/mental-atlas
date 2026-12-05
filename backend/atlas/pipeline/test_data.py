@@ -371,7 +371,7 @@ def import_stage(ctx: StageContext) -> Outcome:
     if reviewing(session, ctx.source):
         # Kept on this run for the review window; the commit stage writes it afterwards.
         return pause_for_review(
-            ctx, Next(Stage.COMMIT, raw_output={"statements": drafts, "proposal": proposal})
+            ctx, Next(Stage.COMMIT, raw_output={"statements": drafts, "proposal": proposal}), drafts
         )
     # Statements, concepts and evidence all carry this run's id, so retracting it removes them.
     return write_proposal(ctx, ctx.run, ctx.run, drafts, proposal)

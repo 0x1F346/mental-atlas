@@ -25,10 +25,10 @@ from atlas.domain.text import normalize_name
 from atlas.evaluation.fixtures import ingest, load_fixture
 from atlas.pipeline import sources
 from atlas.pipeline.commit import proposal_runs
-from atlas.pipeline.review import resume_after_review
+from atlas.pipeline.review import resume_after_review, segment_starts
 from atlas.providers.base import Providers
 from atlas.review.fingerprints import node_fingerprint
-from atlas.review.items import ItemKind, Verdict, edge_key
+from atlas.review.items import ItemKind, Verdict, edge_key, proposed_items
 from tests.conftest import make_user, run_pipeline
 from tests.test_extraction import use_oracle
 
@@ -83,13 +83,19 @@ def decide(
             run_id=run.id,
             item_kind=kind.value,
             item_key=key,
-            fingerprint="test",
+            fingerprint=fingerprint_of(session, source_id, kind, key),
             verdict=verdict.value,
             reason="other" if verdict is Verdict.REJECTED else None,
             edited_payload=payload,
             as_new=as_new,
         )
     )
+
+
+def fingerprint_of(session: Session, source_id: uuid.UUID, kind: ItemKind, key: str) -> str:
+    _, drafts, held = proposal(session, source_id)
+    items = proposed_items(source_id, drafts, held, segment_starts(session, source_id))
+    return next(i.fingerprint for i in items if (i.kind, i.key) == (kind, key))
 
 
 def commit(user_id: uuid.UUID, providers: Providers, source_id: uuid.UUID) -> None:
