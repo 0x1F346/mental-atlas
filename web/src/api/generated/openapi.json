@@ -965,6 +965,259 @@
         "title": "PurgeOut",
         "type": "object"
       },
+      "QualityCounts": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "changed_after": {
+            "title": "Changed After",
+            "type": "integer"
+          },
+          "deleted_after": {
+            "title": "Deleted After",
+            "type": "integer"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "restored_after": {
+            "title": "Restored After",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "approved",
+          "edited",
+          "rejected",
+          "changed_after",
+          "deleted_after",
+          "restored_after"
+        ],
+        "title": "QualityCounts",
+        "type": "object"
+      },
+      "QualityGroup": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "changed_after": {
+            "title": "Changed After",
+            "type": "integer"
+          },
+          "deleted_after": {
+            "title": "Deleted After",
+            "type": "integer"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "restored_after": {
+            "title": "Restored After",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "approved",
+          "edited",
+          "rejected",
+          "changed_after",
+          "deleted_after",
+          "restored_after",
+          "key"
+        ],
+        "title": "QualityGroup",
+        "type": "object"
+      },
+      "QualityReason": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "reason": {
+            "$ref": "#/components/schemas/Reason"
+          }
+        },
+        "required": [
+          "reason",
+          "count"
+        ],
+        "title": "QualityReason",
+        "type": "object"
+      },
+      "QualityReport": {
+        "properties": {
+          "by_concept_type": {
+            "items": {
+              "$ref": "#/components/schemas/QualityGroup"
+            },
+            "title": "By Concept Type",
+            "type": "array"
+          },
+          "by_item_kind": {
+            "items": {
+              "$ref": "#/components/schemas/QualityGroup"
+            },
+            "title": "By Item Kind",
+            "type": "array"
+          },
+          "by_reason": {
+            "items": {
+              "$ref": "#/components/schemas/QualityReason"
+            },
+            "title": "By Reason",
+            "type": "array"
+          },
+          "by_source": {
+            "items": {
+              "$ref": "#/components/schemas/QualitySource"
+            },
+            "title": "By Source",
+            "type": "array"
+          },
+          "by_week": {
+            "items": {
+              "$ref": "#/components/schemas/QualityWeek"
+            },
+            "title": "By Week",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/QualityCounts"
+          }
+        },
+        "required": [
+          "total",
+          "by_item_kind",
+          "by_concept_type",
+          "by_source",
+          "by_week",
+          "by_reason"
+        ],
+        "title": "QualityReport",
+        "type": "object"
+      },
+      "QualitySource": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "changed_after": {
+            "title": "Changed After",
+            "type": "integer"
+          },
+          "deleted_after": {
+            "title": "Deleted After",
+            "type": "integer"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "restored_after": {
+            "title": "Restored After",
+            "type": "integer"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approved",
+          "edited",
+          "rejected",
+          "changed_after",
+          "deleted_after",
+          "restored_after",
+          "source_id",
+          "title",
+          "kind",
+          "occurred_at"
+        ],
+        "title": "QualitySource",
+        "type": "object"
+      },
+      "QualityWeek": {
+        "properties": {
+          "approved": {
+            "title": "Approved",
+            "type": "integer"
+          },
+          "changed_after": {
+            "title": "Changed After",
+            "type": "integer"
+          },
+          "deleted_after": {
+            "title": "Deleted After",
+            "type": "integer"
+          },
+          "edited": {
+            "title": "Edited",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "restored_after": {
+            "title": "Restored After",
+            "type": "integer"
+          },
+          "week_of": {
+            "format": "date",
+            "title": "Week Of",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approved",
+          "edited",
+          "rejected",
+          "changed_after",
+          "deleted_after",
+          "restored_after",
+          "week_of"
+        ],
+        "title": "QualityWeek",
+        "type": "object"
+      },
       "Reason": {
         "description": "The review classes (section 6A), for a rejection, an edit or a delete.",
         "enum": [
@@ -2967,6 +3220,38 @@
           }
         },
         "summary": "Review Queue",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/review/quality": {
+      "get": {
+        "description": "Counts of verdicts, reasons and later changes, by type, source and week. Counts only.",
+        "operationId": "review_quality_api_v1_review_quality_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QualityReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Review Quality",
         "tags": [
           "review"
         ]

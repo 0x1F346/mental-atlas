@@ -51,6 +51,7 @@ from atlas.review.items import (
     is_reviewed,
     proposed_items,
 )
+from atlas.review.quality import Tally, quality
 from atlas.review.validate import (
     EdgeEnd,
     EditRefused,
@@ -602,6 +603,85 @@ def _decide_statement(db: Session, loaded: Loaded, key: str, body: ReviewDecisio
 
 
 # --- Routes -------------------------------------------------------------------------
+
+
+# --- Quality counts -------------------------------------------------------------
+
+
+class QualityCounts(BaseModel):
+    approved: int
+    edited: int
+    rejected: int
+    # After commit: edits, merges and splits; deletes; restores.
+    changed_after: int
+    deleted_after: int
+    restored_after: int
+
+
+class QualityGroup(QualityCounts):
+    key: str
+
+
+class QualitySource(QualityCounts):
+    source_id: uuid.UUID
+    title: str
+    kind: SourceKind
+    occurred_at: datetime.datetime
+
+
+class QualityWeek(QualityCounts):
+    week_of: datetime.date
+
+
+class QualityReason(BaseModel):
+    reason: Reason
+    count: int
+
+
+class QualityReport(BaseModel):
+    total: QualityCounts
+    by_item_kind: list[QualityGroup]
+    by_concept_type: list[QualityGroup]
+    by_source: list[QualitySource]
+    by_week: list[QualityWeek]
+    by_reason: list[QualityReason]
+
+
+def _counts(tally: Tally) -> dict[str, int]:
+    return dict(vars(tally))
+
+
+@router.get("/review/quality")
+def review_quality(db: DbDep) -> QualityReport:
+    """Counts of verdicts, reasons and later changes, by type, source and week. Counts only."""
+    report = quality(db)
+    sources = sorted(report.sources.values(), key=lambda s: (s.occurred_at, s.id), reverse=True)
+    return QualityReport(
+        total=QualityCounts(**_counts(report.total)),
+        by_item_kind=[
+            QualityGroup(key=key, **_counts(t)) for key, t in sorted(report.by_item_kind.items())
+        ],
+        by_concept_type=[
+            QualityGroup(key=key, **_counts(t)) for key, t in sorted(report.by_concept_type.items())
+        ],
+        by_source=[
+            QualitySource(
+                source_id=s.id,
+                title=s.title,
+                kind=SourceKind(s.kind),
+                occurred_at=s.occurred_at,
+                **_counts(report.by_source[s.id]),
+            )
+            for s in sources
+        ],
+        by_week=[
+            QualityWeek(week_of=week, **_counts(t)) for week, t in sorted(report.by_week.items())
+        ],
+        by_reason=[
+            QualityReason(reason=Reason(reason), count=count)
+            for reason, count in report.reasons.most_common()
+        ],
+    )
 
 
 @router.get("/review")

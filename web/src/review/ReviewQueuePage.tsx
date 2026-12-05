@@ -29,6 +29,9 @@ export default function ReviewQueuePage() {
         </p>
       )}
       {queue?.length === 0 && <p className="muted">Nothing is waiting for review.</p>}
+      <p className="muted">
+        <Link to="/review/quality">How much you have changed so far</Link>
+      </p>
       <ul className="source-list">
         {queue?.map((item) => (
           <li key={item.source_id}>

@@ -286,6 +286,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/review/quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Quality
+         * @description Counts of verdicts, reasons and later changes, by type, source and week. Counts only.
+         */
+        get: operations["review_quality_api_v1_review_quality_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings": {
         parameters: {
             query?: never;
@@ -920,6 +940,106 @@ export interface components {
              * Format: uuid
              */
             job_id: string;
+        };
+        /** QualityCounts */
+        QualityCounts: {
+            /** Approved */
+            approved: number;
+            /** Changed After */
+            changed_after: number;
+            /** Deleted After */
+            deleted_after: number;
+            /** Edited */
+            edited: number;
+            /** Rejected */
+            rejected: number;
+            /** Restored After */
+            restored_after: number;
+        };
+        /** QualityGroup */
+        QualityGroup: {
+            /** Approved */
+            approved: number;
+            /** Changed After */
+            changed_after: number;
+            /** Deleted After */
+            deleted_after: number;
+            /** Edited */
+            edited: number;
+            /** Key */
+            key: string;
+            /** Rejected */
+            rejected: number;
+            /** Restored After */
+            restored_after: number;
+        };
+        /** QualityReason */
+        QualityReason: {
+            /** Count */
+            count: number;
+            reason: components["schemas"]["Reason"];
+        };
+        /** QualityReport */
+        QualityReport: {
+            /** By Concept Type */
+            by_concept_type: components["schemas"]["QualityGroup"][];
+            /** By Item Kind */
+            by_item_kind: components["schemas"]["QualityGroup"][];
+            /** By Reason */
+            by_reason: components["schemas"]["QualityReason"][];
+            /** By Source */
+            by_source: components["schemas"]["QualitySource"][];
+            /** By Week */
+            by_week: components["schemas"]["QualityWeek"][];
+            total: components["schemas"]["QualityCounts"];
+        };
+        /** QualitySource */
+        QualitySource: {
+            /** Approved */
+            approved: number;
+            /** Changed After */
+            changed_after: number;
+            /** Deleted After */
+            deleted_after: number;
+            /** Edited */
+            edited: number;
+            kind: components["schemas"]["SourceKind"];
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Rejected */
+            rejected: number;
+            /** Restored After */
+            restored_after: number;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Title */
+            title: string;
+        };
+        /** QualityWeek */
+        QualityWeek: {
+            /** Approved */
+            approved: number;
+            /** Changed After */
+            changed_after: number;
+            /** Deleted After */
+            deleted_after: number;
+            /** Edited */
+            edited: number;
+            /** Rejected */
+            rejected: number;
+            /** Restored After */
+            restored_after: number;
+            /**
+             * Week Of
+             * Format: date
+             */
+            week_of: string;
         };
         /**
          * Reason
@@ -1859,6 +1979,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewQueueItem"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_quality_api_v1_review_quality_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QualityReport"];
                 };
             };
             /** @description Client Error */

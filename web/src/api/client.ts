@@ -24,6 +24,8 @@ export type ItemPath = Schemas['ItemPath']
 export type ItemReason = NonNullable<Schemas['ItemEditIn']['reason']>
 export type DeletedItem = Schemas['DeletedItemOut']
 export type Settings = Schemas['SettingsOut']
+export type QualityReport = Schemas['QualityReport']
+export type QualityCounts = Schemas['QualityCounts']
 
 let csrfToken: string | null = null
 

@@ -2086,3 +2086,37 @@ button.play:hover:not(:disabled) {
 .settings-section h2 {
   font-size: 1.15rem;
 }
+
+/* Review quality counts (M6R-T9). */
+.quality-table {
+  margin-top: 1.75rem;
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 56rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.quality-table caption {
+  text-align: left;
+  font-weight: 600;
+  padding-bottom: 0.5rem;
+}
+
+.quality-table th,
+.quality-table td {
+  padding: 0.4rem 0.75rem;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.quality-table th[scope='row'] {
+  text-align: left;
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.quality-table thead th {
+  color: var(--text-faint);
+  font-weight: 500;
+  font-size: 0.85rem;
+}

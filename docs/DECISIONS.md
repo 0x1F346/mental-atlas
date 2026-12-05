@@ -673,3 +673,15 @@ Entry format:
 - Reason: The plan's list and purge, with the worker still the only writer and the edit log intact.
 - Alternatives considered: Listing every deleted row flat; one concept delete would bury the list under its relationships and quotes. Erasing the log on purge; it would break rule 20 without the owner deciding so.
 - Approved by owner: not needed (implements plan v2 section 6A); the purge-and-log question is raised above.
+
+## D-072 (2026-12-05) Review quality counts (M6R-T9)
+
+- Context: Plan v2 section 6A ("Use for QA"), section 7 (`GET /review/quality`), M6R-T9.
+- Decision:
+  - `GET /review/quality` returns counts only: approved, edited and rejected in review, and changed, deleted and restored after commit. They are given in total, by item kind, by concept type, by source, by week (the Monday it starts) and by reason. No name, quote or text appears in the report. Sources are named by their title, as everywhere else in the app.
+  - A decision carried forward from before a reprocess, and an edit re-applied after one, repeat an earlier choice of the owner's and are not counted again. A concept's type is the type the model proposed, read from the run's stored proposal, because the counts measure extraction. For changes after commit it is the type before the change.
+  - The web page `/review/quality` shows tables and, per row, the share of reviewed items the owner changed (edited or rejected). The queue links to it, and it points to Settings for switching review off for a kind.
+  - Tests extended: reprocessing a source twice (from the statements stage) with an edited concept, a deleted concept and an edited statement leaves identical row counts, live and in total, and the edits and the delete still apply. Deleting a source removes its rows, deleted and edited ones included, and their edit log.
+- Reason: The plan's QA counts, without double-counting repeated choices.
+- Alternatives considered: A rate per source kind only; the plan asks for type, source and time.
+- Approved by owner: not needed (implements plan v2 section 6A)

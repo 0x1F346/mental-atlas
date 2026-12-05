@@ -4,6 +4,7 @@ import DeletedPage from './atlas/DeletedPage'
 import { AuthProvider, useAuth } from './auth'
 import { Icon } from './icons'
 import MapPage from './map/MapPage'
+import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
@@ -61,6 +62,7 @@ export default function App() {
               <Route path=":sourceId" element={<SourcePage />} />
             </Route>
             <Route path="/review" element={<ReviewQueuePage />} />
+            <Route path="/review/quality" element={<QualityPage />} />
             <Route path="/review/:sourceId" element={<ReviewPage />} />
             <Route path="/atlas/deleted" element={<DeletedPage />} />
             <Route path="/settings" element={<SettingsPage />} />

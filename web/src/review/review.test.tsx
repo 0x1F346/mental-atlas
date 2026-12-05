@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import type { ReviewConcept, ReviewWindow } from '../api/client'
+import QualityPage from './QualityPage'
 import ReviewPage from './ReviewPage'
 
 const HYPOTHESIS = 'Hypothesis: nobody has said this directly.'
@@ -133,4 +134,28 @@ test('commit is enabled once every item is decided', async () => {
   renderPage()
   expect(await screen.findByRole('button', { name: 'Commit to the atlas' })).toBeEnabled()
   expect(screen.getAllByTestId('verdict')[0]).toHaveTextContent('Approved')
+})
+
+test('the quality page shows counts by item, type, source and week, and no names', async () => {
+  const counts = { approved: 8, edited: 1, rejected: 1, changed_after: 0, deleted_after: 1, restored_after: 0 }
+  stub(() => ({
+    total: counts,
+    by_item_kind: [{ key: 'node', ...counts }],
+    by_concept_type: [{ key: 'feeling', ...counts }],
+    by_source: [
+      { source_id: 'src', title: 'Invented journal', kind: 'journal', occurred_at: '2026-01-05T09:00:00Z', ...counts },
+    ],
+    by_week: [{ week_of: '2026-11-30', ...counts }],
+    by_reason: [{ reason: 'over_reach', count: 1 }],
+  }))
+  render(
+    <MemoryRouter>
+      <QualityPage />
+    </MemoryRouter>,
+  )
+  const byType = await screen.findByRole('table', { name: 'By concept type' })
+  const feeling = within(byType).getByRole('row', { name: /Feeling/ })
+  expect(within(feeling).getAllByRole('cell').map((c) => c.textContent)).toEqual(['8', '1', '1', '0', '1', '20%'])
+  expect(screen.getByRole('table', { name: 'Reasons given' })).toHaveTextContent('Reads too much into it1')
+  expect(screen.getByRole('table', { name: 'By source' })).toHaveTextContent(/Invented journal · Journal entry/)
 })
