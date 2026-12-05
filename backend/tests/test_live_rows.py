@@ -31,6 +31,7 @@ ALLOWED_ALL_ROWS = {
     "db/live.py": "defines it",
     "db/atlas_store.py": "exact retraction removes deleted rows too (rule 3)",
     "pipeline/commit.py": "checks whether a run already wrote its rows, deleted ones included",
+    "review/edits.py": "restores a deleted item and re-applies deletes after a reprocess",
 }
 
 

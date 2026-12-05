@@ -107,7 +107,8 @@ class Job(Row):
 
     __tablename__ = "jobs"
 
-    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    # None only for an item job (an owner's edit), which belongs to no source.
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
     stage: Mapped[str]
     status: Mapped[str] = mapped_column(default="queued", server_default="queued")
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

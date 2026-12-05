@@ -18,6 +18,10 @@ export type ReviewEnd = Schemas['ReviewEndOut']
 export type ReviewQuote = Schemas['ReviewQuoteOut']
 export type DecisionIn = Schemas['ReviewDecisionIn']
 export type ReviewQueueItem = Schemas['ReviewQueueItem']
+export type Job = Schemas['JobOut']
+export type ItemEdit = Schemas['ItemEditOut']
+export type ItemPath = Schemas['ItemPath']
+export type ItemReason = NonNullable<Schemas['ItemEditIn']['reason']>
 
 let csrfToken: string | null = null
 

@@ -45,6 +45,7 @@ from atlas.pipeline.segments import quote_time
 from atlas.pipeline.sources import is_test_data
 from atlas.pipeline.stages import Next, Outcome, Stage
 from atlas.providers.base import Embedder
+from atlas.review.edits import reapply
 from atlas.review.items import apply_rulings
 
 EMBED_BATCH = 64
@@ -330,6 +331,8 @@ def write_proposal(
 
     # 2 and 3. Recompute everything touched; a broken rule rolls the whole source back.
     atlas_store.recompute(session, touched_nodes, touched_edges, strict=True)
+    # 4. The owner's edits and deletes on this source's items survive a reprocess.
+    reapplied = reapply(session, ctx.source.id, {statements_run.id, concepts_run.id})
     return Next(
         Stage.EMBED,
         usage={
@@ -337,6 +340,7 @@ def write_proposal(
             "nodes": len(touched_nodes),
             "edges": len(touched_edges),
             **({"rejected": rejected} if rejected else {}),
+            **({"reapplied": reapplied} if reapplied else {}),
         },
     )
 

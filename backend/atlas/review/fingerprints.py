@@ -30,3 +30,8 @@ def node_fingerprint(node_type: str, name: str) -> str:
 
 def edge_fingerprint(edge_type: str, from_fingerprint: str, to_fingerprint: str) -> str:
     return _hash("edge", edge_type, from_fingerprint, to_fingerprint)
+
+
+def evidence_fingerprint(statement: str, target: str, stance: str) -> str:
+    """An evidence link: its statement's and its target's fingerprints, and its stance."""
+    return _hash("evidence", statement, target, stance)

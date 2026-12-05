@@ -1,6 +1,17 @@
 {
   "components": {
     "schemas": {
+      "Action": {
+        "enum": [
+          "edit",
+          "delete",
+          "restore",
+          "merge",
+          "split"
+        ],
+        "title": "Action",
+        "type": "string"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -236,6 +247,101 @@
         "title": "EvidenceStance",
         "type": "string"
       },
+      "ItemEditIn": {
+        "properties": {
+          "changes": {
+            "additionalProperties": true,
+            "title": "Changes",
+            "type": "object"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "ItemEditIn",
+        "type": "object"
+      },
+      "ItemEditOut": {
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/Action"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "edited_at": {
+            "format": "date-time",
+            "title": "Edited At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "reapplied": {
+            "title": "Reapplied",
+            "type": "boolean"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "action",
+          "reason",
+          "edited_at",
+          "before",
+          "after",
+          "reapplied"
+        ],
+        "title": "ItemEditOut",
+        "type": "object"
+      },
       "ItemKind": {
         "enum": [
           "statement",
@@ -244,6 +350,54 @@
         ],
         "title": "ItemKind",
         "type": "string"
+      },
+      "ItemPath": {
+        "description": "The kinds of item the owner can change, as they appear in a path.",
+        "enum": [
+          "nodes",
+          "edges",
+          "statements",
+          "evidence"
+        ],
+        "title": "ItemPath",
+        "type": "string"
+      },
+      "JobOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "error"
+        ],
+        "title": "JobOut",
+        "type": "object"
       },
       "Landmark": {
         "properties": {
@@ -471,6 +625,30 @@
           "expires_in"
         ],
         "title": "MediaLink",
+        "type": "object"
+      },
+      "MergeIn": {
+        "properties": {
+          "into": {
+            "format": "uuid",
+            "title": "Into",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "into"
+        ],
+        "title": "MergeIn",
         "type": "object"
       },
       "NodeDetail": {
@@ -1858,6 +2036,39 @@
         "title": "SpeakerRoles",
         "type": "object"
       },
+      "SplitIn": {
+        "properties": {
+          "changes": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Changes",
+            "type": "object"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "statement_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Statement Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "statement_ids"
+        ],
+        "title": "SplitIn",
+        "type": "object"
+      },
       "Stage": {
         "enum": [
           "media",
@@ -2198,6 +2409,49 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "operationId": "get_job_api_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Job",
+        "tags": [
+          "items"
+        ]
+      }
+    },
     "/api/v1/map": {
       "get": {
         "description": "Regions as polygons and landmarks as points. Unsorted items are kept off the map.",
@@ -2358,6 +2612,114 @@
         "summary": "Node Evidence",
         "tags": [
           "map"
+        ]
+      }
+    },
+    "/api/v1/nodes/{node_id}/merge": {
+      "post": {
+        "description": "Fold this concept into another of the same type.",
+        "operationId": "merge_node_api_v1_nodes__node_id__merge_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Merge Node",
+        "tags": [
+          "items"
+        ]
+      }
+    },
+    "/api/v1/nodes/{node_id}/split": {
+      "post": {
+        "description": "Move the quotes from some statements to a new concept.",
+        "operationId": "split_node_api_v1_nodes__node_id__split_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Split Node",
+        "tags": [
+          "items"
         ]
       }
     },
@@ -2944,6 +3306,242 @@
         "summary": "Get Transcript",
         "tags": [
           "sources"
+        ]
+      }
+    },
+    "/api/v1/{kind}/{item_id}": {
+      "delete": {
+        "description": "Soft-delete an item and what depends on it. It can be restored.",
+        "operationId": "delete_item_api_v1__kind___item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ItemPath"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "reason",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Reason"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Reason"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Item",
+        "tags": [
+          "items"
+        ]
+      },
+      "patch": {
+        "description": "Change an item's fields. A node's old name stays as another name.",
+        "operationId": "edit_item_api_v1__kind___item_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ItemPath"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ItemEditIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Edit Item",
+        "tags": [
+          "items"
+        ]
+      }
+    },
+    "/api/v1/{kind}/{item_id}/history": {
+      "get": {
+        "description": "Every change to this item, newest first, with its before and after values.",
+        "operationId": "item_history_api_v1__kind___item_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ItemPath"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ItemEditOut"
+                  },
+                  "title": "Response Item History Api V1  Kind   Item Id  History Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Item History",
+        "tags": [
+          "items"
+        ]
+      }
+    },
+    "/api/v1/{kind}/{item_id}/restore": {
+      "post": {
+        "description": "Bring back a deleted item and exactly what its delete took with it.",
+        "operationId": "restore_item_api_v1__kind___item_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ItemPath"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Restore Item",
+        "tags": [
+          "items"
         ]
       }
     }

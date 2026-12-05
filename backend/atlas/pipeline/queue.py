@@ -1,4 +1,4 @@
-"""The Postgres-backed job queue: one job per pipeline stage per source."""
+"""The Postgres-backed job queue: one job per pipeline stage per source, plus item jobs."""
 
 import datetime
 import uuid
@@ -36,6 +36,23 @@ def enqueue(
         # The database clock, not this host's: atlas_claim_job compares run_after with now(),
         # and a host clock even a millisecond ahead would hide a new job from the next claim.
         run_after=func.now() + datetime.timedelta(seconds=delay_seconds),
+    )
+    session.add(job)
+    session.flush()
+    return job
+
+
+ITEM_STAGE = "item"
+
+
+def enqueue_item(session: Session, user_id: uuid.UUID, payload: dict[str, Any]) -> Job:
+    """Queue an owner's edit, delete, restore, merge or split. It belongs to no source."""
+    job = Job(
+        user_id=user_id,
+        source_id=None,
+        stage=ITEM_STAGE,
+        payload=payload,
+        run_after=func.now(),
     )
     session.add(job)
     session.flush()
