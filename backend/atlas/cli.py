@@ -2,6 +2,9 @@
 
 python -m atlas.cli set-password    set the seeded user's password
 python -m atlas.cli dev-password    development only: give a locked seed user a password
+python -m atlas.cli reembed         embed every statement and node again with the configured
+                                    embedding model (D-062). Paid when the model is hosted.
+python -m atlas.cli reembed --dry-run   only count the rows that would be embedded
 """
 
 import argparse
@@ -12,7 +15,7 @@ from sqlalchemy import create_engine, text
 
 from atlas.api.security import hash_password
 from atlas.db.seed import LOCKED_PASSWORD_HASH
-from atlas.settings import get_settings
+from atlas.settings import Settings, get_settings
 
 DEV_PASSWORD = "atlas-dev"
 
@@ -31,13 +34,50 @@ def _set_password(email: str, password: str, only_if_locked: bool = False) -> in
     return int(changed)
 
 
+def _reembed(settings: Settings, dry_run: bool) -> int:
+    """Re-embed each user's atlas. Prints counts and the model only, never text."""
+    from atlas.db.session import user_session
+    from atlas.pipeline.reembed import pending, reembed_user
+    from atlas.providers.live import build_embedder
+
+    embedder = build_embedder(settings)
+    if embedder.model == "fake-embedding" and not dry_run:
+        sys.stderr.write("no embedding provider is configured (D-014); nothing to do\n")
+        return 1
+    engine = create_engine(settings.database_owner_url.get_secret_value())
+    with engine.connect() as connection:
+        user_ids = [row[0] for row in connection.execute(text("SELECT id FROM users"))]
+    engine.dispose()
+    statements = nodes = 0
+    for user_id in user_ids:
+        if dry_run:
+            with user_session(user_id) as session:
+                done = pending(session, embedder.model)
+        else:
+            done = reembed_user(user_id, embedder)
+        statements += done.statements
+        nodes += done.nodes
+    verb = "would embed" if dry_run else "embedded"
+    sys.stdout.write(
+        f"model={embedder.model} users={len(user_ids)} "
+        f"{verb}: statements={statements} nodes={nodes}\n"
+    )
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["set-password", "dev-password", "bucket-versioning"])
+    parser.add_argument(
+        "command", choices=["set-password", "dev-password", "bucket-versioning", "reembed"]
+    )
     parser.add_argument("--email", default=None)
+    parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     settings = get_settings()
     email = (args.email or settings.seed_user_email).lower()
+
+    if args.command == "reembed":
+        return _reembed(settings, args.dry_run)
 
     if args.command == "bucket-versioning":
         from atlas.providers.blob_s3 import S3BlobStore

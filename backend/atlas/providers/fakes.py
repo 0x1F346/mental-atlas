@@ -105,7 +105,7 @@ class FakeTranscriber:
                 clock += 350
             clock += 600
         raw = {
-            "language_code": "en",
+            "language_code": "eng",
             "words": [
                 {
                     "text": w.text,
@@ -118,7 +118,7 @@ class FakeTranscriber:
             ],
         }
         return TranscriptResult(
-            provider=self.provider, model=self.model, language="en", words=words, raw=raw
+            provider=self.provider, model=self.model, language="eng", words=words, raw=raw
         )
 
 

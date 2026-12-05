@@ -39,6 +39,7 @@ from atlas.pipeline.concepts import latest_run
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.segments import quote_time
 from atlas.pipeline.stages import Next, Outcome, Stage
+from atlas.providers.base import Embedder
 
 EMBED_BATCH = 64
 
@@ -328,19 +329,30 @@ def embed_stage(ctx: StageContext) -> Outcome:
             select(Node).where(Node.embedding.is_(None), Node.state == RecordState.ACTIVE.value)
         )
     )
-    texts = [s.text for s in statements] + [
-        f"{n.name}. {n.description or ''}".strip() for n in nodes
-    ]
+    embedded = embed_rows(embedder, statements, nodes)
+    ctx.session.flush()
+    return Next(Stage.PLACE, usage={"embedded": embedded}, model=embedder.model)
+
+
+def statement_text(statement: Statement) -> str:
+    """What a statement is embedded from: its restated text."""
+    return statement.text
+
+
+def node_text(node: Node) -> str:
+    """What a node is embedded from: its name plus its description."""
+    return f"{node.name}. {node.description or ''}".strip()
+
+
+def embed_rows(embedder: Embedder, statements: list[Statement], nodes: list[Node]) -> int:
+    """Embed the rows in batches and store each vector with its model and dimension."""
+    texts = [statement_text(s) for s in statements] + [node_text(n) for n in nodes]
     vectors: list[list[float]] = []
     for start in range(0, len(texts), EMBED_BATCH):
         vectors += embedder.embed(texts[start : start + EMBED_BATCH])
-    for statement, vector in zip(statements, vectors[: len(statements)], strict=True):
-        statement.embedding = vector
-        statement.embedding_model = embedder.model
-        statement.embedding_dimension = len(vector)
-    for node, vector in zip(nodes, vectors[len(statements) :], strict=True):
-        node.embedding = vector
-        node.embedding_model = embedder.model
-        node.embedding_dimension = len(vector)
-    ctx.session.flush()
-    return Next(Stage.PLACE, usage={"embedded": len(vectors)}, model=embedder.model)
+    rows: list[Statement | Node] = [*statements, *nodes]
+    for row, vector in zip(rows, vectors, strict=True):
+        row.embedding = vector
+        row.embedding_model = embedder.model
+        row.embedding_dimension = len(vector)
+    return len(vectors)

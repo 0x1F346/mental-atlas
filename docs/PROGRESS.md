@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6-T6 done, reviewed by the owner and merged into `main`.
-- Next step: M6-T7: the owner chooses the embedding provider.
-- Blocked on: the owner. M6-T7 needs a provider choice, a local env file and paid live calls. The six vocabulary additions are approved (D-059).
+- Current task: M6-T7 done on branch `m6-t7-embeddings`, waiting for the owner's review. Not merged.
+- Next step: the owner reviews M6-T7 (D-062, D-063, D-064). Then M6R, starting with M6R-T1.
+- Blocked on: the owner's review. The owner should also set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file; the smoke run passed it on the command line.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -22,9 +22,9 @@ In order. Nothing below has been done unless marked.
 4. Review what was built unattended: decisions D-001 to D-017 in `docs/DECISIONS.md`, especially D-006 (vocabulary values), D-008 (what retraction deletes), D-013 (extraction rules added in code) and D-017 (review findings left open).
 5. Run `/context all` in a new session and confirm `CLAUDE.md` is listed (setup step 8).
 6. Create a local env file from `.env.example` with the Anthropic and ElevenLabs keys and `ATLAS_PROVIDERS=live`. Claude Code cannot read that file.
-7. M6-T7: choose an embedding provider (D-014). Until then similarity matching only recognises shared words, and Ljós's memory depends on it.
-8. Run `make smoke` (paid, invented material only). It is the first live call to any provider. `make smoke RECORD=1` also replaces the hand-built ElevenLabs test fixture with a recorded one.
-9. Run `make eval` (paid). M3 and the Stage A gate are not met until this scorecard meets its targets.
+7. Done 2026-12-05: M6-T7 provider chosen, Voyage `voyage-4` through MongoDB (D-062). Still to do: add `ATLAS_EMBEDDING_BASE_URL=https://ai.mongodb.com/v1`, `ATLAS_EMBEDDING_MODEL=voyage-4` and `ATLAS_EMBEDDING_DIMENSION=1024` to the local env file, with an Atlas model API key.
+8. Done 2026-12-05: `make smoke RECORD=1` passed for all four providers (D-063). Was: run `make smoke` (paid, invented material only). It is the first live call to any provider. `make smoke RECORD=1` also replaces the hand-built ElevenLabs test fixture with a recorded one. Then `make reembed` (paid; `make reembed DRY=1` counts first).
+9. Done 2026-12-05: `make eval` met every target (M6-T7). Was: run `make eval` (paid).
 10. M6-T1: confirm the hosting decision. Plan v2 recommends staying local through Stage C. No deployment work has been done.
 11. Confirm retention settings with ElevenLabs, Anthropic and the embedding provider.
 12. Answer v1's remaining open questions: sessions in English, any third voice, the clockwise order of life areas, the scorecard targets. Plan v2 section 16 lists its own, each with a default.
@@ -35,7 +35,7 @@ v1 milestones, as built:
 - [x] M0 Foundations
 - [x] M1 Vocabulary and database
 - [x] M2 Ingestion
-- [ ] M3 Extraction (built and merged; live scorecard not yet run, see D-015)
+- [x] M3 Extraction (live scorecard met every target on 2026-12-05, M6-T7)
 - [x] M4 Map layout and read API
 - [x] M5 Web map
 
@@ -96,7 +96,7 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 - [ ] M6-T4: The owner reviews all of that session through the review window, in place of the 30-statement and 30-concept spot check, and records findings in `docs/DECISIONS.md` in general terms.
 - [ ] M6-T5: Tune prompts and thresholds against the synthetic fixtures, using the review counts by reason.
 - [x] M6-T6: Adopt plan v2. Reviewed by the owner and merged.
-- [ ] M6-T7: The owner chooses the embedding provider. Configure it, run `make smoke`, re-embed, and re-run `make eval`.
+- [x] M6-T7: Embedding provider Voyage `voyage-4` via MongoDB (D-062); `make smoke` passed (D-063); `make reembed` done; `make eval` meets every target after two schema fixes (D-064). Waiting for the owner's review.
 
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
 
@@ -120,6 +120,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 
 ### Map renderer replaced after M5 (2026-11-25)
 - The SVG map was replaced by a WebGL force-directed graph at the owner's request (D-018). `make verify` and `make e2e` pass with it. Checked by eye in headless Chromium with software rendering; not on a real GPU.
+
+### M6-T7 Embedding provider and first live runs (2026-12-05), branch `m6-t7-embeddings`
+- Provider: Voyage `voyage-4` (1024 dimensions) through MongoDB's Atlas Embedding API, using the existing `HttpEmbedder` (D-062).
+- `make smoke RECORD=1`: Claude Sonnet 5.5, Claude Haiku 5.5, ElevenLabs `scribe_v3` (64 words, 2 speakers, six alternating turns) and Voyage all passed, with ElevenLabs zero retention off by the owner's choice (D-063). The recorded ElevenLabs response is now the test fixture.
+- `make reembed`: 960 statements and 137 nodes of the invented development atlas moved to `voyage-4`; a second dry run found nothing left; every vector is 1024-dimensional.
+- `make eval`, live, three synthetic fixtures: every target met. Quote validity 100%, speaker attribution 100%, statement recall 90.3%, concept recall 81.8%, concept precision 91.2%, type accuracy 96.4%, status accuracy 92.6%, duplicate rate 0%, life-area agreement 88.0%, diagnosis violations 0; small-talk statements 0, dropped items 8. Tokens: 8,101 input, 21,361 cache write, 16,460 cache read, 15,452 output (roughly a quarter of a dollar).
+- Two earlier eval runs failed before scoring: the live API rejected the concepts schema, first for an enum under a type list, then as a grammar too large to compile. Both fixed in the generator (D-064), with a schema test.
+- Not verified: concept recall and precision are within two points of their targets, on three small invented fixtures; M6-T5 tunes against a real session after M6R. Claude on Vertex was discussed and deferred by the owner.
 
 ### M6 First real session (2026-11-25), in progress
 - M6-T2: `make bucket-versioning` reported `Enabled`; `make backup` wrote a dump; `make restore-check` loaded it into a scratch database and the row counts matched the live database. Run against the local development database, which held no sources.
@@ -156,6 +164,12 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-05 (M6-T7)
+- Done: M6-T7. Embedding provider chosen (D-062), `make reembed` and a matching guard built, `make smoke RECORD=1`, `make reembed` and `make eval` run with the owner's approval. Fixes: ElevenLabs zero retention off (D-063); nullable enums as `anyOf` and attributes never null in the extraction schema (D-064).
+- Verified by: `make verify` before each commit (lint, types, 195 backend tests, 18 web tests, generated-file check); the live runs above.
+- Unfinished: the owner's review; merging is the owner's call (D-061). The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file.
+- Next: M6R-T1 after the owner's review.
+
 ### 2026-12-05
 - Done: M6-T6, adopting plan v2. Committed `docs/plan/IMPLEMENTATION_PLAN_V2.md` and `docs/LJOS.md` as the owner saved them. `CLAUDE.md` updated per plan v2 section 14 (description, both plans, `docs/LJOS.md`, rules 12 to 20, reworded rules 3 and 4, new scorecard commands, new "ask the owner" items, new Scope section). New rule files `.claude/rules/companion.md`, `signals.md`, `analysis.md`. Decisions D-026 to D-058. This file: stages, milestones, Gates block, M6-T6 and M6-T7, the revised M6-T3 to T5, M6R's tasks.
 - Corrected: this file said the design branch `design/living-tissue` was not merged. Git shows it merged into `main` as `3d3f739` on 2026-11-26.
@@ -181,8 +195,8 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Departures from the working rules: several tasks were committed together where they shared one module (M2-T2/3/4/6/7, M3-T3 to T8, M4-T3 to T5, M5-T1 to T5); each commit message lists its tasks.
 
 ## Known issues
-- No prompt, and neither provider adapter, has been run against a live service (D-010, D-011, D-015).
-- No embedding provider is configured (D-014); similarity matching uses a local word-hash embedder.
+- Every provider adapter has now made one live call through `make smoke` (D-063). No prompt has been run against a live model on real extraction work yet (D-015).
+- The concepts schema is near the structured-outputs limits (20 of 24 optional properties) and near the compiled-grammar size limit (D-064). Adding attributes to the vocabulary may need the schema reshaped; the schema test catches the published limits but not the grammar size.
 - `docs/plan/IMPLEMENTATION_PLAN.md` is a text extract of the PDF, not the owner's Markdown export (D-002).
 - `test_a_failed_stage_is_recorded_and_can_be_retried_alone` failed once in about twenty runs before 2026-11-26. Probably the queue clock bug fixed that day (jobs queued on the host clock, claimed on the database clock); not seen since, but not proven.
 - A worker can hang in a blocking call and then ignore SIGTERM, because it checks its stop flag only between jobs. One from 2026-11-25 survived until 2026-11-26 (probably a connection opened before Docker restarted). Before `make e2e`, check `pgrep -fl atlas.worker` for strays.

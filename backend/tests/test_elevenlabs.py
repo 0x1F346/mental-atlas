@@ -29,19 +29,35 @@ def audio(tmp_path: Path) -> Path:
     return path
 
 
-def test_response_becomes_words_and_segments() -> None:
+def test_recorded_response_becomes_words_and_segments() -> None:
+    # Recorded by `make smoke RECORD=1` from the invented two-voice clip (D-063).
     result = parse_response(RECORDED, "scribe_v3")
-    assert (result.provider, result.model, result.language) == ("elevenlabs", "scribe_v3", "en")
-    assert [w.text for w in result.words] == [
-        "How", "was", "the", "week?", "I", "felt", "dread", "before", "the", "review.",
-    ]  # fmt: skip
-    assert (result.words[0].start_ms, result.words[0].end_ms) == (100, 300)
-    assert result.words[-1].start_ms == 3450  # A missing time falls back to the previous end.
+    assert (result.provider, result.model, result.language) == ("elevenlabs", "scribe_v3", "eng")
+    assert len(result.words) == 64
+    assert (result.words[0].text, result.words[0].start_ms, result.words[0].end_ms) == (
+        "So", 100, 240,
+    )  # fmt: skip
     assert result.raw is RECORDED
     segments = build_segments(result.words)
-    assert [(s.speaker, s.text) for s in segments] == [
-        ("speaker_0", "How was the week?"),
-        ("speaker_1", "I felt dread before the review."),
+    assert [s.speaker for s in segments] == ["speaker_0", "speaker_1"] * 3
+    assert segments[0].text == "So what has been on your mind since we last spoke?"
+    assert segments[-1].text == "Maybe. I want to stop avoiding her and just answer."
+
+
+def test_spacing_and_audio_events_are_dropped_and_missing_times_fall_back() -> None:
+    raw = {
+        "language_code": "eng",
+        "words": [
+            {"text": "Hello", "type": "word", "start": 0.1, "end": 0.3, "speaker_id": "speaker_0"},
+            {"text": " ", "type": "spacing", "start": 0.3, "end": 0.35, "speaker_id": "speaker_0"},
+            {"text": "there.", "type": "word", "start": None, "end": None, "speaker_id": "speaker_0"},
+            {"text": "(sighs)", "type": "audio_event", "start": 1.0, "end": 1.5, "speaker_id": "speaker_1"},
+        ],
+    }  # fmt: skip
+    result = parse_response(raw, "scribe_v3")
+    assert [(w.text, w.start_ms, w.end_ms) for w in result.words] == [
+        ("Hello", 100, 300),
+        ("there.", 300, 300),  # A missing time falls back to the previous end.
     ]
 
 
@@ -57,7 +73,7 @@ def test_direct_mode_sends_the_documented_request(audio: Path) -> None:
     job = client.submit(audio, key_terms=["Dana", "x" * 60, "Dana"], num_speakers=2)
     result = client.fetch(job)
 
-    assert result is not None and len(result.words) == 10
+    assert result is not None and len(result.words) == 64
     assert seen["url"] == "https://api.elevenlabs.io/v1/speech-to-text?enable_logging=false"
     for field, value in (
         ("model_id", "scribe_v3"), ("diarize", "true"), ("num_speakers", "2"),
@@ -83,7 +99,7 @@ def test_poll_mode_waits_until_the_transcript_exists(audio: Path) -> None:
     assert job == "abc"
     assert client.fetch(job) is None
     result = client.fetch(job)
-    assert result is not None and result.words[0].text == "How"
+    assert result is not None and result.words[0].text == "So"
 
 
 @pytest.mark.parametrize(

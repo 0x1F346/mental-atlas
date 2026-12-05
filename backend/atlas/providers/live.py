@@ -12,24 +12,24 @@ class ProviderConfigError(RuntimeError):
     """A live provider is selected but not configured."""
 
 
-def build_live_providers(settings: Settings, blobs: BlobStore) -> Providers:
-    if settings.elevenlabs_api_key is None:
-        raise ProviderConfigError("ATLAS_ELEVENLABS_API_KEY is not set")
-    embedder: Embedder
+def build_embedder(settings: Settings) -> Embedder:
     if settings.embedding_base_url and settings.embedding_api_key:
-        embedder = HttpEmbedder(
+        return HttpEmbedder(
             settings.embedding_base_url,
             settings.embedding_api_key.get_secret_value(),
             settings.embedding_model,
             settings.embedding_dimension,
         )
-    elif settings.embedding_model == "fake-embedding":
-        # No embedding provider chosen yet: the local hashed embedder sends nothing outside.
-        embedder = FakeEmbedder()
-    else:
-        raise ProviderConfigError(
-            "ATLAS_EMBEDDING_BASE_URL and ATLAS_EMBEDDING_API_KEY are not set"
-        )
+    if settings.embedding_model == "fake-embedding":
+        # No embedding provider configured: the local hashed embedder sends nothing outside.
+        return FakeEmbedder()
+    raise ProviderConfigError("ATLAS_EMBEDDING_BASE_URL and ATLAS_EMBEDDING_API_KEY are not set")
+
+
+def build_live_providers(settings: Settings, blobs: BlobStore) -> Providers:
+    if settings.elevenlabs_api_key is None:
+        raise ProviderConfigError("ATLAS_ELEVENLABS_API_KEY is not set")
+    embedder = build_embedder(settings)
     key = settings.anthropic_api_key
     return Providers(
         blobs=blobs,

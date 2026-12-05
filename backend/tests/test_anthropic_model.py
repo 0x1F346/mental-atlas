@@ -154,3 +154,42 @@ def test_unsupported_constraints_are_removed_everywhere() -> None:
         "items": {"type": "string", "maxLength": 5, "enum": ["a"]},
     }
     assert supported_schema(schema) == {"type": "array", "items": {"type": "string", "enum": ["a"]}}
+
+
+def _schema_shape(node: Any) -> tuple[list[str], int, int]:
+    """(paths with an enum under a type list, optional properties, union-typed properties)."""
+    bad: list[str] = []
+    optional = unions = 0
+
+    def walk(value: Any, path: str) -> None:
+        nonlocal optional, unions
+        if isinstance(value, dict):
+            if "enum" in value and isinstance(value.get("type"), list):
+                bad.append(path)
+            props = value.get("properties")
+            if isinstance(props, dict):
+                optional += len(set(props) - set(value.get("required", [])))
+                unions += sum(
+                    1 for p in props.values() if isinstance(p.get("type"), list) or "anyOf" in p
+                )
+            for key, child in value.items():
+                walk(child, f"{path}/{key}")
+        elif isinstance(value, list):
+            for index, child in enumerate(value):
+                walk(child, f"{path}[{index}]")
+
+    walk(node, "")
+    return bad, optional, unions
+
+
+@pytest.mark.parametrize("name", ["record_statements", "record_concepts"])
+def test_extraction_schemas_are_ones_structured_outputs_accepts(name: str) -> None:
+    # The live API rejected an enum under ["string", "null"] (D-064), and documents
+    # at most 24 optional and 16 union-typed properties per request.
+    from atlas.pipeline.statements import extraction_schema
+
+    bad, optional, unions = _schema_shape(
+        supported_schema(extraction_schema()[name]["input_schema"])
+    )
+    assert bad == []
+    assert optional <= 24 and unions <= 16

@@ -112,14 +112,21 @@ def ts_type(fspec: dict[str, Any]) -> str:
     ]
 
 
+def nullable_enum(values: list[str]) -> dict[str, Any]:
+    """One of `values`, or null. Structured outputs rejects an enum under a type list
+    such as ["string", "null"], so the null goes in its own branch (D-064)."""
+    return {"anyOf": [{"type": "string", "enum": list(values)}, {"type": "null"}]}
+
+
 def json_type(fspec: dict[str, Any]) -> dict[str, Any]:
+    """An attribute's schema. Attributes are optional and left out when they do not
+    apply, rather than null: nine nullable attributes made the concepts schema's
+    compiled grammar too large for structured outputs (D-064)."""
     if fspec["type"] == "enum":
-        return {"type": ["string", "null"], "enum": [*fspec["values"], None]}
+        return {"type": "string", "enum": list(fspec["values"])}
     if fspec["type"] == "date":
-        return {"type": ["string", "null"], "description": "ISO date, YYYY-MM-DD."}
-    return {
-        "type": [{"text": "string", "boolean": "boolean", "integer": "integer"}[fspec["type"]], "null"]
-    }
+        return {"type": "string", "description": "ISO date, YYYY-MM-DD."}
+    return {"type": {"text": "string", "boolean": "boolean", "integer": "integer"}[fspec["type"]]}
 
 
 # ---------------------------------------------------------------------------
@@ -408,7 +415,7 @@ def render_extraction_schema(v: Vocabulary) -> str:
                                 "name": {"type": "string"},
                                 "also_called": {"type": "array", "items": {"type": "string"}, "description": "Other names the speakers use for this same concept in these statements, such as a person's first name alongside 'my mum'."},
                                 "description": {"type": "string", "description": "One short sentence."},
-                                "kind": {"type": ["string", "null"], "enum": [*all_kinds, None]},
+                                "kind": nullable_enum(all_kinds),
                                 "attributes": {"type": "object", "additionalProperties": False, "properties": attribute_properties},
                                 "life_area_weights": {
                                     "type": "object",
