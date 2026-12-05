@@ -130,7 +130,8 @@ def recompute(
         node.confidence = computed.confidence
         if not node.is_system or computed.life_area_weights:
             node.life_area_weights = computed.life_area_weights
-            node.life_area_id = areas.get(computed.home_area.value)
+            if "life_area" not in node.owner_set:  # A home the owner pinned stays.
+                node.life_area_id = areas.get(computed.home_area.value)
         if node.state == RecordState.MERGED.value or unstated_diagnosis:
             continue
         if not facts and not node.is_system:

@@ -37,6 +37,7 @@ from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import collapse_whitespace, normalize_name
 from atlas.pipeline.matching import Candidate, Decision, Proposed, cosine, resolve
 from atlas.pipeline.prompts import load_prompt, prompt_version
+from atlas.pipeline.review import pause_for_review
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import Next, Outcome, Stage, StageError
 from atlas.pipeline.statements import (
@@ -717,7 +718,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
 
     decisions = match_pending(ctx, work, model, usage)
     proposal = build_proposal(work, decisions)
-    return Next(
+    outcome = Next(
         Stage.COMMIT,
         usage=usage,
         raw_output={
@@ -737,6 +738,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         model=model,
         prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
     )
+    # Matching is done, so the review can show what is new and what joins the atlas.
+    return pause_for_review(ctx, outcome)
 
 
 def _item_key(section: str, item: object) -> tuple[str, ...]:

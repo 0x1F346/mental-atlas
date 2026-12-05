@@ -130,13 +130,13 @@ def _finish(ctx: StageContext, stage: Stage, outcome: Outcome) -> None:
     ctx.run.finished_at = _now()
     ctx.job.status = "succeeded"
     ctx.job.locked_at = ctx.job.locked_by = None
-    if isinstance(outcome, Wait):
-        ctx.source.status = outcome.status.value
-        return
     ctx.run.usage = outcome.usage or None
     ctx.run.raw_output = outcome.raw_output
     ctx.run.model = outcome.model
     ctx.run.prompt_version = outcome.prompt_version
+    if isinstance(outcome, Wait):
+        ctx.source.status = outcome.status.value
+        return
     if outcome.stage is None:
         ctx.source.status = SourceStatus.READY.value
     else:

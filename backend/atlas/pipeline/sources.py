@@ -229,4 +229,5 @@ def is_settled(source: Source) -> bool:
         SourceStatus.READY.value,
         SourceStatus.FAILED.value,
         SourceStatus.NEEDS_SPEAKER_CHECK.value,
+        SourceStatus.NEEDS_REVIEW.value,
     )

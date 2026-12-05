@@ -41,9 +41,10 @@ from atlas.domain.text import collapse_whitespace, normalize_name
 from atlas.pipeline.commit import write_proposal
 from atlas.pipeline.concepts import OWNER_NAMES, load_existing
 from atlas.pipeline.ingest import original_media
+from atlas.pipeline.review import pause_for_review, reviewing
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.speakers import apply_roles
-from atlas.pipeline.stages import Outcome, StageError
+from atlas.pipeline.stages import Next, Outcome, Stage, StageError
 
 MAX_ITEMS = 2000
 MAX_COUNT = 50
@@ -367,5 +368,10 @@ def import_stage(ctx: StageContext) -> Outcome:
             )
 
     proposal = {"nodes": nodes, "edges": edges, "decisions": []}
+    if reviewing(session, ctx.source):
+        # Kept on this run for the review window; the commit stage writes it afterwards.
+        return pause_for_review(
+            ctx, Next(Stage.COMMIT, raw_output={"statements": drafts, "proposal": proposal})
+        )
     # Statements, concepts and evidence all carry this run's id, so retracting it removes them.
     return write_proposal(ctx, ctx.run, ctx.run, drafts, proposal)

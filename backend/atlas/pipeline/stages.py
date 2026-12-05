@@ -68,9 +68,13 @@ class Defer:
 
 @dataclass(frozen=True)
 class Wait:
-    """Finished, but the pipeline pauses until the owner acts."""
+    """Finished, but the pipeline pauses until the owner acts. The output is kept on the run."""
 
     status: SourceStatus
+    usage: dict[str, Any] = field(default_factory=dict)
+    raw_output: dict[str, Any] | None = None
+    model: str | None = None
+    prompt_version: str | None = None
 
 
 type Outcome = Next | Defer | Wait

@@ -40,7 +40,12 @@ export const STAGE_LABELS: Record<string, string> = {
 }
 
 export function isSettled(status: Source['status']): boolean {
-  return status === 'ready' || status === 'failed' || status === 'needs_speaker_check'
+  return (
+    status === 'ready' ||
+    status === 'failed' ||
+    status === 'needs_speaker_check' ||
+    status === 'needs_review'
+  )
 }
 
 export function formatTime(ms: number | null | undefined): string {

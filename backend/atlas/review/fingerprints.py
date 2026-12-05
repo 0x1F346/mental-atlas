@@ -1,0 +1,32 @@
+"""Fingerprints: how a decision or an edit finds its item again after a reprocess.
+
+Reprocessing a source retracts and recreates its rows, so decisions are kept apart
+from the rows they act on and matched back by fingerprint (plan v2 section 6A):
+
+- a statement: its source and quote span;
+- a concept: its type and normalised name;
+- a relationship: its type and the fingerprints of both ends.
+
+Stored as a hash, so the fingerprint itself holds no content.
+"""
+
+import hashlib
+import uuid
+
+from atlas.domain.text import normalize_name
+
+
+def _hash(*parts: str) -> str:
+    return hashlib.sha256("\x1f".join(parts).encode()).hexdigest()[:40]
+
+
+def statement_fingerprint(source_id: uuid.UUID | str, start_char: int, end_char: int) -> str:
+    return _hash("statement", str(source_id), str(start_char), str(end_char))
+
+
+def node_fingerprint(node_type: str, name: str) -> str:
+    return _hash("node", node_type, normalize_name(name))
+
+
+def edge_fingerprint(edge_type: str, from_fingerprint: str, to_fingerprint: str) -> str:
+    return _hash("edge", edge_type, from_fingerprint, to_fingerprint)

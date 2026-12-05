@@ -23,8 +23,10 @@ from atlas.db.models import (
     ResolutionDecision,
     Run,
     Segment,
+    Source,
     Statement,
 )
+from atlas.db.models import LifeArea as LifeAreaRow
 from atlas.domain import rules
 from atlas.domain.generated.vocabulary import (
     VOCABULARY_VERSION,
@@ -37,10 +39,13 @@ from atlas.domain.generated.vocabulary import (
 from atlas.domain.rules import EvidenceFact
 from atlas.domain.text import normalize_name
 from atlas.pipeline.concepts import latest_run
+from atlas.pipeline.review import existing_node, rulings
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.segments import quote_time
+from atlas.pipeline.sources import is_test_data
 from atlas.pipeline.stages import Next, Outcome, Stage
 from atlas.providers.base import Embedder
+from atlas.review.items import apply_rulings
 
 EMBED_BATCH = 64
 
@@ -139,11 +144,26 @@ def _same_name(session: Session, item: dict[str, Any]) -> uuid.UUID | None:
     ).first()
 
 
+def proposal_runs(session: Session, source: Source) -> tuple[Run, Run, list[dict[str, Any]]]:
+    """The runs holding a source's statement drafts and its matched proposal, and the drafts.
+
+    Test data has one import run holding both; extraction has a statements run and a
+    concepts run.
+    """
+    if is_test_data(session, source):
+        run = latest_run(session, source.id, Stage.IMPORT)
+        assert run.raw_output is not None
+        return run, run, run.raw_output["statements"]
+    statements_run = latest_run(session, source.id, Stage.STATEMENTS)
+    concepts_run = latest_run(session, source.id, Stage.CONCEPTS)
+    assert statements_run.raw_output is not None and concepts_run.raw_output is not None
+    return statements_run, concepts_run, statements_run.raw_output["statements"]
+
+
 def commit_stage(ctx: StageContext) -> Outcome:
     session = ctx.session
-    statements_run = latest_run(session, ctx.source.id, Stage.STATEMENTS)
-    concepts_run = latest_run(session, ctx.source.id, Stage.CONCEPTS)
-    assert statements_run.raw_output is not None and concepts_run.raw_output is not None
+    statements_run, concepts_run, drafts = proposal_runs(session, ctx.source)
+    assert concepts_run.raw_output is not None
     proposal: dict[str, Any] = concepts_run.raw_output["proposal"]
 
     # Committing the same proposal again replaces what the earlier commit wrote.
@@ -156,15 +176,26 @@ def commit_stage(ctx: StageContext) -> Outcome:
         atlas_store.retract_run(session, concepts_run.id)
         concepts_run.status = "succeeded"
 
-    # Matching was done when the concepts stage ran. If another source has changed the
-    # atlas since, a node this proposal reuses may be gone: match again against today's atlas.
-    reused = [uuid.UUID(item["node_id"]) for item in proposal["nodes"] if not item["is_new"]]
+    # The owner's review decisions, if any: rejected items are left out, edits applied.
+    applied = apply_rulings(
+        drafts,
+        proposal,
+        rulings(session, concepts_run),
+        lambda node_id: existing_node(session, node_id),
+    )
+
+    # Matching was done when the proposal was made. If the atlas has changed since, a node
+    # this proposal reuses may be gone or deleted: match again against today's atlas.
+    reused = [
+        uuid.UUID(item["node_id"]) for item in applied.proposal["nodes"] if not item["is_new"]
+    ]
     present = set(session.scalars(select(Node.id).where(Node.id.in_(reused))))
     if len(present) != len(set(reused)):
-        return Next(Stage.CONCEPTS, usage={"rematch": 1})
+        again = Stage.IMPORT if concepts_run is statements_run else Stage.CONCEPTS
+        return Next(again, usage={"rematch": 1})
 
     return write_proposal(
-        ctx, statements_run, concepts_run, statements_run.raw_output["statements"], proposal
+        ctx, statements_run, concepts_run, applied.drafts, applied.proposal, applied.rejected
     )
 
 
@@ -174,12 +205,14 @@ def write_proposal(
     concepts_run: Run,
     drafts: list[dict[str, Any]],
     proposal: dict[str, Any],
+    rejected: dict[str, int] | None = None,
 ) -> Outcome:
     """Insert validated statements and a matched proposal, then recompute and enforce the rules.
 
     Statements carry `statements_run`'s id; everything else carries `concepts_run`'s.
     """
     session = ctx.session
+    areas = {area.key: area.id for area in session.scalars(select(LifeAreaRow))}
     # 1. Statements, new nodes, new relationships and evidence links.
     statements = insert_statements(ctx, statements_run, drafts)
     node_ids: dict[str, uuid.UUID] = {}
@@ -187,7 +220,7 @@ def write_proposal(
     for item in proposal["nodes"]:
         proposed_id = uuid.UUID(item["node_id"])
         # Another source may have created the same concept since matching: reuse it.
-        twin = _same_name(session, item) if item["is_new"] else None
+        twin = _same_name(session, item) if item["is_new"] and not item.get("as_new") else None
         if twin is not None:
             node_id = twin
         elif item["is_new"]:
@@ -209,6 +242,9 @@ def write_proposal(
                     status=computed.status.value,
                     schema_version=VOCABULARY_VERSION,
                     run_id=concepts_run.id,
+                    # Set by the owner in the review window; never overwritten later.
+                    owner_set=item.get("owner_set", []),
+                    life_area_id=areas.get(item.get("life_area") or ""),
                 )
             )
             node_id = proposed_id
@@ -298,6 +334,7 @@ def write_proposal(
             "statements": len(statements),
             "nodes": len(touched_nodes),
             "edges": len(touched_edges),
+            **({"rejected": rejected} if rejected else {}),
         },
     )
 

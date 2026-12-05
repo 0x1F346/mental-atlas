@@ -605,3 +605,18 @@ Entry format:
 - Reason: A filter applied by hand at each call site can be forgotten by the next query; a hook cannot, and the test keeps the exceptions visible.
 - Alternatives considered: A helper (`live(select(Node))`) called at every read, with a test that parses each query; more code to change and easier to miss in joins and subqueries. A database view per table; the ORM models would have to point at views for reads and tables for writes.
 - Approved by owner: not needed (implements rule 19)
+
+## D-067 (2026-12-05) The pipeline pauses at `needs_review`; commit applies the owner's decisions (M6R-T4)
+
+- Context: Plan v2 section 5 (flow: review and commit) and M6R-T4.
+- Decision:
+  - Matching already ran inside the concepts stage (D-012), so it is already ahead of the pause. When review is on for the source's kind, the concepts stage ends with `Wait(needs_review)` instead of queueing commit, and its proposal stays on its run as before. `Wait` now keeps a stage's output on its run, as `Next` does. When the owner commits, `resume_after_review` queues the commit stage.
+  - Test data (D-020) is an `archive` source, so rule 18 applies to it: with review on, the import stage keeps its statements and proposal on its run and waits; the commit stage then writes them. With review off it writes directly, as before.
+  - Commit reads the run's `review_decisions` and applies them before writing (`atlas/review/items.py`). An item with no decision is approved, so with review off, or with every item approved, commit writes exactly what it wrote before. Rejected statements are left out and removed as evidence everywhere. A rejected concept takes the relationships that need it; if it was only a relationship's context Event, the context is cleared instead. A new concept or a relationship left with no approved evidence is left out with it. Matching-log rows for concepts left out are not written. Rejected items exist only in `review_decisions` and on the run's stored output.
+  - An edited name keeps the proposed name as an alias and is marked owner-set; a pinned life area is marked owner-set and recompute keeps it. A match the owner splits off becomes a new concept with the existing concept's type, kind, description and attributes, and is not folded back into it by commit's same-name check.
+  - In the review window, a concept that joins an existing one can be accepted, split off as new or rejected, not edited: editing it would change a concept already in the atlas, which is an item edit (M6R-T7) and is logged there.
+  - Existing tests run with review off for every kind, set when the test user is made, and pass unchanged, as M6R-T4 requires. New review tests turn it on. The evaluation harness turns review off for its throwaway users: the scorecard measures extraction, not review.
+  - A commit whose reused concept has since been deleted or merged matches again, as before; with review on, the source then pauses for review again.
+- Reason: Keeps the commit transaction and its rules exactly as they were, and puts the owner's decisions in one place before it.
+- Alternatives considered: Splitting matching into its own stage; not needed, since its output is already held on the concepts run.
+- Approved by owner: not needed (implements plan v2 section 5 and 6A)
