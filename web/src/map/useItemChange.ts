@@ -32,6 +32,16 @@ export function useItemChange(): ItemChange {
     setError(null)
     try {
       const job = await finished(await send())
+      if (job.status === 'queued' || job.status === 'running') {
+        // Slow is not failed: the worker is busy and will still apply the change.
+        setError(
+          new ApiFailure(
+            'still_applying',
+            'This is taking longer than usual. The change is queued and will be applied; reload in a moment to see it.',
+          ),
+        )
+        return false
+      }
       if (job.status !== 'succeeded') {
         setError(new ApiFailure(job.error ?? 'not_applied', 'The change could not be applied. Try again.'))
         return false

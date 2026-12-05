@@ -45,7 +45,7 @@ from atlas.pipeline.segments import quote_time
 from atlas.pipeline.sources import is_test_data
 from atlas.pipeline.stages import Next, Outcome, Stage
 from atlas.providers.base import Embedder
-from atlas.review.edits import reapply
+from atlas.review.edits import kept_drafts, reapply
 from atlas.review.items import apply_rulings
 
 EMBED_BATCH = 64
@@ -149,16 +149,17 @@ def proposal_runs(session: Session, source: Source) -> tuple[Run, Run, list[dict
     """The runs holding a source's statement drafts and its matched proposal, and the drafts.
 
     Test data has one import run holding both; extraction has a statements run and a
-    concepts run.
+    concepts run. The drafts leave out statements the owner deleted since (rule 19).
     """
     if is_test_data(session, source):
         run = latest_run(session, source.id, Stage.IMPORT)
         assert run.raw_output is not None
-        return run, run, run.raw_output["statements"]
+        return run, run, kept_drafts(session, run.id, run.raw_output["statements"])
     statements_run = latest_run(session, source.id, Stage.STATEMENTS)
     concepts_run = latest_run(session, source.id, Stage.CONCEPTS)
     assert statements_run.raw_output is not None and concepts_run.raw_output is not None
-    return statements_run, concepts_run, statements_run.raw_output["statements"]
+    drafts = kept_drafts(session, statements_run.id, statements_run.raw_output["statements"])
+    return statements_run, concepts_run, drafts
 
 
 def commit_stage(ctx: StageContext) -> Outcome:

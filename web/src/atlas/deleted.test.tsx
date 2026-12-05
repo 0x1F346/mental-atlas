@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -31,7 +31,10 @@ function stub(answer: (request: Request, index: number) => [number, unknown]) {
   return calls
 }
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
 
 test('the deleted list shows what went and restores it', async () => {
   let restored = false
@@ -86,4 +89,25 @@ test('settings switch review per kind and purge only after a confirmation', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Purge for good' }))
   expect(await screen.findByRole('status', {}, { timeout: 2000 })).toHaveTextContent('Purged.')
   expect(screen.getByText('Nothing is deleted.')).toBeInTheDocument()
+})
+
+test('a change the worker has not reached yet is shown as still queued, not as failed', async () => {
+  stub((request) => {
+    if (request.url.endsWith('/restore')) return [202, { id: 'job', status: 'queued', error: null }]
+    if (request.url.includes('/jobs/')) return [200, { id: 'job', status: 'queued', error: null }]
+    return [200, [DREAD]]
+  })
+  render(
+    <MemoryRouter>
+      <DeletedPage />
+    </MemoryRouter>,
+  )
+  const item = await screen.findByRole('listitem')
+  vi.useFakeTimers()
+  fireEvent.click(within(item).getByRole('button', { name: 'Restore dread' }))
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(31_000)
+  })
+  expect(screen.getByText(/taking longer than usual\. The change is queued/)).toBeInTheDocument()
+  expect(screen.queryByText(/could not be applied/)).not.toBeInTheDocument()
 })

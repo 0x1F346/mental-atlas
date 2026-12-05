@@ -90,8 +90,15 @@ def _text(value: object, name: str, limit: int, *, required: bool) -> str | None
     return collapse_whitespace(value)[:limit]
 
 
-def clean_statement_edit(payload: Mapping[str, Any]) -> dict[str, Any]:
-    """Restated text, kind and about-time. Never the quote or the speaker."""
+def clean_statement_edit(
+    payload: Mapping[str, Any], current: Mapping[str, Any] | None = None
+) -> dict[str, Any]:
+    """Restated text, kind and about-time. Never the quote or the speaker.
+
+    `current` holds the statement's stored about-dates, so a change to one end of the
+    period is checked against the other.
+    """
+    current = current or {}
     if "quote" in payload or "speaker_role" in payload:
         raise EditRefused("quote_not_editable", "A quote is verbatim and its speaker is fixed.")
     _only(payload, STATEMENT_FIELDS, "statement")
@@ -110,7 +117,9 @@ def clean_statement_edit(payload: Mapping[str, Any]) -> dict[str, Any]:
     for name in ("about_from", "about_to"):
         if name in payload:
             out[name] = _date(payload[name], name)
-    if out.get("about_from") and out.get("about_to") and out["about_from"] > out["about_to"]:
+    start = out.get("about_from", current.get("about_from"))
+    stop = out.get("about_to", current.get("about_to"))
+    if start and stop and str(start) > str(stop):
         raise EditRefused("invalid_dates", "The start of a period cannot be after its end.")
     return out
 

@@ -155,11 +155,9 @@ def apply_rulings(
     def ruling(kind: ItemKind, key: str) -> Ruling:
         return rulings.get((kind, key), Ruling(Verdict.APPROVED))
 
-    rejected_statements: set[str] = set()
     for draft in drafts:
         decided = ruling(ItemKind.STATEMENT, draft["id"])
         if decided.verdict is Verdict.REJECTED:
-            rejected_statements.add(draft["id"])
             out.count(ItemKind.STATEMENT)
             continue
         draft = dict(draft)
@@ -169,8 +167,11 @@ def apply_rulings(
                     draft[name] = decided.edited_payload[name]
         out.drafts.append(draft)
 
+    # A statement that is not among the drafts was deleted by the owner after the proposal.
+    kept_statements = {draft["id"] for draft in out.drafts}
+
     def live_evidence(links: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        return [link for link in links if link["statement_id"] not in rejected_statements]
+        return [link for link in links if link["statement_id"] in kept_statements]
 
     renamed: dict[str, str] = {}  # Proposal node id -> the id it is written under.
     dropped: set[tuple[str, str]] = set()  # (type, name) of concepts left out.

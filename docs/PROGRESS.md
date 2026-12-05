@@ -179,6 +179,11 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-05 (M6R review fixes)
+- Done: a code review of the whole M6R branch found ten defects; all ten are fixed, each with a regression test that fails without the fix (`tests/test_m6r_review_fixes.py`, one more in `web/src/atlas/deleted.test.tsx`). Deleted statements no longer reach the model on a reprocess from concepts; restore no longer revives a relationship to a deleted concept; a second edit in the review window adds to the first; a type change in review sees edited ends, and commit re-checks endpoints; a statement period is checked against stored dates; a slow change is shown as queued, not failed; a replayed edit that breaks a rule is skipped; relationships follow the Event they happened in (this also removes the purge collision from Known issues); the speaker-roles run keeps its usage when it waits; test data with review off keeps earlier rejections. Choices logged in D-074.
+- Verified: `make verify` and `make e2e`.
+- Unfinished: nothing. Next: the owner's review of M6R and D-074, then the merge.
+
 ### 2026-12-05 (M6R)
 - Done: M6R-T1 to T10, one commit each, on `m6r-review-edits`. Decisions D-065 to D-073.
 - Verified by: `make verify` before every commit (last: 232 backend, 27 web tests, lint, types, generated-file check); `make e2e` (6 passed, fake providers); the review window by eye at 1440 and 390 px.
@@ -229,5 +234,4 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - The Bash deny rules in `.claude/settings.json` block any shell command whose text names the local env file or `data/`, including heredocs. Write such files with the editor tools.
 - Points left open by the backend review are listed in D-017.
 - `make e2e` changes the seed user's review settings while it runs and puts them back afterwards. A run that is killed midway can leave review off for every kind; check Settings after an interrupted run.
-- Purging an edge's context Event sets the edge's context to NULL through the foreign key. If an identical relationship without a context already exists, the purge fails on the unique index, and the job reports `unexpected_error`. Rare; not handled.
 - Merge and split are not re-applied after a reprocess (D-070). A reprocess of a source whose concept was merged or split recreates the concept as the model proposes it.

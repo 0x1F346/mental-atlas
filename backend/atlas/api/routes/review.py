@@ -21,6 +21,7 @@ from atlas.api.routes.sources import SourceOut, _out
 from atlas.db.models import ItemEdit, Node, ReviewDecision, Run, Source
 from atlas.domain import rules
 from atlas.domain.generated.vocabulary import (
+    ENDPOINTS,
     EvidenceBasis,
     EvidenceStance,
     LifeArea,
@@ -503,6 +504,19 @@ def _store(
     decision.decided_at = datetime.datetime.now(datetime.UTC)
 
 
+def _earlier_edit(loaded: Loaded, kind: ItemKind, key: str) -> dict[str, Any]:
+    """What the owner already changed on this item. A later edit adds to it."""
+    decision = loaded.decisions.get((kind, key))
+    if decision is None or decision.verdict != Verdict.EDITED.value:
+        return {}
+    return dict(decision.edited_payload or {})
+
+
+def _effective_edge(loaded: Loaded, edge: dict[str, Any]) -> dict[str, Any]:
+    """A relationship as it will be written: with the owner's edits, if any."""
+    return {**edge, **_earlier_edit(loaded, ItemKind.EDGE, edge_key(edge))}
+
+
 def _node_type(loaded: Loaded, node_id: str) -> str:
     node = next(n for n in loaded.proposal["nodes"] if n["node_id"] == node_id)
     return str(_effective_node(node, loaded.decisions.get((ItemKind.NODE, node_id)))["type"])
@@ -522,6 +536,8 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
                 "or edit the concept on the map after commit.",
             )
         base = {**node, **existing_node(db, key)} if body.as_new else node
+        earlier = _earlier_edit(loaded, ItemKind.NODE, key)
+        base = {**base, **{k: v for k, v in earlier.items() if k != "aliases"}}
         drafts = {d["id"]: d for d in loaded.drafts}
         rejected = {
             k
@@ -529,16 +545,18 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
             if kind is ItemKind.STATEMENT and d.verdict == Verdict.REJECTED.value
         }
         live = [link for link in node["evidence"] if link["statement_id"] not in rejected]
+        # Each relationship with the ends the owner gave it, not the ones first proposed.
+        shown = [(edge_key(e), _effective_edge(loaded, e)) for e in loaded.proposal["edges"]]
         ends = [
             EdgeEnd(
-                key=api_key(ItemKind.EDGE, edge_key(edge)),
+                key=api_key(ItemKind.EDGE, original),
                 type=edge["type"],
                 from_type=_node_type(loaded, edge["from_node_id"]),
                 to_type=_node_type(loaded, edge["to_node_id"]),
                 from_is_node=edge["from_node_id"] == key,
                 context_is_node=edge.get("context_event_id") == key,
             )
-            for edge in loaded.proposal["edges"]
+            for original, edge in shown
             if key in (edge["from_node_id"], edge["to_node_id"], edge.get("context_event_id"))
         ]
         try:
@@ -553,7 +571,7 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
             raise ApiError(
                 422, refused.code, refused.reason, keys=refused.keys or None
             ) from refused
-        edited = change.payload
+        edited = {**earlier, **change.payload}
         for item in change.dropped_edges:
             _, edge = parse_key(item)
             _store(db, loaded, ItemKind.EDGE, edge, Verdict.REJECTED, reason=Reason.WRONG_TYPE)
@@ -570,7 +588,8 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
     if body.verdict is Verdict.REJECTED:
         # Rejecting a concept rejects the relationships that need it.
         for edge in loaded.proposal["edges"]:
-            if key in (edge["from_node_id"], edge["to_node_id"]):
+            shown_edge = _effective_edge(loaded, edge)
+            if key in (shown_edge["from_node_id"], shown_edge["to_node_id"]):
                 _store(
                     db, loaded, ItemKind.EDGE, edge_key(edge), Verdict.REJECTED, reason=body.reason
                 )
@@ -583,8 +602,9 @@ def _decide_edge(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
     if body.verdict is Verdict.EDITED:
         edge = next(e for e in loaded.proposal["edges"] if edge_key(e) == key)
         types = {n["node_id"]: _node_type(loaded, n["node_id"]) for n in loaded.proposal["nodes"]}
+        earlier = _earlier_edit(loaded, ItemKind.EDGE, key)
         try:
-            edited = clean_edge_edit(edge, body.edited or {}, types)
+            edited = {**earlier, **clean_edge_edit({**edge, **earlier}, body.edited or {}, types)}
         except EditRefused as refused:
             raise ApiError(422, refused.code, refused.reason) from refused
     _store(db, loaded, ItemKind.EDGE, key, body.verdict, reason=body.reason, edited=edited)
@@ -595,8 +615,10 @@ def _decide_statement(db: Session, loaded: Loaded, key: str, body: ReviewDecisio
         raise ApiError(422, "not_a_match", "Only a concept can be split off as new.")
     edited = None
     if body.verdict is Verdict.EDITED:
+        draft = next(d for d in loaded.drafts if d["id"] == key)
+        earlier = _earlier_edit(loaded, ItemKind.STATEMENT, key)
         try:
-            edited = clean_statement_edit(body.edited or {})
+            edited = {**earlier, **clean_statement_edit(body.edited or {}, {**draft, **earlier})}
         except EditRefused as refused:
             raise ApiError(422, refused.code, refused.reason) from refused
     _store(db, loaded, ItemKind.STATEMENT, key, body.verdict, reason=body.reason, edited=edited)
@@ -789,6 +811,22 @@ def commit_review(source_id: uuid.UUID, db: DbDep) -> SourceOut:
                 "diagnosis_without_explicit_statement",
                 "A diagnosis would be left without a statement that names it. Reject it too.",
                 keys=[api_key(ItemKind.NODE, node["node_id"])],
+            )
+    # Edits made in any order must still leave every relationship between types it allows.
+    types = {n["node_id"]: str(n["type"]) for n in applied.proposal["nodes"]}
+    for edge in applied.proposal["edges"]:
+        allowed_from, allowed_to = ENDPOINTS[RelationshipType(edge["type"])]
+        context = edge.get("context_event_id")
+        if (
+            NodeType(types[edge["from_node_id"]]) not in allowed_from
+            or NodeType(types[edge["to_node_id"]]) not in allowed_to
+            or (context and types.get(context) != NodeType.EVENT.value)
+        ):
+            raise ApiError(
+                409,
+                "endpoints_not_allowed",
+                "A relationship no longer fits the types of the concepts it joins. "
+                "Change or reject it.",
             )
     resume_after_review(db, loaded.source)
     log.info("review.committed", source_id=source_id, rejected=sum(applied.rejected.values()))

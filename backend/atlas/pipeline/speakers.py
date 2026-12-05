@@ -212,7 +212,9 @@ def speakers_stage(ctx: StageContext) -> Outcome:
             speaker.role = roles[speaker.provider_label].value
             speaker.method = "model_unconfirmed"
             speaker.confidence = confidence
-    ctx.run.usage = result.usage
-    ctx.run.model = result.model
-    ctx.run.prompt_version = prompt_version("speaker_roles", PROMPT_VERSION)
-    return Wait(SourceStatus.NEEDS_SPEAKER_CHECK)
+    return Wait(
+        SourceStatus.NEEDS_SPEAKER_CHECK,
+        usage=result.usage,
+        model=result.model,
+        prompt_version=prompt_version("speaker_roles", PROMPT_VERSION),
+    )

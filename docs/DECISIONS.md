@@ -692,3 +692,14 @@ Entry format:
 - Decision: `e2e/review.spec.ts` turns review on for journals only, uploads the invented `journal_one` text, checks that nothing is on the map before commit, rejects one concept with a reason, renames another, approves the rest and commits. It then checks that the map, filtered to that source, shows the new name and not the rejected concept, deletes the landmark from its panel, finds it under Deleted and restores it. It also saves screenshots of the review window at 1440 and 390 px for a check by eye. The earlier specs test v1's flow, so each turns review off for the seed user before it runs. Every spec puts the owner's own review settings back afterwards.
 - Reason: The browser test the plan asks for, without changing what the earlier specs cover or leaving the owner's settings changed.
 - Approved by owner: not needed (implements M6R-T10)
+
+## D-074 (2026-12-05) Choices made while fixing the review of M6R
+
+- Context: A code review of the M6R branch found ten defects. Most fixes had one right answer; these four needed a choice the plan does not make.
+- Decision:
+  1. A relationship hangs from the Event it happened in, as it does from its two ends. Deleting that Event soft-deletes the relationship with it, restoring the Event brings it back, and changing the Event's type asks for confirmation before the relationship goes.
+  2. Restoring an item brings back only what can stand: a relationship whose other end (or Event) is still deleted or was merged stays deleted, with its quotes. It is then listed on its own under Deleted and can be restored once both ends are back.
+  3. When an edit or delete replayed after a reprocess now breaks a rule (a diagnosis left without its explicit statement, say), that one replay is undone and skipped, and the source still commits. The original log entry is kept.
+  4. A reprocess from the concepts stage works from the statement rows as the owner left them: deleted statements are left out of the model's input, the review window and the commit, and edited statements carry the edit.
+- Reason: 1 and 2 keep rule 19 (no live row may point at a deleted one) without losing anything, since both are reversible; clearing the context instead could collide with an identical relationship and could not be undone by a restore. 3 because the alternative was a source that fails on every reprocess. 4 is rule 19 for model contexts.
+- Approved by owner: fixes requested by the owner on 2026-12-05; the choices above are for the owner's review with M6R

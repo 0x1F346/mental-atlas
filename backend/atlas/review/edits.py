@@ -270,11 +270,20 @@ def _facts(session: Session, target: str, target_id: uuid.UUID) -> list[Evidence
     ]
 
 
+def _hangs_from(node_id: uuid.UUID) -> Any:
+    """A relationship hangs from both its ends and from the Event it happened in."""
+    return (
+        (Edge.from_node_id == node_id)
+        | (Edge.to_node_id == node_id)
+        | (Edge.context_event_id == node_id)
+    )
+
+
 def _live_edges_of(session: Session, node_id: uuid.UUID) -> list[Edge]:
     return list(
         session.scalars(
             select(Edge).where(
-                (Edge.from_node_id == node_id) | (Edge.to_node_id == node_id),
+                _hangs_from(node_id),
                 Edge.state != RecordState.MERGED.value,
             )
         )
@@ -342,7 +351,7 @@ def same_moment(session: Session, kind: Target, row: Any) -> dict[str, list[str]
             session.scalars(
                 all_rows(
                     select(Edge.id).where(
-                        (Edge.from_node_id == row.id) | (Edge.to_node_id == row.id),
+                        _hangs_from(row.id),
                         Edge.deleted_at == when,
                     )
                 )
@@ -380,29 +389,34 @@ def restore(session: Session, kind: Target, row: Any, touched: Touched) -> list[
     # a type change removed, did not: what went with it is what went at the same moment.
     cascade = (last.after or {}).get("cascade", {}) if last else same_moment(session, kind, row)
     if kind is Target.EDGE:
-        _check_edge_ends_live(session, row)
+        blocked = _edge_blocked(session, row)
+        if blocked == "merged":
+            raise EditRefused("merged", "A concept at one end was merged into another.")
+        if blocked:
+            raise EditRefused("endpoint_deleted", "Restore the concepts at both ends first.")
     if kind is Target.EVIDENCE:
-        statement = get_any(session, Target.STATEMENT, row.statement_id)
-        target = get_any(
-            session, Target.NODE if row.target_kind == "node" else Target.EDGE, row.target_id
-        )
-        if statement is None or statement.deleted_at or target is None or target.deleted_at:
+        blocked = _link_blocked(session, row)
+        if blocked == "merged":
+            raise EditRefused("merged", "The item this quote supported was merged into another.")
+        if blocked:
             raise EditRefused(
                 "link_end_deleted", "Restore the quote and the item it supports first."
             )
-        if target.state == RecordState.MERGED.value:
-            raise EditRefused("merged", "The item this quote supported was merged into another.")
     row.deleted_at = row.deleted_reason = None
+    session.flush()
     restored = [str(row.id)]
+    # What went with it comes back only where everything it joins is in the atlas: a
+    # relationship whose other end was deleted since stays deleted, and so do its quotes.
     for edge_id in cascade.get("edges", []):
         edge = get_any(session, Target.EDGE, uuid.UUID(edge_id))
-        if edge is not None and edge.deleted_at == when:
+        if edge is not None and edge.deleted_at == when and not _edge_blocked(session, edge):
             edge.deleted_at = edge.deleted_reason = None
             touched.edges.add(edge.id)
             restored.append(edge_id)
+    session.flush()
     for link_id in cascade.get("evidence", []):
         link = get_any(session, Target.EVIDENCE, uuid.UUID(link_id))
-        if link is not None and link.deleted_at == when:
+        if link is not None and link.deleted_at == when and not _link_blocked(session, link):
             link.deleted_at = link.deleted_reason = None
             (touched.nodes if link.target_kind == "node" else touched.edges).add(link.target_id)
             restored.append(link_id)
@@ -421,11 +435,30 @@ def restore(session: Session, kind: Target, row: Any, touched: Touched) -> list[
     return restored
 
 
-def _check_edge_ends_live(session: Session, edge: Edge) -> None:
-    for end in (edge.from_node_id, edge.to_node_id):
+def _edge_blocked(session: Session, edge: Edge) -> str | None:
+    """Why a relationship cannot come back: an end, or its Event, is deleted or merged."""
+    for end in (edge.from_node_id, edge.to_node_id, edge.context_event_id):
+        if end is None:
+            continue
         node = get_any(session, Target.NODE, end)
         if node is None or node.deleted_at is not None:
-            raise EditRefused("endpoint_deleted", "Restore the concepts at both ends first.")
+            return "deleted"
+        if node.state == RecordState.MERGED.value:
+            return "merged"
+    return None
+
+
+def _link_blocked(session: Session, link: Evidence) -> str | None:
+    """Why a quote cannot come back: its statement or what it supports is deleted or merged."""
+    statement = get_any(session, Target.STATEMENT, link.statement_id)
+    target = get_any(
+        session, Target.NODE if link.target_kind == "node" else Target.EDGE, link.target_id
+    )
+    if statement is None or statement.deleted_at or target is None or target.deleted_at:
+        return "deleted"
+    if target.state == RecordState.MERGED.value:
+        return "merged"
+    return None
 
 
 def _check_edge_unique(session: Session, edge: Edge) -> None:
@@ -498,6 +531,7 @@ def edit_node(
             from_type=types.get(e.from_node_id, ""),
             to_type=types.get(e.to_node_id, ""),
             from_is_node=e.from_node_id == node.id,
+            context_is_node=e.context_event_id == node.id,
         )
         for e in edges
     ]
@@ -576,7 +610,7 @@ def edit_edge(session: Session, edge: Edge, changes: dict[str, Any], touched: To
 def edit_statement(
     session: Session, statement: Statement, changes: dict[str, Any], touched: Touched
 ) -> None:
-    payload = clean_statement_edit(changes)
+    payload = clean_statement_edit(changes, snapshot(session, Target.STATEMENT, statement))
     for name, value in payload.items():
         if name in ("about_from", "about_to"):
             setattr(statement, name, datetime.date.fromisoformat(value) if value else None)
@@ -954,6 +988,29 @@ def purge(session: Session) -> dict[str, int]:
 # --- Surviving a reprocess --------------------------------------------------------
 
 
+def kept_drafts(
+    session: Session, run_id: uuid.UUID, drafts: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """A statements run's drafts as the owner left its statements (rule 19).
+
+    A reprocess from the concepts stage keeps the statement rows, so it works from
+    them: a statement the owner deleted is left out, and one they edited carries the
+    edit. Until the run has written its statements the drafts are unchanged.
+    """
+    rows = {
+        str(row.id): row
+        for row in session.scalars(all_rows(select(Statement).where(Statement.run_id == run_id)))
+    }
+    kept = []
+    for draft in drafts:
+        row = rows.get(draft["id"])
+        if row is None:
+            kept.append(draft)
+        elif row.deleted_at is None:
+            kept.append({**draft, **snapshot(session, Target.STATEMENT, row)})
+    return kept
+
+
 def reapply(session: Session, source_id: uuid.UUID, run_ids: Iterable[uuid.UUID]) -> int:
     """Re-apply the owner's edits and deletes to rows a commit has just recreated.
 
@@ -986,7 +1043,6 @@ def reapply(session: Session, source_id: uuid.UUID, run_ids: Iterable[uuid.UUID]
         .order_by(ItemEdit.edited_at, ItemEdit.id)
     ).all()
     applied = 0
-    touched = Touched()
     for edit in edits:
         if REAPPLIED in (edit.after or {}) or edit.target_id in fresh_ids:
             continue
@@ -999,6 +1055,7 @@ def reapply(session: Session, source_id: uuid.UUID, run_ids: Iterable[uuid.UUID]
         reason = Reason(edit.reason) if edit.reason else None
         try:
             with session.begin_nested():
+                touched = Touched()
                 before = snapshot(session, kind, row)
                 action = Action(edit.action)
                 if action is Action.DELETE and row.deleted_at is None:
@@ -1034,11 +1091,21 @@ def reapply(session: Session, source_id: uuid.UUID, run_ids: Iterable[uuid.UUID]
                     after={**after, REAPPLIED: str(edit.id)},
                     reason=reason,
                 )
+                # Inside the savepoint: an edit that now breaks a rule is undone alone,
+                # instead of failing the commit of the whole source.
+                finish(session, touched, None, None)
                 applied += 1
         except (EditRefused, RuleViolation):
             continue  # The edit no longer fits what the model proposed; it stays logged.
-    finish(session, touched, None, None)
     return applied
 
 
-__all__ = ["Action", "EditRefused", "Request", "Target", "perform", "reapply"]
+__all__ = [
+    "Action",
+    "EditRefused",
+    "Request",
+    "Target",
+    "kept_drafts",
+    "perform",
+    "reapply",
+]
