@@ -119,13 +119,14 @@ def nullable_enum(values: list[str]) -> dict[str, Any]:
 
 
 def json_type(fspec: dict[str, Any]) -> dict[str, Any]:
+    """An attribute's schema. Attributes are optional and left out when they do not
+    apply, rather than null: nine nullable attributes made the concepts schema's
+    compiled grammar too large for structured outputs (D-064)."""
     if fspec["type"] == "enum":
-        return nullable_enum(fspec["values"])
+        return {"type": "string", "enum": list(fspec["values"])}
     if fspec["type"] == "date":
-        return {"type": ["string", "null"], "description": "ISO date, YYYY-MM-DD."}
-    return {
-        "type": [{"text": "string", "boolean": "boolean", "integer": "integer"}[fspec["type"]], "null"]
-    }
+        return {"type": "string", "description": "ISO date, YYYY-MM-DD."}
+    return {"type": {"text": "string", "boolean": "boolean", "integer": "integer"}[fspec["type"]]}
 
 
 # ---------------------------------------------------------------------------

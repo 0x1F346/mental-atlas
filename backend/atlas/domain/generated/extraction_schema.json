@@ -170,93 +170,54 @@
                 "additionalProperties": false,
                 "properties": {
                   "relationship_to_owner": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
+                    "type": "string",
                     "description": "Person only. How this person relates to the owner, in the owner's words."
                   },
                   "is_self": {
-                    "type": [
-                      "boolean",
-                      "null"
-                    ],
+                    "type": "boolean",
                     "description": "Person only. True only for the owner's own Person node."
                   },
                   "start": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
+                    "type": "string",
                     "description": "Situation only. When the situation began"
                   },
                   "end": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
+                    "type": "string",
                     "description": "Situation only. When the situation ended"
                   },
                   "when": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
+                    "type": "string",
                     "description": "Event only. The date of the occasion"
                   },
                   "precision": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "day",
-                          "month",
-                          "year",
-                          "approximate",
-                          "unknown"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": "string",
+                    "enum": [
+                      "day",
+                      "month",
+                      "year",
+                      "approximate",
+                      "unknown"
                     ],
                     "description": "Event only. How precise `when` is."
                   },
                   "occurrence": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "happened",
-                          "planned"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": "string",
+                    "enum": [
+                      "happened",
+                      "planned"
                     ],
                     "description": "Event only. Whether the occasion has happened or is planned."
                   },
                   "body_area": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
+                    "type": "string",
                     "description": "Sensation only. Where in the body it is felt."
                   },
                   "progress": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "enum": [
-                          "open",
-                          "reached",
-                          "dropped"
-                        ]
-                      },
-                      {
-                        "type": "null"
-                      }
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "reached",
+                      "dropped"
                     ],
                     "description": "Goal only. Where the goal stands."
                   }
@@ -399,10 +360,7 @@
                 "additionalProperties": false,
                 "properties": {
                   "order": {
-                    "type": [
-                      "integer",
-                      "null"
-                    ],
+                    "type": "integer",
                     "description": "OCCURRED_IN only. Position within the event"
                   }
                 }
