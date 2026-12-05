@@ -238,3 +238,234 @@ Entry format:
 - Reason: The brief keeps callers and endpoints unchanged; anything needing an endpoint change is for the owner to ask for.
 - Alternatives considered: Adding a per-segment concepts endpoint for the transcript chips.
 - Approved by owner: not needed (within the approved restyle; the left-out items are listed for the owner)
+
+## D-026 (2026-12-05) Plan v2 adopted; decisions D-027 to D-057 record its section 3
+- Context: The owner wrote `docs/plan/IMPLEMENTATION_PLAN_V2.md`, which extends the project from the V1 atlas to the full mental health space: Ljós, the atlas behind him, and the tools around them. Its task M6-T6 asks for a decision entry for every row of its section 3, starting at D-026.
+- Decision: Plan v2 is adopted. It sets the build order and specifies all new work; v1 stays the specification for the atlas internals already built. Where they disagree, v2 wins. `CLAUDE.md`, `.claude/rules/` and `docs/PROGRESS.md` are updated to match (plan v2 section 14). D-027 to D-042 record the new decisions, D-043 to D-051 the changes to v1, and D-052 to D-057 the proposed vocabulary additions, which are not yet approved. Each entry is a short record; the plan section it cites is the full statement. The note at the top of this file says decisions already in the plan are not repeated; these are, because plan v2 asks for them.
+- Reason: Owner's instruction (M6-T6).
+- Alternatives considered: None.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-027 (2026-12-05) Ljós is the home page and the main way in
+- Context: Plan v2 section 3, "Interface".
+- Decision: Ljós is the home page and the main way into the space. Every tool is also reachable directly from the navigation. The map moves to `/atlas` (M7-T1).
+- Reason: The space's first goal is that the owner feels seen and cared for; the companion is how the space is used, not a feature on top of it (`docs/LJOS.md` section 1).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-028 (2026-12-05) The companion principles are requirements
+- Context: Plan v2 section 3, "Companion principles".
+- Decision: The seven principles and the "never does" list in `docs/LJOS.md` are requirements, enforced in code wherever code can check them (plan v2 sections 8.4 and 8.7).
+- Reason: A prompt alone does not enforce behaviour; the same reasoning as v1's rule that code validates all model output.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-029 (2026-12-05) No streaks, no decay, no guilt
+- Context: Plan v2 section 3, "Absence".
+- Decision: Nothing on screen reflects how often the owner visits. There are no streaks, nothing decays from absence, and nothing reproaches it. Design rule 17.
+- Reason: Absence is free (`docs/LJOS.md` principle 4). Monitoring and attendance pressure can feed rumination and harm the person the tool is for (plan v2 section 15).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-030 (2026-12-05) Region light shows knowledge, never wellbeing
+- Context: Plan v2 section 3, "Light".
+- Decision: A region's brightness shows how much the atlas knows there. It never shows wellbeing or attendance. Built in M12-T7.
+- Reason: Light that tracked mood or visits would become a score.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-031 (2026-12-05) Review before commit
+- Context: Plan v2 section 3, "Review before commit"; details in section 6A.
+- Decision: Nothing enters the atlas until the owner has seen it. After extraction and matching, a source waits in `needs_review`, and a review window shows every proposed statement, concept (grouped by type), relationship and unsorted item. The owner approves, edits or rejects each, then commits. Review is on for every source kind at first and can be switched off per kind (`review_mode`). Design rule 18. Built in M6R.
+- Reason: Extraction is unproven on live models, and the owner's rejections and edits are the best signal on its quality. This replaces the 30-item spot check in M6-T4.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-032 (2026-12-05) The owner can edit or delete any item
+- Context: Plan v2 section 3, "Editing and deleting items"; details in section 6A.
+- Decision: The owner can modify or delete any statement, concept or relationship at any time. A delete is soft: the row stays with `deleted_at` set and is excluded from the atlas, the map, every analysis job and every model context. Every edit is logged in `item_edits` with before and after values. Design rules 19 and 20.
+- Reason: The atlas is the owner's account of themselves; they must be able to correct it. Keeping deleted rows supports research and QA.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-033 (2026-12-05) What Ljós learns is reviewed like any source
+- Context: Plan v2 section 3, "Review of what Ljós learns".
+- Decision: Conversation batches go through the same review window. Ljós also plays back the important ones in conversation, and "What Ljós noted" (`/atlas/noted`) lists them all with edit and delete.
+- Reason: Ljós never stores something about the owner that they cannot see (`docs/LJOS.md` section 9), and he shows his work (principle 2).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-034 (2026-12-05) Only the owner corrects meaning
+- Context: Plan v2 section 3, "Corrections".
+- Decision: The pipeline never edits meaning in place. Only the owner does, through the review window or an edit, and each change is logged. `CLAUDE.md` rule 4 is reworded to say so.
+- Reason: Keeps v1's design rule 4 for everything automatic while allowing the owner's corrections.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-035 (2026-12-05) Item deletion is soft; source deletion is hard
+- Context: Plan v2 section 3, "Soft and hard deletion".
+- Decision: Deleting an item is soft and reversible. Deleting a source, or everything, is hard and removes media and rows, as in D-008. Soft-deleted items can be purged for good from settings (M6R-T8).
+- Reason: An item delete is a correction; a source delete is a privacy action and must remove the data.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-036 (2026-12-05) Structured data lives in signal tables, not the graph
+- Context: Plan v2 section 3, "Structured data".
+- Decision: Check-ins, medication, body data, practices and library records live in their own tables, called signals. They are not graph nodes. They meet the atlas on the timeline and through what the owner says about them. Signals are never inferred (design rule 15).
+- Reason: These are facts the owner entered, not interpretations, and they do not fit the evidence model of the graph.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-037 (2026-12-05) No new node types in plan v2
+- Context: Plan v2 section 3, "Vocabulary".
+- Decision: Plan v2 adds no node types. If the unsorted pile shows a real gap, the owner decides then. Enum additions are listed separately (D-052 to D-057).
+- Reason: Keeps the vocabulary stable while the atlas is proven.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-038 (2026-12-05) Only the owner's and the therapist's words become statements
+- Context: Plan v2 section 3, "Other people's words".
+- Decision: Book highlights, article text and Ljós's own turns never become statements. Only the owner's and the therapist's words do. Design rule 13.
+- Reason: If the model's or an author's words entered as evidence, the atlas would start to reflect them rather than the owner (plan v2 section 15).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-039 (2026-12-05) Practices and Journeys are the two guided-session tools
+- Context: Plan v2 section 3, "Guided sessions".
+- Decision: Meditation and guided sessions are one tool, Practices. Psychedelic sessions are Journeys: preparation and integration are supported, and the session itself gets a minimal screen with no AI conversation.
+- Reason: An altered state combined with a chat model is unsafe (plan v2 section 15).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-040 (2026-12-05) The calendar is the timeline view
+- Context: Plan v2 section 3, "Calendar".
+- Decision: There is no calendar tool. The calendar is the timeline view, plus a read-only ICS feed from the owner's existing calendar. No write access.
+- Reason: The owner already has a calendar.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-041 (2026-12-05) The phone gets an installable web app, earlier than v1 planned
+- Context: Plan v2 section 3, "Phone".
+- Decision: The phone gets a responsive installable web app, with phone-sized layouts from Stage B and installation in Stage I (M30). No native app.
+- Reason: Capture and conversation happen away from a desk.
+- Alternatives considered: A native app; not chosen.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-042 (2026-12-05) Notifications are off by default and owner-set only
+- Context: Plan v2 section 3, "Notifications".
+- Decision: Notifications are off by default. The only ones offered are reminders the owner sets. Ljós never nudges the owner to come back. Adding a notification needs the owner's approval (`CLAUDE.md`).
+- Reason: Return nudges reward use for its own sake and can replace people (plan v2 section 15).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-043 (2026-12-05) The API may stream Ljós's replies inline; changes v1
+- Context: Plan v2 section 3, changes to v1. v1 said the API never calls an AI provider inline.
+- Decision: Still true for everything that writes to the atlas. One exception: the API streams Ljós's replies through a `ConversationModel` interface. That path can read the atlas and can never write to it (design rule 12; proven by a test in M8-T6).
+- Reason: A conversation cannot wait on the job queue.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-044 (2026-12-05) Sources are reviewed before commit; changes v1
+- Context: Plan v2 section 3, changes to v1. v1 said everything enters the atlas automatically.
+- Decision: Everything is reviewed by the owner before commit, per source kind, until the owner switches review off for that kind. See D-031.
+- Reason: As D-031.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-045 (2026-12-05) The owner may change meaning in place; changes v1 design rule 4
+- Context: Plan v2 section 3, changes to v1. v1 design rule 4 said meaning is never changed in place.
+- Decision: Still true for the pipeline and every job. The owner may edit or soft-delete an item, and the change is logged. See D-032 and D-034.
+- Reason: As D-032.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-046 (2026-12-05) Deleting a single item is soft; changes D-008 in part
+- Context: Plan v2 section 3, changes to v1. D-008 says retraction deletes rows.
+- Decision: Still true when a source is deleted or reprocessed. Deleting a single item is a soft delete instead (`deleted_at`). D-008 stands for retraction. See D-035.
+- Reason: As D-035.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-047 (2026-12-05) Build in the order of plan v2 section 11; changes the V1-only scope
+- Context: Plan v2 section 3, changes to v1. v1 and `CLAUDE.md` said "Build V1 only".
+- Decision: Build one milestone at a time in the order of plan v2 section 11, and do not start past a stage gate until the owner says so. The Scope section of `CLAUDE.md` is replaced with the text from plan v2 section 14. Multi-user (v1 phase 6) stays out; every table still carries `user_id`.
+- Reason: Owner's instruction.
+- Alternatives considered: None.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-048 (2026-12-05) Conversation comes first after V1; changes v1's phase order
+- Context: Plan v2 section 3, changes to v1. v1 put chat in phase 3, after analysis jobs.
+- Decision: Conversation comes first, straight after V1 is proven: Stage B (M7 to M12), before the analysis jobs in Stage D.
+- Reason: Ljós is the way the space is used, and the first goal is that the owner feels seen.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-049 (2026-12-05) Ljós's greeting may mention the atlas; refines on-demand insights
+- Context: Plan v2 section 3, changes to v1. v1 said insights on demand only at first.
+- Decision: Unchanged in spirit. Ljós's greeting may mention something from the atlas when the owner opens the space. Nothing is pushed.
+- Reason: The return greeting is how Ljós shows he remembers (plan v2 section 8.9).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-050 (2026-12-05) Phone layouts from Stage B; changes v1's phase 5
+- Context: Plan v2 section 3, changes to v1. v1 put mobile in phase 5.
+- Decision: Phone-sized layouts from Stage B (every screen works at 390 px wide), and the installable web app in Stage I. See D-041.
+- Reason: As D-041.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-051 (2026-12-05) Conversation sources are processed in batches; changes the stage key
+- Context: Plan v2 section 3, changes to v1. v1 keys stages by source, stage and pipeline version.
+- Decision: Conversation sources are processed in batches. `runs` gains `segment_from` and `segment_to`, and idempotency holds per (source, stage, pipeline version, segment range). Reprocessing a `chat` source retracts every batch. Built in M10-T1 and M10-T2.
+- Reason: A conversation source grows while it is open; waiting for it to close would delay what Ljós learns.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: yes (plan v2, 2026-12-05)
+
+## D-052 (2026-12-05) Proposed vocabulary addition: `source_kind` `chat`
+- Context: Plan v2 section 3, vocabulary changes. A conversation with Ljós needs its own source kind.
+- Decision: Proposed, not applied. Add `chat` to `source_kind` in M8-T1, with a version bump, `make generate` and a migration.
+- Reason: Conversation turns become segments on a `chat` source (D-051).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M8. Rule 6 in `CLAUDE.md` applies.
+
+## D-053 (2026-12-05) Proposed vocabulary addition: `source_kind` `check_in`
+- Context: Plan v2 section 3, vocabulary changes. The free-text note on a check-in becomes a source.
+- Decision: Proposed, not applied. Add `check_in` to `source_kind` in M13-T1.
+- Reason: The note goes through the pipeline like a journal entry; the numbers stay a signal (D-036).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M13.
+
+## D-054 (2026-12-05) Proposed vocabulary addition: `source_kind` `note`
+- Context: Plan v2 section 3, vocabulary changes. The owner's note on a practice, a journey, an experiment or a library item becomes a source.
+- Decision: Proposed, not applied. Add `note` to `source_kind` in M24-T1.
+- Reason: Only the owner's words enter the atlas (D-038), so the note, not the item, is the source.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M24.
+
+## D-055 (2026-12-05) Proposed vocabulary addition: `source_kind` `test_data`
+- Context: Plan v2 section 3, vocabulary changes. D-020 marks uploaded test data with a `metadata.test_data` flag.
+- Decision: Proposed, not applied. Add `test_data` to `source_kind` in M16-T3, replacing the flag from D-020.
+- Reason: A source kind can be filtered and constrained; a metadata flag cannot.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M16.
+
+## D-056 (2026-12-05) Proposed vocabulary addition: `source_status` `open`
+- Context: Plan v2 section 3, vocabulary changes. A conversation still in progress needs a status.
+- Decision: Proposed, not applied. Add `open` to `source_status` in M8-T1.
+- Reason: A `chat` source grows while the conversation lasts (D-051).
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M8.
+
+## D-057 (2026-12-05) Proposed vocabulary addition: `source_status` `needs_review`
+- Context: Plan v2 section 3, vocabulary changes. A source whose extraction has finished waits for the owner's review before commit (D-031).
+- Decision: Proposed, not applied. Add `needs_review` to `source_status` in M6R-T1.
+- Reason: The pipeline pauses at review the same way it pauses for the speaker check.
+- Alternatives considered: Not recorded in the plan.
+- Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M6R, the next milestone after M6-T7.
+
+## D-058 (2026-12-05) Every milestone stops for the owner again; D-003 no longer applies
+- Context: D-003 authorised Claude Code on 2026-11-25 to commit, push and merge milestones without stopping. Plan v2 section 11 says each milestone ends with its checks, a report in `docs/PROGRESS.md` and a stop for the owner, and section 0 says not to start past a stage gate until the owner says so.
+- Decision: From plan v2 on, Claude Code stops at the end of each milestone, and at any task the plan marks "stop for review", and does not merge into `main`. Work is committed on a branch named as in D-001 (this task: `m6-t6-plan-v2`) for the owner to review and merge.
+- Reason: Plan v2 replaces the unattended working mode with one stop per milestone.
+- Alternatives considered: Treating D-003 as still in force; rejected because it conflicts with plan v2 section 11, and plan v2 wins.
+- Approved by owner: not yet. The owner should confirm or restore D-003.
