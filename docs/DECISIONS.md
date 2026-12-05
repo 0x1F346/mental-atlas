@@ -570,3 +570,11 @@ Entry format:
 - Alternatives considered: Asking ElevenLabs to enable zero retention on the account. Keeping the hand-built fixture.
 - Open: Real therapy audio sent to ElevenLabs will be kept in its logs under its standard retention terms. Moving Claude to Vertex AI Model Garden in `trev-sandbox` was discussed and deferred by the owner; it is not part of M6-T7.
 - Approved by owner: yes (2026-12-05)
+
+## D-064 (2026-12-05) Nullable enums in the extraction schema are written with `anyOf`
+
+- Context: The first live `make eval` (M6-T7) failed on every fixture: the statements pass worked, and every concepts request was rejected with HTTP 400 (`model_rejected_request`), so nothing was scored. One diagnostic call, approved by the owner, sent the concepts schema with a one-line invented prompt and printed only the API's error: `output_config.format.schema: Invalid schema: Enum value 'coping_tool' does not match declared type '['string', 'null']'`. Structured outputs rejects an `enum` declared under a type list. The generator wrote every nullable enum that way (`kind`, and the enum attributes `precision`, `occurrence`, `progress`). The fake model never sees the schema, so no test caught it.
+- Decision: `ontology/generate.py` writes a nullable enum as `{"anyOf": [{"type": "string", "enum": [...]}, {"type": "null"}]}`, through one helper, `nullable_enum`, and the extraction schema is regenerated. The values, the vocabulary and the prompts do not change, and code validates the output as before. A test now fails if either extraction schema has an enum under a type list, or exceeds the documented limits of 24 optional and 16 union-typed properties. The concepts schema is at 20 and 15, close to both limits; a vocabulary change that adds attributes may need the schema reshaped.
+- Reason: It is the form the API accepts, and it counts the same against the union limit.
+- Alternatives considered: Dropping null from the enums and making the fields optional; rejected, because the schema is already near the optional-property limit.
+- Approved by owner: not yet. It changes no vocabulary or settled decision; it is listed for the end-of-task review.

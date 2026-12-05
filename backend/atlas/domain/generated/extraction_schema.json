@@ -146,20 +146,23 @@
                 "description": "One short sentence."
               },
               "kind": {
-                "type": [
-                  "string",
-                  "null"
-                ],
-                "enum": [
-                  "coping_tool",
-                  "diagnosis",
-                  "employer",
-                  "family",
-                  "friend_circle",
-                  "other",
-                  "physical",
-                  "strength",
-                  null
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "enum": [
+                      "coping_tool",
+                      "diagnosis",
+                      "employer",
+                      "family",
+                      "friend_circle",
+                      "other",
+                      "physical",
+                      "strength"
+                    ]
+                  },
+                  {
+                    "type": "null"
+                  }
                 ]
               },
               "attributes": {
@@ -202,29 +205,35 @@
                     "description": "Event only. The date of the occasion"
                   },
                   "precision": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "enum": [
-                      "day",
-                      "month",
-                      "year",
-                      "approximate",
-                      "unknown",
-                      null
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "day",
+                          "month",
+                          "year",
+                          "approximate",
+                          "unknown"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
                     ],
                     "description": "Event only. How precise `when` is."
                   },
                   "occurrence": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "enum": [
-                      "happened",
-                      "planned",
-                      null
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "happened",
+                          "planned"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
                     ],
                     "description": "Event only. Whether the occasion has happened or is planned."
                   },
@@ -236,15 +245,18 @@
                     "description": "Sensation only. Where in the body it is felt."
                   },
                   "progress": {
-                    "type": [
-                      "string",
-                      "null"
-                    ],
-                    "enum": [
-                      "open",
-                      "reached",
-                      "dropped",
-                      null
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "open",
+                          "reached",
+                          "dropped"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
                     ],
                     "description": "Goal only. Where the goal stands."
                   }

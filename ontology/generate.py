@@ -112,9 +112,15 @@ def ts_type(fspec: dict[str, Any]) -> str:
     ]
 
 
+def nullable_enum(values: list[str]) -> dict[str, Any]:
+    """One of `values`, or null. Structured outputs rejects an enum under a type list
+    such as ["string", "null"], so the null goes in its own branch (D-064)."""
+    return {"anyOf": [{"type": "string", "enum": list(values)}, {"type": "null"}]}
+
+
 def json_type(fspec: dict[str, Any]) -> dict[str, Any]:
     if fspec["type"] == "enum":
-        return {"type": ["string", "null"], "enum": [*fspec["values"], None]}
+        return nullable_enum(fspec["values"])
     if fspec["type"] == "date":
         return {"type": ["string", "null"], "description": "ISO date, YYYY-MM-DD."}
     return {
@@ -408,7 +414,7 @@ def render_extraction_schema(v: Vocabulary) -> str:
                                 "name": {"type": "string"},
                                 "also_called": {"type": "array", "items": {"type": "string"}, "description": "Other names the speakers use for this same concept in these statements, such as a person's first name alongside 'my mum'."},
                                 "description": {"type": "string", "description": "One short sentence."},
-                                "kind": {"type": ["string", "null"], "enum": [*all_kinds, None]},
+                                "kind": nullable_enum(all_kinds),
                                 "attributes": {"type": "object", "additionalProperties": False, "properties": attribute_properties},
                                 "life_area_weights": {
                                     "type": "object",
