@@ -160,3 +160,42 @@ def test_vocabulary_is_enforced_by_the_database(db: Session, user_id: uuid.UUID)
     edge("SERVES", feeling.id, need.id)
     with pytest.raises(DBAPIError), db.begin_nested():
         edge("SERVES", person.id, need.id)
+
+
+def test_the_edit_log_is_append_only(db: Session, user_id: uuid.UUID) -> None:
+    db.execute(
+        text(
+            "INSERT INTO item_edits (id, user_id, target_kind, target_id, fingerprint, action) "
+            "VALUES (:id, :user_id, 'node', :target, 'f', 'delete')"
+        ),
+        {"id": uuid.uuid4(), "user_id": user_id, "target": uuid.uuid4()},
+    )
+    with pytest.raises(DBAPIError), db.begin_nested():
+        db.execute(text("UPDATE item_edits SET action = 'restore'"))
+
+
+def test_a_deleted_relationship_does_not_block_the_same_one_again(
+    db: Session, user_id: uuid.UUID
+) -> None:
+    feeling, need = (
+        Node(
+            user_id=user_id,
+            type=t,
+            name=t,
+            normalized_name=t,
+            status="stated",
+            schema_version=1,
+        )
+        for t in ("feeling", "need")
+    )
+    db.add_all([feeling, need])
+    db.flush()
+    insert = text(
+        "INSERT INTO edges (id, user_id, type, from_node_id, to_node_id, status, deleted_at) "
+        "VALUES (:id, :user_id, 'SERVES', :f, :t, 'stated', :deleted_at)"
+    )
+    values = {"user_id": user_id, "f": feeling.id, "t": need.id}
+    db.execute(insert, {**values, "id": uuid.uuid4(), "deleted_at": NOW})
+    db.execute(insert, {**values, "id": uuid.uuid4(), "deleted_at": None})
+    with pytest.raises(DBAPIError), db.begin_nested():
+        db.execute(insert, {**values, "id": uuid.uuid4(), "deleted_at": None})

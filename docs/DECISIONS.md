@@ -579,3 +579,19 @@ Entry format:
 - Alternatives considered: Dropping null from the enums and making the fields optional; rejected, because the schema is already near the optional-property limit.
 - Follow-up, same day: with the enums fixed, the second live `make eval` was still rejected on every concepts request. Diagnostic calls, which the owner said need no separate approval, returned "The compiled grammar is too large". Each half of the schema compiled alone, and the whole schema compiled without the concept `attributes` object. Making every property required, or turning the enum attributes into plain strings, was still too large. Concept and relationship attributes are now optional and never null: an attribute that does not apply is left out (`json_type` in the generator), and enum attributes keep their enum. `kind` stays a nullable `anyOf`. The concepts schema now has 20 optional and 6 union-typed properties, and the live API accepted it (one call, 3,058 input tokens). The code already drops missing attributes and validates the rest against the generated models, so only the generated extraction schema changed. A list of `{name, value}` pairs also compiled; it was not chosen because it would change the output shape and lose each attribute's type.
 - Approved by owner: yes (2026-12-05, at the review of M6-T7)
+
+## D-065 (2026-12-05) Schema for review, edits and soft deletion (M6R-T2)
+
+- Context: Plan v2 section 6A and M6R-T2 name the columns and tables but leave some details open.
+- Decision: Migration 0005.
+  - `statements`, `nodes`, `edges` and `evidence` gain `deleted_at` and `deleted_reason`. A reason needs a delete.
+  - The review classes (`wrong_quote`, `wrong_speaker`, `wrong_type`, `over_reach`, `duplicate`, `other`), the verdicts (`approved`, `edited`, `rejected`) and the edit actions (`edit`, `delete`, `restore`, `merge`, `split`) are check constraints written in the migration and constants in code, as `runs.status` and `jobs.status` are. They are not in `ontology/atlas.yaml`: the plan's list of vocabulary changes names only the six enum values of D-059, and these describe the owner's handling of items, not the atlas's meaning.
+  - `review_decisions` and `item_edits` use `node`, `edge` and `statement` (and `evidence` for edits) as item kinds, the names `evidence.target_kind` already uses. The screen says concept and relationship.
+  - `review_decisions` also has `as_new` (the owner split a match off as a new concept) and `carried_from` (the decision it was pre-filled from after a reprocess). One row per item per run: `(run_id, item_kind, item_key)` is unique.
+  - `item_edits` also has `source_id`, set when the item belongs to one source (a statement, or an evidence link), so deleting a source still removes every copy of its content (D-008). The application role may insert, read and delete rows, never update them: the log is append only. Deletes happen only with the source or a purge.
+  - `nodes.owner_set` lists fields the owner set by hand (`name`, `life_area`), which a later commit or recompute never overwrites.
+  - The unique index on active relationships now skips deleted rows, so deleting a relationship does not block the same one being recorded again.
+  - `review_mode` per source kind is stored in a new `user_settings` table, one row per user, as `review_modes` (`{kind: "always" | "off"}`). A kind not listed is `always`, the plan's default.
+- Reason: The simplest shape that serves M6R-T3 to T9 without a vocabulary change.
+- Alternatives considered: Putting the review classes in the vocabulary (needs the owner's approval for a change the plan does not list). A settings column on `users` (the plan's later settings will hold more than this).
+- Approved by owner: not needed (the plan specifies the tables; details within it)
