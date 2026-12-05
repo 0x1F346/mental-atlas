@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.db import atlas_store
+from atlas.db.live import all_rows
 from atlas.db.models import (
     Edge,
     Evidence,
@@ -56,8 +57,9 @@ def insert_statements(
         str(s.id): s
         for s in ctx.session.scalars(select(Segment).where(Segment.source_id == ctx.source.id))
     }
+    # Whether this run already wrote its statements, deleted ones included.
     present = ctx.session.scalar(
-        select(func.count()).select_from(Statement).where(Statement.run_id == run.id)
+        all_rows(select(func.count()).select_from(Statement).where(Statement.run_id == run.id))
     )
     facts: dict[str, tuple[str, datetime.datetime]] = {}
     for draft in drafts:
@@ -146,7 +148,9 @@ def commit_stage(ctx: StageContext) -> Outcome:
 
     # Committing the same proposal again replaces what the earlier commit wrote.
     already = session.scalar(
-        select(func.count()).select_from(Evidence).where(Evidence.run_id == concepts_run.id)
+        all_rows(
+            select(func.count()).select_from(Evidence).where(Evidence.run_id == concepts_run.id)
+        )
     )
     if already:
         atlas_store.retract_run(session, concepts_run.id)

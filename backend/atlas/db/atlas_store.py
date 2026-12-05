@@ -1,6 +1,8 @@
 """Writes to the atlas that must stay exact: recomputing derived fields and retraction.
 
-Everything here runs inside the caller's user-scoped transaction.
+Everything here runs inside the caller's user-scoped transaction. Recompute reads
+live rows only. Retraction removes exactly what a run wrote, soft-deleted rows
+included, so its reads are marked `all_rows`.
 """
 
 import uuid
@@ -11,6 +13,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from atlas.db.live import all_rows
 from atlas.db.models import (
     Edge,
     Evidence,
@@ -156,9 +159,11 @@ def _evidence_counts(session: Session, kind: str, ids: set[uuid.UUID]) -> dict[u
     if not ids:
         return {}
     rows = session.execute(
-        select(Evidence.target_id, func.count())
-        .where(Evidence.target_kind == kind, Evidence.target_id.in_(ids))
-        .group_by(Evidence.target_id)
+        all_rows(
+            select(Evidence.target_id, func.count())
+            .where(Evidence.target_kind == kind, Evidence.target_id.in_(ids))
+            .group_by(Evidence.target_id)
+        )
     )
     return {target_id: count for target_id, count in rows}
 
@@ -169,11 +174,13 @@ def _adopt(
     """Re-attribute surviving rows to the run of their earliest remaining evidence."""
     for row_id in ids:
         run_id = session.execute(
-            select(Evidence.run_id)
-            .join(Statement, Statement.id == Evidence.statement_id)
-            .where(Evidence.target_kind == kind, Evidence.target_id == row_id)
-            .order_by(Statement.said_at, Evidence.id)
-            .limit(1)
+            all_rows(
+                select(Evidence.run_id)
+                .join(Statement, Statement.id == Evidence.statement_id)
+                .where(Evidence.target_kind == kind, Evidence.target_id == row_id)
+                .order_by(Statement.said_at, Evidence.id)
+                .limit(1)
+            )
         ).scalar_one()
         session.execute(update(model).where(model.id == row_id).values(run_id=run_id))
 
@@ -187,11 +194,11 @@ def retract_run(session: Session, run_id: uuid.UUID) -> Retraction:
     touching = (Evidence.run_id == run_id) | Evidence.statement_id.in_(statement_ids)
     touched: dict[str, set[uuid.UUID]] = {NODE: set(), EDGE: set()}
     for kind, target_id in session.execute(
-        select(Evidence.target_kind, Evidence.target_id).where(touching)
+        all_rows(select(Evidence.target_kind, Evidence.target_id).where(touching))
     ):
         touched[kind].add(target_id)
-    created_nodes = set(session.scalars(select(Node.id).where(Node.run_id == run_id)))
-    created_edges = set(session.scalars(select(Edge.id).where(Edge.run_id == run_id)))
+    created_nodes = set(session.scalars(all_rows(select(Node.id).where(Node.run_id == run_id))))
+    created_edges = set(session.scalars(all_rows(select(Edge.id).where(Edge.run_id == run_id))))
 
     result.evidence = session.execute(delete(Evidence).where(touching)).rowcount  # type: ignore[attr-defined]
     result.statements = session.execute(
@@ -209,12 +216,16 @@ def retract_run(session: Session, run_id: uuid.UUID) -> Retraction:
 
     node_counts = _evidence_counts(session, NODE, created_nodes)
     in_use = set(
-        session.scalars(select(Edge.from_node_id).where(Edge.from_node_id.in_(created_nodes)))
-    ) | set(session.scalars(select(Edge.to_node_id).where(Edge.to_node_id.in_(created_nodes))))
+        session.scalars(
+            all_rows(select(Edge.from_node_id).where(Edge.from_node_id.in_(created_nodes)))
+        )
+    ) | set(
+        session.scalars(all_rows(select(Edge.to_node_id).where(Edge.to_node_id.in_(created_nodes))))
+    )
     in_use |= {
         node_id
         for node_id in session.scalars(
-            select(Edge.context_event_id).where(Edge.context_event_id.in_(created_nodes))
+            all_rows(select(Edge.context_event_id).where(Edge.context_event_id.in_(created_nodes)))
         )
         if node_id is not None
     }

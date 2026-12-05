@@ -595,3 +595,13 @@ Entry format:
 - Reason: The simplest shape that serves M6R-T3 to T9 without a vocabulary change.
 - Alternatives considered: Putting the review classes in the vocabulary (needs the owner's approval for a change the plan does not list). A settings column on `users` (the plan's later settings will hold more than this).
 - Approved by owner: not needed (the plan specifies the tables; details within it)
+
+## D-066 (2026-12-05) The live-rows filter is a session hook, with one marked way past it (M6R-T3)
+
+- Context: Design rule 19 and M6R-T3: one shared filter in the db layer keeps soft-deleted rows out of the map, `GraphStore`, matching, the shortlist, recompute and every model context, every existing read moves onto it, and a test fails if a query skips it.
+- Decision: `atlas/db/live.py` installs one `do_orm_execute` hook on every SQLAlchemy session, from the `atlas.db` package itself, so it is in place whenever the db layer is imported. It adds `deleted_at IS NULL` for `statements`, `nodes`, `edges` and `evidence` to every ORM SELECT, joins, subqueries, column-only selects, counts and `session.get` included. Every existing read is therefore on it without being rewritten. Writes (UPDATE, DELETE) are not filtered, and neither is the refresh of an object already loaded.
+  The only way to see deleted rows is to wrap one statement in `all_rows(...)`. `tests/test_live_rows.py` fails if a module outside its allow-list uses it, if anything sets the option by hand, or if raw SQL in `atlas/` reads these four tables. Today's allow-list: exact retraction in `atlas_store` (rule 3: reprocessing and deleting a source remove soft-deleted rows too), and the commit stage's check of whether its run already wrote rows. M6R-T7 and T8 add the edit jobs, the deleted list, restore and purge.
+  Recompute reads live rows only, so a deleted evidence link or statement no longer counts towards status, `noticed_by`, counts, dates or life area, and a concept or relationship with no live evidence left is marked `retracted` and leaves the map, as section 6A asks.
+- Reason: A filter applied by hand at each call site can be forgotten by the next query; a hook cannot, and the test keeps the exceptions visible.
+- Alternatives considered: A helper (`live(select(Node))`) called at every read, with a test that parses each query; more code to change and easier to miss in joins and subqueries. A database view per table; the ORM models would have to point at views for reads and tables for writes.
+- Approved by owner: not needed (implements rule 19)
