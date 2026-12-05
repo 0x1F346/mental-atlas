@@ -1,0 +1,255 @@
+"""The items a source proposes, and the owner's decisions applied to them before commit.
+
+A proposal is what the concepts stage (or a test-data import) keeps on its run:
+statement drafts, and nodes and edges matched against the atlas. The review window
+shows one item per statement, node and edge; each gets a verdict. Commit applies
+the verdicts here, then writes what is left exactly as it would have without review.
+"""
+
+import copy
+import uuid
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from enum import StrEnum
+from typing import Any
+
+from atlas.db.ids import new_id
+from atlas.review.fingerprints import edge_fingerprint, node_fingerprint, statement_fingerprint
+
+
+class ItemKind(StrEnum):
+    STATEMENT = "statement"
+    NODE = "node"
+    EDGE = "edge"
+
+
+class Verdict(StrEnum):
+    APPROVED = "approved"
+    EDITED = "edited"
+    REJECTED = "rejected"
+
+
+class Reason(StrEnum):
+    """The review classes (section 6A), for a rejection, an edit or a delete."""
+
+    WRONG_QUOTE = "wrong_quote"
+    WRONG_SPEAKER = "wrong_speaker"
+    WRONG_TYPE = "wrong_type"
+    OVER_REACH = "over_reach"
+    DUPLICATE = "duplicate"
+    OTHER = "other"
+
+
+# What the owner may change on each kind of item. Never a quote or a speaker.
+STATEMENT_FIELDS = ("text", "kind", "about_time_text", "about_from", "about_to")
+NODE_FIELDS = ("name", "description", "type", "kind", "attributes", "life_area", "aliases")
+EDGE_FIELDS = (
+    "type",
+    "from_node_id",
+    "to_node_id",
+    "context_event_id",
+    "valid_from",
+    "valid_to",
+    "attributes",
+)
+
+
+@dataclass(frozen=True)
+class ProposedItem:
+    kind: ItemKind
+    key: str
+    fingerprint: str
+
+
+@dataclass(frozen=True)
+class Ruling:
+    """One decision, as commit needs it."""
+
+    verdict: Verdict
+    edited_payload: dict[str, Any] | None = None
+    as_new: bool = False
+
+
+@dataclass
+class Applied:
+    """A proposal with the owner's decisions applied. Counts only; safe to log."""
+
+    drafts: list[dict[str, Any]]
+    proposal: dict[str, Any]
+    rejected: dict[str, int] = field(default_factory=dict)
+
+    def count(self, kind: ItemKind) -> None:
+        self.rejected[kind.value] = self.rejected.get(kind.value, 0) + 1
+
+
+def is_reviewed(node: Mapping[str, Any]) -> bool:
+    """An existing concept that is only a relationship's end proposes nothing about itself."""
+    return bool(node["is_new"] or node["evidence"])
+
+
+def edge_key(edge: Mapping[str, Any]) -> str:
+    """An edge has no id until it is written; its type and ends name it in the proposal."""
+    context = edge.get("context_event_id") or ""
+    return f"{edge['type']}|{edge['from_node_id']}|{edge['to_node_id']}|{context}"
+
+
+def statement_span(draft: Mapping[str, Any], segment_starts: Mapping[str, int]) -> tuple[int, int]:
+    """The quote's span in the whole source, as stored on the statement."""
+    start = segment_starts[draft["segment_id"]]
+    return start + int(draft["quote_start"]), start + int(draft["quote_end"])
+
+
+def proposed_items(
+    source_id: uuid.UUID,
+    drafts: list[dict[str, Any]],
+    proposal: Mapping[str, Any],
+    segment_starts: Mapping[str, int],
+) -> list[ProposedItem]:
+    items = [
+        ProposedItem(
+            ItemKind.STATEMENT,
+            draft["id"],
+            statement_fingerprint(source_id, *statement_span(draft, segment_starts)),
+        )
+        for draft in drafts
+    ]
+    node_prints: dict[str, str] = {}
+    for node in proposal["nodes"]:
+        node_prints[node["node_id"]] = node_fingerprint(node["type"], node["name"])
+        if is_reviewed(node):
+            items.append(ProposedItem(ItemKind.NODE, node["node_id"], node_prints[node["node_id"]]))
+    for edge in proposal["edges"]:
+        items.append(
+            ProposedItem(
+                ItemKind.EDGE,
+                edge_key(edge),
+                edge_fingerprint(
+                    edge["type"],
+                    node_prints.get(edge["from_node_id"], ""),
+                    node_prints.get(edge["to_node_id"], ""),
+                ),
+            )
+        )
+    return items
+
+
+# Looks up an existing node's kind, description and attributes, for a match split off as new.
+type ExistingLookup = Callable[[str], dict[str, Any]]
+
+
+def apply_rulings(
+    drafts: list[dict[str, Any]],
+    proposal: Mapping[str, Any],
+    rulings: Mapping[tuple[ItemKind, str], Ruling],
+    existing: ExistingLookup,
+) -> Applied:
+    """Apply approved, edited and rejected verdicts. An item with no ruling is approved.
+
+    Cascades, as section 6A sets them out: a rejected statement is removed as evidence
+    everywhere; a rejected concept takes the relationships that need it (an Event that
+    is only a relationship's context is cleared from it); a new concept or a
+    relationship left with no evidence is rejected with it.
+    """
+    out = Applied(drafts=[], proposal={**proposal, "nodes": [], "edges": []})
+
+    def ruling(kind: ItemKind, key: str) -> Ruling:
+        return rulings.get((kind, key), Ruling(Verdict.APPROVED))
+
+    for draft in drafts:
+        decided = ruling(ItemKind.STATEMENT, draft["id"])
+        if decided.verdict is Verdict.REJECTED:
+            out.count(ItemKind.STATEMENT)
+            continue
+        draft = dict(draft)
+        if decided.verdict is Verdict.EDITED and decided.edited_payload:
+            for name in STATEMENT_FIELDS:
+                if name in decided.edited_payload:
+                    draft[name] = decided.edited_payload[name]
+        out.drafts.append(draft)
+
+    # A statement that is not among the drafts was deleted by the owner after the proposal.
+    kept_statements = {draft["id"] for draft in out.drafts}
+
+    def live_evidence(links: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        return [link for link in links if link["statement_id"] in kept_statements]
+
+    renamed: dict[str, str] = {}  # Proposal node id -> the id it is written under.
+    dropped: set[tuple[str, str]] = set()  # (type, name) of concepts left out.
+    for node in proposal["nodes"]:
+        decided = ruling(ItemKind.NODE, node["node_id"])
+        if decided.verdict is Verdict.REJECTED:
+            out.count(ItemKind.NODE)
+            dropped.add((node["type"], node["name"]))
+            continue
+        node = copy.deepcopy(node)
+        had_evidence = bool(node["evidence"])
+        node["evidence"] = live_evidence(node["evidence"])
+        if not node["is_new"] and decided.as_new:
+            # The owner says this is not the existing concept: it becomes a new one.
+            renamed[node["node_id"]] = str(new_id())
+            node = {**node, **existing(node["node_id"]), "node_id": renamed[node["node_id"]]}
+            node["is_new"] = True
+            node["as_new"] = True  # Commit must not fold it back into a same-named concept.
+        if node["is_new"] and decided.verdict is Verdict.EDITED and decided.edited_payload:
+            _edit_node(node, decided.edited_payload)
+        if node["is_new"] and had_evidence and not node["evidence"]:
+            out.count(ItemKind.NODE)  # Left with no approved evidence.
+            dropped.add((proposal_type(proposal, node), node["name"]))
+            continue
+        out.proposal["nodes"].append(node)
+
+    kept = {node["node_id"] for node in out.proposal["nodes"]}
+    for edge in proposal["edges"]:
+        decided = ruling(ItemKind.EDGE, edge_key(edge))
+        edge = copy.deepcopy(edge)
+        if decided.verdict is Verdict.EDITED and decided.edited_payload:
+            for name in EDGE_FIELDS:
+                if name in decided.edited_payload:
+                    edge[name] = decided.edited_payload[name]
+        for end in ("from_node_id", "to_node_id", "context_event_id"):
+            if edge.get(end) in renamed:
+                edge[end] = renamed[edge[end]]
+        if edge.get("context_event_id") and edge["context_event_id"] not in kept:
+            edge["context_event_id"] = None
+        edge["evidence"] = live_evidence(edge["evidence"])
+        if (
+            decided.verdict is Verdict.REJECTED
+            or edge["from_node_id"] not in kept
+            or edge["to_node_id"] not in kept
+            or not edge["evidence"]
+        ):
+            out.count(ItemKind.EDGE)
+            continue
+        out.proposal["edges"].append(edge)
+    # The matching log keeps no entry for a concept the owner left out.
+    out.proposal["decisions"] = [
+        d
+        for d in proposal.get("decisions", [])
+        if (d["proposed"]["type"], d["proposed"]["name"]) not in dropped
+    ]
+    return out
+
+
+def proposal_type(proposal: Mapping[str, Any], node: Mapping[str, Any]) -> str:
+    """The type a node was proposed with, before any edit."""
+    for original in proposal["nodes"]:
+        if original["node_id"] == node["node_id"]:
+            return str(original["type"])
+    return str(node["type"])
+
+
+def _edit_node(node: dict[str, Any], payload: Mapping[str, Any]) -> None:
+    owner_set = set(node.get("owner_set", []))
+    if "name" in payload and payload["name"] != node["name"]:
+        node["names"] = [*node["names"], node["name"]]  # The proposed name stays an alias.
+        node["name"] = payload["name"]
+        owner_set.add("name")
+    for name in ("description", "type", "kind", "attributes"):
+        if name in payload:
+            node[name] = payload[name]
+    if payload.get("life_area"):
+        node["life_area"] = payload["life_area"]
+        owner_set.add("life_area")
+    if "aliases" in payload:
+        node["names"] = list(dict.fromkeys([node["name"], *payload["aliases"]]))
+    node["owner_set"] = sorted(owner_set)

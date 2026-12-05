@@ -1,0 +1,833 @@
+"""Review before commit: the queue, the window for one source, decisions and commit.
+
+Decisions are stored by the API: they are the owner's choices about a proposal, not
+atlas rows. Commit only queues the commit stage; the worker stays the only writer to
+the atlas (plan v2 sections 5 and 6A).
+"""
+
+import datetime
+import uuid
+from dataclasses import dataclass
+from typing import Any, Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from atlas.api.deps import DbDep
+from atlas.api.errors import ApiError
+from atlas.api.routes.sources import SourceOut, _out
+from atlas.db.models import ItemEdit, Node, ReviewDecision, Run, Source
+from atlas.domain import rules
+from atlas.domain.generated.vocabulary import (
+    ENDPOINTS,
+    EvidenceBasis,
+    EvidenceStance,
+    LifeArea,
+    NodeType,
+    RelationshipType,
+    SourceKind,
+    SourceStatus,
+    SpeakerRole,
+    StatementKind,
+    Status,
+)
+from atlas.domain.rules import EvidenceFact
+from atlas.logging import get_logger
+from atlas.pipeline.commit import proposal_runs
+from atlas.pipeline.review import (
+    existing_node,
+    resume_after_review,
+    rulings,
+    segment_starts,
+    unmatched_decisions,
+)
+from atlas.review.items import (
+    ItemKind,
+    Reason,
+    Verdict,
+    apply_rulings,
+    edge_key,
+    is_reviewed,
+    proposed_items,
+)
+from atlas.review.quality import Tally, quality
+from atlas.review.validate import (
+    EdgeEnd,
+    EditRefused,
+    clean_edge_edit,
+    clean_node_edit,
+    clean_statement_edit,
+)
+
+router = APIRouter(tags=["review"])
+log = get_logger("atlas.api.review")
+
+
+# --- Response models ----------------------------------------------------------
+
+
+class ReviewDecisionOut(BaseModel):
+    verdict: Verdict
+    reason: Reason | None
+    edited: dict[str, Any] | None
+    as_new: bool
+    # Pre-filled from a decision made before the source was reprocessed.
+    carried: bool
+    decided_at: datetime.datetime
+
+
+class ReviewQuoteOut(BaseModel):
+    statement_key: str
+    quote: str
+    speaker_role: SpeakerRole
+    stance: EvidenceStance
+    basis: EvidenceBasis
+
+
+class ReviewEndOut(BaseModel):
+    key: str | None  # The concept's item key, or null when it is not up for review.
+    node_id: str
+    type: NodeType
+    name: str
+
+
+class ReviewConceptOut(BaseModel):
+    key: str
+    node_id: str
+    type: NodeType
+    name: str
+    description: str
+    kind: str | None
+    attributes: dict[str, Any]
+    aliases: list[str]
+    life_area: LifeArea
+    status: Status
+    # Plain-language label. A hypothesis always carries one (the hypothesis rule).
+    status_line: str
+    is_hypothesis: bool
+    is_new: bool
+    # The concept already in the atlas that this one joins, when it is not new.
+    joins: ReviewEndOut | None
+    quotes: list[ReviewQuoteOut]
+    # Relationships that need this concept: rejecting it rejects them too.
+    needed_by: list[str]
+    decision: ReviewDecisionOut | None
+    # Set when the owner deleted a concept with this type and name before.
+    removed_on: datetime.datetime | None
+
+
+class ReviewRelationshipOut(BaseModel):
+    key: str
+    type: RelationshipType
+    from_end: ReviewEndOut
+    to_end: ReviewEndOut
+    context: ReviewEndOut | None
+    valid_from: str | None
+    valid_to: str | None
+    attributes: dict[str, Any]
+    status: Status
+    status_line: str
+    is_hypothesis: bool
+    quotes: list[ReviewQuoteOut]
+    decision: ReviewDecisionOut | None
+
+
+class ReviewStatementOut(BaseModel):
+    key: str
+    quote: str
+    speaker_role: SpeakerRole
+    text: str
+    kind: StatementKind
+    about_time_text: str | None
+    about_from: str | None
+    about_to: str | None
+    # Concepts and relationships this statement is evidence for.
+    evidence_for: list[str]
+    decision: ReviewDecisionOut | None
+
+
+class ReviewUnmatchedOut(BaseModel):
+    item_kind: ItemKind
+    label: str
+    verdict: Verdict
+    reason: Reason | None
+    decided_at: datetime.datetime
+
+
+class ReviewWindow(BaseModel):
+    source: SourceOut
+    run_id: uuid.UUID
+    concepts: list[ReviewConceptOut]
+    unsorted: list[ReviewConceptOut]
+    relationships: list[ReviewRelationshipOut]
+    statements: list[ReviewStatementOut]
+    unmatched: list[ReviewUnmatchedOut]
+    total: int
+    decided: int
+    can_commit: bool
+
+
+class ReviewQueueItem(BaseModel):
+    source_id: uuid.UUID
+    title: str
+    kind: SourceKind
+    occurred_at: datetime.datetime
+    total: int
+    decided: int
+
+
+class ReviewDecisionIn(BaseModel):
+    verdict: Verdict
+    reason: Reason | None = None
+    edited: dict[str, Any] | None = None
+    # For a concept that joins an existing one: the owner says it is a new concept.
+    as_new: bool = False
+    # The owner has seen which relationships this edit removes, and agrees.
+    confirm: bool = False
+
+
+class ReviewBulkIn(BaseModel):
+    group: Literal["all", "concepts", "unsorted", "relationships", "statements"] = "all"
+    # With group "concepts": only this type's heading.
+    node_type: NodeType | None = None
+
+
+# --- Building the window --------------------------------------------------------
+
+
+@dataclass
+class Loaded:
+    """One source's proposal and the owner's decisions on it."""
+
+    source: Source
+    run: Run
+    drafts: list[dict[str, Any]]
+    proposal: dict[str, Any]
+    fingerprints: dict[tuple[ItemKind, str], str]
+    decisions: dict[tuple[ItemKind, str], ReviewDecision]
+
+
+def api_key(kind: ItemKind, key: str) -> str:
+    return f"{kind.value}:{key}"
+
+
+def parse_key(value: str) -> tuple[ItemKind, str]:
+    kind, _, key = value.partition(":")
+    try:
+        return ItemKind(kind), key
+    except ValueError as error:
+        raise ApiError(404, "item_not_found", "No such item in this review.") from error
+
+
+def _source(db: Session, source_id: uuid.UUID) -> Source:
+    source = db.get(Source, source_id)
+    if source is None:
+        raise ApiError(404, "source_not_found", "No such source.")
+    return source
+
+
+def load(db: Session, source: Source) -> Loaded:
+    if source.status != SourceStatus.NEEDS_REVIEW.value:
+        raise ApiError(409, "not_in_review", "This source is not waiting for review.")
+    _, run, drafts = proposal_runs(db, source)
+    assert run.raw_output is not None
+    proposal = run.raw_output["proposal"]
+    items = proposed_items(source.id, drafts, proposal, segment_starts(db, source.id))
+    decisions = {
+        (ItemKind(d.item_kind), d.item_key): d
+        for d in db.scalars(select(ReviewDecision).where(ReviewDecision.run_id == run.id))
+    }
+    return Loaded(
+        source, run, drafts, proposal, {(i.kind, i.key): i.fingerprint for i in items}, decisions
+    )
+
+
+def _decision(d: ReviewDecision | None) -> ReviewDecisionOut | None:
+    if d is None:
+        return None
+    return ReviewDecisionOut(
+        verdict=Verdict(d.verdict),
+        reason=Reason(d.reason) if d.reason else None,
+        edited=d.edited_payload,
+        as_new=d.as_new,
+        carried=d.carried_from is not None,
+        decided_at=d.decided_at,
+    )
+
+
+def _facts(
+    links: list[dict[str, Any]], drafts: dict[str, dict[str, Any]], when: datetime.datetime
+) -> list[EvidenceFact]:
+    return [
+        EvidenceFact(
+            speaker_role=SpeakerRole(drafts[link["statement_id"]]["speaker_role"]),
+            basis=EvidenceBasis(link["basis"]),
+            stance=EvidenceStance(link["stance"]),
+            said_at=when,
+            confidence=link.get("confidence"),
+            life_area_weights=link.get("life_area_weights"),
+        )
+        for link in links
+        if link["statement_id"] in drafts
+    ]
+
+
+def _quotes(links: list[dict[str, Any]], drafts: dict[str, dict[str, Any]]) -> list[ReviewQuoteOut]:
+    return [
+        ReviewQuoteOut(
+            statement_key=api_key(ItemKind.STATEMENT, link["statement_id"]),
+            quote=drafts[link["statement_id"]]["quote"],
+            speaker_role=SpeakerRole(drafts[link["statement_id"]]["speaker_role"]),
+            stance=EvidenceStance(link["stance"]),
+            basis=EvidenceBasis(link["basis"]),
+        )
+        for link in links
+        if link["statement_id"] in drafts
+    ]
+
+
+def _removed(db: Session, fingerprints: set[str]) -> dict[str, datetime.datetime]:
+    """When the owner last deleted a concept with each fingerprint, if it is still deleted."""
+    last: dict[str, ItemEdit] = {}
+    for edit in db.scalars(
+        select(ItemEdit)
+        .where(
+            ItemEdit.fingerprint.in_(fingerprints),
+            ItemEdit.action.in_(["delete", "restore"]),
+            ItemEdit.target_kind == ItemKind.NODE.value,
+        )
+        .order_by(ItemEdit.edited_at, ItemEdit.id)
+    ):
+        last[edit.fingerprint] = edit
+    return {fp: e.edited_at for fp, e in last.items() if e.action == "delete"}
+
+
+def _effective_node(node: dict[str, Any], decision: ReviewDecision | None) -> dict[str, Any]:
+    """A node as it will be written: with the owner's edits, if any."""
+    if decision is None or decision.verdict != Verdict.EDITED.value or not decision.edited_payload:
+        return node
+    edited = {**node, **{k: v for k, v in decision.edited_payload.items() if k != "aliases"}}
+    if "aliases" in decision.edited_payload:
+        edited["names"] = decision.edited_payload["aliases"]
+    return edited
+
+
+def window(db: Session, loaded: Loaded) -> ReviewWindow:
+    source, drafts_list, proposal = loaded.source, loaded.drafts, loaded.proposal
+    drafts = {d["id"]: d for d in drafts_list}
+    nodes = {n["node_id"]: n for n in proposal["nodes"]}
+    node_decisions = {k: d for (kind, k), d in loaded.decisions.items() if kind is ItemKind.NODE}
+
+    def end(node_id: str) -> ReviewEndOut:
+        node = _effective_node(nodes[node_id], node_decisions.get(node_id))
+        reviewed = is_reviewed(nodes[node_id])
+        return ReviewEndOut(
+            key=api_key(ItemKind.NODE, node_id) if reviewed else None,
+            node_id=node_id,
+            type=NodeType(node["type"]),
+            name=node["name"],
+        )
+
+    needed_by: dict[str, list[str]] = {}
+    evidence_for: dict[str, list[str]] = {}
+    relationships = []
+    for edge in proposal["edges"]:
+        key = edge_key(edge)
+        item = api_key(ItemKind.EDGE, key)
+        for node_id in (edge["from_node_id"], edge["to_node_id"]):
+            needed_by.setdefault(node_id, []).append(item)
+        for link in edge["evidence"]:
+            evidence_for.setdefault(link["statement_id"], []).append(item)
+        decided = loaded.decisions.get((ItemKind.EDGE, key))
+        shown = {**edge, **(decided.edited_payload or {})} if decided else edge
+        status = rules.compute(_facts(edge["evidence"], drafts, source.occurred_at)).status
+        relationships.append(
+            ReviewRelationshipOut(
+                key=item,
+                type=RelationshipType(shown["type"]),
+                from_end=end(shown["from_node_id"]),
+                to_end=end(shown["to_node_id"]),
+                context=end(shown["context_event_id"])
+                if shown.get("context_event_id") in nodes
+                else None,
+                valid_from=shown.get("valid_from"),
+                valid_to=shown.get("valid_to"),
+                attributes=shown.get("attributes") or {},
+                status=status,
+                status_line=rules.status_line(status),
+                is_hypothesis=status is Status.HYPOTHESIS,
+                quotes=_quotes(edge["evidence"], drafts),
+                decision=_decision(decided),
+            )
+        )
+
+    removed = _removed(
+        db,
+        {fp for (kind, _), fp in loaded.fingerprints.items() if kind is ItemKind.NODE},
+    )
+    concepts: list[ReviewConceptOut] = []
+    unsorted: list[ReviewConceptOut] = []
+    for node_id, original in nodes.items():
+        if not is_reviewed(original):
+            continue
+        for link in original["evidence"]:
+            evidence_for.setdefault(link["statement_id"], []).append(
+                api_key(ItemKind.NODE, node_id)
+            )
+        decided = node_decisions.get(node_id)
+        node = _effective_node(original, decided)
+        computed = rules.compute(_facts(original["evidence"], drafts, source.occurred_at))
+        joins = None
+        if not original["is_new"]:
+            row = db.get(Node, uuid.UUID(node_id))
+            joins = ReviewEndOut(
+                key=None,
+                node_id=node_id,
+                type=NodeType(row.type if row else original["type"]),
+                name=row.name if row else original["name"],
+            )
+        out = ReviewConceptOut(
+            key=api_key(ItemKind.NODE, node_id),
+            node_id=node_id,
+            type=NodeType(node["type"]),
+            name=node["name"],
+            description=node.get("description") or "",
+            kind=node.get("kind"),
+            attributes=node.get("attributes") or {},
+            aliases=[n for n in node.get("names", []) if n != node["name"]],
+            life_area=LifeArea(node.get("life_area") or computed.home_area.value),
+            status=computed.status,
+            status_line=rules.status_line(computed.status),
+            is_hypothesis=computed.status is Status.HYPOTHESIS,
+            is_new=original["is_new"],
+            joins=joins,
+            quotes=_quotes(original["evidence"], drafts),
+            needed_by=needed_by.get(node_id, []),
+            decision=_decision(decided),
+            removed_on=removed.get(loaded.fingerprints[(ItemKind.NODE, node_id)]),
+        )
+        (unsorted if node["type"] == NodeType.UNSORTED.value else concepts).append(out)
+
+    statements = []
+    for draft in drafts_list:
+        decided = loaded.decisions.get((ItemKind.STATEMENT, draft["id"]))
+        shown = {**draft, **(decided.edited_payload or {})} if decided else draft
+        statements.append(
+            ReviewStatementOut(
+                key=api_key(ItemKind.STATEMENT, draft["id"]),
+                quote=draft["quote"],
+                speaker_role=SpeakerRole(draft["speaker_role"]),
+                text=shown["text"],
+                kind=StatementKind(shown["kind"]),
+                about_time_text=shown.get("about_time_text"),
+                about_from=shown.get("about_from"),
+                about_to=shown.get("about_to"),
+                evidence_for=evidence_for.get(draft["id"], []),
+                decision=_decision(decided),
+            )
+        )
+
+    total = len(loaded.fingerprints)
+    decided_count = sum(1 for k in loaded.fingerprints if k in loaded.decisions)
+    concepts.sort(key=lambda c: (c.type.value, c.name.casefold()))
+    return ReviewWindow(
+        source=_out(db, source),
+        run_id=loaded.run.id,
+        concepts=concepts,
+        unsorted=unsorted,
+        relationships=relationships,
+        statements=statements,
+        unmatched=[_unmatched(db, d) for d in unmatched_decisions(db, source, loaded.run)],
+        total=total,
+        decided=decided_count,
+        can_commit=decided_count == total,
+    )
+
+
+def _unmatched(db: Session, decision: ReviewDecision) -> ReviewUnmatchedOut:
+    """Name an old decision from the run it was made on, which is kept after a reprocess."""
+    run = db.get(Run, decision.run_id)
+    output = (run.raw_output if run else None) or {}
+    label = "An item from an earlier extraction"
+    if decision.item_kind == ItemKind.NODE.value:
+        for node in output.get("proposal", {}).get("nodes", []):
+            if node["node_id"] == decision.item_key:
+                label = node["name"]
+    elif decision.item_kind == ItemKind.EDGE.value:
+        label = decision.item_key.split("|")[0].replace("_", " ").lower()
+    else:
+        for draft in output.get("statements", []):
+            if draft["id"] == decision.item_key:
+                label = draft["quote"]
+    return ReviewUnmatchedOut(
+        item_kind=ItemKind(decision.item_kind),
+        label=label,
+        verdict=Verdict(decision.verdict),
+        reason=Reason(decision.reason) if decision.reason else None,
+        decided_at=decision.decided_at,
+    )
+
+
+# --- Writing decisions ------------------------------------------------------------
+
+
+def _store(
+    db: Session,
+    loaded: Loaded,
+    kind: ItemKind,
+    key: str,
+    verdict: Verdict,
+    *,
+    reason: Reason | None = None,
+    edited: dict[str, Any] | None = None,
+    as_new: bool = False,
+) -> None:
+    decision = loaded.decisions.get((kind, key))
+    if decision is None:
+        decision = ReviewDecision(
+            user_id=loaded.source.user_id,
+            source_id=loaded.source.id,
+            run_id=loaded.run.id,
+            item_kind=kind.value,
+            item_key=key,
+            fingerprint=loaded.fingerprints[(kind, key)],
+        )
+        db.add(decision)
+        loaded.decisions[(kind, key)] = decision
+    decision.verdict = verdict.value
+    decision.reason = reason.value if reason else None
+    decision.edited_payload = edited if verdict is Verdict.EDITED else None
+    decision.as_new = as_new
+    decision.carried_from = None
+    decision.decided_at = datetime.datetime.now(datetime.UTC)
+
+
+def _earlier_edit(loaded: Loaded, kind: ItemKind, key: str) -> dict[str, Any]:
+    """What the owner already changed on this item. A later edit adds to it."""
+    decision = loaded.decisions.get((kind, key))
+    if decision is None or decision.verdict != Verdict.EDITED.value:
+        return {}
+    return dict(decision.edited_payload or {})
+
+
+def _effective_edge(loaded: Loaded, edge: dict[str, Any]) -> dict[str, Any]:
+    """A relationship as it will be written: with the owner's edits, if any."""
+    return {**edge, **_earlier_edit(loaded, ItemKind.EDGE, edge_key(edge))}
+
+
+def _node_type(loaded: Loaded, node_id: str) -> str:
+    node = next(n for n in loaded.proposal["nodes"] if n["node_id"] == node_id)
+    return str(_effective_node(node, loaded.decisions.get((ItemKind.NODE, node_id)))["type"])
+
+
+def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) -> None:
+    node = next(n for n in loaded.proposal["nodes"] if n["node_id"] == key)
+    if body.as_new and node["is_new"]:
+        raise ApiError(422, "already_new", "This concept is already new.")
+    edited = None
+    if body.verdict is Verdict.EDITED:
+        if not node["is_new"] and not body.as_new:
+            raise ApiError(
+                409,
+                "joined_concept_not_editable",
+                "This joins a concept already in the atlas. Accept it, split it off as new, "
+                "or edit the concept on the map after commit.",
+            )
+        base = {**node, **existing_node(db, key)} if body.as_new else node
+        earlier = _earlier_edit(loaded, ItemKind.NODE, key)
+        base = {**base, **{k: v for k, v in earlier.items() if k != "aliases"}}
+        drafts = {d["id"]: d for d in loaded.drafts}
+        rejected = {
+            k
+            for (kind, k), d in loaded.decisions.items()
+            if kind is ItemKind.STATEMENT and d.verdict == Verdict.REJECTED.value
+        }
+        live = [link for link in node["evidence"] if link["statement_id"] not in rejected]
+        # Each relationship with the ends the owner gave it, not the ones first proposed.
+        shown = [(edge_key(e), _effective_edge(loaded, e)) for e in loaded.proposal["edges"]]
+        ends = [
+            EdgeEnd(
+                key=api_key(ItemKind.EDGE, original),
+                type=edge["type"],
+                from_type=_node_type(loaded, edge["from_node_id"]),
+                to_type=_node_type(loaded, edge["to_node_id"]),
+                from_is_node=edge["from_node_id"] == key,
+                context_is_node=edge.get("context_event_id") == key,
+            )
+            for original, edge in shown
+            if key in (edge["from_node_id"], edge["to_node_id"], edge.get("context_event_id"))
+        ]
+        try:
+            change = clean_node_edit(
+                base,
+                body.edited or {},
+                _facts(live, drafts, loaded.source.occurred_at),
+                ends,
+                confirm=body.confirm,
+            )
+        except EditRefused as refused:
+            raise ApiError(
+                422, refused.code, refused.reason, keys=refused.keys or None
+            ) from refused
+        edited = {**earlier, **change.payload}
+        for item in change.dropped_edges:
+            _, edge = parse_key(item)
+            _store(db, loaded, ItemKind.EDGE, edge, Verdict.REJECTED, reason=Reason.WRONG_TYPE)
+    _store(
+        db,
+        loaded,
+        ItemKind.NODE,
+        key,
+        body.verdict,
+        reason=body.reason,
+        edited=edited,
+        as_new=body.as_new,
+    )
+    if body.verdict is Verdict.REJECTED:
+        # Rejecting a concept rejects the relationships that need it.
+        for edge in loaded.proposal["edges"]:
+            shown_edge = _effective_edge(loaded, edge)
+            if key in (shown_edge["from_node_id"], shown_edge["to_node_id"]):
+                _store(
+                    db, loaded, ItemKind.EDGE, edge_key(edge), Verdict.REJECTED, reason=body.reason
+                )
+
+
+def _decide_edge(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) -> None:
+    if body.as_new:
+        raise ApiError(422, "not_a_match", "Only a concept can be split off as new.")
+    edited = None
+    if body.verdict is Verdict.EDITED:
+        edge = next(e for e in loaded.proposal["edges"] if edge_key(e) == key)
+        types = {n["node_id"]: _node_type(loaded, n["node_id"]) for n in loaded.proposal["nodes"]}
+        earlier = _earlier_edit(loaded, ItemKind.EDGE, key)
+        try:
+            edited = {**earlier, **clean_edge_edit({**edge, **earlier}, body.edited or {}, types)}
+        except EditRefused as refused:
+            raise ApiError(422, refused.code, refused.reason) from refused
+    _store(db, loaded, ItemKind.EDGE, key, body.verdict, reason=body.reason, edited=edited)
+
+
+def _decide_statement(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) -> None:
+    if body.as_new:
+        raise ApiError(422, "not_a_match", "Only a concept can be split off as new.")
+    edited = None
+    if body.verdict is Verdict.EDITED:
+        draft = next(d for d in loaded.drafts if d["id"] == key)
+        earlier = _earlier_edit(loaded, ItemKind.STATEMENT, key)
+        try:
+            edited = {**earlier, **clean_statement_edit(body.edited or {}, {**draft, **earlier})}
+        except EditRefused as refused:
+            raise ApiError(422, refused.code, refused.reason) from refused
+    _store(db, loaded, ItemKind.STATEMENT, key, body.verdict, reason=body.reason, edited=edited)
+
+
+# --- Routes -------------------------------------------------------------------------
+
+
+# --- Quality counts -------------------------------------------------------------
+
+
+class QualityCounts(BaseModel):
+    approved: int
+    edited: int
+    rejected: int
+    # After commit: edits, merges and splits; deletes; restores.
+    changed_after: int
+    deleted_after: int
+    restored_after: int
+
+
+class QualityGroup(QualityCounts):
+    key: str
+
+
+class QualitySource(QualityCounts):
+    source_id: uuid.UUID
+    title: str
+    kind: SourceKind
+    occurred_at: datetime.datetime
+
+
+class QualityWeek(QualityCounts):
+    week_of: datetime.date
+
+
+class QualityReason(BaseModel):
+    reason: Reason
+    count: int
+
+
+class QualityReport(BaseModel):
+    total: QualityCounts
+    by_item_kind: list[QualityGroup]
+    by_concept_type: list[QualityGroup]
+    by_source: list[QualitySource]
+    by_week: list[QualityWeek]
+    by_reason: list[QualityReason]
+
+
+def _counts(tally: Tally) -> dict[str, int]:
+    return dict(vars(tally))
+
+
+@router.get("/review/quality")
+def review_quality(db: DbDep) -> QualityReport:
+    """Counts of verdicts, reasons and later changes, by type, source and week. Counts only."""
+    report = quality(db)
+    sources = sorted(report.sources.values(), key=lambda s: (s.occurred_at, s.id), reverse=True)
+    return QualityReport(
+        total=QualityCounts(**_counts(report.total)),
+        by_item_kind=[
+            QualityGroup(key=key, **_counts(t)) for key, t in sorted(report.by_item_kind.items())
+        ],
+        by_concept_type=[
+            QualityGroup(key=key, **_counts(t)) for key, t in sorted(report.by_concept_type.items())
+        ],
+        by_source=[
+            QualitySource(
+                source_id=s.id,
+                title=s.title,
+                kind=SourceKind(s.kind),
+                occurred_at=s.occurred_at,
+                **_counts(report.by_source[s.id]),
+            )
+            for s in sources
+        ],
+        by_week=[
+            QualityWeek(week_of=week, **_counts(t)) for week, t in sorted(report.by_week.items())
+        ],
+        by_reason=[
+            QualityReason(reason=Reason(reason), count=count)
+            for reason, count in report.reasons.most_common()
+        ],
+    )
+
+
+@router.get("/review")
+def review_queue(db: DbDep) -> list[ReviewQueueItem]:
+    """Sources waiting for the owner's review, oldest first."""
+    queue = []
+    for source in db.scalars(
+        select(Source)
+        .where(Source.status == SourceStatus.NEEDS_REVIEW.value)
+        .order_by(Source.occurred_at, Source.id)
+    ):
+        loaded = load(db, source)
+        queue.append(
+            ReviewQueueItem(
+                source_id=source.id,
+                title=source.title,
+                kind=SourceKind(source.kind),
+                occurred_at=source.occurred_at,
+                total=len(loaded.fingerprints),
+                decided=sum(1 for k in loaded.fingerprints if k in loaded.decisions),
+            )
+        )
+    return queue
+
+
+@router.get("/sources/{source_id}/review")
+def get_review(source_id: uuid.UUID, db: DbDep) -> ReviewWindow:
+    """Everything a source proposes, grouped, with the owner's decisions so far."""
+    return window(db, load(db, _source(db, source_id)))
+
+
+@router.put("/sources/{source_id}/review/items/{item_key:path}")
+def decide_item(
+    source_id: uuid.UUID, item_key: str, body: ReviewDecisionIn, db: DbDep
+) -> ReviewWindow:
+    """Approve, edit or reject one item. Returns the whole window, cascades applied."""
+    loaded = load(db, _source(db, source_id))
+    kind, key = parse_key(item_key)
+    if (kind, key) not in loaded.fingerprints:
+        raise ApiError(404, "item_not_found", "No such item in this review.")
+    if body.verdict is Verdict.EDITED and not body.edited:
+        raise ApiError(422, "nothing_edited", "An edit needs at least one changed field.")
+    if kind is ItemKind.NODE:
+        _decide_node(db, loaded, key, body)
+    elif kind is ItemKind.EDGE:
+        _decide_edge(db, loaded, key, body)
+    else:
+        _decide_statement(db, loaded, key, body)
+    db.flush()
+    log.info("review.decided", source_id=source_id, item_kind=kind, verdict=body.verdict)
+    return window(db, loaded)
+
+
+@router.post("/sources/{source_id}/review/bulk")
+def bulk_approve(source_id: uuid.UUID, body: ReviewBulkIn, db: DbDep) -> ReviewWindow:
+    """Approve every undecided item under one heading, or every one left."""
+    loaded = load(db, _source(db, source_id))
+    nodes = {n["node_id"]: n for n in loaded.proposal["nodes"]}
+    approved = 0
+    for kind, key in loaded.fingerprints:
+        if (kind, key) in loaded.decisions:
+            continue
+        if body.group in ("concepts", "unsorted"):
+            if kind is not ItemKind.NODE:
+                continue
+            is_unsorted = nodes[key]["type"] == NodeType.UNSORTED.value
+            if is_unsorted != (body.group == "unsorted"):
+                continue
+            if body.node_type is not None and nodes[key]["type"] != body.node_type.value:
+                continue
+        elif (body.group == "relationships" and kind is not ItemKind.EDGE) or (
+            body.group == "statements" and kind is not ItemKind.STATEMENT
+        ):
+            continue
+        _store(db, loaded, kind, key, Verdict.APPROVED)
+        approved += 1
+    db.flush()
+    log.info("review.bulk_approved", source_id=source_id, group=body.group, count=approved)
+    return window(db, loaded)
+
+
+@router.post("/sources/{source_id}/review/commit")
+def commit_review(source_id: uuid.UUID, db: DbDep) -> SourceOut:
+    """Once every item has a decision, queue the commit stage, which applies them."""
+    loaded = load(db, _source(db, source_id))
+    if any(k not in loaded.decisions for k in loaded.fingerprints):
+        raise ApiError(409, "review_incomplete", "Decide on every item before committing.")
+    # The commit-time rules run again on the result, so a refusal comes back here, not later.
+    applied = apply_rulings(
+        loaded.drafts,
+        loaded.proposal,
+        rulings(db, loaded.run),
+        lambda node_id: existing_node(db, node_id),
+    )
+    drafts = {d["id"]: d for d in applied.drafts}
+    for node in applied.proposal["nodes"]:
+        facts = _facts(node["evidence"], drafts, loaded.source.occurred_at)
+        if (
+            node["is_new"]
+            and rules.is_diagnosis(node["type"], node["kind"])
+            and not rules.diagnosis_allowed(facts)
+        ):
+            raise ApiError(
+                409,
+                "diagnosis_without_explicit_statement",
+                "A diagnosis would be left without a statement that names it. Reject it too.",
+                keys=[api_key(ItemKind.NODE, node["node_id"])],
+            )
+    # Edits made in any order must still leave every relationship between types it allows.
+    types = {n["node_id"]: str(n["type"]) for n in applied.proposal["nodes"]}
+    for edge in applied.proposal["edges"]:
+        allowed_from, allowed_to = ENDPOINTS[RelationshipType(edge["type"])]
+        context = edge.get("context_event_id")
+        if (
+            NodeType(types[edge["from_node_id"]]) not in allowed_from
+            or NodeType(types[edge["to_node_id"]]) not in allowed_to
+            or (context and types.get(context) != NodeType.EVENT.value)
+        ):
+            raise ApiError(
+                409,
+                "endpoints_not_allowed",
+                "A relationship no longer fits the types of the concepts it joins. "
+                "Change or reject it.",
+            )
+    resume_after_review(db, loaded.source)
+    log.info("review.committed", source_id=source_id, rejected=sum(applied.rejected.values()))
+    return _out(db, loaded.source, with_stages=True)

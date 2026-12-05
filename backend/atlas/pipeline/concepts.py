@@ -37,6 +37,7 @@ from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import collapse_whitespace, normalize_name
 from atlas.pipeline.matching import Candidate, Decision, Proposed, cosine, resolve
 from atlas.pipeline.prompts import load_prompt, prompt_version
+from atlas.pipeline.review import pause_for_review
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import Next, Outcome, Stage, StageError
 from atlas.pipeline.statements import (
@@ -49,6 +50,7 @@ from atlas.pipeline.statements import (
 )
 from atlas.pipeline.windows import windows
 from atlas.providers.base import TextBlock, ToolCall
+from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
 PROMPT_VERSION = 1
@@ -643,7 +645,9 @@ def render_window(
 def concepts_stage(ctx: StageContext) -> Outcome:
     statements_run = latest_run(ctx.session, ctx.source.id, Stage.STATEMENTS)
     assert statements_run.raw_output is not None
-    drafts = [StatementDraft(**item) for item in statements_run.raw_output["statements"]]
+    # Statements the owner deleted never reach the model, and their edits do (rule 19).
+    kept = kept_drafts(ctx.session, statements_run.id, statements_run.raw_output["statements"])
+    drafts = [StatementDraft(**item) for item in kept]
     segments = load_segments(ctx.session, ctx.source.id)
     work = Working(
         statements={f"T{i + 1}": draft for i, draft in enumerate(drafts)},
@@ -717,7 +721,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
 
     decisions = match_pending(ctx, work, model, usage)
     proposal = build_proposal(work, decisions)
-    return Next(
+    outcome = Next(
         Stage.COMMIT,
         usage=usage,
         raw_output={
@@ -737,6 +741,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         model=model,
         prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
     )
+    # Matching is done, so the review can show what is new and what joins the atlas.
+    return pause_for_review(ctx, outcome, kept)
 
 
 def _item_key(section: str, item: object) -> tuple[str, ...]:

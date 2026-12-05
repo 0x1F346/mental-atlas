@@ -579,3 +579,127 @@ Entry format:
 - Alternatives considered: Dropping null from the enums and making the fields optional; rejected, because the schema is already near the optional-property limit.
 - Follow-up, same day: with the enums fixed, the second live `make eval` was still rejected on every concepts request. Diagnostic calls, which the owner said need no separate approval, returned "The compiled grammar is too large". Each half of the schema compiled alone, and the whole schema compiled without the concept `attributes` object. Making every property required, or turning the enum attributes into plain strings, was still too large. Concept and relationship attributes are now optional and never null: an attribute that does not apply is left out (`json_type` in the generator), and enum attributes keep their enum. `kind` stays a nullable `anyOf`. The concepts schema now has 20 optional and 6 union-typed properties, and the live API accepted it (one call, 3,058 input tokens). The code already drops missing attributes and validates the rest against the generated models, so only the generated extraction schema changed. A list of `{name, value}` pairs also compiled; it was not chosen because it would change the output shape and lose each attribute's type.
 - Approved by owner: yes (2026-12-05, at the review of M6-T7)
+
+## D-065 (2026-12-05) Schema for review, edits and soft deletion (M6R-T2)
+
+- Context: Plan v2 section 6A and M6R-T2 name the columns and tables but leave some details open.
+- Decision: Migration 0005.
+  - `statements`, `nodes`, `edges` and `evidence` gain `deleted_at` and `deleted_reason`. A reason needs a delete.
+  - The review classes (`wrong_quote`, `wrong_speaker`, `wrong_type`, `over_reach`, `duplicate`, `other`), the verdicts (`approved`, `edited`, `rejected`) and the edit actions (`edit`, `delete`, `restore`, `merge`, `split`) are check constraints written in the migration and constants in code, as `runs.status` and `jobs.status` are. They are not in `ontology/atlas.yaml`: the plan's list of vocabulary changes names only the six enum values of D-059, and these describe the owner's handling of items, not the atlas's meaning.
+  - `review_decisions` and `item_edits` use `node`, `edge` and `statement` (and `evidence` for edits) as item kinds, the names `evidence.target_kind` already uses. The screen says concept and relationship.
+  - `review_decisions` also has `as_new` (the owner split a match off as a new concept) and `carried_from` (the decision it was pre-filled from after a reprocess). One row per item per run: `(run_id, item_kind, item_key)` is unique.
+  - `item_edits` also has `source_id`, set when the item belongs to one source (a statement, or an evidence link), so deleting a source still removes every copy of its content (D-008). The application role may insert, read and delete rows, never update them: the log is append only. Deletes happen only with the source or a purge.
+  - `nodes.owner_set` lists fields the owner set by hand (`name`, `life_area`), which a later commit or recompute never overwrites.
+  - The unique index on active relationships now skips deleted rows, so deleting a relationship does not block the same one being recorded again.
+  - `review_mode` per source kind is stored in a new `user_settings` table, one row per user, as `review_modes` (`{kind: "always" | "off"}`). A kind not listed is `always`, the plan's default.
+- Reason: The simplest shape that serves M6R-T3 to T9 without a vocabulary change.
+- Alternatives considered: Putting the review classes in the vocabulary (needs the owner's approval for a change the plan does not list). A settings column on `users` (the plan's later settings will hold more than this).
+- Approved by owner: not needed (the plan specifies the tables; details within it)
+
+## D-066 (2026-12-05) The live-rows filter is a session hook, with one marked way past it (M6R-T3)
+
+- Context: Design rule 19 and M6R-T3: one shared filter in the db layer keeps soft-deleted rows out of the map, `GraphStore`, matching, the shortlist, recompute and every model context, every existing read moves onto it, and a test fails if a query skips it.
+- Decision: `atlas/db/live.py` installs one `do_orm_execute` hook on every SQLAlchemy session, from the `atlas.db` package itself, so it is in place whenever the db layer is imported. It adds `deleted_at IS NULL` for `statements`, `nodes`, `edges` and `evidence` to every ORM SELECT, joins, subqueries, column-only selects, counts and `session.get` included. Every existing read is therefore on it without being rewritten. Writes (UPDATE, DELETE) are not filtered, and neither is the refresh of an object already loaded.
+  The only way to see deleted rows is to wrap one statement in `all_rows(...)`. `tests/test_live_rows.py` fails if a module outside its allow-list uses it, if anything sets the option by hand, or if raw SQL in `atlas/` reads these four tables. Today's allow-list: exact retraction in `atlas_store` (rule 3: reprocessing and deleting a source remove soft-deleted rows too), and the commit stage's check of whether its run already wrote rows. M6R-T7 and T8 add the edit jobs, the deleted list, restore and purge.
+  Recompute reads live rows only, so a deleted evidence link or statement no longer counts towards status, `noticed_by`, counts, dates or life area, and a concept or relationship with no live evidence left is marked `retracted` and leaves the map, as section 6A asks.
+- Reason: A filter applied by hand at each call site can be forgotten by the next query; a hook cannot, and the test keeps the exceptions visible.
+- Alternatives considered: A helper (`live(select(Node))`) called at every read, with a test that parses each query; more code to change and easier to miss in joins and subqueries. A database view per table; the ORM models would have to point at views for reads and tables for writes.
+- Approved by owner: not needed (implements rule 19)
+
+## D-067 (2026-12-05) The pipeline pauses at `needs_review`; commit applies the owner's decisions (M6R-T4)
+
+- Context: Plan v2 section 5 (flow: review and commit) and M6R-T4.
+- Decision:
+  - Matching already ran inside the concepts stage (D-012), so it is already ahead of the pause. When review is on for the source's kind, the concepts stage ends with `Wait(needs_review)` instead of queueing commit, and its proposal stays on its run as before. `Wait` now keeps a stage's output on its run, as `Next` does. When the owner commits, `resume_after_review` queues the commit stage.
+  - Test data (D-020) is an `archive` source, so rule 18 applies to it: with review on, the import stage keeps its statements and proposal on its run and waits; the commit stage then writes them. With review off it writes directly, as before.
+  - Commit reads the run's `review_decisions` and applies them before writing (`atlas/review/items.py`). An item with no decision is approved, so with review off, or with every item approved, commit writes exactly what it wrote before. Rejected statements are left out and removed as evidence everywhere. A rejected concept takes the relationships that need it; if it was only a relationship's context Event, the context is cleared instead. A new concept or a relationship left with no approved evidence is left out with it. Matching-log rows for concepts left out are not written. Rejected items exist only in `review_decisions` and on the run's stored output.
+  - An edited name keeps the proposed name as an alias and is marked owner-set; a pinned life area is marked owner-set and recompute keeps it. A match the owner splits off becomes a new concept with the existing concept's type, kind, description and attributes, and is not folded back into it by commit's same-name check.
+  - In the review window, a concept that joins an existing one can be accepted, split off as new or rejected, not edited: editing it would change a concept already in the atlas, which is an item edit (M6R-T7) and is logged there.
+  - Existing tests run with review off for every kind, set when the test user is made, and pass unchanged, as M6R-T4 requires. New review tests turn it on. The evaluation harness turns review off for its throwaway users: the scorecard measures extraction, not review.
+  - A commit whose reused concept has since been deleted or merged matches again, as before; with review on, the source then pauses for review again.
+- Reason: Keeps the commit transaction and its rules exactly as they were, and puts the owner's decisions in one place before it.
+- Alternatives considered: Splitting matching into its own stage; not needed, since its output is already held on the concepts run.
+- Approved by owner: not needed (implements plan v2 section 5 and 6A)
+
+## D-068 (2026-12-05) Review decisions are carried to a new proposal by fingerprint (M6R-T5)
+
+- Context: Plan v2 section 6A, "Surviving a reprocess", and M6R-T5.
+- Decision: Fingerprints are as the plan sets them (a statement: its source and quote span in the whole source; a concept: its type and normalised name; a relationship: its type and both ends' fingerprints), stored as a SHA-256 hash so the column holds no content (`atlas/review/fingerprints.py`). When a source pauses for review, and again at commit, every earlier decision on that source whose fingerprint matches an item of the new proposal is copied onto the new run with `carried_from` set; the newest earlier decision for a fingerprint wins, and an item already decided on the new run keeps its decision. With review on, the window shows them pre-filled; with review off, commit applies them. Earlier decisions that match nothing are kept and listed by `unmatched_decisions` for the window. An edited relationship carries its type and dates but not its ends, which name proposal ids that a reprocess changes. Owner edits and deletes made after commit (`item_edits`) are re-applied by fingerprint in M6R-T7, where they are first written.
+- Reason: The plan's rule, applied at the two points where a proposal meets the owner's decisions.
+- Alternatives considered: Matching by item key; keys are new ids after a reprocess. Storing fingerprints as readable strings; they would hold names and quote positions, which are content.
+- Approved by owner: not needed (implements plan v2 section 6A)
+
+## D-069 (2026-12-05) Review routes and the review window (M6R-T6)
+
+- Context: Plan v2 sections 6A ("The review window") and 7 (review routes), M6R-T6.
+- Decision:
+  - Routes as in section 7: `GET /review`, `GET /sources/{id}/review`, `PUT /sources/{id}/review/items/{key}`, `POST /sources/{id}/review/bulk`, `POST /sources/{id}/review/commit`. An item key in the API is `kind:key` (`statement:<id>`, `node:<id>`, `edge:<type>|<from>|<to>|<context>`). Each decision returns the whole window, so cascades show at once. The API stores decisions; commit only queues the commit stage, so the worker stays the only writer to the atlas.
+  - Edits are checked in `atlas/review/validate.py`, shared with item edits in M6R-T7: only the fields section 6A lists, vocabulary values, kinds per type, type-specific fields, endpoint rules, dates, and the diagnosis rule. A type change that leaves relationships invalid is refused with their keys until the owner confirms; confirming rejects them with reason `wrong_type`. A refusal carries a code and a plain reason and names no content.
+  - Rejecting a concept also stores a rejection for every relationship that needs it. Changing the concept's verdict later does not undo those; the owner decides on the relationships again.
+  - Commit is refused until every item has a decision, and also when the decisions would leave a new diagnosis with no statement that names it, so the diagnosis rule refuses in the window instead of failing the commit stage.
+  - An existing concept that is only a relationship's end (often the owner's own Person node) proposes nothing about itself and is not an item to decide.
+  - The window warns "You removed this on …" when the newest delete or restore logged for a concept's fingerprint is a delete.
+  - Earlier decisions that match nothing are listed with a label read from the run they were made on, whose stored output a reprocess keeps.
+  - The web app has `/review` (the queue) and `/review/:sourceId` (the window), a "Review" link in the top bar, and a prompt on the source page when a source waits for review. The window lists concepts under a heading per type, then relationships, statements and unsorted items, each with counts and "Approve all"; every item shows its status line (so a hypothesis is always labelled), its quotes and its decision. A concept that joins an existing one offers approve, split off as new and reject, not edit (D-067). Relationship ends are not editable in the window yet: type and dates are. The API accepts end changes.
+  - Review response models are named `Review…` so they do not rename the map's generated types.
+- Reason: The plan's window, with the checks in one place for the window and later edits.
+- Alternatives considered: Validating only at commit; the plan asks for refusals in the window.
+- Approved by owner: not needed (implements plan v2 sections 6A and 7)
+
+## D-070 (2026-12-05) Item edits run as item jobs and survive a reprocess (M6R-T7)
+
+- Context: Plan v2 section 6A ("Editing after commit", "Deleting", "Surviving a reprocess") and M6R-T7.
+- Decision:
+  - The owner's edit, delete, restore, merge and split are queued as jobs with stage `item` and no source (migration 0006 lets `jobs.source_id` be NULL only for them). The worker runs each in one transaction (`atlas/review/edits.py`): apply, log in `item_edits` with before and after values, recompute everything touched with the commit-time rules (strict, so a change that leaves a diagnosis unstated is refused), embed changed text, and place or move concepts on the map. No `runs` row is made: an item job writes no new atlas rows except a split's new concept, which carries the run of its earliest moved quote so retraction stays exact.
+  - The API checks each request at once by running the same code in a savepoint it always rolls back, so a refusal comes back with its code and reason and nothing is queued. Then it queues the job and returns 202 with the job id; `GET /jobs/{id}` reports it. Routes: `PATCH|DELETE /{nodes|edges|statements|evidence}/{id}`, `POST /{kind}/{id}/restore`, `POST /nodes/{id}/merge`, `POST /nodes/{id}/split`, `GET /{kind}/{id}/history`.
+  - Editing: node fields go through the validator of D-069. A renamed node keeps its old name as another name and records `name` in `owner_set`; a pinned life area records `life_area`. A type change that breaks relationships is refused with their ids until confirmed, then soft-deletes them with reason `wrong_type`. The owner's own Person node changes only its name, description and other names. Evidence edits change only stance and basis. Quotes stay exact substrings and cannot be edited.
+  - Deleting is soft and one timestamp marks the whole cascade, which is logged: a concept takes its relationships and the evidence of both; a relationship takes its evidence; a statement takes its evidence links. Restore brings back exactly that cascade, and is refused while an end of the relationship or of the link is still deleted, or when an identical relationship now exists.
+  - Merge needs the same type; quotes, relationships (including a context Event) and names move to the kept concept, duplicates are soft-deleted with reason `duplicate`, relationships that become identical are folded and marked merged, and the merged concept is marked merged with `merged_into_id`. There is no unmerge: split is the way back, as the plan says. Split moves the quotes of the chosen statements to a new concept and needs at least one quote left on each side.
+  - Surviving a reprocess: when commit writes a source again, every logged edit, delete and restore on that source's items is applied again, in the order made, to the recreated row with the same fingerprint (the fingerprint of the item before the change). The replay is logged with a marker, shown in the history as "applied again after a reprocess", and never replayed itself. An edit that no longer fits is skipped and stays logged. Merges and splits act across concepts and are not replayed.
+  - Web: the evidence panel has Edit, Merge, Split, Delete and History for a concept, Delete and History for a relationship, and "Remove this quote" on each quote. Each waits for its job, then the map and panel load again.
+- Reason: Keeps the worker the only writer to the atlas while refusals still reach the owner at once.
+- Alternatives considered: Writing from the API directly; that would make the API a second writer. Replaying edits by row id; ids change on a reprocess.
+- Approved by owner: not needed (implements plan v2 section 6A)
+
+## D-071 (2026-12-05) The deleted list, restore from it, purge, and review settings (M6R-T8)
+
+- Context: Plan v2 section 6A ("Soft deletion", "Settings"), section 7 (`GET /deleted`, `GET/PUT /settings`), the hard-and-soft-deletion row of section 2, and M6R-T8.
+- Decision:
+  - `GET /deleted` lists every deletion, newest first. A delete the owner made is listed once, with a count of the rows that went with it (its logged cascade), and those rows are not listed again. A row deleted for the owner rather than by them, such as a relationship a type change removed or a duplicate quote a merge dropped, has no delete of its own in the log; it is listed on its own, and the rows deleted at the same moment that hang from it are counted under it. Each entry carries a label the owner will recognise (a concept's name, a relationship's ends, a quote) and the source it came from.
+  - Restore uses the logged cascade, and for a row with no logged delete it brings back the rows deleted at the same moment that hang from it. Restoring a quote whose concept was since merged is refused.
+  - Purge (`POST /deleted/purge`, from Settings, after a confirmation) is queued as an item job, so the worker stays the only writer. It removes every soft-deleted row for good: evidence, then relationships, then statements, then concepts. The edit log (`item_edits`) is kept, so rule 20 holds and the quality counts of M6R-T9 survive a purge. The log's before values can still hold a purged item's name or text. **For the owner:** if purge should also erase those, that needs a decision, because it would remove part of the record rule 20 asks for.
+  - `GET/PUT /settings` reads and sets `review_mode` per source kind. PUT changes only the kinds it names.
+  - Web: `/atlas/deleted` lists deleted items with Restore, linked from the map beside the concept count. `/settings` (in the top bar) has review on or off per kind and the purge.
+- Reason: The plan's list and purge, with the worker still the only writer and the edit log intact.
+- Alternatives considered: Listing every deleted row flat; one concept delete would bury the list under its relationships and quotes. Erasing the log on purge; it would break rule 20 without the owner deciding so.
+- Approved by owner: not needed (implements plan v2 section 6A); the purge-and-log question is raised above.
+
+## D-072 (2026-12-05) Review quality counts (M6R-T9)
+
+- Context: Plan v2 section 6A ("Use for QA"), section 7 (`GET /review/quality`), M6R-T9.
+- Decision:
+  - `GET /review/quality` returns counts only: approved, edited and rejected in review, and changed, deleted and restored after commit. They are given in total, by item kind, by concept type, by source, by week (the Monday it starts) and by reason. No name, quote or text appears in the report. Sources are named by their title, as everywhere else in the app.
+  - A decision carried forward from before a reprocess, and an edit re-applied after one, repeat an earlier choice of the owner's and are not counted again. A concept's type is the type the model proposed, read from the run's stored proposal, because the counts measure extraction. For changes after commit it is the type before the change.
+  - The web page `/review/quality` shows tables and, per row, the share of reviewed items the owner changed (edited or rejected). The queue links to it, and it points to Settings for switching review off for a kind.
+  - Tests extended: reprocessing a source twice (from the statements stage) with an edited concept, a deleted concept and an edited statement leaves identical row counts, live and in total, and the edits and the delete still apply. Deleting a source removes its rows, deleted and edited ones included, and their edit log.
+- Reason: The plan's QA counts, without double-counting repeated choices.
+- Alternatives considered: A rate per source kind only; the plan asks for type, source and time.
+- Approved by owner: not needed (implements plan v2 section 6A)
+
+## D-073 (2026-12-05) The browser test for review, and review in the earlier browser tests (M6R-T10)
+
+- Context: M6R-T10, and the new default of review `always` for every kind (plan v2 6A).
+- Decision: `e2e/review.spec.ts` turns review on for journals only, uploads the invented `journal_one` text, checks that nothing is on the map before commit, rejects one concept with a reason, renames another, approves the rest and commits. It then checks that the map, filtered to that source, shows the new name and not the rejected concept, deletes the landmark from its panel, finds it under Deleted and restores it. It also saves screenshots of the review window at 1440 and 390 px for a check by eye. The earlier specs test v1's flow, so each turns review off for the seed user before it runs. Every spec puts the owner's own review settings back afterwards.
+- Reason: The browser test the plan asks for, without changing what the earlier specs cover or leaving the owner's settings changed.
+- Approved by owner: not needed (implements M6R-T10)
+
+## D-074 (2026-12-05) Choices made while fixing the review of M6R
+
+- Context: A code review of the M6R branch found ten defects. Most fixes had one right answer; these four needed a choice the plan does not make.
+- Decision:
+  1. A relationship hangs from the Event it happened in, as it does from its two ends. Deleting that Event soft-deletes the relationship with it, restoring the Event brings it back, and changing the Event's type asks for confirmation before the relationship goes.
+  2. Restoring an item brings back only what can stand: a relationship whose other end (or Event) is still deleted or was merged stays deleted, with its quotes. It is then listed on its own under Deleted and can be restored once both ends are back.
+  3. When an edit or delete replayed after a reprocess now breaks a rule (a diagnosis left without its explicit statement, say), that one replay is undone and skipped, and the source still commits. The original log entry is kept.
+  4. A reprocess from the concepts stage works from the statement rows as the owner left them: deleted statements are left out of the model's input, the review window and the commit, and edited statements carry the edit.
+- Reason: 1 and 2 keep rule 19 (no live row may point at a deleted one) without losing anything, since both are reversible; clearing the context instead could collide with an identical relationship and could not be undone by a restore. 3 because the alternative was a source that fails on every reprocess. 4 is rule 19 for model contexts.
+- Approved by owner: fixes requested by the owner on 2026-12-05; the choices above are for the owner's review with M6R

@@ -22,7 +22,7 @@ from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
 from atlas.pipeline import queue
-from atlas.pipeline.queue import ClaimedJob
+from atlas.pipeline.queue import ITEM_STAGE, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
@@ -33,6 +33,8 @@ from atlas.pipeline.stages import (
     Wait,
 )
 from atlas.providers.base import Providers
+from atlas.review import edits
+from atlas.review.validate import EditRefused
 from atlas.settings import Settings
 
 log = get_logger("atlas.pipeline")
@@ -68,7 +70,7 @@ def _begin(claimed: ClaimedJob) -> tuple[Stage, uuid.UUID, uuid.UUID] | None:
     """Create the run row for this attempt, or reuse the one a deferred attempt left."""
     with user_session(claimed.user_id) as session:
         job = session.get(Job, claimed.job_id)
-        if job is None or job.status != "running":
+        if job is None or job.status != "running" or job.source_id is None:
             return None
         stage = Stage(job.stage)
         run_id = job.payload.get("run_id")
@@ -130,13 +132,13 @@ def _finish(ctx: StageContext, stage: Stage, outcome: Outcome) -> None:
     ctx.run.finished_at = _now()
     ctx.job.status = "succeeded"
     ctx.job.locked_at = ctx.job.locked_by = None
-    if isinstance(outcome, Wait):
-        ctx.source.status = outcome.status.value
-        return
     ctx.run.usage = outcome.usage or None
     ctx.run.raw_output = outcome.raw_output
     ctx.run.model = outcome.model
     ctx.run.prompt_version = outcome.prompt_version
+    if isinstance(outcome, Wait):
+        ctx.source.status = outcome.status.value
+        return
     if outcome.stage is None:
         ctx.source.status = SourceStatus.READY.value
     else:
@@ -145,7 +147,7 @@ def _finish(ctx: StageContext, stage: Stage, outcome: Outcome) -> None:
 
 
 def _fail(
-    claimed: ClaimedJob, run_id: uuid.UUID, code: str, retryable: bool, max_attempts: int
+    claimed: ClaimedJob, run_id: uuid.UUID | None, code: str, retryable: bool, max_attempts: int
 ) -> bool:
     """Record a failure. Returns True when the job will be tried again."""
     with user_session(claimed.user_id) as session:
@@ -161,6 +163,8 @@ def _fail(
             )
             return True
         job.status = "failed"
+        if run_id is None or job.source_id is None:
+            return False  # An item job: no run, no source status.
         session.execute(
             update(Run)
             .where(Run.id == run_id)
@@ -203,9 +207,54 @@ class _Heartbeat:
         self._thread.join(timeout=5)
 
 
+def _is_item_job(claimed: ClaimedJob) -> bool:
+    with user_session(claimed.user_id) as session:
+        return session.scalar(select(Job.stage).where(Job.id == claimed.job_id)) == ITEM_STAGE
+
+
+def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) -> None:
+    """An owner's change to one item: applied, logged and recomputed in one transaction."""
+    started = _now()
+    try:
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id, with_for_update=True)
+            if job is None or job.status != "running":
+                return
+            if job.payload.get("action") == edits.PURGE:
+                counts = edits.purge(session)
+                job.payload = {**job.payload, "purged": counts}
+                action, kind = edits.PURGE, "all"
+            else:
+                request = edits.Request.from_payload(job.payload)
+                edits.perform(session, request, providers.embedder)
+                action, kind = request.action.value, request.kind.value
+            job.status = "succeeded"
+            job.error = None
+            job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, (EditRefused, RuleViolation)):
+            code, retryable = error.code, False
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        log.error("item.failed", job_id=claimed.job_id, code=code, error=error, will_retry=again)
+        return
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info(
+        "item.finished",
+        job_id=claimed.job_id,
+        action=action,
+        kind=kind,
+        duration_ms=elapsed_ms,
+    )
+
+
 def run_job(
     claimed: ClaimedJob, handlers: dict[Stage, Handler], providers: Providers, settings: Settings
 ) -> None:
+    if _is_item_job(claimed):
+        run_item_job(claimed, providers, settings)
+        return
     begun = _begin(claimed)
     if begun is None:
         return

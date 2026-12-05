@@ -6,6 +6,7 @@ export const STATUS_LABELS: Record<Source['status'], string> = {
   transcribing: 'Transcribing',
   needs_speaker_check: 'Needs you: which voice is yours?',
   extracting: 'Extracting',
+  needs_review: 'Needs you: review what was found',
   placing: 'Placing on the map',
   ready: 'Ready',
   failed: 'Failed',
@@ -39,7 +40,12 @@ export const STAGE_LABELS: Record<string, string> = {
 }
 
 export function isSettled(status: Source['status']): boolean {
-  return status === 'ready' || status === 'failed' || status === 'needs_speaker_check'
+  return (
+    status === 'ready' ||
+    status === 'failed' ||
+    status === 'needs_speaker_check' ||
+    status === 'needs_review'
+  )
 }
 
 export function formatTime(ms: number | null | undefined): string {

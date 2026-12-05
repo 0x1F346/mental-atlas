@@ -1,0 +1,110 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { expect, test, type Page } from '@playwright/test'
+
+import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const fixture = JSON.parse(
+  readFileSync(path.resolve(here, '../../evals/fixtures/synthetic/journal_one.transcript.json'), 'utf8'),
+) as { paragraphs: string[] }
+const TITLE = `${TITLE_PREFIX}reviewed journal`
+
+let reviewModes: Awaited<ReturnType<typeof setReviewModes>> | null = null
+
+test.beforeEach(async ({ request }) => {
+  await waitForApi(request)
+  await removeTestSources(request)
+  reviewModes = await setReviewModes(request, { ...REVIEW_OFF, journal: 'always' })
+})
+
+test.afterEach(async ({ request }) => {
+  await removeTestSources(request)
+  if (reviewModes) await setReviewModes(request, reviewModes)
+})
+
+/** The map, filtered to this test's source so concepts from other sources do not count. */
+async function openMapForThisSource(page: Page) {
+  await page.getByRole('link', { name: 'Atlas', exact: true }).click()
+  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  await expect(map.locator('.region')).toHaveCount(6)
+  await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: TITLE })
+  return map
+}
+
+// M6R-T10: nothing reaches the map without the owner's commit; rejections stay out, edits go in,
+// and a deleted landmark leaves the map, is listed under Deleted, and comes back on restore.
+test('review, commit, delete and restore', async ({ page }, testInfo) => {
+  await signIn(page)
+  await page.getByRole('link', { name: 'Sources' }).click()
+  await page.getByRole('radio', { name: 'Text' }).check()
+  await page.getByLabel('Title').fill(TITLE)
+  await page.getByRole('textbox', { name: 'Text' }).fill(fixture.paragraphs.join('\n\n'))
+  await page.getByRole('button', { name: 'Add' }).click()
+  await expect(page.getByTestId('source-status')).toHaveText('Needs you: review what was found', {
+    timeout: 60_000,
+  })
+
+  // Not on the map before commit.
+  const before = await openMapForThisSource(page)
+  await expect(before.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(0)
+
+  await page.getByRole('link', { name: 'Review', exact: true }).click()
+  await page.getByRole('link', { name: TITLE }).click()
+  await expect(page.getByRole('button', { name: 'Commit to the atlas' })).toBeDisabled()
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.screenshot({ path: testInfo.outputPath('review-1440.png'), fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.screenshot({ path: testInfo.outputPath('review-390.png'), fullPage: true })
+  await page.setViewportSize({ width: 1280, height: 800 })
+
+  // Reject one concept, with a reason.
+  const rejected = page.getByRole('article', { name: 'rewriting the same thing' })
+  await rejected.getByRole('button', { name: 'Reject rewriting the same thing' }).click()
+  await rejected.getByRole('combobox').selectOption('over_reach')
+  await rejected.getByRole('button', { name: 'Confirm rejecting rewriting the same thing' }).click()
+  await expect(rejected.getByTestId('verdict')).toHaveText('Rejected · Reads too much into it')
+
+  // Edit another: a new name.
+  const edited = page.getByRole('article', { name: 'stomach in knots' })
+  await edited.getByRole('button', { name: 'Edit stomach in knots' }).click()
+  await edited.getByRole('textbox', { name: 'Name', exact: true }).fill('knotted stomach')
+  await edited.getByRole('button', { name: 'Save edit' }).click()
+  await expect(page.getByRole('article', { name: 'knotted stomach' }).getByTestId('verdict')).toHaveText(/^Edited/)
+
+  await page.getByRole('button', { name: 'Approve all remaining' }).click()
+  await page.getByRole('button', { name: 'Commit to the atlas' }).click()
+  await page.goto('/sources')
+  await page.getByRole('link', { name: new RegExp(TITLE) }).click()
+  await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
+
+  // The map shows the edit and not the rejected concept.
+  const map = await openMapForThisSource(page)
+  const landmark = map.getByRole('button', { name: /^Sensation: knotted stomach/ })
+  await expect(landmark).toHaveCount(1)
+  await expect(map.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(0)
+  await expect(map.getByRole('button', { name: /^Behaviour: rewriting the same thing/ })).toHaveCount(0)
+
+  // Delete the landmark from its panel.
+  await landmark.focus()
+  await page.keyboard.press('Enter')
+  const panel = page.getByRole('complementary', { name: 'Evidence' })
+  await expect(panel.getByRole('heading', { name: 'knotted stomach' })).toBeVisible()
+  const controls = panel.getByRole('region', { name: 'Change this' })
+  await controls.getByRole('button', { name: 'Delete', exact: true }).click()
+  await controls.getByRole('group', { name: 'Delete' }).getByRole('button', { name: 'Delete' }).click()
+  await expect(map.getByRole('button', { name: /^Sensation: knotted stomach/ })).toHaveCount(0, { timeout: 20_000 })
+
+  // Listed under Deleted, then restored.
+  await page.getByRole('link', { name: 'Deleted', exact: true }).click()
+  const item = page.getByRole('listitem').filter({ hasText: 'knotted stomach' })
+  await expect(item).toHaveCount(1)
+  await page.screenshot({ path: testInfo.outputPath('deleted.png'), fullPage: true })
+  await item.getByRole('button', { name: 'Restore knotted stomach' }).click()
+  await expect(item).toHaveCount(0, { timeout: 20_000 })
+
+  const after = await openMapForThisSource(page)
+  await expect(after.getByRole('button', { name: /^Sensation: knotted stomach/ })).toHaveCount(1)
+})

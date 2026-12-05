@@ -6,7 +6,10 @@ import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
-import type { Evidence, EvidenceItem, NodeDetail, Relationship } from './types'
+import ItemControls from './ItemControls'
+import StatusLine from './StatusLine'
+import type { Evidence, EvidenceItem, Landmark, NodeDetail, Relationship } from './types'
+import { useItemChange } from './useItemChange'
 
 const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
 const RELATIONSHIP_PHRASES: Record<string, [string, string]> = {
@@ -47,11 +50,36 @@ interface Props {
   onSelectNode: (id: string) => void
   onSelectEdge: (edgeId: string) => void
   onClose: () => void
+  /** Every concept on the map, for choosing where to merge. */
+  landmarks: Landmark[]
+  /** Called once the worker has applied an owner's change. `gone` when the item left the map. */
+  onApplied: (gone: boolean) => void
 }
 
 /** The quotes behind a concept or a relationship, each traceable to its moment in a source. */
-export default function EvidencePanel({ node, evidence, onSelectNode, onSelectEdge, onClose }: Props) {
+export default function EvidencePanel({
+  node,
+  evidence,
+  onSelectNode,
+  onSelectEdge,
+  onClose,
+  landmarks,
+  onApplied,
+}: Props) {
   const audio = useRef<HTMLAudioElement>(null)
+  const removal = useItemChange()
+  const [removing, setRemoving] = useState<string | null>(null)
+
+  async function removeQuote(item: EvidenceItem) {
+    setRemoving(item.id)
+    const applied = await removal.run(() =>
+      api
+        .DELETE('/api/v1/{kind}/{item_id}', { params: { path: { kind: 'evidence', item_id: item.id } } })
+        .then(unwrap),
+    )
+    setRemoving(null)
+    if (applied) onApplied(false)
+  }
   const stopAt = useRef<number | null>(null)
   const [playing, setPlaying] = useState<string | null>(null)
   const [audioError, setAudioError] = useState(false)
@@ -114,6 +142,14 @@ export default function EvidencePanel({ node, evidence, onSelectNode, onSelectEd
         {node?.description && <p className="description">{node.description}</p>}
         <StatusLine status={evidence.status} line={evidence.status_line} hypothesis={evidence.is_hypothesis} />
       </header>
+
+      <ItemControls
+        key={`${evidence.target_kind}:${evidence.target_id}`}
+        node={node}
+        evidence={evidence}
+        landmarks={landmarks}
+        onApplied={onApplied}
+      />
 
       {node && (
         <dl className="facts">
@@ -206,6 +242,11 @@ export default function EvidencePanel({ node, evidence, onSelectNode, onSelectEd
             The recording could not be played.
           </p>
         )}
+        {removal.error && (
+          <p role="alert" className="error">
+            {removal.error.message}
+          </p>
+        )}
         {quotes.length === 0 && <p className="muted">Nothing has been said about this yet.</p>}
         <ul className="quotes">
           {quotes.map((item) => (
@@ -243,6 +284,14 @@ export default function EvidencePanel({ node, evidence, onSelectNode, onSelectEd
                   Open in transcript
                   <Icon name="arrow" size={15} />
                 </Link>
+                <button
+                  type="button"
+                  className="linklike muted"
+                  onClick={() => removeQuote(item)}
+                  disabled={removing !== null}
+                >
+                  {removing === item.id ? 'Removing…' : 'Remove this quote'}
+                </button>
               </div>
             </li>
           ))}
@@ -253,21 +302,3 @@ export default function EvidencePanel({ node, evidence, onSelectNode, onSelectEd
 }
 
 /** "Hypothesis: nobody has said this directly." with its first word set apart. */
-function StatusLine({ status, line, hypothesis }: { status: string; line: string; hypothesis: boolean }) {
-  const cut = line.indexOf(':')
-  return (
-    <p className={`status-line${hypothesis ? ' hypothesis' : ''}`} data-testid="status-line">
-      <span className={`status-mark status-${status}`} aria-hidden="true" />
-      <span>
-        {cut > 0 ? (
-          <>
-            <strong>{line.slice(0, cut + 1)}</strong>
-            {line.slice(cut + 1)}
-          </>
-        ) : (
-          line
-        )}
-      </span>
-    </p>
-  )
-}

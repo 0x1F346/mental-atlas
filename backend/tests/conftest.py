@@ -24,6 +24,7 @@ from atlas.api.routes.auth import login_limiter  # noqa: E402
 from atlas.api.security import hash_password  # noqa: E402
 from atlas.db.seed import create_user  # noqa: E402
 from atlas.db.session import get_engine, user_session  # noqa: E402
+from atlas.domain.generated.vocabulary import SourceKind  # noqa: E402
 from atlas.pipeline.fake_extraction import default_handlers  # noqa: E402
 from atlas.pipeline.handlers import HANDLERS  # noqa: E402
 from atlas.pipeline.runner import drain  # noqa: E402
@@ -35,6 +36,7 @@ from atlas.providers.fakes import (  # noqa: E402
     FakeTranscriber,
 )
 from atlas.providers.registry import set_providers  # noqa: E402
+from atlas.review.modes import ReviewMode, set_review_modes  # noqa: E402
 from atlas.settings import REPO_ROOT, get_settings  # noqa: E402
 
 
@@ -73,9 +75,14 @@ def engine() -> Engine:
     return get_engine()
 
 
-def make_user(email: str | None = None) -> uuid.UUID:
+def make_user(email: str | None = None, *, review: bool = False) -> uuid.UUID:
+    """A new user. Review is off for every source kind unless asked for, so the tests
+    written before review existed show that behaviour with review off is unchanged."""
     with Session(get_engine()) as session, session.begin():
-        return create_user(session, email or f"user-{uuid.uuid4().hex[:12]}@example.com")
+        user_id = create_user(session, email or f"user-{uuid.uuid4().hex[:12]}@example.com")
+        mode = ReviewMode.ALWAYS if review else ReviewMode.OFF
+        set_review_modes(session, user_id, dict.fromkeys(SourceKind, mode))
+        return user_id
 
 
 @pytest.fixture

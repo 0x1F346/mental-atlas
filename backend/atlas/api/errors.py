@@ -18,6 +18,8 @@ class ErrorBody(BaseModel):
     message: str
     # Set on duplicate_source: the source that already holds this file.
     source_id: str | None = None
+    # Set when a refusal names other items, such as the relationships an edit would remove.
+    keys: list[str] | None = None
 
 
 class ErrorResponse(BaseModel):
@@ -26,28 +28,41 @@ class ErrorResponse(BaseModel):
 
 class ApiError(Exception):
     def __init__(
-        self, status_code: int, code: str, message: str, *, source_id: str | None = None
+        self,
+        status_code: int,
+        code: str,
+        message: str,
+        *,
+        source_id: str | None = None,
+        keys: list[str] | None = None,
     ) -> None:
         super().__init__(code)
         self.status_code = status_code
         self.code = code
         self.message = message
         self.source_id = source_id
+        self.keys = keys
 
 
 def _response(
-    status_code: int, code: str, message: str, source_id: str | None = None
+    status_code: int,
+    code: str,
+    message: str,
+    source_id: str | None = None,
+    keys: list[str] | None = None,
 ) -> JSONResponse:
-    body: dict[str, str] = {"code": code, "message": message}
+    body: dict[str, Any] = {"code": code, "message": message}
     if source_id is not None:
         body["source_id"] = source_id
+    if keys is not None:
+        body["keys"] = keys
     return JSONResponse({"error": body}, status_code=status_code)
 
 
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, error: ApiError) -> JSONResponse:
-        return _response(error.status_code, error.code, error.message, error.source_id)
+        return _response(error.status_code, error.code, error.message, error.source_id, error.keys)
 
     @app.exception_handler(StarletteHTTPException)
     async def http_error(_: Request, error: StarletteHTTPException) -> JSONResponse:

@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6-T7 done, reviewed by the owner and merged into `main` (D-064 approved).
-- Next step: M6R-T1: vocabulary `needs_review` in `source_status` (approved, D-059). Then the rest of M6R in order.
-- Blocked on: nothing. The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file; the smoke run passed it on the command line.
+- Current task: M6-T3. M6R (T1 to T10, and the fixes from its code review) is merged into `main` (2026-12-05).
+- Next step: M6-T3: the owner uploads one real therapy session (plan v2 section 11, Stage A, M6). Then M6-T4 (review all of it in the window) and M6-T5.
+- Blocked on: the owner uploading a real session. Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -28,7 +28,10 @@ In order. Nothing below has been done unless marked.
 10. M6-T1: confirm the hosting decision. Plan v2 recommends staying local through Stage C. No deployment work has been done.
 11. Confirm retention settings with ElevenLabs, Anthropic and the embedding provider.
 12. Answer v1's remaining open questions: sessions in English, any third voice, the clockwise order of life areas, the scorecard targets. Plan v2 section 16 lists its own, each with a default.
-13. After M6R is built: upload one real session (M6-T3) and review all of it through the review window (M6-T4).
+13. M6R is merged: upload one real session (M6-T3) and review all of it through the review window (M6-T4).
+14. Done 2026-12-05: M6R reviewed, its ten review defects fixed (D-074), and merged into `main`.
+15. D-071: purge removes deleted rows for good but keeps the edit log, whose before values can still hold a purged item's name or text. Keep it so (rule 20), or decide that purge should erase those values too.
+16. Review is now `always` for every source kind by default. Switch it off for a kind in Settings if you want v1's direct flow for it.
 
 ## Milestones
 v1 milestones, as built:
@@ -43,7 +46,7 @@ Plan v2, section 11:
 
 Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the map; the live scorecard meets its targets.
 - [ ] M6 First real session (in progress)
-- [ ] M6R Review, edits and soft deletion
+- [ ] M6R Review, edits and soft deletion (built, waiting for the owner's review)
 
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [ ] M7 The space shell and home
@@ -100,19 +103,31 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
 
-### Next: M6R Review, edits and soft deletion (plan v2 sections 6A and 11)
-- [ ] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
-- [ ] M6R-T2: Migration: `deleted_at`, `deleted_reason`; `review_decisions`, `item_edits`; `review_mode` per source kind.
-- [ ] M6R-T3: The shared live-rows filter, every existing read moved onto it, and a test that fails if a query skips it.
-- [ ] M6R-T4: Pipeline split: matching before the pause, `Wait` at `needs_review`, `commit` applies decisions. With review off, behaviour unchanged.
-- [ ] M6R-T5: Fingerprints and pre-filled decisions after a reprocess.
-- [ ] M6R-T6: Review routes and the review window.
-- [ ] M6R-T7: Edit, soft-delete, restore, merge and split as worker jobs; panel controls and item history.
-- [ ] M6R-T8: `/atlas/deleted` with restore, and purge in settings.
-- [ ] M6R-T9: `/review/quality` counts; reprocess and retraction tests over deleted and edited rows.
-- [ ] M6R-T10: Browser test for review, edit, reject, delete and restore.
+### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
+- [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
+- [x] M6R-T2: Migration: `deleted_at`, `deleted_reason`; `review_decisions`, `item_edits`; `review_mode` per source kind.
+- [x] M6R-T3: The shared live-rows filter, every existing read moved onto it, and a test that fails if a query skips it.
+- [x] M6R-T4: Pipeline split: matching before the pause, `Wait` at `needs_review`, `commit` applies decisions. With review off, behaviour unchanged.
+- [x] M6R-T5: Fingerprints and pre-filled decisions after a reprocess.
+- [x] M6R-T6: Review routes and the review window.
+- [x] M6R-T7: Edit, soft-delete, restore, merge and split as worker jobs; panel controls and item history.
+- [x] M6R-T8: `/atlas/deleted` with restore, and purge in settings.
+- [x] M6R-T9: `/review/quality` counts; reprocess and retraction tests over deleted and edited rows.
+- [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M6R Review, edits and soft deletion (2026-12-05), branch `m6r-review-edits`, merged into `main`
+- Built, one commit per task: `needs_review` in the vocabulary (version 2); soft deletion on statements, nodes, edges and evidence, with `review_decisions`, `item_edits` and `user_settings`; one live-rows filter on every ORM read, with `all_rows` as the only way past it and a test listing the modules allowed to use it; the pipeline pausing at `needs_review` after matching, with commit applying the owner's decisions; decisions carried to a new proposal by fingerprint; the review queue and window; edit, delete, restore, merge and split after commit as worker jobs, re-applied by fingerprint after a reprocess; the deleted list, purge and review settings; quality counts; a browser test. Decisions D-065 to D-073.
+- Done when, each checked by a test:
+  - A fixture source cannot reach the map without a commit from the review window: `test_with_review_on_nothing_reaches_the_atlas_before_commit`, `test_test_data_waits_for_review_too`, and the browser test.
+  - A rejected item is in no atlas table, deleted rows included: `test_rejections_and_edits_are_applied_at_commit`.
+  - A deleted item is absent from the map, `GraphStore` and the shortlist and is still in the database: `test_a_deleted_item_stays_stored_but_is_gone_everywhere_until_restored`, `test_graph_store_matching_and_recompute_skip_deleted_rows`.
+  - An edit survives a reprocess: `test_edits_and_deletes_survive_a_reprocess` (from concepts) and `test_reprocessing_twice_with_edits_and_deletes_leaves_identical_rows` (from statements, twice, identical row counts).
+  - With review off, every existing test still passes: the test user is made with review off, and every test from before M6R passes unchanged.
+- Verified: `make verify` before every commit, last run 232 backend and 27 web tests. `make e2e`: 6 passed with fake providers, the five earlier specs with review off. The review window was looked at by eye in headless Chromium at 1440 and 390 px wide, and the deleted list at 1280.
+- Not verified: no live provider call was made in M6R. The review window has only been seen with the fake model's small proposal (11 items), not a real session's size. Merge and split have no browser test, only API and component tests. Screen readers were not tried.
+- Changed outside the plan's words: the earlier browser specs now turn review off for the seed user and put the owner's settings back afterwards (D-073). Purge keeps the edit log (D-071, a question for the owner).
+
 ### Design restyle after M5 (2026-11-26), branch `design/living-tissue`, merged into `main` as `3d3f739`
 - The web app takes the "living tissue" design from `docs/design/` (D-023): tokens and self-hosted fonts, top bar, evidence panel, sources pages, and an SVG map renderer that supersedes D-018, D-019, D-021 and D-022 (D-024). What the restyle left out is in D-025.
 - Verified: `make verify` (188 backend, 18 web tests) and `make e2e` (5 passed, fake providers), including landmark to quote to "Open in transcript" on the new map. Looked at by eye in headless Chromium at 1440×900 and 390×844 against the development atlas (136 invented concepts): the map fitted, zoomed to 196% and with a landmark selected; the panel; the sources list and an open source.
@@ -164,6 +179,17 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-05 (M6R review fixes)
+- Done: a code review of the whole M6R branch found ten defects; all ten are fixed, each with a regression test that fails without the fix (`tests/test_m6r_review_fixes.py`, one more in `web/src/atlas/deleted.test.tsx`). Deleted statements no longer reach the model on a reprocess from concepts; restore no longer revives a relationship to a deleted concept; a second edit in the review window adds to the first; a type change in review sees edited ends, and commit re-checks endpoints; a statement period is checked against stored dates; a slow change is shown as queued, not failed; a replayed edit that breaks a rule is skipped; relationships follow the Event they happened in (this also removes the purge collision from Known issues); the speaker-roles run keeps its usage when it waits; test data with review off keeps earlier rejections. Choices logged in D-074.
+- Verified: `make verify` (241 backend and 28 web tests) and `make e2e` (6 passed).
+- Merged into `main` on the owner's word. Unfinished: nothing. Next: M6-T3, the owner's upload of one real session.
+
+### 2026-12-05 (M6R)
+- Done: M6R-T1 to T10, one commit each, on `m6r-review-edits`. Decisions D-065 to D-073.
+- Verified by: `make verify` before every commit (last: 232 backend, 27 web tests, lint, types, generated-file check); `make e2e` (6 passed, fake providers); the review window by eye at 1440 and 390 px.
+- Unfinished: nothing in M6R. Not merged: the owner reviews first (D-058, D-061).
+- Next: the owner's review of M6R; then M6-T3, the owner's first real session.
+
 ### 2026-12-05 (M6-T7)
 - Done: M6-T7. Embedding provider chosen (D-062), `make reembed` and a matching guard built, `make smoke RECORD=1`, `make reembed` and `make eval` run with the owner's approval. Fixes: ElevenLabs zero retention off (D-063); nullable enums as `anyOf` and attributes never null in the extraction schema (D-064).
 - Verified by: `make verify` before each commit (lint, types, 195 backend tests, 18 web tests, generated-file check); the live runs above.
@@ -207,3 +233,5 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - An undated event mentioned again in a later source becomes a second node (D-013, rule 6).
 - The Bash deny rules in `.claude/settings.json` block any shell command whose text names the local env file or `data/`, including heredocs. Write such files with the editor tools.
 - Points left open by the backend review are listed in D-017.
+- `make e2e` changes the seed user's review settings while it runs and puts them back afterwards. A run that is killed midway can leave review off for every kind; check Settings after an interrupted run.
+- Merge and split are not re-applied after a reprocess (D-070). A reprocess of a source whose concept was merged or split recreates the concept as the model proposes it.

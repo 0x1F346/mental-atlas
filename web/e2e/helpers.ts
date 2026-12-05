@@ -25,6 +25,23 @@ export async function removeTestSources(request: APIRequestContext) {
   await request.post('/api/v1/auth/logout', { headers })
 }
 
+type ReviewModes = Record<string, 'always' | 'off'>
+
+export const REVIEW_OFF: ReviewModes = { therapy_session: 'off', voice_note: 'off', journal: 'off', archive: 'off' }
+
+/** Set review per source kind for the seed user. Returns the modes it had, to put back. */
+export async function setReviewModes(request: APIRequestContext, modes: ReviewModes): Promise<ReviewModes> {
+  const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
+  expect(login.ok()).toBeTruthy()
+  const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
+  const before = ((await (await request.get('/api/v1/settings')).json()) as { review_modes: ReviewModes })
+    .review_modes
+  const put = await request.put('/api/v1/settings', { data: { review_modes: modes }, headers })
+  expect(put.ok()).toBeTruthy()
+  await request.post('/api/v1/auth/logout', { headers })
+  return before
+}
+
 export async function signIn(page: Page) {
   await page.goto('/')
   await page.getByLabel('Email').fill(EMAIL)

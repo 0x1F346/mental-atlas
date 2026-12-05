@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from atlas.db.generated.constraints import CHECK_CONSTRAINTS
 from atlas.db.models import Base, LifeArea, Node, Source, User
 from atlas.db.session import anonymous_session, user_session
+from atlas.domain.generated.vocabulary import SourceStatus
 
 NOW = datetime.datetime(2026, 1, 5, tzinfo=datetime.UTC)
 
@@ -110,6 +111,16 @@ def test_generated_check_constraints_are_applied(owner_engine: Engine) -> None:
         assert set(constraints) <= applied, table
 
 
+def test_every_source_status_in_the_vocabulary_is_accepted(db: Session, user_id: uuid.UUID) -> None:
+    source = _add_source(db, user_id)
+    for status in SourceStatus:
+        source.status = status.value
+        db.flush()
+    with pytest.raises(DBAPIError), db.begin_nested():
+        source.status = "reviewing"
+        db.flush()
+
+
 def test_vocabulary_is_enforced_by_the_database(db: Session, user_id: uuid.UUID) -> None:
     def node(node_type: str, kind: str | None = None) -> Node:
         return Node(
@@ -149,3 +160,42 @@ def test_vocabulary_is_enforced_by_the_database(db: Session, user_id: uuid.UUID)
     edge("SERVES", feeling.id, need.id)
     with pytest.raises(DBAPIError), db.begin_nested():
         edge("SERVES", person.id, need.id)
+
+
+def test_the_edit_log_is_append_only(db: Session, user_id: uuid.UUID) -> None:
+    db.execute(
+        text(
+            "INSERT INTO item_edits (id, user_id, target_kind, target_id, fingerprint, action) "
+            "VALUES (:id, :user_id, 'node', :target, 'f', 'delete')"
+        ),
+        {"id": uuid.uuid4(), "user_id": user_id, "target": uuid.uuid4()},
+    )
+    with pytest.raises(DBAPIError), db.begin_nested():
+        db.execute(text("UPDATE item_edits SET action = 'restore'"))
+
+
+def test_a_deleted_relationship_does_not_block_the_same_one_again(
+    db: Session, user_id: uuid.UUID
+) -> None:
+    feeling, need = (
+        Node(
+            user_id=user_id,
+            type=t,
+            name=t,
+            normalized_name=t,
+            status="stated",
+            schema_version=1,
+        )
+        for t in ("feeling", "need")
+    )
+    db.add_all([feeling, need])
+    db.flush()
+    insert = text(
+        "INSERT INTO edges (id, user_id, type, from_node_id, to_node_id, status, deleted_at) "
+        "VALUES (:id, :user_id, 'SERVES', :f, :t, 'stated', :deleted_at)"
+    )
+    values = {"user_id": user_id, "f": feeling.id, "t": need.id}
+    db.execute(insert, {**values, "id": uuid.uuid4(), "deleted_at": NOW})
+    db.execute(insert, {**values, "id": uuid.uuid4(), "deleted_at": None})
+    with pytest.raises(DBAPIError), db.begin_nested():
+        db.execute(insert, {**values, "id": uuid.uuid4(), "deleted_at": None})

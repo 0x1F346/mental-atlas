@@ -3,18 +3,23 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 
-import { removeTestSources, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const RECORDING = path.resolve(here, '../../evals/fixtures/synthetic/audio/two_voice_session.m4a')
 
+// These specs test v1's flow, where a source reaches the map without review (D-067).
+let reviewModes: Awaited<ReturnType<typeof setReviewModes>> | null = null
+
 test.beforeEach(async ({ request }) => {
   await waitForApi(request)
   await removeTestSources(request)
+  reviewModes = await setReviewModes(request, REVIEW_OFF)
 })
 
 test.afterEach(async ({ request }) => {
   await removeTestSources(request)
+  if (reviewModes) await setReviewModes(request, reviewModes)
 })
 
 test('an invented two-voice recording reaches a transcript with correct roles', async ({ page }) => {

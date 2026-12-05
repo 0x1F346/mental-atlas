@@ -53,6 +53,13 @@ def _fk(target: str, ondelete: str = "CASCADE") -> ForeignKey:
     return ForeignKey(target, ondelete=ondelete)
 
 
+class SoftDeletable:
+    """A row the owner can delete and restore. Reads skip deleted rows (atlas.db.live)."""
+
+    deleted_at: Mapped[datetime.datetime | None]
+    deleted_reason: Mapped[str | None]
+
+
 # --- Accounts ---------------------------------------------------------------
 
 
@@ -100,7 +107,8 @@ class Job(Row):
 
     __tablename__ = "jobs"
 
-    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    # None only for an item job (an owner's edit), which belongs to no source.
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
     stage: Mapped[str]
     status: Mapped[str] = mapped_column(default="queued", server_default="queued")
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
@@ -177,7 +185,7 @@ class Segment(Row):
 # --- Layer 2: statements ----------------------------------------------------
 
 
-class Statement(Row):
+class Statement(SoftDeletable, Row):
     __tablename__ = "statements"
 
     source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
@@ -204,7 +212,7 @@ class Statement(Row):
 # --- Layer 3: concepts ------------------------------------------------------
 
 
-class Node(Row):
+class Node(SoftDeletable, Row):
     __tablename__ = "nodes"
 
     type: Mapped[str]
@@ -228,6 +236,8 @@ class Node(Row):
     run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
     # Created by the system (the owner's own Person node, the therapist); never retracted.
     is_system: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Fields the owner set by hand ("name", "life_area"); a later commit never overwrites them.
+    owner_set: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     embedding: Mapped[Any | None] = mapped_column(Vector())
     embedding_model: Mapped[str | None]
     embedding_dimension: Mapped[int | None]
@@ -242,7 +252,7 @@ class NodeAlias(Row):
     run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
 
 
-class Edge(Row):
+class Edge(SoftDeletable, Row):
     __tablename__ = "edges"
 
     type: Mapped[str]
@@ -262,7 +272,7 @@ class Edge(Row):
     run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
 
 
-class Evidence(Row):
+class Evidence(SoftDeletable, Row):
     """Ties a statement to a node or an edge. Deleted with its statement."""
 
     __tablename__ = "evidence"
@@ -289,6 +299,53 @@ class ResolutionDecision(Row):
     decision: Mapped[str]
     matched_node_id: Mapped[uuid.UUID | None] = mapped_column(_fk("nodes.id", "SET NULL"))
     reason: Mapped[str | None]
+
+
+# --- Review and edits (plan v2 section 6A) -----------------------------------
+
+
+class ReviewDecision(Row):
+    """The owner's verdict on one proposed item. Outlives its run, keyed by fingerprint."""
+
+    __tablename__ = "review_decisions"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    run_id: Mapped[uuid.UUID] = mapped_column(_fk("runs.id"))
+    item_kind: Mapped[str]
+    item_key: Mapped[str]
+    fingerprint: Mapped[str]
+    verdict: Mapped[str]
+    reason: Mapped[str | None]
+    # Content: never logged.
+    edited_payload: Mapped[Json | None]
+    as_new: Mapped[bool] = mapped_column(default=False, server_default="false")
+    carried_from: Mapped[uuid.UUID | None] = mapped_column(_fk("review_decisions.id", "SET NULL"))
+    decided_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class ItemEdit(Row):
+    """One owner edit, delete, restore, merge or split. Append only."""
+
+    __tablename__ = "item_edits"
+
+    target_kind: Mapped[str]
+    target_id: Mapped[uuid.UUID]
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
+    fingerprint: Mapped[str]
+    action: Mapped[str]
+    # Content: never logged.
+    before: Mapped[Json | None]
+    after: Mapped[Json | None]
+    reason: Mapped[str | None]
+    edited_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class UserSettings(Row):
+    __tablename__ = "user_settings"
+
+    # Source kind -> "always" or "off". A kind that is not listed is "always".
+    review_modes: Mapped[Json] = mapped_column(default=dict, server_default="{}")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
 # --- Layer 4: regions -------------------------------------------------------

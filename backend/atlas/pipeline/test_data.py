@@ -41,9 +41,17 @@ from atlas.domain.text import collapse_whitespace, normalize_name
 from atlas.pipeline.commit import write_proposal
 from atlas.pipeline.concepts import OWNER_NAMES, load_existing
 from atlas.pipeline.ingest import original_media
+from atlas.pipeline.review import (
+    carry_forward,
+    existing_node,
+    pause_for_review,
+    reviewing,
+    rulings,
+)
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.speakers import apply_roles
-from atlas.pipeline.stages import Outcome, StageError
+from atlas.pipeline.stages import Next, Outcome, Stage, StageError
+from atlas.review.items import apply_rulings
 
 MAX_ITEMS = 2000
 MAX_COUNT = 50
@@ -367,5 +375,19 @@ def import_stage(ctx: StageContext) -> Outcome:
             )
 
     proposal = {"nodes": nodes, "edges": edges, "decisions": []}
+    if reviewing(session, ctx.source):
+        # Kept on this run for the review window; the commit stage writes it afterwards.
+        return pause_for_review(
+            ctx, Next(Stage.COMMIT, raw_output={"statements": drafts, "proposal": proposal}), drafts
+        )
+    # With review off, decisions the owner made before a reprocess still apply, as they
+    # do in the commit stage.
+    carry_forward(session, ctx.source, ctx.run, drafts, proposal)
+    applied = apply_rulings(
+        drafts,
+        proposal,
+        rulings(session, ctx.run),
+        lambda node_id: existing_node(session, node_id),
+    )
     # Statements, concepts and evidence all carry this run's id, so retracting it removes them.
-    return write_proposal(ctx, ctx.run, ctx.run, drafts, proposal)
+    return write_proposal(ctx, ctx.run, ctx.run, applied.drafts, applied.proposal, applied.rejected)

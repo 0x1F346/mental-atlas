@@ -271,10 +271,10 @@ function quote(id: string, more: Partial<EvidenceItem> = {}): EvidenceItem {
 }
 
 function renderPanel(evidence: Evidence, node: NodeDetail | null) {
-  const handlers = { onSelectNode: vi.fn(), onSelectEdge: vi.fn(), onClose: vi.fn() }
+  const handlers = { onSelectNode: vi.fn(), onSelectEdge: vi.fn(), onClose: vi.fn(), onApplied: vi.fn() }
   render(
     <MemoryRouter>
-      <EvidencePanel node={node} evidence={evidence} {...handlers} />
+      <EvidencePanel node={node} evidence={evidence} landmarks={[]} {...handlers} />
     </MemoryRouter>,
   )
   return handlers
@@ -404,4 +404,83 @@ test('more labels appear as the map is zoomed in', () => {
   expect([labelLimit(0.6), labelLimit(1), labelLimit(1.4), labelLimit(1.42), labelLimit(2), labelLimit(4)]).toEqual([
     12, 12, 12, 24, 48, 192,
   ])
+})
+
+/** The item at `index`, or a failed test. */
+function nth<T>(list: readonly T[], index: number): T {
+  const item = list[index]
+  if (item === undefined) throw new Error(`nothing at ${index}`)
+  return item
+}
+
+/** Answers each request in turn: the change is queued, then the job is polled. */
+function stubJobs(answers: [number, unknown][]) {
+  const calls: Request[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      calls.push(request.clone())
+      const [status, body] = nth(answers, Math.min(calls.length - 1, answers.length - 1))
+      return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  return calls
+}
+
+const SHAME_EVIDENCE: Evidence = {
+  target_kind: 'node',
+  target_id: 'shame',
+  title: 'shame',
+  ...HYPOTHESIS,
+  items: [quote('1'), quote('2')],
+}
+
+test('deleting a concept waits for the worker, then reports it left the map', async () => {
+  const calls = stubJobs([
+    [202, { id: 'job1', status: 'queued', error: null }],
+    [200, { id: 'job1', status: 'succeeded', error: null }],
+  ])
+  const handlers = renderPanel(SHAME_EVIDENCE, NODE)
+  const controls = screen.getByRole('region', { name: 'Change this' })
+  fireEvent.click(within(controls).getByRole('button', { name: 'Delete' }))
+  expect(within(controls).getByText(/with its 1 relationship\./)).toBeInTheDocument()
+  fireEvent.change(within(controls).getByRole('combobox'), { target: { value: 'duplicate' } })
+  fireEvent.click(nth(within(controls).getAllByRole('button', { name: 'Delete' }), 1))
+  await vi.waitFor(() => expect(handlers.onApplied).toHaveBeenCalledWith(true), { timeout: 2000 })
+  expect(nth(calls, 0).method).toBe('DELETE')
+  expect(nth(calls, 0).url).toContain('/api/v1/nodes/shame?reason=duplicate')
+  expect(nth(calls, 1).url).toContain('/api/v1/jobs/job1')
+  vi.unstubAllGlobals()
+})
+
+test('an edit that would remove relationships asks first, then sends the confirmation', async () => {
+  const calls = stubJobs([
+    [422, { error: { code: 'relationships_would_go', message: 'This removes 1 relationship.', keys: ['e1'] } }],
+    [202, { id: 'job2', status: 'queued', error: null }],
+    [200, { id: 'job2', status: 'succeeded', error: null }],
+  ])
+  const handlers = renderPanel(SHAME_EVIDENCE, NODE)
+  const controls = screen.getByRole('region', { name: 'Change this' })
+  fireEvent.click(within(controls).getByRole('button', { name: 'Edit' }))
+  const form = within(controls).getByRole('form', { name: 'Edit this concept' })
+  fireEvent.change(within(form).getByLabelText('Type'), { target: { value: 'need' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+  fireEvent.click(await within(form).findByRole('button', { name: 'Change it anyway' }))
+  await vi.waitFor(() => expect(handlers.onApplied).toHaveBeenCalledWith(false), { timeout: 2000 })
+  expect(await nth(calls, 0).json()).toMatchObject({ changes: { type: 'need' }, confirm: false })
+  expect(await nth(calls, 1).json()).toMatchObject({ changes: { type: 'need' }, confirm: true })
+  vi.unstubAllGlobals()
+})
+
+test('a quote can be removed on its own', async () => {
+  const calls = stubJobs([
+    [202, { id: 'job3', status: 'queued', error: null }],
+    [200, { id: 'job3', status: 'succeeded', error: null }],
+  ])
+  const handlers = renderPanel(SHAME_EVIDENCE, NODE)
+  fireEvent.click(nth(screen.getAllByRole('button', { name: 'Remove this quote' }), 0))
+  await vi.waitFor(() => expect(handlers.onApplied).toHaveBeenCalledWith(false), { timeout: 2000 })
+  expect(nth(calls, 0).method).toBe('DELETE')
+  expect(nth(calls, 0).url).toMatch(/\/api\/v1\/evidence\/\d$/)
+  vi.unstubAllGlobals()
 })

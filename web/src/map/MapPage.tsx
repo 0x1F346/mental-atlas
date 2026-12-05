@@ -52,6 +52,8 @@ export default function MapPage() {
   const [node, setNode] = useState<NodeDetail | null>(null)
   const [evidence, setEvidence] = useState<Evidence | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
+  // Bumped after an owner's change, to load the map and the panel again.
+  const [version, setVersion] = useState(0)
   // On phones the filters start folded away so the map can be seen; elsewhere they always show.
   const [filtersFolded, setFiltersFolded] = useState(true)
 
@@ -67,7 +69,7 @@ export default function MapPage() {
     return () => {
       cancelled = true
     }
-  }, [])
+  }, [version])
 
   // The selected concept's neighbours, and the quotes behind whatever is selected.
   useEffect(() => {
@@ -91,7 +93,7 @@ export default function MapPage() {
     return () => {
       cancelled = true
     }
-  }, [nodeId, edgeId])
+  }, [nodeId, edgeId, version])
 
   const hidden = useMemo(() => (map ? hiddenLandmarks(map.landmarks, filters) : new Set<string>()), [map, filters])
   const typesPresent = useMemo(
@@ -114,6 +116,12 @@ export default function MapPage() {
   function selectNode(id: string | null) {
     setNodeId(id)
     setEdgeId(null)
+  }
+
+  function applied(gone: boolean) {
+    if (gone && edgeId) setEdgeId(null)
+    else if (gone) selectNode(null)
+    setVersion((v) => v + 1)
   }
 
   if (failed) {
@@ -226,6 +234,9 @@ export default function MapPage() {
               <span className="map-count" data-testid="map-count">
                 {concepts - hidden.size} of {concepts} concepts
               </span>
+              <Link to="/atlas/deleted" className="map-deleted">
+                Deleted
+              </Link>
             </div>
           </section>
 
@@ -243,6 +254,8 @@ export default function MapPage() {
             onSelectNode={selectNode}
             onSelectEdge={setEdgeId}
             onClose={() => selectNode(null)}
+            landmarks={map.landmarks}
+            onApplied={applied}
           />
         )}
       </div>

@@ -17,7 +17,12 @@ from sqlalchemy.orm import Session
 from atlas.db.models import Evidence, Node, Run, Source, Statement
 from atlas.db.seed import create_user
 from atlas.db.session import get_engine, user_session
-from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, NodeType, RecordState
+from atlas.domain.generated.vocabulary import (
+    VOCABULARY_VERSION,
+    NodeType,
+    RecordState,
+    SourceKind,
+)
 from atlas.evaluation.fixtures import Fixture, ingest, load_fixture
 from atlas.evaluation.oracle import oracle_handlers
 from atlas.evaluation.scorecard import Tally, render, score_fixture
@@ -27,6 +32,7 @@ from atlas.pipeline.stages import PIPELINE_VERSION
 from atlas.providers.base import Providers, TextBlock, ToolCall
 from atlas.providers.fakes import FakeBlobStore, FakeEmbedder, FakeExtractionModel, FakeTranscriber
 from atlas.providers.registry import build_providers
+from atlas.review.modes import ReviewMode, set_review_modes
 from atlas.settings import REPO_ROOT, Settings
 
 EVAL_EMAIL_SUFFIX = "@eval.invalid"
@@ -148,6 +154,8 @@ def run_eval(
                 user_id = create_user(
                     session, f"{fixture.name}-{uuid.uuid4().hex[:8]}{EVAL_EMAIL_SUFFIX}"
                 )
+                # The scorecard measures extraction, so its throwaway users commit unreviewed.
+                set_review_modes(session, user_id, dict.fromkeys(SourceKind, ReviewMode.OFF))
             with user_session(user_id) as session:
                 source_id = ingest(session, user_id, fixture)
             drain(HANDLERS, providers, settings)
