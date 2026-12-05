@@ -18,7 +18,7 @@ Plan v2 section 11. A gate opens only when the owner says so.
 In order. Nothing below has been done unless marked.
 1. Done 2026-12-05: M6-T6 reviewed and merged.
 2. Done 2026-12-05: the six enum additions approved (D-059). Each is applied in its own task.
-3. Confirm D-058 (every milestone stops for the owner; D-003's unattended mode no longer applies) or restore D-003.
+3. Done 2026-12-05: D-058 approved (D-061). Every milestone stops for the owner's review; a later on/off toggle is wanted but not planned.
 4. Review what was built unattended: decisions D-001 to D-017 in `docs/DECISIONS.md`, especially D-006 (vocabulary values), D-008 (what retraction deletes), D-013 (extraction rules added in code) and D-017 (review findings left open).
 5. Run `/context all` in a new session and confirm `CLAUDE.md` is listed (setup step 8).
 6. Create a local env file from `.env.example` with the Anthropic and ElevenLabs keys and `ATLAS_PROVIDERS=live`. Claude Code cannot read that file.
@@ -162,7 +162,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Also fixed, in its own commit: `web/src/App.test.tsx` "shows the app when signed in" failed in about 3 of 5 runs. Its fetch stub answered every route with the user object, so the map page sometimes received a map without `landmarks` and crashed before the nav link was found. The stub now answers each route with its own shape; 10 of 10 runs passed.
 - Verified by: `make verify` passed (lint, types, 188 backend tests, 18 web tests, generated-file check). `CLAUDE.md` is 86 lines (limit 200). No application code changed.
 - After review: the owner approved the six vocabulary additions (D-059) and left the plan's formatting to Claude Code; its headings and one table row were repaired (D-060). Merged `m6-t6-plan-v2` into `main` at the owner's request.
-- Unfinished: nothing in M6-T6. D-058 still waits for the owner's confirmation.
+- Unfinished: nothing in M6-T6. The owner approved D-058 (D-061).
 - Next: M6-T7.
 
 ### 2026-11-26

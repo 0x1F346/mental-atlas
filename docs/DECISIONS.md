@@ -13,6 +13,7 @@ Entry format:
     - Approved by owner: yes / not needed
 
 ## D-001 (2026-11-25) Milestone branch names
+
 - Context: The plan gives each milestone its own branch but does not name them.
 - Decision: Branches are named `m<N>-<slug>`: `m0-foundations`, `m1-vocabulary-database`, `m2-ingestion`, `m3-extraction`, `m4-map-layout`, `m5-web-map`, `m6-first-session`.
 - Reason: Matches the task-id prefix used in commit messages and sorts in build order.
@@ -20,6 +21,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-002 (2026-11-25) Plan saved as extracted text
+
 - Context: The plan was delivered as `docs/plan/IMPLEMENTATION_PLAN.pdf`. `CLAUDE.md` and the session-start skill read `docs/plan/IMPLEMENTATION_PLAN.md`.
 - Decision: `IMPLEMENTATION_PLAN.md` is a machine text extract of the PDF (pypdf, layout mode) inside a text fence. The PDF is committed beside it and is authoritative.
 - Reason: Sessions need a greppable plan at the documented path, and a hand transcription could silently change the specification.
@@ -27,6 +29,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-003 (2026-11-25) Unattended build authorised
+
 - Context: The plan stops for the owner's review after M0-T1 and at the end of each milestone, and has the owner merge milestone branches.
 - Decision: On 2026-11-25 the owner authorised Claude Code to commit, push and merge without stopping. Milestone branches are merged into `main` by Claude Code once the milestone's "Done when" checks pass, and a report is written to `docs/PROGRESS.md` instead of stopping.
 - Reason: Owner's instruction.
@@ -35,6 +38,7 @@ Entry format:
 - Still requires the owner: live provider calls and anything paid (`make eval`, `make smoke`), real data (M6-T3, M6-T4), vocabulary changes, deployment (M6-T1), and the remaining open questions in the plan.
 
 ## D-004 (2026-11-25) Deny rules anchored to the project root, with Bash rules
+
 - Context: The plan's settings template uses `Read(./data/**)`, which the permissions documentation anchors to the current directory, and Read rules do not cover every shell command.
 - Decision: `.claude/settings.json` uses the root-anchored forms `Read(/.env)`, `Read(/.env.local)`, `Read(/data/**)` and adds Bash deny patterns for commands that name `.env`, `.env.local` or `data/`.
 - Reason: The block must hold when a session starts in a subdirectory. The Bash patterns are best-effort; a script that opens the file itself is not caught, so rule 10 in `CLAUDE.md` still applies.
@@ -42,6 +46,7 @@ Entry format:
 - Approved by owner: yes
 
 ## D-005 (2026-11-25) Local development topology and MinIO image
+
 - Context: The plan asks for Docker Compose with Postgres plus pgvector and MinIO, and `make dev` starting the API, worker and web app. `minio/minio` is no longer pullable from Docker Hub or Quay.
 - Decision: Compose runs only Postgres (`pgvector/pgvector:pg17`) and MinIO (`cgr.dev/chainguard/minio`). `make dev` starts them, applies migrations, then runs the API, worker and web app on the host. Postgres listens on host port 54329 and MinIO on 9100 to avoid clashing with local services. An init script creates the `atlas_app` role (no superuser, no BYPASSRLS) and an `atlas_test` database.
 - Reason: Host processes reload quickly and need no image builds; container images for the app are M6-T1 work. The Chainguard build keeps MinIO as planned.
@@ -49,6 +54,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-006 (2026-11-25) Vocabulary version 1: values the plan left open
+
 - Context: The plan names some type-specific fields without listing their values, and names `ontology/atlas.yaml` as the one vocabulary file.
 - Decision: Version 1 fills the gaps as follows. Group kinds: `family`, `employer`, `friend_circle`, `other` (optional). Event fields: `when` (date), `precision` (`day`, `month`, `year`, `approximate`, `unknown`), `occurrence` (`happened`, `planned`). Goal field `progress` (`open`, `reached`, `dropped`). Behaviour kind is `coping_tool` or empty. Trait kind is required. Source kinds: `therapy_session`, `voice_note`, `journal`, `archive`. The file also holds the shared enumerations (speaker roles, statement kinds, stance, basis, noticed-by, status, record state, life areas, source status) so that every constraint is generated from one place.
 - Reason: Constraints and the extraction schema need closed sets. Each set has an escape value or is optional, so nothing the plan describes is excluded.
@@ -56,6 +62,7 @@ Entry format:
 - Approved by owner: not needed for creating version 1 from the plan; the owner should review these values, and any later change needs approval.
 
 ## D-007 (2026-11-25) Computed fields: details the plan left open
+
 - Context: The plan defines `noticed_by` and `status` from explicit and implied links but does not say how a contradicting link, a third speaker, confidence or life-area weights are treated.
 - Decision: Only a supporting explicit link counts as the speaker naming the thing; an explicit contradiction (a denial) adds nobody to `noticed_by`. An explicit link from a speaker with role `other` adds nobody. Node and relationship confidence is the highest confidence among supporting links. Each evidence link stores the life-area weights its mention gave (`evidence.life_area_weights`); a node's weights are the normalised average of those, so they can be recomputed after a retraction.
 - Reason: A denial is the opposite of noticing, and marking it `stated` would hide exactly the gap three of the owner's questions ask about. Weights must be re-derivable for retraction to stay exact.
@@ -63,6 +70,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-008 (2026-11-25) What retraction deletes and what it marks
+
 - Context: Design rule 3 says retracting a run removes exactly what it wrote, M1 requires a test graph to be retracted "with nothing left behind", and M3 requires reprocessing to leave identical row counts. The ingestion section says a node left with no evidence is marked `retracted`.
 - Decision: Retracting a run deletes the rows that run wrote: its statements, evidence, aliases, match decisions, and any node or relationship it created that has no evidence left. A node or relationship created by a different run that loses its last evidence is marked `retracted`, not deleted. A surviving node whose creating run is retracted is re-attributed to the run of its earliest remaining evidence. Nodes the system creates (the owner's Person node, the therapist) have no run and are never retracted. Retracting a source deletes the source row and everything that hangs from it, and returns the storage keys to delete.
 - Reason: This satisfies the three exactness requirements and still uses the `retracted` state where a row belongs to another run's history.
@@ -70,6 +78,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-009 (2026-11-25) Accounts and sign-in tables
+
 - Context: The plan asks for server-side sessions and row-level security on every table, but sign-in has to find a user before any user is set.
 - Decision: A `sessions` table holds a hash of each cookie token. Two `SECURITY DEFINER` functions, `atlas_login_lookup` and `atlas_session_lookup`, are the only way to read across users, and each returns one exact match. The seeded user has an unusable password until `python -m atlas.cli set-password` is run.
 - Reason: Keeps the application role unable to bypass row-level security while still allowing sign-in.
@@ -77,6 +86,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-010 (2026-11-25) ElevenLabs adapter: direct mode by default, untested against the live API
+
 - Context: The plan wants the adapter to hide whether the provider answers directly or by callback, and wants M2-T5 tested against a recorded response from a synthetic clip. Live calls need the owner's key and approval. The API reference documents an early-return mode (`webhook=true`) and a get-by-id endpoint, but not what that endpoint returns while work is in progress.
 - Decision: The adapter supports two modes behind the same `submit`/`fetch` interface. `direct` (the default) sends one request and waits for the transcript. `poll` sends `webhook=true` and then asks for the transcript by id, reading any non-200 answer as "not ready". The test fixture `tests/recorded/elevenlabs_scribe_synthetic.json` was built by hand from the API reference, not recorded.
 - Reason: `direct` uses only documented behaviour. In `direct` mode the worker does hold one connection open for the length of the transcription, which the plan wanted to avoid; `poll` removes that once it has been checked against the live API.
@@ -84,6 +94,7 @@ Entry format:
 - Approved by owner: not needed. The owner should run a live smoke test, replace the fixture with a recorded response, and then decide on `poll`. Note that the key-term list adds a 20% surcharge per the reference.
 
 ## D-011 (2026-11-25) Schema-constrained output uses structured outputs, not a forced tool call
+
 - Context: The plan specifies schema-constrained output through tool definitions. The current Claude models (including the default, `claude-sonnet-5-5`) reject forced tool use, so a tool call can no longer be required.
 - Decision: The tool schemas generated from the vocabulary are sent as a JSON schema in `output_config.format`. Numeric and length constraints that structured outputs does not accept are removed before sending and enforced in code. Requests are streamed. A declined request is retried on the provider's recommended fallback model (`fallbacks: "default"`), which `ATLAS_EXTRACTION_FALLBACKS=false` turns off. Extraction effort defaults to `medium` (`ATLAS_EXTRACTION_EFFORT`).
 - Reason: It is the supported way to guarantee schema-valid output on these models. Checked against the Anthropic API documentation on 2026-11-25.
@@ -91,6 +102,7 @@ Entry format:
 - Approved by owner: not needed. The adapter is tested against a stub client only; no live call has been made.
 
 ## D-012 (2026-11-25) Extraction writes nothing until the commit stage
+
 - Context: The plan runs statements first, then concepts, and requires each source to commit statements, nodes, relationships and evidence in one transaction.
 - Decision: The pipeline has separate `statements`, `concepts`, `commit`, `embed` and `place` stages. The first two keep their validated output on their `runs` row; `commit` inserts everything in one transaction. Statements carry the statements run's id and concepts, relationships, evidence, aliases and match decisions carry the concepts run's id. Reprocessing is offered from `statements` or `concepts` (and the ingestion stages), not from `commit` onwards.
 - Reason: It keeps the all-or-nothing commit while letting a failed concepts stage be retried without repeating statement extraction.
@@ -98,6 +110,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-013 (2026-11-25) Extraction rules added in code
+
 - Context: The plan asks for code-level validation and leaves several cases open.
 - Decision: (1) A concept that breaks the diagnosis rule is dropped and counted, never moved to unsorted. (2) A Feeling linked as `explicit` is downgraded to `implied` when none of its name's words appear in the cited statement, so an unnamed feeling cannot be stored as stated. (3) A therapist's statement is always kind `observation`; an owner's statement proposed as `observation` is sent to repair. (4) A Person named "me", "I" or similar is the owner's existing node. (5) Concept mentions may carry `also_called`, so two names for one person in the same window become aliases of one node. (6) An Event matches an existing one only when both have the same date and their involved people do not disagree; an undated event never matches. (7) Relationships that fail validation after repair are dropped and counted; only concepts go to unsorted.
 - Reason: Each closes a way for an inference to be stored as if someone had said it, or for two things to be merged into one.
@@ -105,6 +118,7 @@ Entry format:
 - Approved by owner: not needed. Rule 6 means the same event mentioned without a date in a later source becomes a second node; the owner may want this relaxed after the first real session.
 
 ## D-014 (2026-11-25) Embedding provider not chosen; local hashed embedder is the default
+
 - Context: Choosing the embedding provider is an open question for the owner.
 - Decision: `atlas/providers/embeddings_http.py` speaks the common hosted embeddings request shape, configured by `ATLAS_EMBEDDING_BASE_URL`, `ATLAS_EMBEDDING_API_KEY`, `ATLAS_EMBEDDING_MODEL` and `ATLAS_EMBEDDING_DIMENSION`. Until those are set, live mode uses the local hashed bag-of-words embedder, which sends nothing outside but only recognises shared words. Vector columns have no fixed dimension, and every vector stores its model and dimension.
 - Reason: The pipeline must run before the owner chooses, and re-embedding is cheap at this scale.
@@ -112,6 +126,7 @@ Entry format:
 - Approved by owner: no, awaiting the owner's choice. Matching by similarity is weak until a real embedding model is configured; exact-name and alias matching are unaffected.
 
 ## D-015 (2026-11-25) Evaluation: oracle run in place of the live scorecard
+
 - Context: M3 is done when the scorecard meets its targets. `make eval` calls the paid model, which needs the owner's approval.
 - Decision: `make eval-fake` replays each fixture's expected output through the real pipeline and scores the result. It meets every target, which shows the pipeline stores what a correct model would produce and that the scorecard measures it. In a live run, concept precision is judged by a model call per stored concept; in the oracle run it counts a stored concept as supported when it matches an expected one.
 - Reason: It verifies everything that can be verified without a paid call.
@@ -119,6 +134,7 @@ Entry format:
 - Approved by owner: no. The M3 exit condition is not met until the owner runs `make eval` and the live scorecard meets its targets. Prompts `statements_v1`, `concepts_v1`, `match_v1` and `speaker_roles_v1` have never been run against a live model.
 
 ## D-016 (2026-11-25) Backups for the local set-up; deployment left to the owner
+
 - Context: M6-T2 asks for a scheduled database dump and versioning on the bucket. Whether V1 is hosted (M6-T1) is an open question for the owner.
 - Decision: `make backup` dumps the local Postgres into a git-ignored directory and deletes dumps older than 30 days; `make restore-check` loads the newest dump into a scratch database and prints row counts; `make bucket-versioning` turns on object versioning with a lifecycle rule that expires earlier versions and delete markers after 30 days. Scheduling is one cron or launchd line, given in `scripts/backup.sh`; nothing is installed on the owner's machine. No deployment work (container images, managed Postgres, HTTPS, secrets) has been done.
 - Reason: These are the parts of M6-T2 that do not depend on the hosting decision. The 30-day expiry keeps the plan's promise that deleted data leaves the backups.
@@ -126,6 +142,7 @@ Entry format:
 - Approved by owner: not needed for the scripts. M6-T1 awaits the owner's decision.
 
 ## D-017 (2026-11-25) Independent review of the backend: what was fixed and what was left
+
 - Context: After M5 a separate reviewer read the API, database, retraction and pipeline code. It found no way for one user to reach another's rows, and eleven defects elsewhere.
 - Decision: Fixed, each with a regression test in `tests/test_review_fixes.py` unless noted:
   1. A job cancelled by a reprocess or retraction while its stage ran used to finish anyway and queue the next stage. The runner now re-checks the job under a row lock and discards the stage's work. Confirming an upload locks the source row.
@@ -150,6 +167,7 @@ Entry format:
 - Approved by owner: not needed
 
 ## D-018 (2026-11-25) The map is a WebGL force-directed graph in a space theme
+
 - Context: The plan's settled decision for the map is six fixed regions with drawn borders, rendered in SVG, with a concept keeping its position once placed. The owner asked to replace the renderer with a WebGL force-directed graph: dark space theme, glowing points sized by evidence and coloured by life area, each life area a gravity well with no drawn borders, positions seeded from `map_positions`, ambient drift, particles along links, a pulse on recently seen nodes, a dim flicker for hypotheses, and on click a camera ease with neighbours revealed and the rest dimmed.
 - Decision: `web/src/map/ForceGraphRenderer.tsx` replaces `SvgMapRenderer.tsx` behind the same `MapRenderer` interface. `/map`, `/nodes/{id}`, the evidence endpoints, the evidence panel, the filters and the backend layout are unchanged.
   - Library: `react-force-graph-3d` 1.29.2 (released 2026-09-29) on `3d-force-graph` 1.80.2 (released 2026-11-05) and `three` 0.187. The repository is not archived and both packages had releases in the last two months. The single 3D package is used, not the `react-force-graph` umbrella, which also pulls in the VR and AR builds. It is loaded on demand because it is large.
@@ -168,6 +186,7 @@ Entry format:
 - Approved by owner: yes (requested)
 
 ## D-019 (2026-11-26) The map is flat, and node shape depends on concept type
+
 - Context: The owner asked for the graph to be 2D instead of 3D, and for Person nodes to be small hearts.
 - Decision: The force simulation runs in two dimensions (`numDimensions={2}`) and the view cannot be turned: dragging moves it and the wheel zooms. It is still drawn with WebGL through `react-force-graph-3d`, which keeps the glow, the particles and the camera ease from D-018. Node shape comes from `TYPE_SHAPES` in `web/src/map/space.ts`: `person` is a heart and every other type is a round point. Adding a shape for another type is one entry there plus a texture.
 - Reason: Owner's instruction. Staying on the same library avoids a second rewrite; `react-force-graph-2d` draws on a 2D canvas and would lose the additive glow.
@@ -175,6 +194,7 @@ Entry format:
 - Approved by owner: yes (requested)
 
 ## D-020 (2026-11-26) Test data can be uploaded as JSON
+
 - Context: The owner asked for a way to upload test data as a JSON blob with arrays such as `person` and `feeling`, to fill the atlas without recordings or a model.
 - Decision: `POST /sources` accepts `test_data`, and the upload form has a "Test data" mode. The blob has one array per core concept type, plus optional `relationships`; the format and its checks are in `backend/atlas/pipeline/test_data.py` and a full example is `evals/fixtures/synthetic/test_data.example.json`. It becomes an ordinary source with a new `import` pipeline stage run by the worker:
   - Every item gets statements and evidence, generated when no `quotes` are given, so each one still traces to a quote and computed fields still come from evidence. `status` chooses the voice: `stated` is the owner speaking, `observed` the therapist, `hypothesis` an implied link. `count` sets how many statements back it.
@@ -187,6 +207,7 @@ Entry format:
 - Approved by owner: yes (requested)
 
 ## D-021 (2026-11-26) People are drawn as stars
+
 - Context: D-019 drew Person nodes as hearts. The owner asked for stars instead.
 - Decision: `TYPE_SHAPES` in `web/src/map/space.ts` maps `person` to `star`, a five-pointed star with the same glow, tint and sizing. The heart is kept as an available shape, unused.
 - Reason: Owner's instruction.
@@ -194,6 +215,7 @@ Entry format:
 - Approved by owner: yes (requested)
 
 ## D-022 (2026-11-26) Relationship lines are colour gradients, with no particles
+
 - Context: D-018 drew relationships as thin lines with particles travelling along them. The owner asked to remove the moving particles and draw lines whose colour grades from the origin point to the connecting point.
 - Decision: Each relationship of the selected landmark is a flat ribbon whose colour runs from the origin's life-area colour to the connecting point's. A hypothesis is drawn fainter; the selected relationship is drawn wider. No particles. The pulse on recently seen landmarks and the flicker on hypotheses are unchanged.
 - Reason: Owner's instruction. A ribbon in the graph's plane is used instead of a GL line because GL lines are one pixel wide.
@@ -201,6 +223,7 @@ Entry format:
 - Approved by owner: yes (requested)
 
 ## D-023 (2026-11-26) The web app takes the "living tissue" design
+
 - Context: A design session produced `docs/design/DESIGN_BRIEF.md` with two static mockups (`atlas.html`, `source.html`): a dark teal ground, spore-green accent, Newsreader and Figtree, glass bars, and a map drawn as six bordered regions with icon orbs. The map half of it reverses D-018, D-019, D-021 and D-022.
 - Decision: The web app is restyled to the brief, in the brief's order, one commit per step: tokens, fonts and top bar; evidence panel; sources pages; a new SVG map renderer behind `MapRenderer`.
   - The owner approved superseding D-018, D-019, D-021 and D-022 with the new SVG renderer. Those entries stand until the renderer step lands; its details are logged as their own decision then.
@@ -213,6 +236,7 @@ Entry format:
 - Approved by owner: yes (requested)
 
 ## D-024 (2026-11-26) The map is SVG regions with landmark buttons; supersedes D-018, D-019, D-021 and D-022
+
 - Context: D-023 adopted the "living tissue" design. Its map draws the plan's original geography: six bordered regions, a landmark at its saved position, an icon per type, outlines by status, fading by age. The owner approved replacing the WebGL force-directed graph (D-018, refined by D-019, D-021 and D-022).
 - Decision: `web/src/map/SvgMapRenderer.tsx` replaces `ForceGraphRenderer.tsx` behind the unchanged `MapRenderer` interface. `/map`, `/nodes/{id}`, the evidence endpoints and the backend layout are unchanged. `react-force-graph-3d`, `three` and `@types/three` are removed; `d3-zoom`, `d3-selection` and `d3-shape` (already dependencies) do the work.
   - Regions are drawn from the stored polygons as membranes: a solid outer line and a dotted inner line. The stored borders are shared between neighbours and sampled more coarsely than their wobble, so for drawing only, each outline drops near-duplicate points, is softened by a moving average and is inset by 0.6% (outer) and 1.4% (inner) of the map size. The stored polygons remain the record. Region names are placed towards each wedge's outer coast and at the top of Self.
@@ -229,6 +253,7 @@ Entry format:
 - Approved by owner: yes (requested; questions answered 2026-11-26)
 
 ## D-025 (2026-11-26) Evidence panel and sources pages: what the restyle kept and left out
+
 - Context: The design brief asks for the evidence panel and sources pages to be restyled, not rebuilt, with no change to the API. The mockups show some things the API does not provide.
 - Decision:
   - Quotes in the panel are listed newest first. The API still returns them oldest first; the panel sorts by `said_at`, keeping the API order for ties. The link reads "Open in transcript". The section heading stays "Quotes", since the panel itself is labelled "Evidence". "Said directly" or "Implied" is still shown on each quote, which the mockup leaves out.
@@ -240,6 +265,7 @@ Entry format:
 - Approved by owner: not needed (within the approved restyle; the left-out items are listed for the owner)
 
 ## D-026 (2026-12-05) Plan v2 adopted; decisions D-027 to D-057 record its section 3
+
 - Context: The owner wrote `docs/plan/IMPLEMENTATION_PLAN_V2.md`, which extends the project from the V1 atlas to the full mental health space: Ljós, the atlas behind him, and the tools around them. Its task M6-T6 asks for a decision entry for every row of its section 3, starting at D-026.
 - Decision: Plan v2 is adopted. It sets the build order and specifies all new work; v1 stays the specification for the atlas internals already built. Where they disagree, v2 wins. `CLAUDE.md`, `.claude/rules/` and `docs/PROGRESS.md` are updated to match (plan v2 section 14). D-027 to D-042 record the new decisions, D-043 to D-051 the changes to v1, and D-052 to D-057 the proposed vocabulary additions, which are not yet approved. Each entry is a short record; the plan section it cites is the full statement. The note at the top of this file says decisions already in the plan are not repeated; these are, because plan v2 asks for them.
 - Reason: Owner's instruction (M6-T6).
@@ -247,6 +273,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-027 (2026-12-05) Ljós is the home page and the main way in
+
 - Context: Plan v2 section 3, "Interface".
 - Decision: Ljós is the home page and the main way into the space. Every tool is also reachable directly from the navigation. The map moves to `/atlas` (M7-T1).
 - Reason: The space's first goal is that the owner feels seen and cared for; the companion is how the space is used, not a feature on top of it (`docs/LJOS.md` section 1).
@@ -254,6 +281,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-028 (2026-12-05) The companion principles are requirements
+
 - Context: Plan v2 section 3, "Companion principles".
 - Decision: The seven principles and the "never does" list in `docs/LJOS.md` are requirements, enforced in code wherever code can check them (plan v2 sections 8.4 and 8.7).
 - Reason: A prompt alone does not enforce behaviour; the same reasoning as v1's rule that code validates all model output.
@@ -261,6 +289,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-029 (2026-12-05) No streaks, no decay, no guilt
+
 - Context: Plan v2 section 3, "Absence".
 - Decision: Nothing on screen reflects how often the owner visits. There are no streaks, nothing decays from absence, and nothing reproaches it. Design rule 17.
 - Reason: Absence is free (`docs/LJOS.md` principle 4). Monitoring and attendance pressure can feed rumination and harm the person the tool is for (plan v2 section 15).
@@ -268,6 +297,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-030 (2026-12-05) Region light shows knowledge, never wellbeing
+
 - Context: Plan v2 section 3, "Light".
 - Decision: A region's brightness shows how much the atlas knows there. It never shows wellbeing or attendance. Built in M12-T7.
 - Reason: Light that tracked mood or visits would become a score.
@@ -275,6 +305,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-031 (2026-12-05) Review before commit
+
 - Context: Plan v2 section 3, "Review before commit"; details in section 6A.
 - Decision: Nothing enters the atlas until the owner has seen it. After extraction and matching, a source waits in `needs_review`, and a review window shows every proposed statement, concept (grouped by type), relationship and unsorted item. The owner approves, edits or rejects each, then commits. Review is on for every source kind at first and can be switched off per kind (`review_mode`). Design rule 18. Built in M6R.
 - Reason: Extraction is unproven on live models, and the owner's rejections and edits are the best signal on its quality. This replaces the 30-item spot check in M6-T4.
@@ -282,6 +313,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-032 (2026-12-05) The owner can edit or delete any item
+
 - Context: Plan v2 section 3, "Editing and deleting items"; details in section 6A.
 - Decision: The owner can modify or delete any statement, concept or relationship at any time. A delete is soft: the row stays with `deleted_at` set and is excluded from the atlas, the map, every analysis job and every model context. Every edit is logged in `item_edits` with before and after values. Design rules 19 and 20.
 - Reason: The atlas is the owner's account of themselves; they must be able to correct it. Keeping deleted rows supports research and QA.
@@ -289,6 +321,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-033 (2026-12-05) What Ljós learns is reviewed like any source
+
 - Context: Plan v2 section 3, "Review of what Ljós learns".
 - Decision: Conversation batches go through the same review window. Ljós also plays back the important ones in conversation, and "What Ljós noted" (`/atlas/noted`) lists them all with edit and delete.
 - Reason: Ljós never stores something about the owner that they cannot see (`docs/LJOS.md` section 9), and he shows his work (principle 2).
@@ -296,6 +329,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-034 (2026-12-05) Only the owner corrects meaning
+
 - Context: Plan v2 section 3, "Corrections".
 - Decision: The pipeline never edits meaning in place. Only the owner does, through the review window or an edit, and each change is logged. `CLAUDE.md` rule 4 is reworded to say so.
 - Reason: Keeps v1's design rule 4 for everything automatic while allowing the owner's corrections.
@@ -303,6 +337,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-035 (2026-12-05) Item deletion is soft; source deletion is hard
+
 - Context: Plan v2 section 3, "Soft and hard deletion".
 - Decision: Deleting an item is soft and reversible. Deleting a source, or everything, is hard and removes media and rows, as in D-008. Soft-deleted items can be purged for good from settings (M6R-T8).
 - Reason: An item delete is a correction; a source delete is a privacy action and must remove the data.
@@ -310,6 +345,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-036 (2026-12-05) Structured data lives in signal tables, not the graph
+
 - Context: Plan v2 section 3, "Structured data".
 - Decision: Check-ins, medication, body data, practices and library records live in their own tables, called signals. They are not graph nodes. They meet the atlas on the timeline and through what the owner says about them. Signals are never inferred (design rule 15).
 - Reason: These are facts the owner entered, not interpretations, and they do not fit the evidence model of the graph.
@@ -317,6 +353,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-037 (2026-12-05) No new node types in plan v2
+
 - Context: Plan v2 section 3, "Vocabulary".
 - Decision: Plan v2 adds no node types. If the unsorted pile shows a real gap, the owner decides then. Enum additions are listed separately (D-052 to D-057).
 - Reason: Keeps the vocabulary stable while the atlas is proven.
@@ -324,6 +361,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-038 (2026-12-05) Only the owner's and the therapist's words become statements
+
 - Context: Plan v2 section 3, "Other people's words".
 - Decision: Book highlights, article text and Ljós's own turns never become statements. Only the owner's and the therapist's words do. Design rule 13.
 - Reason: If the model's or an author's words entered as evidence, the atlas would start to reflect them rather than the owner (plan v2 section 15).
@@ -331,6 +369,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-039 (2026-12-05) Practices and Journeys are the two guided-session tools
+
 - Context: Plan v2 section 3, "Guided sessions".
 - Decision: Meditation and guided sessions are one tool, Practices. Psychedelic sessions are Journeys: preparation and integration are supported, and the session itself gets a minimal screen with no AI conversation.
 - Reason: An altered state combined with a chat model is unsafe (plan v2 section 15).
@@ -338,6 +377,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-040 (2026-12-05) The calendar is the timeline view
+
 - Context: Plan v2 section 3, "Calendar".
 - Decision: There is no calendar tool. The calendar is the timeline view, plus a read-only ICS feed from the owner's existing calendar. No write access.
 - Reason: The owner already has a calendar.
@@ -345,6 +385,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-041 (2026-12-05) The phone gets an installable web app, earlier than v1 planned
+
 - Context: Plan v2 section 3, "Phone".
 - Decision: The phone gets a responsive installable web app, with phone-sized layouts from Stage B and installation in Stage I (M30). No native app.
 - Reason: Capture and conversation happen away from a desk.
@@ -352,6 +393,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-042 (2026-12-05) Notifications are off by default and owner-set only
+
 - Context: Plan v2 section 3, "Notifications".
 - Decision: Notifications are off by default. The only ones offered are reminders the owner sets. Ljós never nudges the owner to come back. Adding a notification needs the owner's approval (`CLAUDE.md`).
 - Reason: Return nudges reward use for its own sake and can replace people (plan v2 section 15).
@@ -359,6 +401,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-043 (2026-12-05) The API may stream Ljós's replies inline; changes v1
+
 - Context: Plan v2 section 3, changes to v1. v1 said the API never calls an AI provider inline.
 - Decision: Still true for everything that writes to the atlas. One exception: the API streams Ljós's replies through a `ConversationModel` interface. That path can read the atlas and can never write to it (design rule 12; proven by a test in M8-T6).
 - Reason: A conversation cannot wait on the job queue.
@@ -366,6 +409,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-044 (2026-12-05) Sources are reviewed before commit; changes v1
+
 - Context: Plan v2 section 3, changes to v1. v1 said everything enters the atlas automatically.
 - Decision: Everything is reviewed by the owner before commit, per source kind, until the owner switches review off for that kind. See D-031.
 - Reason: As D-031.
@@ -373,6 +417,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-045 (2026-12-05) The owner may change meaning in place; changes v1 design rule 4
+
 - Context: Plan v2 section 3, changes to v1. v1 design rule 4 said meaning is never changed in place.
 - Decision: Still true for the pipeline and every job. The owner may edit or soft-delete an item, and the change is logged. See D-032 and D-034.
 - Reason: As D-032.
@@ -380,6 +425,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-046 (2026-12-05) Deleting a single item is soft; changes D-008 in part
+
 - Context: Plan v2 section 3, changes to v1. D-008 says retraction deletes rows.
 - Decision: Still true when a source is deleted or reprocessed. Deleting a single item is a soft delete instead (`deleted_at`). D-008 stands for retraction. See D-035.
 - Reason: As D-035.
@@ -387,6 +433,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-047 (2026-12-05) Build in the order of plan v2 section 11; changes the V1-only scope
+
 - Context: Plan v2 section 3, changes to v1. v1 and `CLAUDE.md` said "Build V1 only".
 - Decision: Build one milestone at a time in the order of plan v2 section 11, and do not start past a stage gate until the owner says so. The Scope section of `CLAUDE.md` is replaced with the text from plan v2 section 14. Multi-user (v1 phase 6) stays out; every table still carries `user_id`.
 - Reason: Owner's instruction.
@@ -394,6 +441,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-048 (2026-12-05) Conversation comes first after V1; changes v1's phase order
+
 - Context: Plan v2 section 3, changes to v1. v1 put chat in phase 3, after analysis jobs.
 - Decision: Conversation comes first, straight after V1 is proven: Stage B (M7 to M12), before the analysis jobs in Stage D.
 - Reason: Ljós is the way the space is used, and the first goal is that the owner feels seen.
@@ -401,6 +449,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-049 (2026-12-05) Ljós's greeting may mention the atlas; refines on-demand insights
+
 - Context: Plan v2 section 3, changes to v1. v1 said insights on demand only at first.
 - Decision: Unchanged in spirit. Ljós's greeting may mention something from the atlas when the owner opens the space. Nothing is pushed.
 - Reason: The return greeting is how Ljós shows he remembers (plan v2 section 8.9).
@@ -408,6 +457,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-050 (2026-12-05) Phone layouts from Stage B; changes v1's phase 5
+
 - Context: Plan v2 section 3, changes to v1. v1 put mobile in phase 5.
 - Decision: Phone-sized layouts from Stage B (every screen works at 390 px wide), and the installable web app in Stage I. See D-041.
 - Reason: As D-041.
@@ -415,6 +465,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-051 (2026-12-05) Conversation sources are processed in batches; changes the stage key
+
 - Context: Plan v2 section 3, changes to v1. v1 keys stages by source, stage and pipeline version.
 - Decision: Conversation sources are processed in batches. `runs` gains `segment_from` and `segment_to`, and idempotency holds per (source, stage, pipeline version, segment range). Reprocessing a `chat` source retracts every batch. Built in M10-T1 and M10-T2.
 - Reason: A conversation source grows while it is open; waiting for it to close would delay what Ljós learns.
@@ -422,6 +473,7 @@ Entry format:
 - Approved by owner: yes (plan v2, 2026-12-05)
 
 ## D-052 (2026-12-05) Proposed vocabulary addition: `source_kind` `chat`
+
 - Context: Plan v2 section 3, vocabulary changes. A conversation with Ljós needs its own source kind.
 - Decision: Proposed, not applied. Add `chat` to `source_kind` in M8-T1, with a version bump, `make generate` and a migration.
 - Reason: Conversation turns become segments on a `chat` source (D-051).
@@ -429,6 +481,7 @@ Entry format:
 - Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M8. Rule 6 in `CLAUDE.md` applies.
 
 ## D-053 (2026-12-05) Proposed vocabulary addition: `source_kind` `check_in`
+
 - Context: Plan v2 section 3, vocabulary changes. The free-text note on a check-in becomes a source.
 - Decision: Proposed, not applied. Add `check_in` to `source_kind` in M13-T1.
 - Reason: The note goes through the pipeline like a journal entry; the numbers stay a signal (D-036).
@@ -436,6 +489,7 @@ Entry format:
 - Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M13.
 
 ## D-054 (2026-12-05) Proposed vocabulary addition: `source_kind` `note`
+
 - Context: Plan v2 section 3, vocabulary changes. The owner's note on a practice, a journey, an experiment or a library item becomes a source.
 - Decision: Proposed, not applied. Add `note` to `source_kind` in M24-T1.
 - Reason: Only the owner's words enter the atlas (D-038), so the note, not the item, is the source.
@@ -443,6 +497,7 @@ Entry format:
 - Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M24.
 
 ## D-055 (2026-12-05) Proposed vocabulary addition: `source_kind` `test_data`
+
 - Context: Plan v2 section 3, vocabulary changes. D-020 marks uploaded test data with a `metadata.test_data` flag.
 - Decision: Proposed, not applied. Add `test_data` to `source_kind` in M16-T3, replacing the flag from D-020.
 - Reason: A source kind can be filtered and constrained; a metadata flag cannot.
@@ -450,6 +505,7 @@ Entry format:
 - Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M16.
 
 ## D-056 (2026-12-05) Proposed vocabulary addition: `source_status` `open`
+
 - Context: Plan v2 section 3, vocabulary changes. A conversation still in progress needs a status.
 - Decision: Proposed, not applied. Add `open` to `source_status` in M8-T1.
 - Reason: A `chat` source grows while the conversation lasts (D-051).
@@ -457,6 +513,7 @@ Entry format:
 - Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M8.
 
 ## D-057 (2026-12-05) Proposed vocabulary addition: `source_status` `needs_review`
+
 - Context: Plan v2 section 3, vocabulary changes. A source whose extraction has finished waits for the owner's review before commit (D-031).
 - Decision: Proposed, not applied. Add `needs_review` to `source_status` in M6R-T1.
 - Reason: The pipeline pauses at review the same way it pauses for the speaker check.
@@ -464,6 +521,7 @@ Entry format:
 - Approved by owner: not yet. Plan v2 section 16 lists this approval as open and blocking M6R, the next milestone after M6-T7.
 
 ## D-058 (2026-12-05) Every milestone stops for the owner again; D-003 no longer applies
+
 - Context: D-003 authorised Claude Code on 2026-11-25 to commit, push and merge milestones without stopping. Plan v2 section 11 says each milestone ends with its checks, a report in `docs/PROGRESS.md` and a stop for the owner, and section 0 says not to start past a stage gate until the owner says so.
 - Decision: From plan v2 on, Claude Code stops at the end of each milestone, and at any task the plan marks "stop for review", and does not merge into `main`. Work is committed on a branch named as in D-001 (this task: `m6-t6-plan-v2`) for the owner to review and merge.
 - Reason: Plan v2 replaces the unattended working mode with one stop per milestone.
@@ -471,6 +529,7 @@ Entry format:
 - Approved by owner: not yet. The owner should confirm or restore D-003.
 
 ## D-059 (2026-12-05) The six vocabulary additions are approved
+
 - Context: D-052 to D-057 proposed six enum values from plan v2 section 3: `source_kind` `chat`, `check_in`, `note`, `test_data`, and `source_status` `open`, `needs_review`.
 - Decision: The owner approved all six on 2026-12-05. None is applied yet. Each is added in the task the plan names, with a vocabulary version bump, `make generate` and a migration: `needs_review` in M6R-T1, `chat` and `open` in M8-T1, `check_in` in M13-T1, `test_data` in M16-T3, `note` in M24-T1. This entry supersedes the "not yet" approval lines of D-052 to D-057.
 - Reason: Owner's decision.
@@ -478,8 +537,16 @@ Entry format:
 - Approved by owner: yes
 
 ## D-060 (2026-12-05) Formatting repaired in plan v2
+
 - Context: `docs/plan/IMPLEMENTATION_PLAN_V2.md` lost some formatting in conversion. Twenty-five milestone headings in section 11 had lost their "M" (for example "#### 6R:"), three ended in a stray `**`, and section 4's Embeddings row read "#### ust be chosen in Stage A.**".
 - Decision: The headings now read "#### M6:", "#### M6R:", "#### M11:" and so on, without the stray `**`, and the Embeddings row reads "**Must be chosen in Stage A.**". No wording was changed.
 - Reason: Sessions find their milestone by searching for "M6R:" or similar. The owner left the choice to Claude Code.
 - Alternatives considered: Leaving the file as saved.
 - Approved by owner: yes (left to Claude Code)
+
+## D-061 (2026-12-05) D-058 approved: every milestone stops for the owner
+- Context: D-058 ended D-003's unattended mode and waited for the owner's confirmation.
+- Decision: The owner approved D-058 on 2026-12-05. Claude Code stops at the end of each milestone, and at any task marked "stop for review", and the owner reviews and approves each one. Merging into `main` happens only when the owner asks. The owner wants to approve everything for personal QA for now. Later they want a toggle to switch between stopping for review and working unattended. The toggle is not in plan v2 and is not built; until it exists, D-058 applies. This entry supersedes D-058's "not yet" approval line.
+- Reason: Owner's decision.
+- Alternatives considered: Restoring D-003.
+- Approved by owner: yes
