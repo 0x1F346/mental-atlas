@@ -220,8 +220,14 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
             job = session.get(Job, claimed.job_id, with_for_update=True)
             if job is None or job.status != "running":
                 return
-            request = edits.Request.from_payload(job.payload)
-            edits.perform(session, request, providers.embedder)
+            if job.payload.get("action") == edits.PURGE:
+                counts = edits.purge(session)
+                job.payload = {**job.payload, "purged": counts}
+                action, kind = edits.PURGE, "all"
+            else:
+                request = edits.Request.from_payload(job.payload)
+                edits.perform(session, request, providers.embedder)
+                action, kind = request.action.value, request.kind.value
             job.status = "succeeded"
             job.error = None
             job.locked_at = job.locked_by = None
@@ -237,8 +243,8 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
     log.info(
         "item.finished",
         job_id=claimed.job_id,
-        action=request.action,
-        kind=request.kind,
+        action=action,
+        kind=kind,
         duration_ms=elapsed_ms,
     )
 

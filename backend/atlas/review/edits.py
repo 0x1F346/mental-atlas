@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from typing import Any
 
+from sqlalchemy import delete as sql_delete
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -80,6 +81,7 @@ MODELS: dict[Target, type[Node | Edge | Statement | Evidence]] = {
     Target.STATEMENT: Statement,
     Target.EVIDENCE: Evidence,
 }
+PURGE = "purge"  # The item job that removes every soft-deleted row for good.
 REAPPLIED = "_reapplied"  # Marks a log row written when an edit was re-applied after a reprocess.
 
 
@@ -331,6 +333,35 @@ def delete(
     return cascade
 
 
+def same_moment(session: Session, kind: Target, row: Any) -> dict[str, list[str]]:
+    """The rows deleted with this one, at the same moment, that hang from it."""
+    when = row.deleted_at
+    edges: list[uuid.UUID] = []
+    if kind is Target.NODE:
+        edges = list(
+            session.scalars(
+                all_rows(
+                    select(Edge.id).where(
+                        (Edge.from_node_id == row.id) | (Edge.to_node_id == row.id),
+                        Edge.deleted_at == when,
+                    )
+                )
+            )
+        )
+    if kind is Target.STATEMENT:
+        hanging = Evidence.statement_id == row.id
+    elif kind in (Target.NODE, Target.EDGE):
+        hanging = (Evidence.target_kind == kind.value) & (Evidence.target_id == row.id)
+        if edges:
+            hanging = hanging | (Evidence.target_kind == "edge") & Evidence.target_id.in_(edges)
+    else:
+        return {"edges": [], "evidence": []}
+    links = session.scalars(
+        all_rows(select(Evidence.id).where(hanging, Evidence.deleted_at == when))
+    )
+    return {"edges": [str(e) for e in edges], "evidence": [str(link) for link in links]}
+
+
 def restore(session: Session, kind: Target, row: Any, touched: Touched) -> list[str]:
     """Bring back an item and exactly what its delete took with it."""
     if row.deleted_at is None:
@@ -344,8 +375,10 @@ def restore(session: Session, kind: Target, row: Any, touched: Touched) -> list[
         )
         .order_by(ItemEdit.edited_at.desc(), ItemEdit.id.desc())
     ).first()
-    cascade = (last.after or {}).get("cascade", {}) if last else {}
     when = row.deleted_at
+    # A delete the owner made logs its cascade. One made for them, such as a relationship
+    # a type change removed, did not: what went with it is what went at the same moment.
+    cascade = (last.after or {}).get("cascade", {}) if last else same_moment(session, kind, row)
     if kind is Target.EDGE:
         _check_edge_ends_live(session, row)
     if kind is Target.EVIDENCE:
@@ -357,6 +390,8 @@ def restore(session: Session, kind: Target, row: Any, touched: Touched) -> list[
             raise EditRefused(
                 "link_end_deleted", "Restore the quote and the item it supports first."
             )
+        if target.state == RecordState.MERGED.value:
+            raise EditRefused("merged", "The item this quote supported was merged into another.")
     row.deleted_at = row.deleted_reason = None
     restored = [str(row.id)]
     for edge_id in cascade.get("edges", []):
@@ -847,6 +882,73 @@ def finish(
         embed_rows(embedder, statements, nodes)
     place_new_concepts(session, user_id)
     session.flush()
+
+
+# --- Deleted items: the list, and purging them for good ---------------------------
+
+
+@dataclass
+class DeletedItem:
+    kind: Target
+    row: Any
+    also_deleted: int
+
+
+def deleted_items(session: Session) -> list[DeletedItem]:
+    """Every deletion, newest first. Rows that went with another are counted under it."""
+    rows: dict[Target, list[Any]] = {
+        kind: list(
+            session.scalars(
+                all_rows(
+                    select(model)
+                    .where(model.deleted_at.is_not(None))
+                    .order_by(model.deleted_at.desc(), model.id)
+                )
+            )
+        )
+        for kind, model in MODELS.items()
+    }
+    logs: dict[uuid.UUID, ItemEdit] = {}
+    for entry in session.scalars(
+        select(ItemEdit)
+        .where(ItemEdit.action == Action.DELETE.value)
+        .order_by(ItemEdit.edited_at, ItemEdit.id)
+    ):
+        logs[entry.target_id] = entry  # The newest delete of each item wins.
+    nested: set[str] = set()
+    groups: list[tuple[Target, Any, set[str]]] = []
+    for kind in (Target.NODE, Target.STATEMENT, Target.EDGE, Target.EVIDENCE):
+        for row in rows[kind]:
+            if str(row.id) in nested:
+                continue
+            log_entry = logs.get(row.id)
+            cascade = (
+                (log_entry.after or {}).get("cascade", {})
+                if log_entry
+                else same_moment(session, kind, row)
+            )
+            claimed = {i for ids in cascade.values() for i in ids}
+            nested |= claimed
+            groups.append((kind, row, claimed))
+    still = {str(row.id) for kind_rows in rows.values() for row in kind_rows}
+    # Kinds are walked so a row is always reached after whatever it went with.
+    items = [DeletedItem(kind, row, len(claimed & still)) for kind, row, claimed in groups]
+    items.sort(key=lambda item: (item.row.deleted_at, item.row.id), reverse=True)
+    return items
+
+
+def purge(session: Session) -> dict[str, int]:
+    """Remove every soft-deleted row for good. The edit log is kept (rule 20)."""
+    counts: dict[str, int] = {}
+    # Links first, then what they point at; a concept last, so its relationships are gone.
+    for kind in (Target.EVIDENCE, Target.EDGE, Target.STATEMENT, Target.NODE):
+        model = MODELS[kind]
+        ids = list(session.scalars(all_rows(select(model.id).where(model.deleted_at.is_not(None)))))
+        if ids:
+            session.execute(sql_delete(model).where(model.id.in_(ids)))
+        counts[kind.value] = len(ids)
+    session.flush()
+    return counts
 
 
 # --- Surviving a reprocess --------------------------------------------------------

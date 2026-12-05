@@ -55,6 +55,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deleted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Deleted
+         * @description Deleted items, newest first. Each can be restored until they are purged.
+         */
+        get: operations["list_deleted_api_v1_deleted_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/deleted/purge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Purge Deleted
+         * @description Remove every deleted item for good. This cannot be undone.
+         */
+        post: operations["purge_deleted_api_v1_deleted_purge_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/edges/{edge_id}/evidence": {
         parameters: {
             query?: never;
@@ -239,6 +279,24 @@ export interface paths {
          */
         get: operations["review_queue_api_v1_review_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Settings */
+        get: operations["get_settings_api_v1_settings_get"];
+        /** Put Settings */
+        put: operations["put_settings_api_v1_settings_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -509,6 +567,31 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** DeletedItemOut */
+        DeletedItemOut: {
+            /** Also Deleted */
+            also_deleted: number;
+            /**
+             * Deleted At
+             * Format: date-time
+             */
+            deleted_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ItemPath"];
+            reason: components["schemas"]["Reason"] | null;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Title */
+            source_title: string | null;
+            /** Title */
+            title: string;
+            /** Type */
+            type: string | null;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -828,6 +911,16 @@ export interface components {
          * @enum {string}
          */
         NoticedBy: "self" | "therapist" | "ai";
+        /** PurgeOut */
+        PurgeOut: {
+            /** Items */
+            items: number;
+            /**
+             * Job Id
+             * Format: uuid
+             */
+            job_id: string;
+        };
         /**
          * Reason
          * @description The review classes (section 6A), for a rejection, an edit or a delete.
@@ -972,6 +1065,11 @@ export interface components {
             node_id: string;
             type: components["schemas"]["NodeType"];
         };
+        /**
+         * ReviewMode
+         * @enum {string}
+         */
+        ReviewMode: "always" | "off";
         /** ReviewQueueItem */
         ReviewQueueItem: {
             /** Decided */
@@ -1109,6 +1207,23 @@ export interface components {
             start_ms: number | null;
             /** Text */
             text: string;
+        };
+        /** SettingsIn */
+        SettingsIn: {
+            /**
+             * Review Modes
+             * @default {}
+             */
+            review_modes: {
+                [key: string]: components["schemas"]["ReviewMode"];
+            };
+        };
+        /** SettingsOut */
+        SettingsOut: {
+            /** Review Modes */
+            review_modes: {
+                [key: string]: components["schemas"]["ReviewMode"];
+            };
         };
         /** SourceCreate */
         SourceCreate: {
@@ -1372,6 +1487,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_deleted_api_v1_deleted_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedItemOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    purge_deleted_api_v1_deleted_purge_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurgeOut"];
                 };
             };
             /** @description Client Error */
@@ -1686,6 +1859,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ReviewQueueItem"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_settings_api_v1_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_settings_api_v1_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsOut"];
                 };
             };
             /** @description Client Error */

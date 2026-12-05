@@ -1,10 +1,12 @@
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
 
+import DeletedPage from './atlas/DeletedPage'
 import { AuthProvider, useAuth } from './auth'
 import { Icon } from './icons'
 import MapPage from './map/MapPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
+import SettingsPage from './settings/SettingsPage'
 import LoginPage from './sources/LoginPage'
 import SourcePage from './sources/SourcePage'
 import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
@@ -30,6 +32,7 @@ function Shell() {
           </NavLink>
           <NavLink to="/sources">Sources</NavLink>
           <NavLink to="/review">Review</NavLink>
+          <NavLink to="/settings">Settings</NavLink>
         </nav>
         <div className="topbar-end">
           <span className="private">
@@ -59,6 +62,8 @@ export default function App() {
             </Route>
             <Route path="/review" element={<ReviewQueuePage />} />
             <Route path="/review/:sourceId" element={<ReviewPage />} />
+            <Route path="/atlas/deleted" element={<DeletedPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>
         </Routes>

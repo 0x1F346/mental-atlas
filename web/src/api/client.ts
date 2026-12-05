@@ -22,6 +22,8 @@ export type Job = Schemas['JobOut']
 export type ItemEdit = Schemas['ItemEditOut']
 export type ItemPath = Schemas['ItemPath']
 export type ItemReason = NonNullable<Schemas['ItemEditIn']['reason']>
+export type DeletedItem = Schemas['DeletedItemOut']
+export type Settings = Schemas['SettingsOut']
 
 let csrfToken: string | null = null
 

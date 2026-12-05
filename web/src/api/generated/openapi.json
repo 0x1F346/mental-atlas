@@ -12,6 +12,88 @@
         "title": "Action",
         "type": "string"
       },
+      "DeletedItemOut": {
+        "properties": {
+          "also_deleted": {
+            "title": "Also Deleted",
+            "type": "integer"
+          },
+          "deleted_at": {
+            "format": "date-time",
+            "title": "Deleted At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ItemPath"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Title"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "type",
+          "deleted_at",
+          "reason",
+          "also_deleted",
+          "source_id",
+          "source_title"
+        ],
+        "title": "DeletedItemOut",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -864,6 +946,25 @@
         "title": "NoticedBy",
         "type": "string"
       },
+      "PurgeOut": {
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "items"
+        ],
+        "title": "PurgeOut",
+        "type": "object"
+      },
       "Reason": {
         "description": "The review classes (section 6A), for a rejection, an edit or a delete.",
         "enum": [
@@ -1314,6 +1415,14 @@
         "title": "ReviewEndOut",
         "type": "object"
       },
+      "ReviewMode": {
+        "enum": [
+          "always",
+          "off"
+        ],
+        "title": "ReviewMode",
+        "type": "string"
+      },
       "ReviewQueueItem": {
         "properties": {
           "decided": {
@@ -1741,6 +1850,42 @@
           "text"
         ],
         "title": "SegmentOut",
+        "type": "object"
+      },
+      "SettingsIn": {
+        "properties": {
+          "review_modes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReviewMode"
+            },
+            "default": {},
+            "propertyNames": {
+              "$ref": "#/components/schemas/SourceKind"
+            },
+            "title": "Review Modes",
+            "type": "object"
+          }
+        },
+        "title": "SettingsIn",
+        "type": "object"
+      },
+      "SettingsOut": {
+        "properties": {
+          "review_modes": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ReviewMode"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/SourceKind"
+            },
+            "title": "Review Modes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "review_modes"
+        ],
+        "title": "SettingsOut",
         "type": "object"
       },
       "SourceCreate": {
@@ -2330,6 +2475,74 @@
         ]
       }
     },
+    "/api/v1/deleted": {
+      "get": {
+        "description": "Deleted items, newest first. Each can be restored until they are purged.",
+        "operationId": "list_deleted_api_v1_deleted_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DeletedItemOut"
+                  },
+                  "title": "Response List Deleted Api V1 Deleted Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Deleted",
+        "tags": [
+          "items"
+        ]
+      }
+    },
+    "/api/v1/deleted/purge": {
+      "post": {
+        "description": "Remove every deleted item for good. This cannot be undone.",
+        "operationId": "purge_deleted_api_v1_deleted_purge_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Purge Deleted",
+        "tags": [
+          "items"
+        ]
+      }
+    },
     "/api/v1/edges/{edge_id}/evidence": {
       "get": {
         "description": "The quotes behind a relationship.",
@@ -2756,6 +2969,76 @@
         "summary": "Review Queue",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/v1/settings": {
+      "get": {
+        "operationId": "get_settings_api_v1_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Settings",
+        "tags": [
+          "settings"
+        ]
+      },
+      "put": {
+        "operationId": "put_settings_api_v1_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Put Settings",
+        "tags": [
+          "settings"
         ]
       }
     },

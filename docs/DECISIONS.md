@@ -660,3 +660,16 @@ Entry format:
 - Reason: Keeps the worker the only writer to the atlas while refusals still reach the owner at once.
 - Alternatives considered: Writing from the API directly; that would make the API a second writer. Replaying edits by row id; ids change on a reprocess.
 - Approved by owner: not needed (implements plan v2 section 6A)
+
+## D-071 (2026-12-05) The deleted list, restore from it, purge, and review settings (M6R-T8)
+
+- Context: Plan v2 section 6A ("Soft deletion", "Settings"), section 7 (`GET /deleted`, `GET/PUT /settings`), the hard-and-soft-deletion row of section 2, and M6R-T8.
+- Decision:
+  - `GET /deleted` lists every deletion, newest first. A delete the owner made is listed once, with a count of the rows that went with it (its logged cascade), and those rows are not listed again. A row deleted for the owner rather than by them, such as a relationship a type change removed or a duplicate quote a merge dropped, has no delete of its own in the log; it is listed on its own, and the rows deleted at the same moment that hang from it are counted under it. Each entry carries a label the owner will recognise (a concept's name, a relationship's ends, a quote) and the source it came from.
+  - Restore uses the logged cascade, and for a row with no logged delete it brings back the rows deleted at the same moment that hang from it. Restoring a quote whose concept was since merged is refused.
+  - Purge (`POST /deleted/purge`, from Settings, after a confirmation) is queued as an item job, so the worker stays the only writer. It removes every soft-deleted row for good: evidence, then relationships, then statements, then concepts. The edit log (`item_edits`) is kept, so rule 20 holds and the quality counts of M6R-T9 survive a purge. The log's before values can still hold a purged item's name or text. **For the owner:** if purge should also erase those, that needs a decision, because it would remove part of the record rule 20 asks for.
+  - `GET/PUT /settings` reads and sets `review_mode` per source kind. PUT changes only the kinds it names.
+  - Web: `/atlas/deleted` lists deleted items with Restore, linked from the map beside the concept count. `/settings` (in the top bar) has review on or off per kind and the purge.
+- Reason: The plan's list and purge, with the worker still the only writer and the edit log intact.
+- Alternatives considered: Listing every deleted row flat; one concept delete would bury the list under its relationships and quotes. Erasing the log on purge; it would break rule 20 without the owner deciding so.
+- Approved by owner: not needed (implements plan v2 section 6A); the purge-and-log question is raised above.

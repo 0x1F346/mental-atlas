@@ -234,6 +234,9 @@ export default function MapPage() {
               <span className="map-count" data-testid="map-count">
                 {concepts - hidden.size} of {concepts} concepts
               </span>
+              <Link to="/atlas/deleted" className="map-deleted">
+                Deleted
+              </Link>
             </div>
           </section>
 
