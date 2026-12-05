@@ -229,5 +229,5 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - The Bash deny rules in `.claude/settings.json` block any shell command whose text names the local env file or `data/`, including heredocs. Write such files with the editor tools.
 - Points left open by the backend review are listed in D-017.
 - `make e2e` changes the seed user's review settings while it runs and puts them back afterwards. A run that is killed midway can leave review off for every kind; check Settings after an interrupted run.
-- Purging an edge's context Event sets the edge's context to NULL through the foreign key. If an identical relationship without a context already exists, the purge fails on the unique index, and the job reports `unexpected_error`. Rare; not handled (D-071).
+- Purging an edge's context Event sets the edge's context to NULL through the foreign key. If an identical relationship without a context already exists, the purge fails on the unique index, and the job reports `unexpected_error`. Rare; not handled.
 - Merge and split are not re-applied after a reprocess (D-070). A reprocess of a source whose concept was merged or split recreates the concept as the model proposes it.
