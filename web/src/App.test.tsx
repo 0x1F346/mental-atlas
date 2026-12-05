@@ -19,7 +19,20 @@ test('shows the sign-in form when nobody is signed in', async () => {
 })
 
 test('shows the app when signed in', async () => {
-  stubFetch(200, { id: 'u1', email: 'owner@example.com', csrf_token: 't' })
+  // Answer each route with its own shape: the map page loads as soon as the user is known,
+  // and a map document without landmarks used to crash it before the nav was found.
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const url = request.url
+      const body = url.endsWith('/auth/me')
+        ? { id: 'u1', email: 'owner@example.com', csrf_token: 't' }
+        : url.endsWith('/map')
+          ? { layout_version: 1, size: 1000, regions: [], landmarks: [] }
+          : []
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
   render(<App />)
   expect(await screen.findByRole('link', { name: 'Sources' })).toBeInTheDocument()
 })

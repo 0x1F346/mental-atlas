@@ -1,45 +1,119 @@
 # Progress
 
 ## Now
-- Milestone: M6 First real session
-- Current task: waiting for the owner (see "Needs the owner")
-- Design restyle (D-023, D-024, D-025): done on branch `design/living-tissue`, four commits plus a queue fix; `make verify` and `make e2e` pass. Not yet merged.
-- Next step: Merge the design branch once the owner agrees. Then the owner runs `make smoke` and `make eval`; prompts and thresholds are then tuned against the result.
-- Blocked on: the owner. Every remaining step needs a paid live call, real data or a decision.
+- Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
+- Stage: A. Prove the atlas. Milestone: M6 First real session.
+- Current task: M6-T6 done, reviewed by the owner and merged into `main`.
+- Next step: M6-T7: the owner chooses the embedding provider.
+- Blocked on: the owner. M6-T7 needs a provider choice, a local env file and paid live calls. The six vocabulary additions are approved (D-059).
+- Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
+
+## Gates
+Plan v2 section 11. A gate opens only when the owner says so.
+- Open: Stage A. Prove the atlas (M6, M6R).
+- Closed: Stage A gate. Needs a real session reviewed, committed and on the map, and the live scorecard meeting its targets. Until it opens, nothing from Stage B is built.
+- Later gates: Stage B (two weeks of using Ljós), Stage C (two weeks of check-in and journal), Stage D (one pattern card backed by two or more sources), Stage E (one real session prepared with a brief). Stages F to I have no gate.
 
 ## Needs the owner
-In order. Nothing below has been done.
-1. Review what was built unattended: decisions D-001 to D-017 in `docs/DECISIONS.md`, especially D-006 (vocabulary values), D-008 (what retraction deletes), D-013 (extraction rules added in code) and D-017 (review findings left open).
-2. Run `/context all` in a new session and confirm `CLAUDE.md` is listed (setup step 8).
-3. Create a local env file from `.env.example` with the Anthropic and ElevenLabs keys and `ATLAS_PROVIDERS=live`. Claude Code cannot read that file.
-4. Run `make smoke` (paid, invented material only). It is the first live call to either provider. `make smoke RECORD=1` also replaces the hand-built ElevenLabs test fixture with a recorded one.
-5. Run `make eval` (paid). M3 is not complete until this scorecard meets its targets.
-6. Choose an embedding provider (D-014). Until then similarity matching only recognises shared words.
-7. Decide whether V1 is hosted (M6-T1). No deployment work has been done.
-8. Confirm retention settings with ElevenLabs, Anthropic and the embedding provider.
-9. Answer the plan's remaining open questions: sessions in English, any third voice, the clockwise order of life areas, the scorecard targets.
-10. Upload one real session (M6-T3) and check 30 statements and 30 concepts (M6-T4).
+In order. Nothing below has been done unless marked.
+1. Done 2026-12-05: M6-T6 reviewed and merged.
+2. Done 2026-12-05: the six enum additions approved (D-059). Each is applied in its own task.
+3. Confirm D-058 (every milestone stops for the owner; D-003's unattended mode no longer applies) or restore D-003.
+4. Review what was built unattended: decisions D-001 to D-017 in `docs/DECISIONS.md`, especially D-006 (vocabulary values), D-008 (what retraction deletes), D-013 (extraction rules added in code) and D-017 (review findings left open).
+5. Run `/context all` in a new session and confirm `CLAUDE.md` is listed (setup step 8).
+6. Create a local env file from `.env.example` with the Anthropic and ElevenLabs keys and `ATLAS_PROVIDERS=live`. Claude Code cannot read that file.
+7. M6-T7: choose an embedding provider (D-014). Until then similarity matching only recognises shared words, and Ljós's memory depends on it.
+8. Run `make smoke` (paid, invented material only). It is the first live call to any provider. `make smoke RECORD=1` also replaces the hand-built ElevenLabs test fixture with a recorded one.
+9. Run `make eval` (paid). M3 and the Stage A gate are not met until this scorecard meets its targets.
+10. M6-T1: confirm the hosting decision. Plan v2 recommends staying local through Stage C. No deployment work has been done.
+11. Confirm retention settings with ElevenLabs, Anthropic and the embedding provider.
+12. Answer v1's remaining open questions: sessions in English, any third voice, the clockwise order of life areas, the scorecard targets. Plan v2 section 16 lists its own, each with a default.
+13. After M6R is built: upload one real session (M6-T3) and review all of it through the review window (M6-T4).
 
 ## Milestones
+v1 milestones, as built:
 - [x] M0 Foundations
 - [x] M1 Vocabulary and database
 - [x] M2 Ingestion
 - [ ] M3 Extraction (built and merged; live scorecard not yet run, see D-015)
 - [x] M4 Map layout and read API
 - [x] M5 Web map
-- [ ] M6 First real session
+
+Plan v2, section 11:
+
+Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the map; the live scorecard meets its targets.
+- [ ] M6 First real session (in progress)
+- [ ] M6R Review, edits and soft deletion
+
+Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
+- [ ] M7 The space shell and home
+- [ ] M8 Conversation backbone
+- [ ] M9 The safety floor
+- [ ] M10 Conversation into the atlas
+- [ ] M11 Memory and grounded replies
+- [ ] M12 Character, first meeting and return
+
+Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
+- [ ] M13 Check-in
+- [ ] M14 Journal
+- [ ] M15 Curiosity
+
+Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
+- [ ] M16 All inputs and bulk import
+- [ ] M17 Analysis jobs
+- [ ] M18 Atlas views
+- [ ] M19 Export and restore
+
+Stage E. Therapy hub. Gate: one real session prepared with a brief.
+- [ ] M20 Therapy hub
+
+Stage F. Body and time. No gate. F and G can swap.
+- [ ] M21 Medication and supplements
+- [ ] M22 Body signals
+- [ ] M23 Timeline
+
+Stage G. Acting on it. No gate.
+- [ ] M24 Practices
+- [ ] M25 Journeys
+- [ ] M26 Experiments
+- [ ] M27 Library
+
+Stage H. Rhythm and depth. No gate.
+- [ ] M28 Reviews and schedules
+- [ ] M29 Depth
+
+Stage I. Reach. No gate. M32 moves ahead of M30 if the owner chooses public hosting.
+- [ ] M30 Phone
+- [ ] M31 Voice
+- [ ] M32 Hardening for hosting
+- [ ] M33 Tone
 
 ## Tasks in the current milestone
-- [ ] M6-T1: Deployment, if the owner wants V1 hosted: container images, managed Postgres, a storage bucket, HTTPS and secrets. Needs the owner's decision on hosting.
-- [x] M6-T2: Backups: a scheduled database dump and versioning on the bucket. Local scripts only; scheduling is one cron line the owner adds (D-016).
-- [ ] M6-T3: The owner uploads one real therapy session. Claude Code does not handle real data.
-- [ ] M6-T4: The owner checks 30 random statements and 30 random concepts against the transcript, and records findings in `docs/DECISIONS.md` in general terms.
-- [ ] M6-T5: Tune prompts and thresholds against the synthetic fixtures to address the findings.
+M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
+- [ ] M6-T1: Hosting decision. Plan v2 recommends staying local through Stage C. Owner's decision.
+- [x] M6-T2: Backups: a scheduled database dump and versioning on the bucket. Local scripts only; scheduling is one cron line the owner adds (D-016). Plan v2 schedules them in M28-T5.
+- [ ] M6-T3: The owner uploads one real therapy session, after M6R is built. Claude Code does not handle real data.
+- [ ] M6-T4: The owner reviews all of that session through the review window, in place of the 30-statement and 30-concept spot check, and records findings in `docs/DECISIONS.md` in general terms.
+- [ ] M6-T5: Tune prompts and thresholds against the synthetic fixtures, using the review counts by reason.
+- [x] M6-T6: Adopt plan v2. Reviewed by the owner and merged.
+- [ ] M6-T7: The owner chooses the embedding provider. Configure it, run `make smoke`, re-embed, and re-run `make eval`.
 
-Done when the owner can open any item on the map and read the quotes behind it. That is the V1 exit.
+Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
+
+### Next: M6R Review, edits and soft deletion (plan v2 sections 6A and 11)
+- [ ] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
+- [ ] M6R-T2: Migration: `deleted_at`, `deleted_reason`; `review_decisions`, `item_edits`; `review_mode` per source kind.
+- [ ] M6R-T3: The shared live-rows filter, every existing read moved onto it, and a test that fails if a query skips it.
+- [ ] M6R-T4: Pipeline split: matching before the pause, `Wait` at `needs_review`, `commit` applies decisions. With review off, behaviour unchanged.
+- [ ] M6R-T5: Fingerprints and pre-filled decisions after a reprocess.
+- [ ] M6R-T6: Review routes and the review window.
+- [ ] M6R-T7: Edit, soft-delete, restore, merge and split as worker jobs; panel controls and item history.
+- [ ] M6R-T8: `/atlas/deleted` with restore, and purge in settings.
+- [ ] M6R-T9: `/review/quality` counts; reprocess and retraction tests over deleted and edited rows.
+- [ ] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
-### Design restyle after M5 (2026-11-26), branch `design/living-tissue`
+### Design restyle after M5 (2026-11-26), branch `design/living-tissue`, merged into `main` as `3d3f739`
 - The web app takes the "living tissue" design from `docs/design/` (D-023): tokens and self-hosted fonts, top bar, evidence panel, sources pages, and an SVG map renderer that supersedes D-018, D-019, D-021 and D-022 (D-024). What the restyle left out is in D-025.
 - Verified: `make verify` (188 backend, 18 web tests) and `make e2e` (5 passed, fake providers), including landmark to quote to "Open in transcript" on the new map. Looked at by eye in headless Chromium at 1440×900 and 390×844 against the development atlas (136 invented concepts): the map fitted, zoomed to 196% and with a landmark selected; the panel; the sources list and an open source.
 - Not verified: a timed transcript and the "Opened from the atlas" highlight by eye; a real GPU-less low-end machine; screen readers.
@@ -82,6 +156,15 @@ Done when the owner can open any item on the map and read the quotes behind it. 
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-05
+- Done: M6-T6, adopting plan v2. Committed `docs/plan/IMPLEMENTATION_PLAN_V2.md` and `docs/LJOS.md` as the owner saved them. `CLAUDE.md` updated per plan v2 section 14 (description, both plans, `docs/LJOS.md`, rules 12 to 20, reworded rules 3 and 4, new scorecard commands, new "ask the owner" items, new Scope section). New rule files `.claude/rules/companion.md`, `signals.md`, `analysis.md`. Decisions D-026 to D-058. This file: stages, milestones, Gates block, M6-T6 and M6-T7, the revised M6-T3 to T5, M6R's tasks.
+- Corrected: this file said the design branch `design/living-tissue` was not merged. Git shows it merged into `main` as `3d3f739` on 2026-11-26.
+- Also fixed, in its own commit: `web/src/App.test.tsx` "shows the app when signed in" failed in about 3 of 5 runs. Its fetch stub answered every route with the user object, so the map page sometimes received a map without `landmarks` and crashed before the nav link was found. The stub now answers each route with its own shape; 10 of 10 runs passed.
+- Verified by: `make verify` passed (lint, types, 188 backend tests, 18 web tests, generated-file check). `CLAUDE.md` is 86 lines (limit 200). No application code changed.
+- After review: the owner approved the six vocabulary additions (D-059) and left the plan's formatting to Claude Code; its headings and one table row were repaired (D-060). Merged `m6-t6-plan-v2` into `main` at the owner's request.
+- Unfinished: nothing in M6-T6. D-058 still waits for the owner's confirmation.
+- Next: M6-T7.
+
 ### 2026-11-26
 - Done: the design restyle in four commits on `design/living-tissue` (tokens, fonts and top bar; evidence panel; sources pages; SVG map renderer). Decisions D-023, D-024, D-025. The owner approved superseding D-018, D-019, D-021 and D-022 and answered the brief's open questions: fonts self-hosted, no "soon" labels, an icon for every type with a shared colour for the eleven minor ones, six type chips plus "More", "Inferred" kept.
 - Also fixed: jobs were queued with the host clock but claimed against the database clock, so with Docker's clock about 2 ms behind, `drain()` stopped early and 14 to 18 pipeline tests failed. `run_after` now comes from the database clock, with a regression test. This is the likely cause of the intermittent failure listed under Known issues before.
