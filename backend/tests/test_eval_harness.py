@@ -3,6 +3,7 @@ from pathlib import Path
 
 from sqlalchemy import Engine, text
 
+from atlas.domain.generated.vocabulary import VOCABULARY_VERSION
 from atlas.evaluation.fixtures import fixture_names
 from atlas.evaluation.runner import run_eval
 from atlas.settings import get_settings
@@ -19,7 +20,7 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
     assert line["prompt_versions"] == ["concepts_v1", "statements_v1"]
-    assert line["schema_version"] == 1
+    assert line["schema_version"] == VOCABULARY_VERSION
     with owner_engine.connect() as connection:
         left = connection.execute(
             text("SELECT count(*) FROM users WHERE email LIKE '%@eval.invalid'")

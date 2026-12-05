@@ -6,6 +6,7 @@ export const STATUS_LABELS: Record<Source['status'], string> = {
   transcribing: 'Transcribing',
   needs_speaker_check: 'Needs you: which voice is yours?',
   extracting: 'Extracting',
+  needs_review: 'Needs you: review what was found',
   placing: 'Placing on the map',
   ready: 'Ready',
   failed: 'Failed',

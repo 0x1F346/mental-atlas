@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 from atlas.db.generated.constraints import CHECK_CONSTRAINTS
 from atlas.db.models import Base, LifeArea, Node, Source, User
 from atlas.db.session import anonymous_session, user_session
+from atlas.domain.generated.vocabulary import SourceStatus
 
 NOW = datetime.datetime(2026, 1, 5, tzinfo=datetime.UTC)
 
@@ -108,6 +109,16 @@ def test_generated_check_constraints_are_applied(owner_engine: Engine) -> None:
     for table, constraints in CHECK_CONSTRAINTS.items():
         applied = {c["name"] for c in inspector.get_check_constraints(table)}
         assert set(constraints) <= applied, table
+
+
+def test_every_source_status_in_the_vocabulary_is_accepted(db: Session, user_id: uuid.UUID) -> None:
+    source = _add_source(db, user_id)
+    for status in SourceStatus:
+        source.status = status.value
+        db.flush()
+    with pytest.raises(DBAPIError), db.begin_nested():
+        source.status = "reviewing"
+        db.flush()
 
 
 def test_vocabulary_is_enforced_by_the_database(db: Session, user_id: uuid.UUID) -> None:

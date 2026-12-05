@@ -664,7 +664,7 @@ export interface components {
          * @description Where a source is in the pipeline.
          * @enum {string}
          */
-        SourceStatus: "uploaded" | "transcribing" | "needs_speaker_check" | "extracting" | "placing" | "ready" | "failed";
+        SourceStatus: "uploaded" | "transcribing" | "needs_speaker_check" | "extracting" | "needs_review" | "placing" | "ready" | "failed";
         /** SpeakerOut */
         SpeakerOut: {
             /** Confidence */
