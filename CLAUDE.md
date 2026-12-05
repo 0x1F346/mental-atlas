@@ -14,6 +14,8 @@ disagree, v2 wins. Read the section you are working on before changing code.
 ## Session routine
 - Start every session with /session-start.
 - End every session, and before context is compacted, with /session-end.
+- Once the session's work is merged, give the owner the prompt for the next chat
+  (step 5 of /session-end).
 - One task per commit. Prefix the message with the task id (M2-T3: ...).
 
 ## Commands
