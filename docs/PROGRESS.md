@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6-T6 done on branch `m6-t6-plan-v2`, stopped for the owner's review. Not merged.
-- Next step: the owner reviews M6-T6 and merges it, approves or declines the six vocabulary additions (D-052 to D-057) and D-058, then M6-T7: the owner chooses the embedding provider.
-- Blocked on: the owner. M6-T7 needs a provider choice, a local env file and paid live calls; M6R needs approval of `needs_review` (D-057).
+- Current task: M6-T6 done, reviewed by the owner and merged into `main`.
+- Next step: M6-T7: the owner chooses the embedding provider.
+- Blocked on: the owner. M6-T7 needs a provider choice, a local env file and paid live calls. The six vocabulary additions are approved (D-059).
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -16,8 +16,8 @@ Plan v2 section 11. A gate opens only when the owner says so.
 
 ## Needs the owner
 In order. Nothing below has been done unless marked.
-1. Review M6-T6 on branch `m6-t6-plan-v2`: `CLAUDE.md`, the three new rule files, D-026 to D-058, this file. Merge it if it is right.
-2. Approve or decline the six enum additions (D-052 to D-057). `needs_review` blocks M6R; `chat` and `open` block M8; `check_in` blocks M13; `test_data` blocks M16; `note` blocks M24.
+1. Done 2026-12-05: M6-T6 reviewed and merged.
+2. Done 2026-12-05: the six enum additions approved (D-059). Each is applied in its own task.
 3. Confirm D-058 (every milestone stops for the owner; D-003's unattended mode no longer applies) or restore D-003.
 4. Review what was built unattended: decisions D-001 to D-017 in `docs/DECISIONS.md`, especially D-006 (vocabulary values), D-008 (what retraction deletes), D-013 (extraction rules added in code) and D-017 (review findings left open).
 5. Run `/context all` in a new session and confirm `CLAUDE.md` is listed (setup step 8).
@@ -95,13 +95,13 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 - [ ] M6-T3: The owner uploads one real therapy session, after M6R is built. Claude Code does not handle real data.
 - [ ] M6-T4: The owner reviews all of that session through the review window, in place of the 30-statement and 30-concept spot check, and records findings in `docs/DECISIONS.md` in general terms.
 - [ ] M6-T5: Tune prompts and thresholds against the synthetic fixtures, using the review counts by reason.
-- [x] M6-T6: Adopt plan v2. Waiting for the owner's review on `m6-t6-plan-v2`.
+- [x] M6-T6: Adopt plan v2. Reviewed by the owner and merged.
 - [ ] M6-T7: The owner chooses the embedding provider. Configure it, run `make smoke`, re-embed, and re-run `make eval`.
 
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
 
 ### Next: M6R Review, edits and soft deletion (plan v2 sections 6A and 11)
-- [ ] M6R-T1: Vocabulary: `needs_review` in `source_status`. Needs the owner's approval (D-057).
+- [ ] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
 - [ ] M6R-T2: Migration: `deleted_at`, `deleted_reason`; `review_decisions`, `item_edits`; `review_mode` per source kind.
 - [ ] M6R-T3: The shared live-rows filter, every existing read moved onto it, and a test that fails if a query skips it.
 - [ ] M6R-T4: Pipeline split: matching before the pause, `Wait` at `needs_review`, `commit` applies decisions. With review off, behaviour unchanged.
@@ -161,8 +161,9 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Corrected: this file said the design branch `design/living-tissue` was not merged. Git shows it merged into `main` as `3d3f739` on 2026-11-26.
 - Also fixed, in its own commit: `web/src/App.test.tsx` "shows the app when signed in" failed in about 3 of 5 runs. Its fetch stub answered every route with the user object, so the map page sometimes received a map without `landmarks` and crashed before the nav link was found. The stub now answers each route with its own shape; 10 of 10 runs passed.
 - Verified by: `make verify` passed (lint, types, 188 backend tests, 18 web tests, generated-file check). `CLAUDE.md` is 86 lines (limit 200). No application code changed.
-- Unfinished: nothing in M6-T6. Stopped for the owner's review as the task says; the branch is not merged or pushed.
-- Next: the owner's items 1 to 3 above, then M6-T7.
+- After review: the owner approved the six vocabulary additions (D-059) and left the plan's formatting to Claude Code; its headings and one table row were repaired (D-060). Merged `m6-t6-plan-v2` into `main` at the owner's request.
+- Unfinished: nothing in M6-T6. D-058 still waits for the owner's confirmation.
+- Next: M6-T7.
 
 ### 2026-11-26
 - Done: the design restyle in four commits on `design/living-tissue` (tokens, fonts and top bar; evidence panel; sources pages; SVG map renderer). Decisions D-023, D-024, D-025. The owner approved superseding D-018, D-019, D-021 and D-022 and answered the brief's open questions: fonts self-hosted, no "soon" labels, an icon for every type with a shared colour for the eleven minor ones, six type chips plus "More", "Inferred" kept.
@@ -183,7 +184,6 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - No prompt, and neither provider adapter, has been run against a live service (D-010, D-011, D-015).
 - No embedding provider is configured (D-014); similarity matching uses a local word-hash embedder.
 - `docs/plan/IMPLEMENTATION_PLAN.md` is a text extract of the PDF, not the owner's Markdown export (D-002).
-- `docs/plan/IMPLEMENTATION_PLAN_V2.md` was committed as the owner saved it, with some formatting lost in conversion: most milestone headings in section 11 lost their "M" (only M7 to M10 kept it) and three end in a stray `**` ("#### 6R: Review, edits and soft deletion**"), and section 4's Embeddings row reads "#### ust be chosen in Stage A.**". Search by task id (`M6R-T1`), which is intact.
 - `test_a_failed_stage_is_recorded_and_can_be_retried_alone` failed once in about twenty runs before 2026-11-26. Probably the queue clock bug fixed that day (jobs queued on the host clock, claimed on the database clock); not seen since, but not proven.
 - A worker can hang in a blocking call and then ignore SIGTERM, because it checks its stop flag only between jobs. One from 2026-11-25 survived until 2026-11-26 (probably a connection opened before Docker restarted). Before `make e2e`, check `pgrep -fl atlas.worker` for strays.
 - Audio playback from a quote has only been exercised through component tests, not with a real recording in a browser.

@@ -469,3 +469,17 @@ Entry format:
 - Reason: Plan v2 replaces the unattended working mode with one stop per milestone.
 - Alternatives considered: Treating D-003 as still in force; rejected because it conflicts with plan v2 section 11, and plan v2 wins.
 - Approved by owner: not yet. The owner should confirm or restore D-003.
+
+## D-059 (2026-12-05) The six vocabulary additions are approved
+- Context: D-052 to D-057 proposed six enum values from plan v2 section 3: `source_kind` `chat`, `check_in`, `note`, `test_data`, and `source_status` `open`, `needs_review`.
+- Decision: The owner approved all six on 2026-12-05. None is applied yet. Each is added in the task the plan names, with a vocabulary version bump, `make generate` and a migration: `needs_review` in M6R-T1, `chat` and `open` in M8-T1, `check_in` in M13-T1, `test_data` in M16-T3, `note` in M24-T1. This entry supersedes the "not yet" approval lines of D-052 to D-057.
+- Reason: Owner's decision.
+- Alternatives considered: Applying all six in one vocabulary version now; not done, because the plan places each in its milestone and unused values would be untested.
+- Approved by owner: yes
+
+## D-060 (2026-12-05) Formatting repaired in plan v2
+- Context: `docs/plan/IMPLEMENTATION_PLAN_V2.md` lost some formatting in conversion. Twenty-five milestone headings in section 11 had lost their "M" (for example "#### 6R:"), three ended in a stray `**`, and section 4's Embeddings row read "#### ust be chosen in Stage A.**".
+- Decision: The headings now read "#### M6:", "#### M6R:", "#### M11:" and so on, without the stray `**`, and the Embeddings row reads "**Must be chosen in Stage A.**". No wording was changed.
+- Reason: Sessions find their milestone by searching for "M6R:" or similar. The owner left the choice to Claude Code.
+- Alternatives considered: Leaving the file as saved.
+- Approved by owner: yes (left to Claude Code)

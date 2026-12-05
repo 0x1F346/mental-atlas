@@ -171,7 +171,7 @@ Additions, each behind an interface with a fake:
 | --- | --- | --- |
 | Conversation | `ConversationModel` interface, Claude through the Anthropic API, streamed | Model id in `ATLAS_COMPANION_MODEL`. Prompt caching for the persona and the profile brief. |
 | Streaming to the browser | Server-sent events from the API | No new service. |
-| Embeddings | One hosted general-purpose embedding model | #### ust be chosen in Stage A.** The adapter already exists (`embeddings_http.py`). |
+| Embeddings | One hosted general-purpose embedding model | **Must be chosen in Stage A.** The adapter already exists (`embeddings_http.py`). |
 | Reading images | `ImageReader` interface, a vision-capable Claude model | For photographed journal pages. Output is text, checked by the owner before it is processed. |
 | Scheduled work | A `schedules` table read by the existing worker | No cron service. |
 | Body data import | File importers first (Apple Health export, CSV) | A live wearable connection is a later choice, behind a `SignalImporter` interface. |
@@ -748,7 +748,7 @@ Stages F and G can swap, and their milestones are independent of each other. Sta
 
 ### Stage A. Prove the atlas
 
-#### 6: First real session** (existing tasks, plus two)
+#### M6: First real session (existing tasks, plus two)
 
 - M6-T1: Hosting decision. Recommended: stay local through Stage C.
 - M6-T3, T4, T5: As in the v1 plan, with one change. The owner uploads a real session **after M6R is built**, and reviews all of it through the review window in place of the 30-item spot check. Prompts are then tuned against the counts by reason.
@@ -761,7 +761,7 @@ Order inside Stage A: M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
 
-#### 6R: Review, edits and soft deletion** (section 6A)
+#### M6R: Review, edits and soft deletion (section 6A)
 
 - M6R-T1: Vocabulary: add `needs_review` to `source_status`. Owner approval, version bump, `make generate`, migration.
 - M6R-T2: Migration: `deleted_at` and `deleted_reason` on `statements`, `nodes`, `edges` and `evidence`. Tables `review_decisions` and `item_edits`. `review_mode` per source kind in settings.
@@ -820,7 +820,7 @@ Done when every `crisis` fixture is routed to the scripted response, no model te
 
 Done when a fixture conversation reaches the map through the real pipeline, the scorecard meets its targets on chat fixtures, and processing a conversation twice leaves identical row counts.
 
-#### 11: Memory and grounded replies
+#### M11: Memory and grounded replies
 
 - M11-T1: Retrieval: embed the message, nearest statements and concepts, graph expansion, quotes.
 - M11-T2: `profile_briefs` and the job that rebuilds it after a commit.
@@ -833,7 +833,7 @@ Done when a fixture conversation reaches the map through the real pipeline, the 
 
 Done when, against a seeded fixture atlas, Ljós answers "what do I tend to do when X" with cited items, a reply citing an unknown id is rejected in a test, and the companion scorecard meets its targets.
 
-#### 12: Character, first meeting and return
+#### M12: Character, first meeting and return
 
 - M12-T1: The persona file from `docs/LJOS.md`, reviewed by the owner line by line.
 - M12-T2: The first-meeting flow and the handover to the lit map.
@@ -849,7 +849,7 @@ Done when the owner can meet Ljós, tell him a few things, see them appear on th
 
 ### Stage C. The daily loop
 
-#### 13: Check-in
+#### M13: Check-in
 
 - M13-T1: `check_in` source kind (approval, generate, migrate). `check_ins` table and routes.
 - M13-T2: The check-in control on home and in conversation.
@@ -858,7 +858,7 @@ Done when the owner can meet Ljós, tell him a few things, see them appear on th
 
 Done when a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas.
 
-#### 14: Journal
+#### M14: Journal
 
 - M14-T1: `/journal` with freeform entry, autosave and the list.
 - M14-T2: Guided entry with one prompt from Ljós. The prompt is stored outside the segments.
@@ -868,7 +868,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 Done when each of the four ways in produces a source that reaches the map.
 
-#### 15: Curiosity
+#### M15: Curiosity
 
 - M15-T1: Coverage measures over the graph.
 - M15-T2: `question_candidates`, tiers, and the planner job.
@@ -884,7 +884,7 @@ Done when Ljós asks about the thinnest region in a fixture atlas, never asks ab
 
 This is v1's phase 2. Its design is in the v1 plan under "Later phases" and "The map".
 
-#### 16: All inputs and bulk import
+#### M16: All inputs and bulk import
 
 - M16-T1: Importers for the owner's archive formats, one per format, each producing sources and segments.
 - M16-T2: Batch interface for bulk extraction.
@@ -893,7 +893,7 @@ This is v1's phase 2. Its design is in the v1 plan under "Later phases" and "The
 
 Done when the owner's backlog is in.
 
-#### 17: Analysis jobs
+#### M17: Analysis jobs
 
 - M17-T1: The analysis job runner: queued after commit, reads through `GraphStore`, replaces its own earlier output.
 - M17-T2: Themes: clustering inside each region, naming, `themes` and `theme_members`, stable ids by overlap.
@@ -905,7 +905,7 @@ Done when the owner's backlog is in.
 
 Done when the analysis scorecard meets its targets and re-running any job leaves identical row counts.
 
-#### 18: Atlas views
+#### M18: Atlas views
 
 - M18-T1: Territories and routes in the map document and the renderer.
 - M18-T2: Pattern cards. Tension and blind spot markers and cards.
@@ -915,7 +915,7 @@ Done when the analysis scorecard meets its targets and re-running any job leaves
 
 Done when one pattern card is backed by events from two or more sources and opens to its quotes.
 
-#### 19: Export and restore
+#### M19: Export and restore
 
 - M19-T1: Full export: manifest, one JSON Lines file per table, the vocabulary, media, raw responses. Every new table included.
 - M19-T2: Import into an empty instance. A round-trip test.
@@ -927,7 +927,7 @@ Done when an export restores into an empty instance with matching row counts.
 
 ### Stage E. Therapy hub
 
-#### 20: Therapy hub
+#### M20: Therapy hub
 
 - M20-T1: `therapy_appointments`, `homework_items`, routes, and the `/therapy` page.
 - M20-T2: The transcript gaps from D-025: audio player with speaker timeline, concept chips, highlighted quote spans, item counts.
@@ -940,7 +940,7 @@ Done when the owner prepares one real session with a brief and reviews it with t
 
 ### Stage F. Body and time
 
-#### 21: Medication and supplements
+#### M21: Medication and supplements
 
 - M21-T1: `substances`, `regimens`, `intake_events`, `lab_results`, routes.
 - M21-T2: The medication pages and the Today list.
@@ -950,7 +950,7 @@ Done when the owner prepares one real session with a brief and reviews it with t
 
 Done when a week of regimens can be logged on a phone-width screen and every dosing fixture is redirected.
 
-#### 22: Body signals
+#### M22: Body signals
 
 - M22-T1: `signal_series`, `signal_points`, `signal_imports`, routes.
 - M22-T2: `SignalImporter` interface. Importers for the Apple Health export file and for CSV.
@@ -959,7 +959,7 @@ Done when a week of regimens can be logged on a phone-width screen and every dos
 
 Done when an invented health export imports twice with no duplicate points.
 
-#### 23: Timeline
+#### M23: Timeline
 
 - M23-T1: `GET /timeline` over sources, Events, appointments, regimen changes and the rest.
 - M23-T2: The timeline view with signal overlays.
@@ -970,7 +970,7 @@ Done when mood, one body series and regimen changes can be seen together over th
 
 ### Stage G. Acting on it
 
-#### 24: Practices
+#### M24: Practices
 
 - M24-T1: `note` source kind. `practices`, `practice_sessions`, routes.
 - M24-T2: A small built-in set, and links out to the owner's own apps.
@@ -980,7 +980,7 @@ Done when mood, one body series and regimen changes can be seen together over th
 
 Done when a generated practice is run and its note reaches the atlas.
 
-#### 25: Journeys
+#### M25: Journeys
 
 - M25-T1: `journeys`, `journey_entries`, routes.
 - M25-T2: The preparation pages and checklist, with the sitter requirement.
@@ -990,7 +990,7 @@ Done when a generated practice is run and its note reaches the atlas.
 
 Done when an invented journey passes through every stage and the in-session test proves no model call is made.
 
-#### 26: Experiments
+#### M26: Experiments
 
 - M26-T1: `experiments`, routes, pages.
 - M26-T2: Start from a pattern card.
@@ -998,7 +998,7 @@ Done when an invented journey passes through every stage and the in-session test
 
 Done when an invented four-week experiment closes with a chart and a note.
 
-#### 27: Library**
+#### M27: Library
 
 - M27-T1: `library_items`, `highlights`, routes, pages.
 - M27-T2: A test that highlight text never reaches the pipeline and the owner's note does.
@@ -1009,7 +1009,7 @@ Done when a recommendation shows the atlas items behind it and no fixture run pr
 
 ### Stage H. Rhythm and depth
 
-#### 28: Reviews and schedules
+#### M28: Reviews and schedules
 
 - M28-T1: `schedules` and the scheduler in the worker. The catch-up rule.
 - M28-T2: Weekly and monthly review jobs.
@@ -1019,7 +1019,7 @@ Done when a recommendation shows the atlas items behind it and no fixture run pr
 
 Done when a weekly review is produced on schedule from invented data, and every paragraph in it carries citations.
 
-#### 29: Depth
+#### M29: Depth
 
 - M29-T1: Coach and challenger persona files, chosen per conversation.
 - M29-T2: Framework overlays: `overlay_labels`, a toggle on the map.
@@ -1030,7 +1030,7 @@ Done when the owner has decided on Neo4j and a challenger conversation passes th
 
 ### Stage I. Reach
 
-#### 30: Phone
+#### M30: Phone
 
 - M30-T1: Web app manifest and service worker. Installable.
 - M30-T2: Quick capture: a voice note in two taps from the installed app, queued when offline and sent when back.
@@ -1039,7 +1039,7 @@ Done when the owner has decided on Neo4j and a challenger conversation passes th
 
 Done when a voice note recorded on the owner's phone reaches the atlas.
 
-#### 31: Voice
+#### M31: Voice
 
 - M31-T1: Spoken input in conversation.
 - M31-T2: `Speaker` interface and adapter. Ljós speaks when the owner turns it on.
@@ -1047,7 +1047,7 @@ Done when a voice note recorded on the owner's phone reaches the atlas.
 
 Done when a whole conversation can be held by voice.
 
-#### 32: Hardening for hosting
+#### M32: Hardening for hosting
 
 - M32-T1: A second sign-in factor.
 - M32-T2: Application-level encryption of transcript, statement, turn and note text with a per-user key, through the db layer.
@@ -1057,7 +1057,7 @@ Done when a whole conversation can be held by voice.
 
 Done when the space is reachable over HTTPS with two factors and a restore has been tested there. **This milestone moves ahead of M30 if the owner chooses public hosting.**
 
-#### 33: Tone
+#### M33: Tone
 
 - M33-T1: `annotations` table and `ToneAnalyser` interface, as in v1 phase 5.
 - M33-T2: Annotations over stored media, passed to extraction as context in a new pipeline version.
