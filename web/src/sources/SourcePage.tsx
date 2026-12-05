@@ -156,13 +156,23 @@ export default function SourcePage() {
         <SpeakerCheck source={source} speakers={speakers} required onDone={refresh} />
       )}
 
+      {source.status === 'needs_review' && (
+        <section className="card stack speaker-check" aria-label="Review what was found">
+          <h2>Review what was found</h2>
+          <p>Extraction has finished. Nothing from this source is in your atlas until you review it and commit.</p>
+          <Link to={`/review/${source.id}`} className="button-link">
+            Open the review
+          </Link>
+        </section>
+      )}
+
       <div className="row source-actions">
         {source.status === 'ready' && (
           <Link to="/" className="button-link">
             Open the map
           </Link>
         )}
-        {(source.status === 'ready' || source.status === 'failed') && speakers.length > 0 && (
+        {['ready', 'failed', 'needs_review'].includes(source.status) && speakers.length > 0 && (
           <button type="button" className="quiet" onClick={() => reprocess('statements')}>
             Extract again
           </button>

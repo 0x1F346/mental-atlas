@@ -7,6 +7,20 @@
             "title": "Code",
             "type": "string"
           },
+          "keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keys"
+          },
           "message": {
             "title": "Message",
             "type": "string"
@@ -220,6 +234,15 @@
           "contradicts"
         ],
         "title": "EvidenceStance",
+        "type": "string"
+      },
+      "ItemKind": {
+        "enum": [
+          "statement",
+          "node",
+          "edge"
+        ],
+        "title": "ItemKind",
         "type": "string"
       },
       "Landmark": {
@@ -663,6 +686,19 @@
         "title": "NoticedBy",
         "type": "string"
       },
+      "Reason": {
+        "description": "The review classes (section 6A), for a rejection, an edit or a delete.",
+        "enum": [
+          "wrong_quote",
+          "wrong_speaker",
+          "wrong_type",
+          "over_reach",
+          "duplicate",
+          "other"
+        ],
+        "title": "Reason",
+        "type": "string"
+      },
       "Region": {
         "properties": {
           "anchor": {
@@ -808,6 +844,661 @@
           "stage"
         ],
         "title": "ReprocessRequest",
+        "type": "object"
+      },
+      "ReviewBulkIn": {
+        "properties": {
+          "group": {
+            "default": "all",
+            "enum": [
+              "all",
+              "concepts",
+              "unsorted",
+              "relationships",
+              "statements"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "node_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ReviewBulkIn",
+        "type": "object"
+      },
+      "ReviewConceptOut": {
+        "properties": {
+          "aliases": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Aliases",
+            "type": "array"
+          },
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "is_new": {
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "joins": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewEndOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "life_area": {
+            "$ref": "#/components/schemas/LifeArea"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "needed_by": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Needed By",
+            "type": "array"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewQuoteOut"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "removed_on": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed On"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NodeType"
+          }
+        },
+        "required": [
+          "key",
+          "node_id",
+          "type",
+          "name",
+          "description",
+          "kind",
+          "attributes",
+          "aliases",
+          "life_area",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "is_new",
+          "joins",
+          "quotes",
+          "needed_by",
+          "decision",
+          "removed_on"
+        ],
+        "title": "ReviewConceptOut",
+        "type": "object"
+      },
+      "ReviewDecisionIn": {
+        "properties": {
+          "as_new": {
+            "default": false,
+            "title": "As New",
+            "type": "boolean"
+          },
+          "confirm": {
+            "default": false,
+            "title": "Confirm",
+            "type": "boolean"
+          },
+          "edited": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "verdict"
+        ],
+        "title": "ReviewDecisionIn",
+        "type": "object"
+      },
+      "ReviewDecisionOut": {
+        "properties": {
+          "as_new": {
+            "title": "As New",
+            "type": "boolean"
+          },
+          "carried": {
+            "title": "Carried",
+            "type": "boolean"
+          },
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "edited": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "verdict",
+          "reason",
+          "edited",
+          "as_new",
+          "carried",
+          "decided_at"
+        ],
+        "title": "ReviewDecisionOut",
+        "type": "object"
+      },
+      "ReviewEndOut": {
+        "properties": {
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_id": {
+            "title": "Node Id",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NodeType"
+          }
+        },
+        "required": [
+          "key",
+          "node_id",
+          "type",
+          "name"
+        ],
+        "title": "ReviewEndOut",
+        "type": "object"
+      },
+      "ReviewQueueItem": {
+        "properties": {
+          "decided": {
+            "title": "Decided",
+            "type": "integer"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_id",
+          "title",
+          "kind",
+          "occurred_at",
+          "total",
+          "decided"
+        ],
+        "title": "ReviewQueueItem",
+        "type": "object"
+      },
+      "ReviewQuoteOut": {
+        "properties": {
+          "basis": {
+            "$ref": "#/components/schemas/EvidenceBasis"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "speaker_role": {
+            "$ref": "#/components/schemas/SpeakerRole"
+          },
+          "stance": {
+            "$ref": "#/components/schemas/EvidenceStance"
+          },
+          "statement_key": {
+            "title": "Statement Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_key",
+          "quote",
+          "speaker_role",
+          "stance",
+          "basis"
+        ],
+        "title": "ReviewQuoteOut",
+        "type": "object"
+      },
+      "ReviewRelationshipOut": {
+        "properties": {
+          "attributes": {
+            "additionalProperties": true,
+            "title": "Attributes",
+            "type": "object"
+          },
+          "context": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewEndOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "from_end": {
+            "$ref": "#/components/schemas/ReviewEndOut"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewQuoteOut"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "to_end": {
+            "$ref": "#/components/schemas/ReviewEndOut"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RelationshipType"
+          },
+          "valid_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid From"
+          },
+          "valid_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid To"
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "from_end",
+          "to_end",
+          "context",
+          "valid_from",
+          "valid_to",
+          "attributes",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "quotes",
+          "decision"
+        ],
+        "title": "ReviewRelationshipOut",
+        "type": "object"
+      },
+      "ReviewStatementOut": {
+        "properties": {
+          "about_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About From"
+          },
+          "about_time_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About Time Text"
+          },
+          "about_to": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About To"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evidence_for": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Evidence For",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/StatementKind"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "speaker_role": {
+            "$ref": "#/components/schemas/SpeakerRole"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "quote",
+          "speaker_role",
+          "text",
+          "kind",
+          "about_time_text",
+          "about_from",
+          "about_to",
+          "evidence_for",
+          "decision"
+        ],
+        "title": "ReviewStatementOut",
+        "type": "object"
+      },
+      "ReviewUnmatchedOut": {
+        "properties": {
+          "decided_at": {
+            "format": "date-time",
+            "title": "Decided At",
+            "type": "string"
+          },
+          "item_kind": {
+            "$ref": "#/components/schemas/ItemKind"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Reason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          }
+        },
+        "required": [
+          "item_kind",
+          "label",
+          "verdict",
+          "reason",
+          "decided_at"
+        ],
+        "title": "ReviewUnmatchedOut",
+        "type": "object"
+      },
+      "ReviewWindow": {
+        "properties": {
+          "can_commit": {
+            "title": "Can Commit",
+            "type": "boolean"
+          },
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewConceptOut"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "decided": {
+            "title": "Decided",
+            "type": "integer"
+          },
+          "relationships": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewRelationshipOut"
+            },
+            "title": "Relationships",
+            "type": "array"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "source": {
+            "$ref": "#/components/schemas/SourceOut"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewStatementOut"
+            },
+            "title": "Statements",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "unmatched": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewUnmatchedOut"
+            },
+            "title": "Unmatched",
+            "type": "array"
+          },
+          "unsorted": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewConceptOut"
+            },
+            "title": "Unsorted",
+            "type": "array"
+          }
+        },
+        "required": [
+          "source",
+          "run_id",
+          "concepts",
+          "unsorted",
+          "relationships",
+          "statements",
+          "unmatched",
+          "total",
+          "decided",
+          "can_commit"
+        ],
+        "title": "ReviewWindow",
         "type": "object"
       },
       "SegmentOut": {
@@ -1314,6 +2005,15 @@
         ],
         "title": "UploadTarget",
         "type": "object"
+      },
+      "Verdict": {
+        "enum": [
+          "approved",
+          "edited",
+          "rejected"
+        ],
+        "title": "Verdict",
+        "type": "string"
       }
     }
   },
@@ -1661,6 +2361,42 @@
         ]
       }
     },
+    "/api/v1/review": {
+      "get": {
+        "description": "Sources waiting for the owner's review, oldest first.",
+        "operationId": "review_queue_api_v1_review_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewQueueItem"
+                  },
+                  "title": "Response Review Queue Api V1 Review Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Review Queue",
+        "tags": [
+          "review"
+        ]
+      }
+    },
     "/api/v1/sources": {
       "get": {
         "operationId": "list_sources_api_v1_sources_get",
@@ -1906,6 +2642,211 @@
         "summary": "Reprocess",
         "tags": [
           "sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/review": {
+      "get": {
+        "description": "Everything a source proposes, grouped, with the owner's decisions so far.",
+        "operationId": "get_review_api_v1_sources__source_id__review_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWindow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Review",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/review/bulk": {
+      "post": {
+        "description": "Approve every undecided item under one heading, or every one left.",
+        "operationId": "bulk_approve_api_v1_sources__source_id__review_bulk_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewBulkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWindow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Bulk Approve",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/review/commit": {
+      "post": {
+        "description": "Once every item has a decision, queue the commit stage, which applies them.",
+        "operationId": "commit_review_api_v1_sources__source_id__review_commit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Commit Review",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/review/items/{item_key}": {
+      "put": {
+        "description": "Approve, edit or reject one item. Returns the whole window, cascades applied.",
+        "operationId": "decide_item_api_v1_sources__source_id__review_items__item_key__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "item_key",
+            "required": true,
+            "schema": {
+              "title": "Item Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWindow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Decide Item",
+        "tags": [
+          "review"
         ]
       }
     },

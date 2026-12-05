@@ -169,6 +169,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Queue
+         * @description Sources waiting for the owner's review, oldest first.
+         */
+        get: operations["review_queue_api_v1_review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources": {
         parameters: {
             query?: never;
@@ -242,6 +262,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{source_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Review
+         * @description Everything a source proposes, grouped, with the owner's decisions so far.
+         */
+        get: operations["get_review_api_v1_sources__source_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/review/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bulk Approve
+         * @description Approve every undecided item under one heading, or every one left.
+         */
+        post: operations["bulk_approve_api_v1_sources__source_id__review_bulk_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/review/commit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Commit Review
+         * @description Once every item has a decision, queue the commit stage, which applies them.
+         */
+        post: operations["commit_review_api_v1_sources__source_id__review_commit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/review/items/{item_key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide Item
+         * @description Approve, edit or reject one item. Returns the whole window, cascades applied.
+         */
+        put: operations["decide_item_api_v1_sources__source_id__review_items__item_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources/{source_id}/speakers": {
         parameters: {
             query?: never;
@@ -287,6 +387,8 @@ export interface components {
         ErrorBody: {
             /** Code */
             code: string;
+            /** Keys */
+            keys?: string[] | null;
             /** Message */
             message: string;
             /** Source Id */
@@ -379,6 +481,11 @@ export interface components {
          * @enum {string}
          */
         EvidenceStance: "supports" | "contradicts";
+        /**
+         * ItemKind
+         * @enum {string}
+         */
+        ItemKind: "statement" | "node" | "edge";
         /** Landmark */
         Landmark: {
             /** Evidence Count */
@@ -527,6 +634,12 @@ export interface components {
          * @enum {string}
          */
         NoticedBy: "self" | "therapist" | "ai";
+        /**
+         * Reason
+         * @description The review classes (section 6A), for a rejection, an edit or a delete.
+         * @enum {string}
+         */
+        Reason: "wrong_quote" | "wrong_speaker" | "wrong_type" | "over_reach" | "duplicate" | "other";
         /** Region */
         Region: {
             /** Anchor */
@@ -571,6 +684,212 @@ export interface components {
         /** ReprocessRequest */
         ReprocessRequest: {
             stage: components["schemas"]["Stage"];
+        };
+        /** ReviewBulkIn */
+        ReviewBulkIn: {
+            /**
+             * Group
+             * @default all
+             * @enum {string}
+             */
+            group: "all" | "concepts" | "unsorted" | "relationships" | "statements";
+            node_type?: components["schemas"]["NodeType"] | null;
+        };
+        /** ReviewConceptOut */
+        ReviewConceptOut: {
+            /** Aliases */
+            aliases: string[];
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            decision: components["schemas"]["ReviewDecisionOut"] | null;
+            /** Description */
+            description: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Is New */
+            is_new: boolean;
+            joins: components["schemas"]["ReviewEndOut"] | null;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string | null;
+            life_area: components["schemas"]["LifeArea"];
+            /** Name */
+            name: string;
+            /** Needed By */
+            needed_by: string[];
+            /** Node Id */
+            node_id: string;
+            /** Quotes */
+            quotes: components["schemas"]["ReviewQuoteOut"][];
+            /** Removed On */
+            removed_on: string | null;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            type: components["schemas"]["NodeType"];
+        };
+        /** ReviewDecisionIn */
+        ReviewDecisionIn: {
+            /**
+             * As New
+             * @default false
+             */
+            as_new: boolean;
+            /**
+             * Confirm
+             * @default false
+             */
+            confirm: boolean;
+            /** Edited */
+            edited?: {
+                [key: string]: unknown;
+            } | null;
+            reason?: components["schemas"]["Reason"] | null;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** ReviewDecisionOut */
+        ReviewDecisionOut: {
+            /** As New */
+            as_new: boolean;
+            /** Carried */
+            carried: boolean;
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            /** Edited */
+            edited: {
+                [key: string]: unknown;
+            } | null;
+            reason: components["schemas"]["Reason"] | null;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** ReviewEndOut */
+        ReviewEndOut: {
+            /** Key */
+            key: string | null;
+            /** Name */
+            name: string;
+            /** Node Id */
+            node_id: string;
+            type: components["schemas"]["NodeType"];
+        };
+        /** ReviewQueueItem */
+        ReviewQueueItem: {
+            /** Decided */
+            decided: number;
+            kind: components["schemas"]["SourceKind"];
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Title */
+            title: string;
+            /** Total */
+            total: number;
+        };
+        /** ReviewQuoteOut */
+        ReviewQuoteOut: {
+            basis: components["schemas"]["EvidenceBasis"];
+            /** Quote */
+            quote: string;
+            speaker_role: components["schemas"]["SpeakerRole"];
+            stance: components["schemas"]["EvidenceStance"];
+            /** Statement Key */
+            statement_key: string;
+        };
+        /** ReviewRelationshipOut */
+        ReviewRelationshipOut: {
+            /** Attributes */
+            attributes: {
+                [key: string]: unknown;
+            };
+            context: components["schemas"]["ReviewEndOut"] | null;
+            decision: components["schemas"]["ReviewDecisionOut"] | null;
+            from_end: components["schemas"]["ReviewEndOut"];
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Key */
+            key: string;
+            /** Quotes */
+            quotes: components["schemas"]["ReviewQuoteOut"][];
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            to_end: components["schemas"]["ReviewEndOut"];
+            type: components["schemas"]["RelationshipType"];
+            /** Valid From */
+            valid_from: string | null;
+            /** Valid To */
+            valid_to: string | null;
+        };
+        /** ReviewStatementOut */
+        ReviewStatementOut: {
+            /** About From */
+            about_from: string | null;
+            /** About Time Text */
+            about_time_text: string | null;
+            /** About To */
+            about_to: string | null;
+            decision: components["schemas"]["ReviewDecisionOut"] | null;
+            /** Evidence For */
+            evidence_for: string[];
+            /** Key */
+            key: string;
+            kind: components["schemas"]["StatementKind"];
+            /** Quote */
+            quote: string;
+            speaker_role: components["schemas"]["SpeakerRole"];
+            /** Text */
+            text: string;
+        };
+        /** ReviewUnmatchedOut */
+        ReviewUnmatchedOut: {
+            /**
+             * Decided At
+             * Format: date-time
+             */
+            decided_at: string;
+            item_kind: components["schemas"]["ItemKind"];
+            /** Label */
+            label: string;
+            reason: components["schemas"]["Reason"] | null;
+            verdict: components["schemas"]["Verdict"];
+        };
+        /** ReviewWindow */
+        ReviewWindow: {
+            /** Can Commit */
+            can_commit: boolean;
+            /** Concepts */
+            concepts: components["schemas"]["ReviewConceptOut"][];
+            /** Decided */
+            decided: number;
+            /** Relationships */
+            relationships: components["schemas"]["ReviewRelationshipOut"][];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            source: components["schemas"]["SourceOut"];
+            /** Statements */
+            statements: components["schemas"]["ReviewStatementOut"][];
+            /** Total */
+            total: number;
+            /** Unmatched */
+            unmatched: components["schemas"]["ReviewUnmatchedOut"][];
+            /** Unsorted */
+            unsorted: components["schemas"]["ReviewConceptOut"][];
         };
         /** SegmentOut */
         SegmentOut: {
@@ -756,6 +1075,11 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * Verdict
+         * @enum {string}
+         */
+        Verdict: "approved" | "edited" | "rejected";
     };
     responses: never;
     parameters: never;
@@ -1038,6 +1362,35 @@ export interface operations {
             };
         };
     };
+    review_queue_api_v1_review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewQueueItem"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_sources_api_v1_sources_get: {
         parameters: {
             query?: never;
@@ -1213,6 +1566,139 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_review_api_v1_sources__source_id__review_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewWindow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    bulk_approve_api_v1_sources__source_id__review_bulk_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewBulkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewWindow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    commit_review_api_v1_sources__source_id__review_commit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decide_item_api_v1_sources__source_id__review_items__item_key__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                item_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewWindow"];
                 };
             };
             /** @description Client Error */

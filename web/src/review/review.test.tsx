@@ -1,0 +1,136 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, expect, test, vi } from 'vitest'
+
+import type { ReviewConcept, ReviewWindow } from '../api/client'
+import ReviewPage from './ReviewPage'
+
+const HYPOTHESIS = 'Hypothesis: nobody has said this directly.'
+
+function concept(name: string, more: Partial<ReviewConcept> = {}): ReviewConcept {
+  return {
+    key: `node:${name}`,
+    node_id: name,
+    type: 'feeling',
+    name,
+    description: '',
+    kind: null,
+    attributes: {},
+    aliases: [],
+    life_area: 'work',
+    status: 'stated',
+    status_line: 'Stated: you have said this yourself.',
+    is_hypothesis: false,
+    is_new: true,
+    joins: null,
+    quotes: [
+      { statement_key: 'statement:s1', quote: 'An invented quote.', speaker_role: 'self', stance: 'supports', basis: 'explicit' },
+    ],
+    needed_by: [],
+    decision: null,
+    removed_on: null,
+    ...more,
+  }
+}
+
+function windowDoc(more: Partial<ReviewWindow> = {}): ReviewWindow {
+  return {
+    source: {
+      id: 'src',
+      kind: 'journal',
+      title: 'Invented journal',
+      occurred_at: '2026-01-05T09:00:00Z',
+      status: 'needs_review',
+      language: null,
+      created_at: '2026-01-05T09:00:00Z',
+      duration_ms: null,
+      audio_media_id: null,
+      stages: [],
+    },
+    run_id: 'run',
+    concepts: [
+      concept('dread', { needed_by: ['edge:LED_TO|dread|quiet|'] }),
+      concept('shame', {
+        status: 'hypothesis',
+        status_line: HYPOTHESIS,
+        is_hypothesis: true,
+        is_new: false,
+        joins: { key: null, node_id: 'shame', type: 'feeling', name: 'shame' },
+        removed_on: '2026-12-03T10:00:00Z',
+      }),
+    ],
+    unsorted: [],
+    relationships: [],
+    statements: [],
+    unmatched: [],
+    total: 2,
+    decided: 0,
+    can_commit: false,
+    ...more,
+  }
+}
+
+function stub(responses: (request: Request) => unknown) {
+  const calls: Request[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      calls.push(request.clone())
+      return new Response(JSON.stringify(responses(request)), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      })
+    }),
+  )
+  return calls
+}
+
+function renderPage() {
+  render(
+    <MemoryRouter initialEntries={['/review/src']}>
+      <Routes>
+        <Route path="/review/:sourceId" element={<ReviewPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+test('shows each concept with its status, whether it is new, and a past deletion', async () => {
+  stub(() => windowDoc())
+  renderPage()
+  const shame = await screen.findByRole('article', { name: 'shame' })
+  expect(within(shame).getByText(/Joins “shame”/)).toBeInTheDocument()
+  expect(within(shame).getByTestId('status-line')).toHaveTextContent(HYPOTHESIS)
+  expect(within(shame).getByRole('note')).toHaveTextContent(/You removed this on/)
+  expect(within(shame).getByRole('button', { name: 'Split shame off as new' })).toBeInTheDocument()
+  expect(within(shame).queryByRole('button', { name: 'Edit shame' })).toBeNull()
+  const dread = screen.getByRole('article', { name: 'dread' })
+  expect(within(dread).getByText('New')).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Commit to the atlas' })).toBeDisabled()
+})
+
+test('rejecting a concept warns about its relationships, then sends the decision', async () => {
+  const calls = stub(() => windowDoc())
+  renderPage()
+  const dread = await screen.findByRole('article', { name: 'dread' })
+  fireEvent.click(within(dread).getByRole('button', { name: 'Reject dread' }))
+  expect(within(dread).getByText(/This also rejects 1 relationship/)).toBeInTheDocument()
+  fireEvent.change(within(dread).getByRole('combobox'), { target: { value: 'over_reach' } })
+  fireEvent.click(within(dread).getByRole('button', { name: 'Confirm rejecting dread' }))
+  await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+  const put = calls.find((c) => c.method === 'PUT')
+  if (!put) throw new Error('no PUT')
+  expect(decodeURIComponent(put.url)).toContain('/review/items/node:dread')
+  expect(await put.json()).toMatchObject({ verdict: 'rejected', reason: 'over_reach' })
+})
+
+test('commit is enabled once every item is decided', async () => {
+  stub(() =>
+    windowDoc({ decided: 2, can_commit: true, concepts: windowDoc().concepts.map((c) => ({ ...c, decision: { verdict: 'approved', reason: null, edited: null, as_new: false, carried: false, decided_at: '2026-12-05T10:00:00Z' } })) }),
+  )
+  renderPage()
+  expect(await screen.findByRole('button', { name: 'Commit to the atlas' })).toBeEnabled()
+  expect(screen.getAllByTestId('verdict')[0]).toHaveTextContent('Approved')
+})

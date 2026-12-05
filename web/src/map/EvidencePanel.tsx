@@ -6,6 +6,7 @@ import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
+import StatusLine from './StatusLine'
 import type { Evidence, EvidenceItem, NodeDetail, Relationship } from './types'
 
 const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
@@ -253,21 +254,3 @@ export default function EvidencePanel({ node, evidence, onSelectNode, onSelectEd
 }
 
 /** "Hypothesis: nobody has said this directly." with its first word set apart. */
-function StatusLine({ status, line, hypothesis }: { status: string; line: string; hypothesis: boolean }) {
-  const cut = line.indexOf(':')
-  return (
-    <p className={`status-line${hypothesis ? ' hypothesis' : ''}`} data-testid="status-line">
-      <span className={`status-mark status-${status}`} aria-hidden="true" />
-      <span>
-        {cut > 0 ? (
-          <>
-            <strong>{line.slice(0, cut + 1)}</strong>
-            {line.slice(cut + 1)}
-          </>
-        ) : (
-          line
-        )}
-      </span>
-    </p>
-  )
-}

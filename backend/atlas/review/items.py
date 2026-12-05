@@ -43,7 +43,15 @@ class Reason(StrEnum):
 # What the owner may change on each kind of item. Never a quote or a speaker.
 STATEMENT_FIELDS = ("text", "kind", "about_time_text", "about_from", "about_to")
 NODE_FIELDS = ("name", "description", "type", "kind", "attributes", "life_area", "aliases")
-EDGE_FIELDS = ("type", "from_node_id", "to_node_id", "context_event_id", "valid_from", "valid_to")
+EDGE_FIELDS = (
+    "type",
+    "from_node_id",
+    "to_node_id",
+    "context_event_id",
+    "valid_from",
+    "valid_to",
+    "attributes",
+)
 
 
 @dataclass(frozen=True)
@@ -72,6 +80,11 @@ class Applied:
 
     def count(self, kind: ItemKind) -> None:
         self.rejected[kind.value] = self.rejected.get(kind.value, 0) + 1
+
+
+def is_reviewed(node: Mapping[str, Any]) -> bool:
+    """An existing concept that is only a relationship's end proposes nothing about itself."""
+    return bool(node["is_new"] or node["evidence"])
 
 
 def edge_key(edge: Mapping[str, Any]) -> str:
@@ -103,7 +116,8 @@ def proposed_items(
     node_prints: dict[str, str] = {}
     for node in proposal["nodes"]:
         node_prints[node["node_id"]] = node_fingerprint(node["type"], node["name"])
-        items.append(ProposedItem(ItemKind.NODE, node["node_id"], node_prints[node["node_id"]]))
+        if is_reviewed(node):
+            items.append(ProposedItem(ItemKind.NODE, node["node_id"], node_prints[node["node_id"]]))
     for edge in proposal["edges"]:
         items.append(
             ProposedItem(

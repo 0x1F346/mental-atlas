@@ -628,3 +628,20 @@ Entry format:
 - Reason: The plan's rule, applied at the two points where a proposal meets the owner's decisions.
 - Alternatives considered: Matching by item key; keys are new ids after a reprocess. Storing fingerprints as readable strings; they would hold names and quote positions, which are content.
 - Approved by owner: not needed (implements plan v2 section 6A)
+
+## D-069 (2026-12-05) Review routes and the review window (M6R-T6)
+
+- Context: Plan v2 sections 6A ("The review window") and 7 (review routes), M6R-T6.
+- Decision:
+  - Routes as in section 7: `GET /review`, `GET /sources/{id}/review`, `PUT /sources/{id}/review/items/{key}`, `POST /sources/{id}/review/bulk`, `POST /sources/{id}/review/commit`. An item key in the API is `kind:key` (`statement:<id>`, `node:<id>`, `edge:<type>|<from>|<to>|<context>`). Each decision returns the whole window, so cascades show at once. The API stores decisions; commit only queues the commit stage, so the worker stays the only writer to the atlas.
+  - Edits are checked in `atlas/review/validate.py`, shared with item edits in M6R-T7: only the fields section 6A lists, vocabulary values, kinds per type, type-specific fields, endpoint rules, dates, and the diagnosis rule. A type change that leaves relationships invalid is refused with their keys until the owner confirms; confirming rejects them with reason `wrong_type`. A refusal carries a code and a plain reason and names no content.
+  - Rejecting a concept also stores a rejection for every relationship that needs it. Changing the concept's verdict later does not undo those; the owner decides on the relationships again.
+  - Commit is refused until every item has a decision, and also when the decisions would leave a new diagnosis with no statement that names it, so the diagnosis rule refuses in the window instead of failing the commit stage.
+  - An existing concept that is only a relationship's end (often the owner's own Person node) proposes nothing about itself and is not an item to decide.
+  - The window warns "You removed this on …" when the newest delete or restore logged for a concept's fingerprint is a delete.
+  - Earlier decisions that match nothing are listed with a label read from the run they were made on, whose stored output a reprocess keeps.
+  - The web app has `/review` (the queue) and `/review/:sourceId` (the window), a "Review" link in the top bar, and a prompt on the source page when a source waits for review. The window lists concepts under a heading per type, then relationships, statements and unsorted items, each with counts and "Approve all"; every item shows its status line (so a hypothesis is always labelled), its quotes and its decision. A concept that joins an existing one offers approve, split off as new and reject, not edit (D-067). Relationship ends are not editable in the window yet: type and dates are. The API accepts end changes.
+  - Review response models are named `Review…` so they do not rename the map's generated types.
+- Reason: The plan's window, with the checks in one place for the window and later edits.
+- Alternatives considered: Validating only at commit; the plan asks for refusals in the window.
+- Approved by owner: not needed (implements plan v2 sections 6A and 7)

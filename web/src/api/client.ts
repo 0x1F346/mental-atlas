@@ -9,6 +9,15 @@ export type Source = Schemas['SourceOut']
 export type Transcript = Schemas['TranscriptOut']
 export type Speaker = Schemas['SpeakerOut']
 export type Segment = Schemas['SegmentOut']
+export type ReviewWindow = Schemas['ReviewWindow']
+export type ReviewConcept = Schemas['ReviewConceptOut']
+export type ReviewRelationship = Schemas['ReviewRelationshipOut']
+export type ReviewStatement = Schemas['ReviewStatementOut']
+export type ReviewDecision = Schemas['ReviewDecisionOut']
+export type ReviewEnd = Schemas['ReviewEndOut']
+export type ReviewQuote = Schemas['ReviewQuoteOut']
+export type DecisionIn = Schemas['ReviewDecisionIn']
+export type ReviewQueueItem = Schemas['ReviewQueueItem']
 
 let csrfToken: string | null = null
 
@@ -35,11 +44,13 @@ api.use(csrf)
 export class ApiFailure extends Error {
   readonly code: string
   readonly sourceId: string | null
+  readonly keys: string[]
 
-  constructor(code: string, message: string, sourceId: string | null = null) {
+  constructor(code: string, message: string, sourceId: string | null = null, keys: string[] = []) {
     super(message)
     this.code = code
     this.sourceId = sourceId
+    this.keys = keys
   }
 }
 
@@ -51,5 +62,6 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
     body?.code ?? 'request_failed',
     body?.message ?? 'The request failed.',
     body?.source_id ?? null,
+    body?.keys ?? [],
   )
 }
