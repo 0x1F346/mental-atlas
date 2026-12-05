@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6-T7 done on branch `m6-t7-embeddings`, waiting for the owner's review. Not merged.
-- Next step: the owner reviews M6-T7 (D-062, D-063, D-064). Then M6R, starting with M6R-T1.
-- Blocked on: the owner's review. The owner should also set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file; the smoke run passed it on the command line.
+- Current task: M6-T7 done, reviewed by the owner and merged into `main` (D-064 approved).
+- Next step: M6R-T1: vocabulary `needs_review` in `source_status` (approved, D-059). Then the rest of M6R in order.
+- Blocked on: nothing. The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file; the smoke run passed it on the command line.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -96,7 +96,7 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 - [ ] M6-T4: The owner reviews all of that session through the review window, in place of the 30-statement and 30-concept spot check, and records findings in `docs/DECISIONS.md` in general terms.
 - [ ] M6-T5: Tune prompts and thresholds against the synthetic fixtures, using the review counts by reason.
 - [x] M6-T6: Adopt plan v2. Reviewed by the owner and merged.
-- [x] M6-T7: Embedding provider Voyage `voyage-4` via MongoDB (D-062); `make smoke` passed (D-063); `make reembed` done; `make eval` meets every target after two schema fixes (D-064). Waiting for the owner's review.
+- [x] M6-T7: Embedding provider Voyage `voyage-4` via MongoDB (D-062); `make smoke` passed (D-063); `make reembed` done; `make eval` meets every target after two schema fixes (D-064). Reviewed and merged.
 
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
 
@@ -167,8 +167,9 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 ### 2026-12-05 (M6-T7)
 - Done: M6-T7. Embedding provider chosen (D-062), `make reembed` and a matching guard built, `make smoke RECORD=1`, `make reembed` and `make eval` run with the owner's approval. Fixes: ElevenLabs zero retention off (D-063); nullable enums as `anyOf` and attributes never null in the extraction schema (D-064).
 - Verified by: `make verify` before each commit (lint, types, 195 backend tests, 18 web tests, generated-file check); the live runs above.
-- Unfinished: the owner's review; merging is the owner's call (D-061). The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file.
-- Next: M6R-T1 after the owner's review.
+- After review: the owner approved D-064 and asked for the merge; `m6-t7-embeddings` merged into `main` and pushed.
+- Unfinished: nothing in M6-T7. The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file.
+- Next: M6R-T1.
 
 ### 2026-12-05
 - Done: M6-T6, adopting plan v2. Committed `docs/plan/IMPLEMENTATION_PLAN_V2.md` and `docs/LJOS.md` as the owner saved them. `CLAUDE.md` updated per plan v2 section 14 (description, both plans, `docs/LJOS.md`, rules 12 to 20, reworded rules 3 and 4, new scorecard commands, new "ask the owner" items, new Scope section). New rule files `.claude/rules/companion.md`, `signals.md`, `analysis.md`. Decisions D-026 to D-058. This file: stages, milestones, Gates block, M6-T6 and M6-T7, the revised M6-T3 to T5, M6R's tasks.
