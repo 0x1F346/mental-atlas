@@ -685,3 +685,10 @@ Entry format:
 - Reason: The plan's QA counts, without double-counting repeated choices.
 - Alternatives considered: A rate per source kind only; the plan asks for type, source and time.
 - Approved by owner: not needed (implements plan v2 section 6A)
+
+## D-073 (2026-12-05) The browser test for review, and review in the earlier browser tests (M6R-T10)
+
+- Context: M6R-T10, and the new default of review `always` for every kind (plan v2 6A).
+- Decision: `e2e/review.spec.ts` turns review on for journals only, uploads the invented `journal_one` text, checks that nothing is on the map before commit, rejects one concept with a reason, renames another, approves the rest and commits. It then checks that the map, filtered to that source, shows the new name and not the rejected concept, deletes the landmark from its panel, finds it under Deleted and restores it. It also saves screenshots of the review window at 1440 and 390 px for a check by eye. The earlier specs test v1's flow, so each turns review off for the seed user before it runs. Every spec puts the owner's own review settings back afterwards.
+- Reason: The browser test the plan asks for, without changing what the earlier specs cover or leaving the owner's settings changed.
+- Approved by owner: not needed (implements M6R-T10)

@@ -2072,10 +2072,18 @@ button.play:hover:not(:disabled) {
   margin: 0;
 }
 
-.deleted-title {
+.deleted-item .kind {
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.deleted-item .deleted-title {
   font-family: var(--serif);
-  font-size: 1.05rem;
-  margin: 0.15rem 0 0.25rem;
+  font-size: 1.15rem;
+  line-height: 1.35;
+  margin: 0.3rem 0 0.3rem;
 }
 
 .settings-section {

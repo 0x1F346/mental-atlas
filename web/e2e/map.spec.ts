@@ -4,20 +4,25 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 
-import { removeTestSources, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
   readFileSync(path.resolve(here, '../../evals/fixtures/synthetic/journal_one.transcript.json'), 'utf8'),
 ) as { paragraphs: string[] }
 
+// These specs test v1's flow, where a source reaches the map without review (D-067).
+let reviewModes: Awaited<ReturnType<typeof setReviewModes>> | null = null
+
 test.beforeEach(async ({ request }) => {
   await waitForApi(request)
   await removeTestSources(request)
+  reviewModes = await setReviewModes(request, REVIEW_OFF)
 })
 
 test.afterEach(async ({ request }) => {
   await removeTestSources(request)
+  if (reviewModes) await setReviewModes(request, reviewModes)
 })
 
 // M5-T5: sign in, upload fixture text, wait for ready, open the map, select a landmark, read a quote.
