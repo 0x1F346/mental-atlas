@@ -545,6 +545,7 @@ Entry format:
 - Approved by owner: yes (left to Claude Code)
 
 ## D-061 (2026-12-05) D-058 approved: every milestone stops for the owner
+
 - Context: D-058 ended D-003's unattended mode and waited for the owner's confirmation.
 - Decision: The owner approved D-058 on 2026-12-05. Claude Code stops at the end of each milestone, and at any task marked "stop for review", and the owner reviews and approves each one. Merging into `main` happens only when the owner asks. The owner wants to approve everything for personal QA for now. Later they want a toggle to switch between stopping for review and working unattended. The toggle is not in plan v2 and is not built; until it exists, D-058 applies. This entry supersedes D-058's "not yet" approval line.
 - Reason: Owner's decision.
