@@ -551,3 +551,13 @@ Entry format:
 - Reason: Owner's decision.
 - Alternatives considered: Restoring D-003.
 - Approved by owner: yes
+
+## D-062 (2026-12-05) Embedding provider: Voyage `voyage-4` through MongoDB's Atlas Embedding API
+
+- Context: D-014 left the embedding provider to the owner; plan v2 section 4 and M6-T7 require one in Stage A. The owner wants to use accounts they already have (GCP, MongoDB, Anthropic, ElevenLabs).
+- Decision: Embeddings come from Voyage `voyage-4` (1024 dimensions) through MongoDB's Atlas Embedding API, `https://ai.mongodb.com/v1`, with a model API key created in Atlas. The existing `HttpEmbedder` is used unchanged: the API takes the same request and returns the same response shape. MongoDB is only the embedding provider; nothing is stored there, and Postgres stays the only source of truth (rule 1). Configuration lives in the owner's local env file; the defaults stay `fake-embedding`, so tests make no outside call.
+  To move the atlas onto the new model, `make reembed` (`python -m atlas.cli reembed`) embeds again every statement and node whose vector came from another model, one committed batch at a time per user. Only the vector, its model and its dimension change; text, state and `run_id` do not, so retraction is unaffected. Rows already on the configured model are skipped, so a stopped run resumes and a second run does nothing. `make reembed DRY=1` only counts. Matching (`load_existing`) now ignores a vector from any model other than the embedder's, so a partly re-embedded atlas never compares vectors from two models; such a node can still match by exact name or alias.
+- Reason: The owner chose Voyage, which ranks at or near the top for retrieval, and its 4 series shares one vector space across `voyage-4-lite`, `voyage-4` and `voyage-4-large`, so the tier can change later without re-embedding. Billing goes through the owner's existing MongoDB account.
+- Alternatives considered: OpenAI `text-embedding-3-small` (zero data retention is available but needs OpenAI's approval). Voyage deployed in GCP Vertex Model Garden, rejected because it needs a dedicated GPU endpoint billed by the hour, far too costly at this scale. Google's Gemini embeddings on Vertex, not chosen because they would need a new adapter. Recording each re-embed as a `runs` row, not done because a run belongs to a source and re-embedding changes no meaning.
+- Open: MongoDB marks the Atlas Embedding API as preview. Retention terms for this API must be checked before real data is sent (PROGRESS "Needs the owner", item 11). Moving extraction to Claude on Vertex is a separate question, not part of this decision.
+- Approved by owner: yes (provider chosen 2026-12-05). Supersedes D-014's "awaiting the owner's choice".

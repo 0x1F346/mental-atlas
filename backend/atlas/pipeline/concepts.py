@@ -154,8 +154,13 @@ def _vector(value: object) -> list[float] | None:
     return [float(x) for x in value]  # type: ignore[attr-defined]
 
 
-def load_existing(session: Session) -> dict[str, Candidate]:
-    """Every node of the user's atlas a new mention could be the same as."""
+def load_existing(session: Session, embedding_model: str | None = None) -> dict[str, Candidate]:
+    """Every node of the user's atlas a new mention could be the same as.
+
+    Given `embedding_model`, a vector from any other model is left out, because
+    vectors from two models cannot be compared (D-062). Such a node can still
+    match by exact name or alias.
+    """
     types = [t.value for t in CORE_TYPES]
     nodes = [
         node
@@ -183,7 +188,11 @@ def load_existing(session: Session) -> dict[str, Candidate]:
             description=node.description,
             attributes=dict(node.attributes),
             aliases=aliases.get(str(node.id), set()) | {node.normalized_name},
-            embedding=_vector(node.embedding),
+            embedding=(
+                _vector(node.embedding)
+                if embedding_model is None or node.embedding_model == embedding_model
+                else None
+            ),
             is_system=node.is_system,
             involved=involved.get(str(node.id), set()),
         )
@@ -638,7 +647,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
     segments = load_segments(ctx.session, ctx.source.id)
     work = Working(
         statements={f"T{i + 1}": draft for i, draft in enumerate(drafts)},
-        existing=load_existing(ctx.session),
+        existing=load_existing(ctx.session, ctx.providers.embedder.model),
     )
     embedder = ctx.providers.embedder
     vectors = dict(
