@@ -4,8 +4,9 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
 - Current task: M6-T7, on branch `m6-t7-embeddings`. Provider chosen: Voyage `voyage-4` through MongoDB's Atlas Embedding API (D-062). Code done: `make reembed` and the matching guard.
-- Next step: the owner adds the three embedding lines to the local env file, then approves `make smoke`, `make reembed` and `make eval`, in that order.
-- Blocked on: the owner (env lines and approval of each paid run).
+- Done in M6-T7: `make smoke RECORD=1` passed for all four providers with ElevenLabs zero retention off (D-063).
+- Next step: `make reembed` (960 statements, 137 nodes of invented test data), then `make eval`. Each needs the owner's approval.
+- Blocked on: the owner's approval of each paid run. The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file; the smoke run passed it on the command line.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -23,7 +24,7 @@ In order. Nothing below has been done unless marked.
 5. Run `/context all` in a new session and confirm `CLAUDE.md` is listed (setup step 8).
 6. Create a local env file from `.env.example` with the Anthropic and ElevenLabs keys and `ATLAS_PROVIDERS=live`. Claude Code cannot read that file.
 7. Done 2026-12-05: M6-T7 provider chosen, Voyage `voyage-4` through MongoDB (D-062). Still to do: add `ATLAS_EMBEDDING_BASE_URL=https://ai.mongodb.com/v1`, `ATLAS_EMBEDDING_MODEL=voyage-4` and `ATLAS_EMBEDDING_DIMENSION=1024` to the local env file, with an Atlas model API key.
-8. Run `make smoke` (paid, invented material only). It is the first live call to any provider. `make smoke RECORD=1` also replaces the hand-built ElevenLabs test fixture with a recorded one. Then `make reembed` (paid; `make reembed DRY=1` counts first).
+8. Done 2026-12-05: `make smoke RECORD=1` passed for all four providers (D-063). Was: run `make smoke` (paid, invented material only). It is the first live call to any provider. `make smoke RECORD=1` also replaces the hand-built ElevenLabs test fixture with a recorded one. Then `make reembed` (paid; `make reembed DRY=1` counts first).
 9. Run `make eval` (paid). M3 and the Stage A gate are not met until this scorecard meets its targets.
 10. M6-T1: confirm the hosting decision. Plan v2 recommends staying local through Stage C. No deployment work has been done.
 11. Confirm retention settings with ElevenLabs, Anthropic and the embedding provider.
@@ -181,7 +182,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Departures from the working rules: several tasks were committed together where they shared one module (M2-T2/3/4/6/7, M3-T3 to T8, M4-T3 to T5, M5-T1 to T5); each commit message lists its tasks.
 
 ## Known issues
-- No prompt, and neither provider adapter, has been run against a live service (D-010, D-011, D-015).
+- Every provider adapter has now made one live call through `make smoke` (D-063). No prompt has been run against a live model on real extraction work yet (D-015).
 - The embedding provider is chosen (D-062) but not yet configured or called live; until then similarity matching uses a local word-hash embedder.
 - `docs/plan/IMPLEMENTATION_PLAN.md` is a text extract of the PDF, not the owner's Markdown export (D-002).
 - `test_a_failed_stage_is_recorded_and_can_be_retried_alone` failed once in about twenty runs before 2026-11-26. Probably the queue clock bug fixed that day (jobs queued on the host clock, claimed on the database clock); not seen since, but not proven.

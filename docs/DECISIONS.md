@@ -561,3 +561,12 @@ Entry format:
 - Alternatives considered: OpenAI `text-embedding-3-small` (zero data retention is available but needs OpenAI's approval). Voyage deployed in GCP Vertex Model Garden, rejected because it needs a dedicated GPU endpoint billed by the hour, far too costly at this scale. Google's Gemini embeddings on Vertex, not chosen because they would need a new adapter. Recording each re-embed as a `runs` row, not done because a run belongs to a source and re-embedding changes no meaning.
 - Open: MongoDB marks the Atlas Embedding API as preview. Retention terms for this API must be checked before real data is sent (PROGRESS "Needs the owner", item 11). Moving extraction to Claude on Vertex is a separate question, not part of this decision.
 - Approved by owner: yes (provider chosen 2026-12-05). Supersedes D-014's "awaiting the owner's choice".
+
+## D-063 (2026-12-05) ElevenLabs may keep request logs; first live smoke recorded
+
+- Context: The first `make smoke RECORD=1` (M6-T7) passed for Claude Sonnet 5.5, Claude Haiku 5.5 and Voyage `voyage-4`, and failed for ElevenLabs with `transcriber_auth_failed`. The local env file had `ATLAS_TRANSCRIPTION_ZERO_RETENTION=true`, which sends `enable_logging=false`; ElevenLabs offers that mode only on some plans.
+- Decision: The owner chose to let ElevenLabs keep its request logs: zero retention is off (`ATLAS_TRANSCRIPTION_ZERO_RETENTION=false`, the default). With it off, the re-run passed for all four providers: `scribe_v3` returned 64 words and 2 speakers for the invented two-voice clip, split into the script's six alternating turns. The recorded response replaces the hand-built fixture in `backend/tests/recorded/elevenlabs_scribe_synthetic.json`, and the tests now check it. ElevenLabs returns the language as `eng` (three letters), not `en` as the hand-built fixture assumed; nothing depends on the value, and the fake transcriber now returns `eng` too. The tests for dropped spacing and audio events and for a missing word time moved to a small hand-built response, since the recording has neither.
+- Reason: Owner's decision. Zero retention is not available on the owner's ElevenLabs plan.
+- Alternatives considered: Asking ElevenLabs to enable zero retention on the account. Keeping the hand-built fixture.
+- Open: Real therapy audio sent to ElevenLabs will be kept in its logs under its standard retention terms. Moving Claude to Vertex AI Model Garden in `trev-sandbox` was discussed and deferred by the owner; it is not part of M6-T7.
+- Approved by owner: yes (2026-12-05)
