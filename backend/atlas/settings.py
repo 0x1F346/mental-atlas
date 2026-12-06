@@ -62,6 +62,21 @@ class Settings(BaseSettings):
     # Base URL of the hosted embedding API. Empty until the owner chooses a provider.
     embedding_base_url: str = ""
 
+    # Prices in US dollars by model id, used only to estimate what a run cost: `input`,
+    # `output`, `cache_read`, `cache_write` per million tokens; `audio_hour` per hour of
+    # audio; `key_terms_hour` extra per hour when key terms are sent. Looked up 2026-12-06;
+    # providers change them, so the figures shown are estimates.
+    prices: dict[str, dict[str, float]] = {
+        "claude-sonnet-5-5": {
+            "input": 2.0, "output": 10.0, "cache_read": 0.10, "cache_write": 2.50,
+        },
+        "claude-haiku-5-5": {
+            "input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125,
+        },
+        "scribe_v3": {"audio_hour": 0.20, "key_terms_hour": 0.05},
+        "voyage-4": {"input": 0.06},
+    }  # fmt: skip
+
     # Pipeline thresholds (starting values from the plan; tuned in the evaluation harness).
     speaker_role_confidence_threshold: float = 0.9
     match_accept_threshold: float = 0.90

@@ -3,7 +3,7 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6F-T1, on branch `m6f-first-session-fixes`. M6F is the fixes from the first real session (D-075).
+- Current task: M6F-T2 (T1 done), on branch `m6f-first-session-fixes`. M6F is the fixes from the first real session (D-075).
 - Next step: M6F-T1 to T11 in order, then the owner extracts the real session again; then M6-T4 and M6-T5.
 - Blocked on: nothing for T1 and T3. Five items in D-075 need the owner's confirmation when their task starts (T2, T4, T6, T8). Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
@@ -105,7 +105,7 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
 
 ### M6F Fixes from the first real session (D-075)
-- [ ] M6F-T1: Record every provider call and show the cost of a run.
+- [x] M6F-T1: Record every provider call and show the cost of a run. Run `make migrate` (migration 0007) before `make dev`.
 - [ ] M6F-T2: `clean_turns` stage: drop acknowledgement turns, join the speech around them (Jev classifier). Needs the owner's confirmation.
 - [ ] M6F-T3: Edit a source's date and title.
 - [ ] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set. Needs the owner's confirmation.

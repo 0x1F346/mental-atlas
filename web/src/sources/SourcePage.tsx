@@ -5,6 +5,7 @@ import { api, unwrap, type Source, type Transcript } from '../api/client'
 import { Icon } from '../icons'
 import {
   formatLongDate,
+  formatSpend,
   formatTime,
   isSettled,
   KIND_ICONS,
@@ -105,6 +106,9 @@ export default function SourcePage() {
               {STEP_STATUS[stage.status] ?? stage.status}
               {stage.error ? ` (${stage.error})` : ''}
             </span>
+            {stage.spend && stage.spend.calls > 0 && (
+              <span className="step-status step-cost">{formatSpend(stage.spend)}</span>
+            )}
           </span>
         </li>
       ))}
@@ -148,6 +152,11 @@ export default function SourcePage() {
             </details>
           ) : (
             steps
+          )}
+          {source.total_spend && source.total_spend.calls > 0 && (
+            <p className="source-meta source-cost" data-testid="source-cost">
+              Estimated cost so far, every attempt included: {formatSpend(source.total_spend)}
+            </p>
           )}
         </section>
       )}

@@ -15,6 +15,7 @@ from atlas.domain.generated.vocabulary import NodeType, RecordState, SourceKind
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.segments import BuiltSegment, build_segments, build_text_segments
 from atlas.pipeline.stages import PIPELINE_VERSION, Defer, Next, Outcome, Stage, StageError
+from atlas.providers import metering
 from atlas.providers.base import TranscriptResult, Word
 
 AUDIO_MIME = "audio/mp4"
@@ -179,10 +180,20 @@ def transcribe_stage(ctx: StageContext) -> Outcome:
                 raise StageError("audio_missing")
             audio_path = ctx.workdir / "audio.m4a"
             ctx.providers.blobs.download_to(audio.storage_key, audio_path)
+            terms = key_terms(ctx)
             job_id = ctx.providers.transcriber.submit(
                 audio_path,
-                key_terms=key_terms(ctx),
+                key_terms=terms,
                 num_speakers=expected_speakers(ctx.source.kind),
+            )
+            metering.record(
+                metering.ProviderUse(
+                    provider=ctx.providers.transcriber.provider,
+                    model=ctx.settings.transcription_model,
+                    purpose="transcribe",
+                    audio_ms=audio.duration_ms or 0,
+                    key_terms=bool(terms),
+                )
             )
             ctx.remember(provider_job=job_id)
         result = ctx.providers.transcriber.fetch(job_id)

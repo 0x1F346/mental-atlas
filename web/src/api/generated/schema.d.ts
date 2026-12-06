@@ -1406,6 +1406,7 @@ export interface components {
             status: components["schemas"]["SourceStatus"];
             /** Title */
             title: string;
+            total_spend?: components["schemas"]["SpendOut"] | null;
         };
         /**
          * SourceStatus
@@ -1443,6 +1444,52 @@ export interface components {
                 [key: string]: components["schemas"]["SpeakerRole"];
             };
         };
+        /**
+         * SpendOut
+         * @description What provider calls used and an estimate of their cost. Counts only.
+         */
+        SpendOut: {
+            /**
+             * Audio Ms
+             * @default 0
+             */
+            audio_ms: number;
+            /**
+             * Cache Read Tokens
+             * @default 0
+             */
+            cache_read_tokens: number;
+            /**
+             * Cache Write Tokens
+             * @default 0
+             */
+            cache_write_tokens: number;
+            /**
+             * Calls
+             * @default 0
+             */
+            calls: number;
+            /**
+             * Cost Usd
+             * @default 0
+             */
+            cost_usd: number;
+            /**
+             * Input Tokens
+             * @default 0
+             */
+            input_tokens: number;
+            /**
+             * Output Tokens
+             * @default 0
+             */
+            output_tokens: number;
+            /**
+             * Unpriced Calls
+             * @default 0
+             */
+            unpriced_calls: number;
+        };
         /** SplitIn */
         SplitIn: {
             /**
@@ -1467,6 +1514,9 @@ export interface components {
             error: string | null;
             /** Finished At */
             finished_at: string | null;
+            /** Model */
+            model?: string | null;
+            spend?: components["schemas"]["SpendOut"];
             /** Stage */
             stage: string;
             /**

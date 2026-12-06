@@ -16,7 +16,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db import atlas_store
-from atlas.db.models import Job, Run, Source
+from atlas.db.models import Job, ProviderCall, Run, Source
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
@@ -32,7 +32,9 @@ from atlas.pipeline.stages import (
     StageError,
     Wait,
 )
+from atlas.providers import metering
 from atlas.providers.base import Providers
+from atlas.providers.metering import ProviderUse
 from atlas.review import edits
 from atlas.review.validate import EditRefused
 from atlas.settings import Settings
@@ -178,6 +180,45 @@ def _fail(
         return False
 
 
+def _store_uses(
+    user_id: uuid.UUID,
+    source_id: uuid.UUID | None,
+    run_id: uuid.UUID | None,
+    uses: list[ProviderUse],
+) -> None:
+    """Keep what the job's provider calls used, whether or not the job succeeded.
+
+    Its own transaction, after the stage's has ended: a failed stage rolls back its
+    writes but was still paid for.
+    """
+    if not uses:
+        return
+    try:
+        with user_session(user_id) as session:
+            if source_id is not None and session.get(Source, source_id) is None:
+                return  # The source was retracted while the stage ran.
+            session.add_all(
+                ProviderCall(
+                    user_id=user_id,
+                    source_id=source_id,
+                    run_id=run_id,
+                    provider=use.provider,
+                    model=use.model,
+                    purpose=use.purpose,
+                    input_tokens=use.input_tokens,
+                    output_tokens=use.output_tokens,
+                    cache_read_tokens=use.cache_read_tokens,
+                    cache_write_tokens=use.cache_write_tokens,
+                    audio_ms=use.audio_ms,
+                    key_terms=use.key_terms,
+                )
+                for use in uses
+            )
+    except Exception as error:
+        # Losing a cost record must never fail the job it describes.
+        log.warning("provider_calls.not_stored", run_id=run_id, count=len(uses), error=error)
+
+
 class _Heartbeat:
     """Renews the job's lease while a long stage runs, so no other worker claims it."""
 
@@ -215,6 +256,14 @@ def _is_item_job(claimed: ClaimedJob) -> bool:
 def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) -> None:
     """An owner's change to one item: applied, logged and recomputed in one transaction."""
     started = _now()
+    with metering.collecting() as uses:
+        _run_item_job(claimed, providers, settings, started)
+    _store_uses(claimed.user_id, None, None, uses)
+
+
+def _run_item_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> None:
     try:
         with user_session(claimed.user_id) as session:
             job = session.get(Job, claimed.job_id, with_for_update=True)
@@ -259,6 +308,20 @@ def run_job(
     if begun is None:
         return
     stage, source_id, run_id = begun
+    with metering.collecting() as uses:
+        _run_stage(claimed, handlers, providers, settings, stage, source_id, run_id)
+    _store_uses(claimed.user_id, source_id, run_id, uses)
+
+
+def _run_stage(
+    claimed: ClaimedJob,
+    handlers: dict[Stage, Handler],
+    providers: Providers,
+    settings: Settings,
+    stage: Stage,
+    source_id: uuid.UUID,
+    run_id: uuid.UUID,
+) -> None:
     started = _now()
     try:
         with (

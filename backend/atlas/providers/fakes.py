@@ -10,6 +10,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+from atlas.providers import metering
 from atlas.providers.base import (
     BlobInfo,
     ToolCall,
@@ -133,6 +134,12 @@ class FakeEmbedder:
         self.dimension = dimension
 
     def embed(self, texts: list[str]) -> list[list[float]]:
+        tokens = sum(len(_TOKEN.findall(text.casefold())) for text in texts)
+        metering.record(
+            metering.ProviderUse(
+                provider="fake", model=self.model, purpose="embed", input_tokens=tokens
+            )
+        )
         return [self._embed(text) for text in texts]
 
     def _embed(self, text: str) -> list[float]:
@@ -166,6 +173,6 @@ class FakeExtractionModel:
             raise LookupError(f"no fake handler for purpose {request.purpose!r}")
         data = handler(request)
         size = sum(len(block.text) for block in [*request.system, *request.user]) // 4
-        return ToolResult(
-            data=data, model=request.model, usage={"input_tokens": size, "output_tokens": 0}
-        )
+        usage = {"input_tokens": size, "output_tokens": 0}
+        metering.record_model_call("fake", request.model, request.purpose, usage)
+        return ToolResult(data=data, model=request.model, usage=usage)

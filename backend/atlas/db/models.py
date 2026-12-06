@@ -102,6 +102,27 @@ class Run(Row):
     finished_at: Mapped[datetime.datetime | None]
 
 
+class ProviderCall(Row):
+    """What one call to an outside provider used. Counts only, never content.
+
+    Written in its own transaction, so the calls of a failed attempt are kept.
+    """
+
+    __tablename__ = "provider_calls"
+
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", ondelete="SET NULL"))
+    provider: Mapped[str]
+    model: Mapped[str]
+    purpose: Mapped[str]
+    input_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    output_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    cache_read_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    cache_write_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    audio_ms: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    key_terms: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
 class Job(Row):
     """One queued pipeline stage for one source. Claimed through atlas_claim_job()."""
 

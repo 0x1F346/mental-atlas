@@ -14,8 +14,9 @@ from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep, SettingsDep
 from atlas.api.errors import ApiError
-from atlas.db.models import MediaFile, Run, Segment, Source, Speaker
+from atlas.db.models import MediaFile, ProviderCall, Run, Segment, Source, Speaker
 from atlas.db.session import user_session
+from atlas.domain import costs
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerRole
 from atlas.logging import get_logger
 from atlas.pipeline import queue, sources
@@ -25,6 +26,7 @@ from atlas.pipeline.stages import STATUS_DURING, Stage
 from atlas.pipeline.test_data import BlobError, parse_test_data
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
+from atlas.settings import get_settings
 
 router = APIRouter(tags=["sources"])
 log = get_logger("atlas.api.sources")
@@ -65,12 +67,28 @@ class SourceCreate(BaseModel):
         return self
 
 
+class SpendOut(BaseModel):
+    """What provider calls used and an estimate of their cost. Counts only."""
+
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    audio_ms: int = 0
+    # US dollars at the configured prices; a lower bound while `unpriced_calls` > 0.
+    cost_usd: float = 0.0
+    unpriced_calls: int = 0
+
+
 class StageOut(BaseModel):
     stage: str
     status: str
     error: str | None
     started_at: datetime.datetime
     finished_at: datetime.datetime | None
+    model: str | None = None
+    spend: SpendOut = Field(default_factory=SpendOut)
 
 
 class SourceOut(BaseModel):
@@ -84,6 +102,8 @@ class SourceOut(BaseModel):
     duration_ms: int | None = None
     audio_media_id: uuid.UUID | None = None
     stages: list[StageOut] = Field(default_factory=list)
+    # Every call made for this source: failed attempts, repeats and retracted runs included.
+    total_spend: SpendOut | None = None
 
 
 class UploadTarget(BaseModel):
@@ -139,12 +159,23 @@ def _source(db: Session, source_id: uuid.UUID) -> Source:
     return source
 
 
+def _spend(calls: list[ProviderCall], prices: costs.Prices) -> SpendOut:
+    return SpendOut.model_validate(costs.total(calls, prices), from_attributes=True)
+
+
 def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
     audio = db.scalars(
         select(MediaFile).where(MediaFile.source_id == source.id, MediaFile.role == "audio")
     ).first()
     stages: list[StageOut] = []
+    total_spend: SpendOut | None = None
     if with_stages:
+        calls = list(db.scalars(select(ProviderCall).where(ProviderCall.source_id == source.id)))
+        by_run: dict[uuid.UUID | None, list[ProviderCall]] = {}
+        for call in calls:
+            by_run.setdefault(call.run_id, []).append(call)
+        prices = get_settings().prices
+        total_spend = _spend(calls, prices)
         latest: dict[str, Run] = {}
         runs = db.scalars(
             select(Run).where(Run.source_id == source.id).order_by(Run.started_at, Run.id)
@@ -159,6 +190,8 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
                 error=run.error,
                 started_at=run.started_at,
                 finished_at=run.finished_at,
+                model=run.model,
+                spend=_spend(by_run.get(run.id, []), prices),
             )
             for run in latest.values()
         ]
@@ -173,6 +206,7 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
         duration_ms=audio.duration_ms if audio else None,
         audio_media_id=audio.id if audio else None,
         stages=stages,
+        total_spend=total_spend,
     )
 
 

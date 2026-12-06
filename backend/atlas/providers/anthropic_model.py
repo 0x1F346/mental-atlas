@@ -12,6 +12,7 @@ from typing import Any
 import anthropic
 
 from atlas.pipeline.stages import StageError
+from atlas.providers import metering
 from atlas.providers.base import ToolCall, ToolResult
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -95,6 +96,17 @@ class AnthropicExtractionModel:
         except anthropic.APIConnectionError as error:
             raise StageError("model_unavailable", retryable=True) from error
 
+        usage = {
+            name: int(getattr(message.usage, name, 0) or 0)
+            for name in (
+                "input_tokens",
+                "output_tokens",
+                "cache_read_input_tokens",
+                "cache_creation_input_tokens",
+            )
+        }
+        # Reported before the checks below: a refused or truncated call is still paid for.
+        metering.record_model_call("anthropic", str(message.model), request.purpose, usage)
         if message.stop_reason == "refusal":
             raise StageError("model_refused")
         if message.stop_reason == "max_tokens":
@@ -106,13 +118,4 @@ class AnthropicExtractionModel:
             data = None
         if not isinstance(data, dict):
             raise StageError("model_output_invalid", retryable=True)
-        usage = {
-            name: int(getattr(message.usage, name, 0) or 0)
-            for name in (
-                "input_tokens",
-                "output_tokens",
-                "cache_read_input_tokens",
-                "cache_creation_input_tokens",
-            )
-        }
         return ToolResult(data=data, model=str(message.model), usage=usage)
