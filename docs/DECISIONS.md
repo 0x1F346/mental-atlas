@@ -888,3 +888,25 @@ Entry format:
 - Not done: more than two trials side by side in one table (tick any two). A trial of test data, which no model extracts.
 - Reason: One filter that hides trial runs everywhere is the same pattern as the live-rows filter, and for the same reason: a read that forgets cannot go wrong.
 - Approved by owner: the design in D-083 on 2026-12-06, promotion included. The changes from it above are for the owner's review.
+
+## D-087 (2026-12-06) Browser tests and live scorecards run on scratch databases
+
+- Context: The local stack now holds the owner's real session. `make e2e` signs in to that stack, uploads sources and retracts them, and the live scorecard writes its fixtures through the pipeline; neither should run beside real data (the open question in D-077 and "Needs the owner" item 22). The owner asked Claude Code to handle the open items.
+- Decision:
+  - `make e2e-scratch` (`scripts/e2e_scratch.sh`) runs the same browser tests on a stack of its own: database `atlas_e2e`, dropped and built from the migrations each time; bucket `atlas-e2e`; the API on port 8010 and the web server on 5183; fake providers; its own worker. It starts and stops only its own processes, so `make dev` can stay up. `web/vite.config.ts` reads its port and API address from the environment, and `web/playwright.config.ts` starts no server when `E2E_BASE_URL` is set. `make e2e` is unchanged.
+  - The live scorecards of this session ran against a second scratch database, `atlas_scratch`, by setting the two database addresses for the command. Nothing in the scorecard changed.
+  - Both databases live in the local Postgres beside `atlas` and hold invented material only. They can be dropped at any time.
+- Not done: CI still runs no browser tests.
+- Reason: The simplest way to keep test writes away from real rows without changing what the tests do.
+- Approved by owner: handling the open items, on 2026-12-06. The approach is for the owner's review.
+
+## D-088 (2026-12-06) A concept that changes band trades places with one that spilled there
+
+- Context: Found by looking at a crowded map on the scratch stack (invented data in the proportions of the owner's atlas, three sources). With one source every concept belongs on the rim, the rim is full, and most spill into the middle and the core (D-084). When later sources moved a concept to the core, the core was already full of spilled concepts, so the concept spilled too: of seven concepts in three sources in one region, five ended up near the rim. The bands of M6F-T8 did not hold once a region was crowded.
+- Decision: Before placing, a concept whose band changed exchanges places with the nearest concept that sits in that band but belongs to another one, preferring one that belongs where the mover sits now (`trade_places` in `atlas.graph.layout`, used by the place stage). Two landmarks move for each change of band, every spot stays in use, so nothing new overlaps. A concept with no one to trade with is placed as before.
+- This widens D-084's "a second source moves no landmark unless its band changed": a landmark that was out of its band can also move, once, to make way.
+- Checked on the same scratch data after the change: every concept in three sources sits in the core of its region, and all but one of those in two sources in the middle.
+- Seen and left for the owner: landmarks keep their size on screen at any zoom, so in a crowded region the larger, well-evidenced ones overlap each other and their names at 100% and separate on zooming in. The filter panel covers the top of the map on a 900-pixel-high window. Neither is new in M6F.
+- Reason: The smallest change that makes the bands true as sources arrive, without placing a whole region again.
+- Approved by owner: handling the open items, on 2026-12-06. This rule is for the owner's review.
+

@@ -1,4 +1,4 @@
-.PHONY: smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -59,6 +59,11 @@ test:
 # Browser test against the local stack with fake providers. Starts the stack if it is not running.
 e2e:
 	cd $(WEB) && pnpm e2e
+
+# The same browser tests on a scratch database, bucket and ports, beside the running
+# stack and never touching its data (D-087). Fake providers; no outside call.
+e2e-scratch:
+	./scripts/e2e_scratch.sh
 
 # Live extraction scorecard. Calls the paid model: ask the owner first.
 eval:
