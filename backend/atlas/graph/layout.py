@@ -246,6 +246,50 @@ def _spiral(
     return start
 
 
+def trade_places(
+    geometry: Geometry,
+    positions: Mapping[str, Point],
+    homes: Mapping[str, LifeArea],
+    bands: Mapping[str, int | None],
+    moving: Sequence[str],
+) -> dict[str, Point]:
+    """New positions for concepts whose band changed, by exchanging places.
+
+    A crowded band spills into the rest of its region, so the band a concept now belongs to
+    may be full of concepts that belong elsewhere. Each concept in `moving` exchanges places
+    with the nearest such concept, preferring one that belongs where the mover now sits.
+    Two landmarks move and every spot stays in use, so nothing new overlaps. A concept with
+    no one to trade with is left out of the result, for `place` to position.
+    """
+    now = dict(positions)
+    traded: dict[str, Point] = {}
+    settled = set(moving)
+    for mover in sorted(moving):
+        home, band, here = homes[mover], bands[mover], now[mover]
+        if band is None or geometry.region_of(here) is not home:
+            continue
+        if in_band(here, home, band):
+            traded[mover] = here
+            continue
+        candidates = [
+            (not in_band(here, home, bands[other]), math.dist(here, point), other)
+            for other, point in now.items()
+            if other not in settled
+            and homes.get(other) is home
+            and bands.get(other) not in (None, band)
+            and in_band(point, home, band)
+            and not in_band(point, home, bands[other])
+            and geometry.region_of(point) is home
+        ]
+        if not candidates:
+            continue
+        other = min(candidates)[2]
+        now[mover], now[other] = now[other], here
+        traded[mover], traded[other] = now[mover], now[other]
+        settled.add(other)
+    return traded
+
+
 def place(
     geometry: Geometry, existing: Mapping[str, Point], new: Sequence[ToPlace]
 ) -> dict[str, Point]:

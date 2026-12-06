@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from atlas.db.models import Evidence, MapLayout, MapPosition, Statement
 from atlas.domain.generated.vocabulary import LifeArea, NodeType
 from atlas.graph.geometry import Geometry
-from atlas.graph.layout import ToPlace, band_for, place
+from atlas.graph.layout import ToPlace, band_for, place, trade_places
 from atlas.graph.store import GraphNode, load_graph
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import Next, Outcome
@@ -84,6 +84,10 @@ def echo_areas(node: GraphNode) -> list[str]:
     return sorted(area for area in node.also_in if area != home_of(node).value)
 
 
+def row_id(row: MapPosition) -> str:
+    return echo_id(row.node_id, row.area) if row.area else str(row.node_id)
+
+
 def place_new_concepts(session: Session, user_id: uuid.UUID) -> int:
     """Place every active concept that has no position. Returns how many were placed."""
     layout, geometry = layout_for_placing(session, user_id)
@@ -95,6 +99,29 @@ def place_new_concepts(session: Session, user_id: uuid.UUID) -> int:
         for node in on_map.values()
     }
     rows = session.scalars(select(MapPosition).where(MapPosition.layout_id == layout.id)).all()
+
+    # A concept that moved to another band first tries to exchange places with one that
+    # spilled into that band (D-088). What cannot trade is placed again below.
+    kept = {
+        row_id(row): row
+        for row in rows
+        if (node := on_map.get(row.node_id)) is not None
+        and (row.area is None or row.area in echo_areas(node))
+    }
+    homes = {
+        key: LifeArea(row.area) if row.area else home_of(on_map[row.node_id])
+        for key, row in kept.items()
+    }
+    traded = trade_places(
+        geometry,
+        {key: (row.x, row.y) for key, row in kept.items()},
+        homes,
+        {key: bands[row.node_id] for key, row in kept.items()},
+        [key for key, row in kept.items() if row.band != bands[row.node_id]],
+    )
+    for key, (x, y) in traded.items():
+        kept[key].x, kept[key].y = x, y
+        kept[key].band = bands[kept[key].node_id]
 
     existing: dict[str, tuple[float, float]] = {}
     for row in rows:

@@ -17,6 +17,7 @@ from atlas.graph.layout import (
     inside,
     place,
     spacing,
+    trade_places,
 )
 
 AREAS = [*WEDGES, LifeArea.SELF]
@@ -184,3 +185,38 @@ def test_a_full_band_spills_into_the_rest_of_the_region() -> None:
     assert min_gap(points) >= spacing(geometry, LifeArea.WORK, 60) - 0.01
     assert any(not in_band(point, LifeArea.WORK, CORE) for point in points)
     assert sum(in_band(point, LifeArea.WORK, CORE) for point in points) >= 10
+
+
+def test_a_concept_that_changes_band_trades_places_with_one_that_spilled_there() -> None:
+    # One source so far: everything belongs on the rim, and what does not fit has spilled
+    # into the other bands. A concept then seen in three sources belongs in the core.
+    geometry = Geometry(7)
+    area = LifeArea.WORK
+    first = items(60, area, band=RIM)
+    positions = place(geometry, {}, first)
+    spilled_into_core = [i for i, point in positions.items() if in_band(point, area, CORE)]
+    assert spilled_into_core
+    movers = [i for i, point in positions.items() if in_band(point, area, RIM)][:5]
+    bands = {item.id: (CORE if item.id in movers else RIM) for item in first}
+    homes = {item.id: area for item in first}
+
+    traded = trade_places(geometry, positions, homes, bands, movers)
+
+    after = {**positions, **traded}
+    assert all(in_band(after[i], area, CORE) for i in movers)
+    # Places were exchanged: the same spots are in use, so nothing overlaps that did not.
+    assert sorted(after.values()) == sorted(positions.values())
+    changed = {i for i in positions if after[i] != positions[i]}
+    assert len(changed) == 2 * len(movers)
+    # The ones that made way were on the wrong band and are now on their own.
+    assert all(in_band(after[i], area, RIM) for i in changed - set(movers))
+
+
+def test_a_concept_with_no_one_to_trade_with_is_left_for_placing() -> None:
+    geometry = Geometry(7)
+    area = LifeArea.WORK
+    first = items(4, area, band=RIM)
+    positions = place(geometry, {}, first)
+    bands = {item.id: RIM for item in first} | {"n0": CORE}
+    homes = {item.id: area for item in first}
+    assert trade_places(geometry, positions, homes, bands, ["n0"]) == {}
