@@ -124,7 +124,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T10: What connects two items (shift-click a second concept, or "See what connects this to…"; up to three steps, never through "Me").
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. The new models have not been run live yet.
-- [ ] M6F-T13: Compare models on one source without touching the atlas (D-083): trials from the stored segments, a cost estimate before starting, a side-by-side view of cost, counts and differences, and "Use this result" to make a trial the real result without paying again. Design agreed by the owner 2026-12-06.
+- [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
 - [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).

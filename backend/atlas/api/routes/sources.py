@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep, SettingsDep
 from atlas.api.errors import ApiError
+from atlas.db.live import with_trials
 from atlas.db.models import MediaFile, ProviderCall, Run, Segment, Source, Speaker
 from atlas.db.session import user_session
 from atlas.domain import costs
@@ -125,6 +126,8 @@ class SourceOut(BaseModel):
     stages: list[StageOut] = Field(default_factory=list)
     # Every call made for this source: failed attempts, repeats and retracted runs included.
     total_spend: SpendOut | None = None
+    # The part of the total that trials (model comparisons) cost.
+    trial_spend: SpendOut | None = None
     # The model and effort per use that the next run of this source will take.
     models: dict[str, str] = Field(default_factory=dict)
 
@@ -216,6 +219,7 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
     ).first()
     stages: list[StageOut] = []
     total_spend: SpendOut | None = None
+    trial_spend: SpendOut | None = None
     if with_stages:
         calls = list(db.scalars(select(ProviderCall).where(ProviderCall.source_id == source.id)))
         by_run: dict[uuid.UUID | None, list[ProviderCall]] = {}
@@ -223,6 +227,14 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
             by_run.setdefault(call.run_id, []).append(call)
         prices = get_settings().prices
         total_spend = _spend(calls, prices)
+        trial_runs = set(
+            db.scalars(
+                with_trials(
+                    select(Run.id).where(Run.source_id == source.id, Run.trial_id.is_not(None))
+                )
+            )
+        )
+        trial_spend = _spend([c for c in calls if c.run_id in trial_runs], prices)
         latest: dict[str, Run] = {}
         runs = db.scalars(
             select(Run).where(Run.source_id == source.id).order_by(Run.started_at, Run.id)
@@ -258,6 +270,7 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
         audio_media_id=audio.id if audio else None,
         stages=stages,
         total_spend=total_spend,
+        trial_spend=trial_spend,
         models=model_choice.for_source(get_settings(), source).as_choice(),
     )
 

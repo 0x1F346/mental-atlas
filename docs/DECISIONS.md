@@ -871,3 +871,20 @@ Entry format:
 - Not done: none of the three models new to extraction (Opus, Fable, Haiku in the extraction slots) has been run live yet; that is the live scorecard, next.
 - Reason: The simplest storage that survives a paused pipeline, and no change to how an existing env file behaves.
 - Approved by owner: the design in D-083 on 2026-12-06. The changes from it above are for the owner's review.
+
+## D-086 (2026-12-06) Choices made in M6F-T13: trials, the comparison, and using a trial's result
+
+- Context: D-083 set the design. These are the points it left open or that changed while building.
+- Decision:
+  - A trial is a row in `trials` (migration 0012, with `user_id` and its policy in the same migration) and two runs marked with `runs.trial_id`. The shared filter in `atlas.db.live` now also leaves trial runs out of every read of runs unless the read asks for them with `with_trials()`. The pipeline, retraction, review, the scorecard and the source page therefore cannot pick a trial's run by mistake.
+  - A trial's jobs carry the trial's id. "Extract again" does not cancel them; retracting the source does. A trial that fails, or whose worker dies too often, fails itself and leaves its source's status alone (the claim function is updated for this).
+  - "This source's own concepts" that a trial does not see: concepts made by one of the source's runs that have no live evidence from another source. Concepts the source shares with other sources, and the owner's own and the therapist's, stay in view.
+  - The estimate prices the token counts of the source's last statements and concepts runs at the chosen models' rates, with cached input priced as written, since a trial writes the cache again. It is a guide: another model reads and writes a different number of tokens.
+  - The comparison counts two statements as the same when their quotes share at least half of the shorter one in the same segment, because two models rarely cut a quote at the same character. Two concepts are the same when both joined the same existing concept, or they have the same type and share a name.
+  - "Use this result" copies the trial's two runs in as the source's own (the copies carry `from_trial`), retracts what the source had from the statements stage on, sets the source's models to the trial's, and sends the source to review, or to commit when review is off. The trial keeps its runs and its cost and is marked as in use. A trial is used once.
+  - Changed from D-083: if a concept the trial joined has been deleted since, the trial is refused with "run the trial again", not re-matched. Re-matching part of a stored result would mean a second way of running the concepts stage; the case needs the owner to have deleted a concept between running a trial and using it.
+  - Changed from D-083: deleting a trial deletes its runs and keeps its call rows, so the money spent stays in the source's total.
+  - The source page shows what comparisons cost as its own part of the total.
+- Not done: more than two trials side by side in one table (tick any two). A trial of test data, which no model extracts.
+- Reason: One filter that hides trial runs everywhere is the same pattern as the live-rows filter, and for the same reason: a read that forgets cannot go wrong.
+- Approved by owner: the design in D-083 on 2026-12-06, promotion included. The changes from it above are for the owner's review.

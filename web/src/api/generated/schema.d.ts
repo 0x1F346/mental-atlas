@@ -582,6 +582,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{source_id}/trials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Trials */
+        get: operations["list_trials_api_v1_sources__source_id__trials_get"];
+        put?: never;
+        /**
+         * Start Trial
+         * @description Run this source's statements and concepts again with these models. A paid run
+         *     that writes nothing to the atlas.
+         */
+        post: operations["start_trial_api_v1_sources__source_id__trials_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/trials/estimate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Estimate Trial */
+        post: operations["estimate_trial_api_v1_sources__source_id__trials_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trials/compare": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Compare Trials
+         * @description What two trials of one source both found, and what only one of them found.
+         */
+        get: operations["compare_trials_api_v1_trials_compare_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trials/{trial_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Trial */
+        delete: operations["delete_trial_api_v1_trials__trial_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/trials/{trial_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Promote Trial
+         * @description Make this trial's result the source's result, in place of extracting again.
+         */
+        post: operations["promote_trial_api_v1_trials__trial_id__promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/{kind}/{item_id}": {
         parameters: {
             query?: never;
@@ -655,6 +751,33 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** ComparisonOut */
+        ComparisonOut: {
+            concepts: components["schemas"]["ConceptDiff"];
+            first: components["schemas"]["TrialOut"];
+            second: components["schemas"]["TrialOut"];
+            statements: components["schemas"]["StatementDiff"];
+        };
+        /** ConceptDiff */
+        ConceptDiff: {
+            /** Both */
+            both: number;
+            /** Only First */
+            only_first: components["schemas"]["ConceptOut"][];
+            /** Only Second */
+            only_second: components["schemas"]["ConceptOut"][];
+        };
+        /** ConceptOut */
+        ConceptOut: {
+            /** Description */
+            description: string | null;
+            /** Is New */
+            is_new: boolean;
+            /** Name */
+            name: string | null;
+            /** Type */
+            type: string | null;
+        };
         /** ConnectionEdge */
         ConnectionEdge: {
             /**
@@ -747,6 +870,13 @@ export interface components {
         /** ErrorResponse */
         ErrorResponse: {
             error: components["schemas"]["ErrorBody"];
+        };
+        /** EstimateOut */
+        EstimateOut: {
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Unpriced Models */
+            unpriced_models?: string[];
         };
         /**
          * EvidenceBasis
@@ -1633,6 +1763,7 @@ export interface components {
             /** Title */
             title: string;
             total_spend?: components["schemas"]["SpendOut"] | null;
+            trial_spend?: components["schemas"]["SpendOut"] | null;
         };
         /**
          * SourceStatus
@@ -1757,12 +1888,30 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** StatementDiff */
+        StatementDiff: {
+            /** Both */
+            both: number;
+            /** Only First */
+            only_first: components["schemas"]["StatementOut"][];
+            /** Only Second */
+            only_second: components["schemas"]["StatementOut"][];
+        };
         /**
          * StatementKind
          * @description What sort of thing a statement is.
          * @enum {string}
          */
         StatementKind: "report" | "feeling" | "reflection" | "intention" | "observation";
+        /** StatementOut */
+        StatementOut: {
+            /** Kind */
+            kind: string | null;
+            /** Quote */
+            quote: string | null;
+            /** Text */
+            text: string | null;
+        };
         /**
          * Status
          * @description How well established a node or relationship is. Computed from evidence, never set by hand.
@@ -1785,6 +1934,107 @@ export interface components {
             source_id: string;
             /** Speakers */
             speakers: components["schemas"]["SpeakerOut"][];
+        };
+        /** TrialCounts */
+        TrialCounts: {
+            /**
+             * Concepts
+             * @default 0
+             */
+            concepts: number;
+            /** Concepts By Type */
+            concepts_by_type?: {
+                [key: string]: number;
+            };
+            /** Dropped */
+            dropped?: {
+                [key: string]: number;
+            };
+            /**
+             * Matched Concepts
+             * @default 0
+             */
+            matched_concepts: number;
+            /**
+             * New Concepts
+             * @default 0
+             */
+            new_concepts: number;
+            /**
+             * Relationships
+             * @default 0
+             */
+            relationships: number;
+            /**
+             * Statements
+             * @default 0
+             */
+            statements: number;
+            /** Statements By Kind */
+            statements_by_kind?: {
+                [key: string]: number;
+            };
+        };
+        /** TrialIn */
+        TrialIn: {
+            /** Label */
+            label?: string | null;
+            /** Models */
+            models?: {
+                [key: string]: string;
+            };
+        };
+        /** TrialOut */
+        TrialOut: {
+            counts: components["schemas"]["TrialCounts"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string | null;
+            /** Models */
+            models: {
+                [key: string]: string;
+            };
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            spend: components["schemas"]["SpendOut"];
+            /** Stages */
+            stages: components["schemas"]["TrialStageOut"][];
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+        };
+        /** TrialStageOut */
+        TrialStageOut: {
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Effort */
+            effort: string | null;
+            /** Error */
+            error: string | null;
+            /** Model */
+            model: string | null;
+            spend: components["schemas"]["SpendOut"];
+            /** Stage */
+            stage: string;
+            /** Status */
+            status: string;
         };
         /** UploadTarget */
         UploadTarget: {
@@ -2869,6 +3119,199 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TranscriptOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_trials_api_v1_sources__source_id__trials_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_trial_api_v1_sources__source_id__trials_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TrialOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    estimate_trial_api_v1_sources__source_id__trials_estimate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TrialIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EstimateOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    compare_trials_api_v1_trials_compare_get: {
+        parameters: {
+            query: {
+                first: string;
+                second: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComparisonOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_trial_api_v1_trials__trial_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trial_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    promote_trial_api_v1_trials__trial_id__promote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                trial_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
                 };
             };
             /** @description Client Error */

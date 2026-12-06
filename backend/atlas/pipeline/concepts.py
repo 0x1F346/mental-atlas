@@ -7,6 +7,7 @@ run, that the commit stage inserts in one transaction.
 import datetime
 import json
 import re
+import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.db.ids import new_id
-from atlas.db.models import Edge, Node, NodeAlias, Run
+from atlas.db.live import with_trials
+from atlas.db.models import Edge, Evidence, Node, NodeAlias, Run, Statement
 from atlas.domain.generated.vocabulary import (
     CORE_TYPES,
     EDGE_ATTRIBUTE_MODELS,
@@ -157,8 +159,15 @@ def _vector(value: object) -> list[float] | None:
     return [float(x) for x in value]  # type: ignore[attr-defined]
 
 
-def load_existing(session: Session, embedding_model: str | None = None) -> dict[str, Candidate]:
+def load_existing(
+    session: Session,
+    embedding_model: str | None = None,
+    leave_out: frozenset[uuid.UUID] = frozenset(),
+) -> dict[str, Candidate]:
     """Every node of the user's atlas a new mention could be the same as.
+
+    `leave_out` names nodes to keep from view: a trial leaves out what only its own
+    source supports, so the source is not matched against its earlier result.
 
     Given `embedding_model`, a vector from any other model is left out, because
     vectors from two models cannot be compared (D-062). Such a node can still
@@ -172,6 +181,7 @@ def load_existing(session: Session, embedding_model: str | None = None) -> dict[
         )
         # A retracted diagnosis must not come back by a later mention attaching to it.
         if not (node.state == RecordState.RETRACTED.value and node.kind == DIAGNOSIS_KIND)
+        and node.id not in leave_out
     ]
     aliases: dict[str, set[str]] = {}
     for node_id, alias in session.execute(select(NodeAlias.node_id, NodeAlias.normalized_alias)):
@@ -664,8 +674,52 @@ def render_window(
 # --- The stage --------------------------------------------------------------
 
 
+def own_nodes(session: Session, source_id: uuid.UUID) -> frozenset[uuid.UUID]:
+    """The concepts only this source supports: made by one of its runs, with no live
+    evidence from any other source."""
+    made = set(
+        session.scalars(
+            select(Node.id).join(Run, Run.id == Node.run_id).where(Run.source_id == source_id)
+        )
+    )
+    if not made:
+        return frozenset()
+    shared = set(
+        session.scalars(
+            select(Evidence.target_id)
+            .join(Statement, Statement.id == Evidence.statement_id)
+            .where(
+                Evidence.target_kind == "node",
+                Evidence.target_id.in_(made),
+                Statement.source_id != source_id,
+            )
+        )
+    )
+    return frozenset(made - shared)
+
+
+def trial_run(session: Session, trial_id: uuid.UUID, stage: Stage) -> Run:
+    """A trial's own run of a stage."""
+    run = session.scalars(
+        with_trials(
+            select(Run).where(
+                Run.trial_id == trial_id, Run.kind == stage.value, Run.status == "succeeded"
+            )
+        ).order_by(Run.started_at.desc(), Run.id.desc())
+    ).first()
+    if run is None or run.raw_output is None:
+        raise StageError(f"{stage.value}_output_missing")
+    return run
+
+
 def concepts_stage(ctx: StageContext) -> Outcome:
-    statements_run = latest_run(ctx.session, ctx.source.id, Stage.STATEMENTS)
+    if ctx.trial is not None:
+        # A trial works from its own statements and sees the atlas without this source.
+        statements_run = trial_run(ctx.session, ctx.trial.id, Stage.STATEMENTS)
+        leave_out = own_nodes(ctx.session, ctx.source.id)
+    else:
+        statements_run = latest_run(ctx.session, ctx.source.id, Stage.STATEMENTS)
+        leave_out = frozenset()
     assert statements_run.raw_output is not None
     # Statements the owner deleted never reach the model, and their edits do (rule 19).
     kept = kept_drafts(ctx.session, statements_run.id, statements_run.raw_output["statements"])
@@ -673,7 +727,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
     segments = load_segments(ctx.session, ctx.source.id)
     work = Working(
         statements={f"T{i + 1}": draft for i, draft in enumerate(drafts)},
-        existing=load_existing(ctx.session, ctx.providers.embedder.model),
+        existing=load_existing(ctx.session, ctx.providers.embedder.model, leave_out),
     )
     embedder = ctx.providers.embedder
     vectors = dict(
@@ -775,6 +829,9 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         effort=effort,
         prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
     )
+    if ctx.trial is not None:
+        # A trial ends here: nothing goes to review and nothing is committed.
+        return outcome
     # Matching is done, so the review can show what is new and what joins the atlas.
     return pause_for_review(ctx, outcome, kept)
 

@@ -102,6 +102,28 @@ class Run(Row):
     error: Mapped[str | None]
     started_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime.datetime | None]
+    # Set on a run a trial made. Such a run is left out of every read that does not ask
+    # for trial runs (atlas.db.live), and writes nothing to the atlas.
+    trial_id: Mapped[uuid.UUID | None] = mapped_column(_fk("trials.id"))
+
+
+class Trial(Row):
+    """One source run again with a chosen set of models, to compare (D-083).
+
+    A trial writes no statement, concept, relationship, evidence or review item: only its
+    own runs and the call rows that record what they cost.
+    """
+
+    __tablename__ = "trials"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    label: Mapped[str | None]
+    # The model and effort for every use, as chosen when the trial was made.
+    models: Mapped[Json] = mapped_column(default=dict, server_default="{}")
+    status: Mapped[str] = mapped_column(default="queued", server_default="queued")
+    error: Mapped[str | None]
+    started_at: Mapped[datetime.datetime | None]
+    finished_at: Mapped[datetime.datetime | None]
 
 
 class ProviderCall(Row):

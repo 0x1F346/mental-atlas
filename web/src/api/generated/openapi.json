@@ -12,6 +12,108 @@
         "title": "Action",
         "type": "string"
       },
+      "ComparisonOut": {
+        "properties": {
+          "concepts": {
+            "$ref": "#/components/schemas/ConceptDiff"
+          },
+          "first": {
+            "$ref": "#/components/schemas/TrialOut"
+          },
+          "second": {
+            "$ref": "#/components/schemas/TrialOut"
+          },
+          "statements": {
+            "$ref": "#/components/schemas/StatementDiff"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "statements",
+          "concepts"
+        ],
+        "title": "ComparisonOut",
+        "type": "object"
+      },
+      "ConceptDiff": {
+        "properties": {
+          "both": {
+            "title": "Both",
+            "type": "integer"
+          },
+          "only_first": {
+            "items": {
+              "$ref": "#/components/schemas/ConceptOut"
+            },
+            "title": "Only First",
+            "type": "array"
+          },
+          "only_second": {
+            "items": {
+              "$ref": "#/components/schemas/ConceptOut"
+            },
+            "title": "Only Second",
+            "type": "array"
+          }
+        },
+        "required": [
+          "both",
+          "only_first",
+          "only_second"
+        ],
+        "title": "ConceptDiff",
+        "type": "object"
+      },
+      "ConceptOut": {
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "is_new": {
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          }
+        },
+        "required": [
+          "type",
+          "name",
+          "description",
+          "is_new"
+        ],
+        "title": "ConceptOut",
+        "type": "object"
+      },
       "ConnectionEdge": {
         "properties": {
           "edge_id": {
@@ -262,6 +364,33 @@
           "error"
         ],
         "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EstimateOut": {
+        "properties": {
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "unpriced_models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unpriced Models",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cost_usd"
+        ],
+        "title": "EstimateOut",
         "type": "object"
       },
       "EvidenceBasis": {
@@ -2664,6 +2793,16 @@
                 "type": "null"
               }
             ]
+          },
+          "trial_spend": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SpendOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2966,6 +3105,35 @@
         "title": "StageOut",
         "type": "object"
       },
+      "StatementDiff": {
+        "properties": {
+          "both": {
+            "title": "Both",
+            "type": "integer"
+          },
+          "only_first": {
+            "items": {
+              "$ref": "#/components/schemas/StatementOut"
+            },
+            "title": "Only First",
+            "type": "array"
+          },
+          "only_second": {
+            "items": {
+              "$ref": "#/components/schemas/StatementOut"
+            },
+            "title": "Only Second",
+            "type": "array"
+          }
+        },
+        "required": [
+          "both",
+          "only_first",
+          "only_second"
+        ],
+        "title": "StatementDiff",
+        "type": "object"
+      },
       "StatementKind": {
         "description": "What sort of thing a statement is.",
         "enum": [
@@ -2977,6 +3145,50 @@
         ],
         "title": "StatementKind",
         "type": "string"
+      },
+      "StatementOut": {
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "kind",
+          "text",
+          "quote"
+        ],
+        "title": "StatementOut",
+        "type": "object"
       },
       "Status": {
         "description": "How well established a node or relationship is. Computed from evidence, never set by hand.",
@@ -3021,6 +3233,258 @@
           "segments"
         ],
         "title": "TranscriptOut",
+        "type": "object"
+      },
+      "TrialCounts": {
+        "properties": {
+          "concepts": {
+            "default": 0,
+            "title": "Concepts",
+            "type": "integer"
+          },
+          "concepts_by_type": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Concepts By Type",
+            "type": "object"
+          },
+          "dropped": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Dropped",
+            "type": "object"
+          },
+          "matched_concepts": {
+            "default": 0,
+            "title": "Matched Concepts",
+            "type": "integer"
+          },
+          "new_concepts": {
+            "default": 0,
+            "title": "New Concepts",
+            "type": "integer"
+          },
+          "relationships": {
+            "default": 0,
+            "title": "Relationships",
+            "type": "integer"
+          },
+          "statements": {
+            "default": 0,
+            "title": "Statements",
+            "type": "integer"
+          },
+          "statements_by_kind": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Statements By Kind",
+            "type": "object"
+          }
+        },
+        "title": "TrialCounts",
+        "type": "object"
+      },
+      "TrialIn": {
+        "properties": {
+          "label": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "object"
+          }
+        },
+        "title": "TrialIn",
+        "type": "object"
+      },
+      "TrialOut": {
+        "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/TrialCounts"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "object"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "spend": {
+            "$ref": "#/components/schemas/SpendOut"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/TrialStageOut"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_id",
+          "label",
+          "status",
+          "error",
+          "models",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "stages",
+          "spend",
+          "counts"
+        ],
+        "title": "TrialOut",
+        "type": "object"
+      },
+      "TrialStageOut": {
+        "properties": {
+          "duration_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Ms"
+          },
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "spend": {
+            "$ref": "#/components/schemas/SpendOut"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stage",
+          "status",
+          "error",
+          "model",
+          "effort",
+          "duration_ms",
+          "spend"
+        ],
+        "title": "TrialStageOut",
         "type": "object"
       },
       "UploadTarget": {
@@ -4497,6 +4961,292 @@
         "summary": "Get Transcript",
         "tags": [
           "sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/trials": {
+      "get": {
+        "operationId": "list_trials_api_v1_sources__source_id__trials_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrialOut"
+                  },
+                  "title": "Response List Trials Api V1 Sources  Source Id  Trials Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Trials",
+        "tags": [
+          "trials"
+        ]
+      },
+      "post": {
+        "description": "Run this source's statements and concepts again with these models. A paid run\nthat writes nothing to the atlas.",
+        "operationId": "start_trial_api_v1_sources__source_id__trials_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Start Trial",
+        "tags": [
+          "trials"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/trials/estimate": {
+      "post": {
+        "operationId": "estimate_trial_api_v1_sources__source_id__trials_estimate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrialIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EstimateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Estimate Trial",
+        "tags": [
+          "trials"
+        ]
+      }
+    },
+    "/api/v1/trials/compare": {
+      "get": {
+        "description": "What two trials of one source both found, and what only one of them found.",
+        "operationId": "compare_trials_api_v1_trials_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "first",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "First",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "second",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Second",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComparisonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Compare Trials",
+        "tags": [
+          "trials"
+        ]
+      }
+    },
+    "/api/v1/trials/{trial_id}": {
+      "delete": {
+        "operationId": "delete_trial_api_v1_trials__trial_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trial_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trial Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Trial",
+        "tags": [
+          "trials"
+        ]
+      }
+    },
+    "/api/v1/trials/{trial_id}/promote": {
+      "post": {
+        "description": "Make this trial's result the source's result, in place of extracting again.",
+        "operationId": "promote_trial_api_v1_trials__trial_id__promote_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "trial_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Trial Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Promote Trial",
+        "tags": [
+          "trials"
         ]
       }
     },

@@ -176,6 +176,9 @@ export default function SourcePage() {
           {source.total_spend && source.total_spend.calls > 0 && (
             <p className="source-meta source-cost" data-testid="source-cost">
               Estimated cost so far, every attempt included: {formatSpend(source.total_spend)}
+              {source.trial_spend && source.trial_spend.calls > 0
+                ? `. Of that, model comparisons: ${formatSpend(source.trial_spend)}`
+                : ''}
             </p>
           )}
         </section>
@@ -205,6 +208,11 @@ export default function SourcePage() {
           <button type="button" className="quiet" onClick={openAgain} aria-expanded={again !== null}>
             Extract again
           </button>
+        )}
+        {['ready', 'failed', 'needs_review'].includes(source.status) && speakers.length > 0 && (
+          <Link to={`/sources/${source.id}/trials`} className="quiet-link">
+            Compare models
+          </Link>
         )}
         <button type="button" className="quiet danger" onClick={remove}>
           Retract this source

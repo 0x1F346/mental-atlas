@@ -61,11 +61,32 @@ def enqueue_item(session: Session, user_id: uuid.UUID, payload: dict[str, Any]) 
     return job
 
 
-def cancel_pending(session: Session, source_id: uuid.UUID) -> None:
-    """Drop queued work for a source, before reprocessing or retracting it."""
+TRIAL_KEY = "trial_id"
+
+
+def cancel_pending(session: Session, source_id: uuid.UUID, *, trials: bool = False) -> None:
+    """Drop queued work for a source, before reprocessing or retracting it.
+
+    A trial's jobs are left alone unless `trials` is set: running the source again does
+    not stop a comparison, and retracting the source does.
+    """
+    pending = [Job.source_id == source_id, Job.status.in_(["queued", "running"])]
+    if not trials:
+        pending.append(~Job.payload.has_key(TRIAL_KEY))
     session.execute(
         update(Job)
-        .where(Job.source_id == source_id, Job.status.in_(["queued", "running"]))
+        .where(*pending)
+        .values(status="failed", error="cancelled", locked_at=None, locked_by=None)
+    )
+
+
+def cancel_trial(session: Session, trial_id: uuid.UUID) -> None:
+    session.execute(
+        update(Job)
+        .where(
+            Job.payload[TRIAL_KEY].astext == str(trial_id),
+            Job.status.in_(["queued", "running"]),
+        )
         .values(status="failed", error="cancelled", locked_at=None, locked_by=None)
     )
 

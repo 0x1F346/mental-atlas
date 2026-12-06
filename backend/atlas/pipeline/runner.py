@@ -16,7 +16,8 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db import atlas_store
-from atlas.db.models import Job, ProviderCall, Run, Source
+from atlas.db.live import with_trials
+from atlas.db.models import Job, ProviderCall, Run, Source, Trial
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
@@ -28,6 +29,7 @@ from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
     Defer,
+    Next,
     Outcome,
     Stage,
     StageError,
@@ -56,10 +58,15 @@ class StageContext:
     providers: Providers
     settings: Settings
     workdir: Path
+    # Set when this run belongs to a trial: it reads the atlas and writes none of it.
+    trial: Trial | None = None
 
     @property
     def models(self) -> ModelSet:
-        """The model for each use in this run: the source's own choice over the defaults."""
+        """The model for each use in this run: the trial's own set, or the source's
+        choice over the defaults. A trial never lets another model answer for the one named."""
+        if self.trial is not None:
+            return models.chosen(self.settings, self.trial.models, fallbacks=False)
         return models.for_source(self.settings, self.source)
 
     def remember(self, **values: object) -> None:
@@ -82,7 +89,8 @@ def _begin(claimed: ClaimedJob) -> tuple[Stage, uuid.UUID, uuid.UUID] | None:
             return None
         stage = Stage(job.stage)
         run_id = job.payload.get("run_id")
-        run = session.get(Run, uuid.UUID(run_id)) if run_id else None
+        trial_id = job.payload.get(queue.TRIAL_KEY)
+        run = _run(session, uuid.UUID(run_id)) if run_id else None
         if run is None or run.status != "running":
             run = Run(
                 user_id=claimed.user_id,
@@ -90,16 +98,30 @@ def _begin(claimed: ClaimedJob) -> tuple[Stage, uuid.UUID, uuid.UUID] | None:
                 kind=stage.value,
                 pipeline_version=PIPELINE_VERSION,
                 schema_version=VOCABULARY_VERSION,
+                trial_id=uuid.UUID(trial_id) if trial_id else None,
             )
             session.add(run)
             session.flush()
             job.payload = {**job.payload, "run_id": str(run.id)}
-        session.execute(
-            update(Source)
-            .where(Source.id == job.source_id)
-            .values(status=STATUS_DURING[stage].value)
-        )
+        if trial_id:
+            # A trial leaves its source's status alone.
+            session.execute(
+                update(Trial)
+                .where(Trial.id == uuid.UUID(trial_id), Trial.status == "queued")
+                .values(status="running", started_at=func.now())
+            )
+        else:
+            session.execute(
+                update(Source)
+                .where(Source.id == job.source_id)
+                .values(status=STATUS_DURING[stage].value)
+            )
         return stage, job.source_id, run.id
+
+
+def _run(session: Session, run_id: uuid.UUID) -> Run | None:
+    """A run by id, whether or not a trial made it."""
+    return session.scalars(with_trials(select(Run).where(Run.id == run_id))).first()
 
 
 def _retract_previous(
@@ -145,6 +167,21 @@ def _finish(ctx: StageContext, stage: Stage, outcome: Outcome) -> None:
     ctx.run.model = outcome.model
     ctx.run.effort = outcome.effort
     ctx.run.prompt_version = outcome.prompt_version
+    if ctx.trial is not None:
+        # A trial goes from statements to concepts and stops there: nothing is committed,
+        # nothing waits for review, and the source's status is not its to change.
+        if isinstance(outcome, Next) and outcome.stage is Stage.CONCEPTS:
+            queue.enqueue(
+                ctx.session,
+                ctx.user_id,
+                ctx.source.id,
+                Stage.CONCEPTS,
+                payload={queue.TRIAL_KEY: str(ctx.trial.id)},
+            )
+        else:
+            ctx.trial.status = "succeeded"
+            ctx.trial.finished_at = _now()
+        return
     if isinstance(outcome, Wait):
         ctx.source.status = outcome.status.value
         return
@@ -179,6 +216,15 @@ def _fail(
             .where(Run.id == run_id)
             .values(status="failed", error=code, finished_at=func.now())
         )
+        trial_id = job.payload.get(queue.TRIAL_KEY)
+        if trial_id:
+            # A failed trial fails itself, never its source.
+            session.execute(
+                update(Trial)
+                .where(Trial.id == uuid.UUID(trial_id))
+                .values(status="failed", error=code, finished_at=func.now())
+            )
+            return False
         session.execute(
             update(Source)
             .where(Source.id == job.source_id)
@@ -342,12 +388,22 @@ def _run_stage(
         ):
             job = session.get(Job, claimed.job_id)
             source = session.get(Source, source_id)
-            run = session.get(Run, run_id)
+            run = _run(session, run_id)
             if job is None or source is None or run is None:
                 return
-            _retract_previous(session, source_id, stage, keep=run_id)
+            trial = session.get(Trial, run.trial_id) if run.trial_id else None
+            if trial is None:
+                _retract_previous(session, source_id, stage, keep=run_id)
             ctx = StageContext(
-                session, claimed.user_id, source, run, job, providers, settings, Path(workdir)
+                session,
+                claimed.user_id,
+                source,
+                run,
+                job,
+                providers,
+                settings,
+                Path(workdir),
+                trial,
             )
             outcome = handlers[stage](ctx)
             _finish(ctx, stage, outcome)

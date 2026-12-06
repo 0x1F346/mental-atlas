@@ -2255,3 +2255,56 @@ button.play:hover:not(:disabled) {
 .step-model {
   color: var(--text-2);
 }
+
+a.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.4rem;
+  color: var(--text-2);
+}
+
+.trial-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.trial {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.trial .status {
+  justify-self: start;
+}
+
+.trial-models {
+  margin: 0;
+}
+
+.trial-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.trial-table th,
+.trial-table td {
+  text-align: left;
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+}
+
+.trial-diff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.trial-diff ul {
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
+}
