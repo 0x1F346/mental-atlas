@@ -4,7 +4,7 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
 - Current task: M6F-T8, waiting for the owner's word. Done on branch `m6f-first-session-fixes`, not merged: every other M6F task (T1 to T7, T9 to T11). M6F is the fixes from the first real session (D-075).
-- Next step: M6F-T8 and the live eval for T6's prompt, each on the owner's word; M6F-T12 and T13 (model per stage, model comparisons; added 2026-12-06 at the owner's request, D-083) once the owner confirms the design; then the owner extracts the real session again; then M6-T4 and M6-T5.
+- Next step: M6F-T8 and the live eval for T6's prompt, each on the owner's word; M6F-T12 and T13 (model per stage, model comparisons; added 2026-12-06 at the owner's request, D-083) design agreed; then the owner extracts the real session again; then M6-T4 and M6-T5.
 - Blocked on: the owner, for everything left in M6F. The owner's confirmation of the one re-placement of landmarks (T8) and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -38,7 +38,7 @@ In order. Nothing below has been done unless marked.
 20. M6F-T8: confirm the one re-placement of every landmark (D-075 item 4).
 21. M6F-T6: confirm one live `make eval` for concepts prompt v2, about a quarter of a dollar (D-075 item 5). Prompt v2 is in use on the branch and has not met a live model; do not extract the real session again before this run.
 22. M6F: `make e2e` was not run (D-077). Say whether it may run against the local stack now that it holds the real session.
-23. M6F-T12 and T13: confirm or change the design in D-083 (one task split in two; trials never write the atlas; a trial sees the atlas without this source's own concepts; turn cleanup and speaker models compared through the scorecard only). Say which models go on the offered list.
+23. Done 2026-12-06: the design of M6F-T12 and T13 agreed (D-083), with promotion of a trial added. Still to come: one live `make eval` per newly offered model (Opus, Fable, and Haiku in the extraction slots), asked for when T12 is built.
 
 ## Milestones
 v1 milestones, as built:
@@ -123,8 +123,8 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T9: Relationship-type toggles (six connection kinds; they filter the strands and the Related list).
 - [x] M6F-T10: What connects two items (shift-click a second concept, or "See what connects this to…"; up to three steps, never through "Me").
 - [x] M6F-T11: Find and illuminate.
-- [ ] M6F-T12: A model per stage, chosen for a run and recorded on it (D-083): five model slots with defaults in settings, a list of offered models, the choice on upload and "Extract again", model and effort on every run and on the source page, the live scorecard run with a model set. The design is proposed, not yet confirmed by the owner.
-- [ ] M6F-T13: Compare models on one source without touching the atlas (D-083): trials from the stored segments, a cost estimate before starting, a side-by-side view of cost, counts and differences. The design is proposed, not yet confirmed by the owner.
+- [ ] M6F-T12: A model per stage, chosen for a run and recorded on it (D-083): five model slots with defaults in settings, a list of offered models, the choice on upload and "Extract again", model and effort on every run and on the source page, the live scorecard run with a model set. Offered models: Haiku, Sonnet, Opus, Fable. Design agreed by the owner 2026-12-06.
+- [ ] M6F-T13: Compare models on one source without touching the atlas (D-083): trials from the stored segments, a cost estimate before starting, a side-by-side view of cost, counts and differences, and "Use this result" to make a trial the real result without paying again. Design agreed by the owner 2026-12-06.
 
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
 - [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
