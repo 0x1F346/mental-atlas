@@ -7,6 +7,7 @@ import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
 import ItemControls from './ItemControls'
+import { labelValue } from './labels'
 import { groupRelationships } from './relationships'
 import StatusLine from './StatusLine'
 import type { Evidence, EvidenceItem, Landmark, NodeDetail } from './types'
@@ -119,6 +120,15 @@ export default function EvidencePanel({
           </button>
         </div>
         <h2>{evidence.title}</h2>
+        {node?.labels && Object.keys(node.labels).length > 0 && (
+          <ul className="label-chips" aria-label="Labels">
+            {Object.entries(node.labels).map(([field, value]) => (
+              <li key={field} className={`label-chip label-${value}`}>
+                {labelValue(value)}
+              </li>
+            ))}
+          </ul>
+        )}
         {node?.aliases && node.aliases.length > 0 && (
           <p className="muted">Also called {node.aliases.join(', ')}</p>
         )}

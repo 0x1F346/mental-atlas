@@ -767,3 +767,16 @@ Entry format:
 - Reason: The concepts schema is at 20 of 24 optional properties and near the grammar size limit, and a label like "deceased" set wrongly by a model is worse than one left empty.
 - Alternatives considered: Model pre-fill as a hypothesis; kept for later. "Pregnant" as a label; it is temporary and dated, so it is a Situation linked to the person.
 - Approved by owner: yes, 2026-12-06.
+
+## D-080 (2026-12-06) Choices made in M6F-T5: showing, setting and filtering by labels
+
+- Context: The plan named the controls; it left open how labels reach the screen and what a filter does to an item with no label.
+- Decision:
+  - The API returns `labels` on every concept summary (map, detail, search): the owner-set fields that have a value, and for an Event a `time_status` worked out from its stored `occurrence` (happened is past, planned is tentative). One function, `domain/labels.py`, so no screen works it out for itself. Nothing new is stored for events.
+  - The edit form shows a select per owner-set field of the concept's type, each with "Not set", and an "Other names" field. Saving sends all of the concept's fields, because the API replaces them as a set; the fields the form does not show are carried over unchanged. A type change keeps only the labels the new type has.
+  - The Time and Goals filter rows appear only once some concept carries such a label. Like every other filter they narrow: with "Past" chosen, a concept with no time status is hidden.
+  - A concept whose time status is past is drawn at reduced opacity, unless it is selected.
+  - The owner's own concept gets no label controls.
+- Reason: The simplest forms that follow what is already there: one summary shape, one way a filter behaves.
+- Alternatives considered: A filter that hides only concepts with a different label and keeps the unlabelled; it makes "show me what is past" return nearly everything.
+- Approved by owner: no. For the owner's review with M6F.

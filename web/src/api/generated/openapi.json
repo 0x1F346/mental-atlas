@@ -615,6 +615,14 @@
             ],
             "title": "Kind"
           },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Labels",
+            "type": "object"
+          },
           "last_seen_at": {
             "anyOf": [
               {
@@ -890,6 +898,14 @@
             ],
             "title": "Kind"
           },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Labels",
+            "type": "object"
+          },
           "last_seen_at": {
             "anyOf": [
               {
@@ -977,6 +993,14 @@
               }
             ],
             "title": "Kind"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Labels",
+            "type": "object"
           },
           "name": {
             "title": "Name",
@@ -2165,6 +2189,14 @@
               }
             ],
             "title": "Kind"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Labels",
+            "type": "object"
           },
           "matched": {
             "enum": [

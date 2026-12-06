@@ -114,7 +114,7 @@ const LandmarkButton = memo(function LandmarkButton({
   return (
     <button
       type="button"
-      className={`lm status-${mark.status}${selected ? ' selected' : ''}${mark.is_self ? ' self' : ''}${compact ? ' compact' : ''}${dimmed ? ' dimmed' : ''}`}
+      className={`lm status-${mark.status}${selected ? ' selected' : ''}${mark.is_self ? ' self' : ''}${compact ? ' compact' : ''}${dimmed ? ' dimmed' : ''}${mark.labels?.time_status === 'past' ? ' past' : ''}`}
       style={style}
       aria-label={label}
       aria-pressed={selected}

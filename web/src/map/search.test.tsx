@@ -12,6 +12,7 @@ function hit(id: string, more: Partial<SearchHit> = {}): SearchHit {
     status: 'stated',
     status_line: 's',
     is_hypothesis: false,
+    labels: {},
     matched: 'name',
     alias: null,
     ...more,

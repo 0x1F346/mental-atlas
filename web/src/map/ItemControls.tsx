@@ -5,6 +5,7 @@ import { CORE_NODE_TYPES, LIFE_AREAS, LIFE_AREA_LABELS, type LifeArea, type Node
 import { REASON_LABELS } from '../review/labels'
 import { formatDate } from '../sources/labels'
 import { TYPE_LABELS } from './appearance'
+import { attributesToSave, LABEL_NAMES, labelValue, ownerFields, parseNames } from './labels'
 import type { Evidence, Landmark, NodeDetail } from './types'
 import { useItemChange } from './useItemChange'
 
@@ -47,6 +48,14 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
   const [description, setDescription] = useState(node?.description ?? '')
   const [lifeArea, setLifeArea] = useState<LifeArea>(node?.life_area ?? 'self')
   const [nodeType, setNodeType] = useState<NodeType>(node?.type ?? 'feeling')
+  const [labels, setLabels] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(node?.attributes ?? {})
+        .filter(([, value]) => typeof value === 'string')
+        .map(([field, value]) => [field, String(value)]),
+    ),
+  )
+  const [otherNames, setOtherNames] = useState((node?.aliases ?? []).join(', '))
   const [into, setInto] = useState('')
   const [splitIds, setSplitIds] = useState<Set<string>>(new Set())
   const [splitName, setSplitName] = useState('')
@@ -78,6 +87,12 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
     if (description.trim() !== (node.description ?? '')) changes.description = description.trim()
     if (lifeArea !== node.life_area) changes.life_area = lifeArea
     if (nodeType !== node.type) changes.type = nodeType
+    if (!isSelf) {
+      const attributes = attributesToSave(node.attributes, labels, nodeType, nodeType !== node.type)
+      if (attributes) changes.attributes = attributes
+    }
+    const names = parseNames(otherNames)
+    if (names.join('\n') !== node.aliases.join('\n')) changes.aliases = names
     if (Object.keys(changes).length === 0) return setMode(null)
     void apply(
       () =>
@@ -216,8 +231,32 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
                   ))}
                 </select>
               </label>
+              {Object.entries(ownerFields(nodeType)).map(([field, values]) => (
+                <label className="field" key={field}>
+                  {LABEL_NAMES[field] ?? field}
+                  <select
+                    value={labels[field] ?? ''}
+                    onChange={(event) => setLabels({ ...labels, [field]: event.target.value })}
+                  >
+                    <option value="">Not set</option>
+                    {values.map((value) => (
+                      <option key={value} value={value}>
+                        {labelValue(value)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
             </>
           )}
+          <label className="field">
+            Other names
+            <input
+              value={otherNames}
+              onChange={(event) => setOtherNames(event.target.value)}
+              placeholder="Separate names with commas"
+            />
+          </label>
           <p className="muted">The old name is kept as another name for it.</p>
           {change.error?.code === 'relationships_would_go' ? (
             <p role="alert" className="warning">

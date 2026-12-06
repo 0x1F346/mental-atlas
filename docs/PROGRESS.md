@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6F-T5. Done on branch `m6f-first-session-fixes`, not merged: T1, T2, T3, T4, T9, T10, T11. M6F is the fixes from the first real session (D-075).
-- Next step: M6F-T5 to T8 in order (T6's live eval and T8 each need the owner's word), then the owner extracts the real session again; then M6-T4 and M6-T5.
-- Blocked on: nothing for T5 and T7. The owner's confirmation of the one re-placement of landmarks (T8) and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
+- Current task: M6F-T6. Done on branch `m6f-first-session-fixes`, not merged: T1 to T5, T9, T10, T11. M6F is the fixes from the first real session (D-075).
+- Next step: M6F-T6 to T8 in order (T6's live eval and T8 each need the owner's word), then the owner extracts the real session again; then M6-T4 and M6-T5.
+- Blocked on: nothing for T7 and for T6 up to its live eval. The owner's confirmation of the one re-placement of landmarks (T8) and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -115,7 +115,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T2: `clean_turns` stage: drop acknowledgement turns, join the speech around them (Jev classifier, D-076). Not run live: the owner runs `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`.
 - [x] M6F-T3: Edit a source's date and title.
 - [x] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set (approved 2026-12-06, D-079). Run `make migrate` (0008).
-- [ ] M6F-T5: Edit, show and filter by labels.
+- [x] M6F-T5: Edit, show and filter by labels (D-080): label and other-name controls in Edit, chips in the panel, Time and Goals filter rows, past items drawn quieter.
 - [ ] M6F-T6: People that read properly: display, the "Who is this?" card, concepts prompt v2. The live eval needs the owner's confirmation.
 - [ ] M6F-T7: One item in two sections (echo landmarks).
 - [ ] M6F-T8: Wider gaps and radial bands; one re-placement. Needs the owner's confirmation.

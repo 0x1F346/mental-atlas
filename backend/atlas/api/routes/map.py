@@ -25,6 +25,7 @@ from atlas.domain.generated.vocabulary import (
     StatementKind,
     Status,
 )
+from atlas.domain.labels import labels_of
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
 from atlas.pipeline.place import current_layout
@@ -65,6 +66,7 @@ class Landmark(BaseModel):
     last_seen_at: datetime.datetime | None
     is_self: bool
     source_ids: list[uuid.UUID]
+    labels: dict[str, str] = {}
 
 
 class MapDocument(BaseModel):
@@ -82,6 +84,8 @@ class NodeSummary(BaseModel):
     status: Status
     status_line: str
     is_hypothesis: bool
+    # Labels the owner set, and an event's past or tentative from its `occurrence`.
+    labels: dict[str, str] = {}
 
 
 class RelationshipOut(BaseModel):
@@ -189,6 +193,7 @@ def _summary(node: GraphNode) -> NodeSummary:
         status=status,
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
+        labels=labels_of(node.type, node.attributes),
     )
 
 

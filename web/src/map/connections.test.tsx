@@ -8,7 +8,7 @@ import type { Connections, Landmark, MapDocument } from './types'
 type Summary = Connections['first']
 
 function summary(id: string, type: Summary['type'] = 'person'): Summary {
-  return { id, type, kind: null, name: id, status: 'stated', status_line: 's', is_hypothesis: false }
+  return { id, type, kind: null, name: id, status: 'stated', status_line: 's', is_hypothesis: false, labels: {} }
 }
 
 const CONNECTIONS: Connections = {
@@ -75,6 +75,7 @@ function mark(id: string, x: number): Landmark {
     status: 'stated',
     status_line: 's',
     is_hypothesis: false,
+    labels: {},
     noticed_by: ['self'],
     evidence_count: 1,
     first_seen_at: null,

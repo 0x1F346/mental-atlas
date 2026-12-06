@@ -884,6 +884,13 @@ export interface components {
             is_self: boolean;
             /** Kind */
             kind: string | null;
+            /**
+             * Labels
+             * @default {}
+             */
+            labels: {
+                [key: string]: string;
+            };
             /** Last Seen At */
             last_seen_at: string | null;
             life_area: components["schemas"]["LifeArea"];
@@ -981,6 +988,13 @@ export interface components {
             is_self: boolean;
             /** Kind */
             kind: string | null;
+            /**
+             * Labels
+             * @default {}
+             */
+            labels: {
+                [key: string]: string;
+            };
             /** Last Seen At */
             last_seen_at: string | null;
             life_area: components["schemas"]["LifeArea"];
@@ -1006,6 +1020,13 @@ export interface components {
             is_hypothesis: boolean;
             /** Kind */
             kind: string | null;
+            /**
+             * Labels
+             * @default {}
+             */
+            labels: {
+                [key: string]: string;
+            };
             /** Name */
             name: string;
             status: components["schemas"]["Status"];
@@ -1409,6 +1430,13 @@ export interface components {
             is_hypothesis: boolean;
             /** Kind */
             kind: string | null;
+            /**
+             * Labels
+             * @default {}
+             */
+            labels: {
+                [key: string]: string;
+            };
             /**
              * Matched
              * @enum {string}

@@ -7,6 +7,7 @@ import { Icon, typeIcon } from '../icons'
 import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
 import ConnectionPanel from './ConnectionPanel'
 import EvidencePanel from './EvidencePanel'
+import { GOAL_CATEGORIES, labelValue, TIME_STATUSES } from './labels'
 import Legend from './Legend'
 import MapSearch, { type SearchHit } from './MapSearch'
 import { CONNECTION_GROUPS, type ConnectionGroup, typesIn } from './relationships'
@@ -31,6 +32,10 @@ interface Filters {
   types: Set<NodeType>
   noticed: Set<Noticed>
   sourceId: string
+  /** Time status: what the owner set, or an event's past or tentative. */
+  times: Set<string>
+  /** Goal categories. */
+  categories: Set<string>
 }
 
 export function hiddenLandmarks(landmarks: Landmark[], filters: Filters): Set<string> {
@@ -41,7 +46,10 @@ export function hiddenLandmarks(landmarks: Landmark[], filters: Filters): Set<st
     const noticedHidden =
       filters.noticed.size > 0 && !mark.noticed_by.some((who) => filters.noticed.has(who))
     const sourceHidden = filters.sourceId !== '' && !mark.source_ids.includes(filters.sourceId)
-    if (typeHidden || noticedHidden || sourceHidden) hidden.add(mark.id)
+    // Like every filter, these narrow: a concept with no such label is not a match.
+    const timeHidden = filters.times.size > 0 && !filters.times.has(mark.labels?.time_status ?? '')
+    const categoryHidden = filters.categories.size > 0 && !filters.categories.has(mark.labels?.category ?? '')
+    if (typeHidden || noticedHidden || sourceHidden || timeHidden || categoryHidden) hidden.add(mark.id)
   }
   return hidden
 }
@@ -57,7 +65,13 @@ export default function MapPage() {
   const [map, setMap] = useState<MapDocument | null>(null)
   const [sources, setSources] = useState<Source[]>([])
   const [failed, setFailed] = useState(false)
-  const [filters, setFilters] = useState<Filters>({ types: new Set(), noticed: new Set(), sourceId: '' })
+  const [filters, setFilters] = useState<Filters>({
+    types: new Set(),
+    noticed: new Set(),
+    sourceId: '',
+    times: new Set(),
+    categories: new Set(),
+  })
   const [nodeId, setNodeId] = useState<string | null>(null)
   const [edgeId, setEdgeId] = useState<string | null>(null)
   const [node, setNode] = useState<NodeDetail | null>(null)
@@ -201,6 +215,11 @@ export default function MapPage() {
   if (!map) return <main className="page" aria-busy="true" />
 
   const concepts = map.landmarks.filter((mark) => !mark.is_self).length
+  // A filter row appears only once some concept carries that label.
+  const timesPresent = TIME_STATUSES.filter((value) => map.landmarks.some((mark) => mark.labels?.time_status === value))
+  const categoriesPresent = GOAL_CATEGORIES.filter((value) =>
+    map.landmarks.some((mark) => mark.labels?.category === value),
+  )
   const mainTypes = typesPresent.filter((type) => MAIN_TYPES.includes(type))
   const otherTypes = typesPresent.filter((type) => !MAIN_TYPES.includes(type))
   const otherChosen = otherTypes.filter((type) => filters.types.has(type)).length
@@ -295,6 +314,38 @@ export default function MapPage() {
                 </button>
               ))}
             </div>
+            {timesPresent.length > 0 && (
+              <div className="filter-row" role="group" aria-label="Filter by time">
+                <span className="filter-label">Time</span>
+                {timesPresent.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="chip"
+                    aria-pressed={filters.times.has(value)}
+                    onClick={() => setFilters({ ...filters, times: toggle(filters.times, value) })}
+                  >
+                    {labelValue(value)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {categoriesPresent.length > 0 && (
+              <div className="filter-row" role="group" aria-label="Filter goals by part of life">
+                <span className="filter-label">Goals</span>
+                {categoriesPresent.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="chip"
+                    aria-pressed={filters.categories.has(value)}
+                    onClick={() => setFilters({ ...filters, categories: toggle(filters.categories, value) })}
+                  >
+                    {labelValue(value)}
+                  </button>
+                ))}
+              </div>
+            )}
             <div className="filter-row">
               <div className="filter-row" role="group" aria-label="Filter by who noticed it">
                 <span className="filter-label">Noticed by</span>

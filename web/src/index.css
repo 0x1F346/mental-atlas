@@ -1134,6 +1134,27 @@ button.lm:hover .orb {
   opacity: 0.22;
 }
 
+/* Something that is over: still there, drawn quieter. */
+.lm.past:not(.selected):not(.dimmed) {
+  opacity: 0.55;
+}
+
+.label-chips {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.label-chip {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+
 .lm.selected {
   z-index: 5;
 }

@@ -107,3 +107,34 @@ def test_the_owner_sets_labels_and_a_wrong_value_is_refused(
     assert wrong.status_code == 422
     # A goal has no time status: its place in time is its `progress`.
     assert "time_status" not in NODE_ATTRIBUTE_MODELS[NodeType.GOAL].model_fields
+
+
+def test_labels_reach_the_map_and_an_event_shows_its_time_from_what_happened(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    upload(
+        signed_in,
+        {
+            "person": ["Dana"],
+            "event": [
+                {"name": "the review meeting", "occurrence": "happened"},
+                {"name": "the move", "occurrence": "planned"},
+                "a walk",
+            ],
+            "feeling": ["dread"],
+        },
+    )
+    run_pipeline(providers)
+    marks = landmarks(signed_in)
+    assert marks["Dana"]["labels"] == {}
+    assert marks["the review meeting"]["labels"] == {"time_status": "past"}
+    assert marks["the move"]["labels"] == {"time_status": "tentative"}
+    assert marks["a walk"]["labels"] == {} and marks["dread"]["labels"] == {}
+
+    edit = {"changes": {"attributes": {"time_status": "past", "vital_status": "deceased"}}}
+    done(signed_in, providers, signed_in.patch(f"{API}/nodes/{marks['Dana']['id']}", json=edit))
+    labels = {"time_status": "past", "vital_status": "deceased"}
+    assert landmarks(signed_in)["Dana"]["labels"] == labels
+    assert signed_in.get(f"{API}/nodes/{marks['Dana']['id']}").json()["labels"] == labels
+    found = signed_in.get(f"{API}/search", params={"q": "dana"}).json()
+    assert found[0]["labels"] == labels
