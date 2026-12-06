@@ -8,16 +8,49 @@ worker and the result is stored.
 import math
 import random
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import lru_cache
 
 from atlas.domain.generated.vocabulary import LifeArea
-from atlas.graph.geometry import CENTRE, Geometry, Point
+from atlas.graph.geometry import CENTRE, INNER_RADIUS, OUTER_RADIUS, Geometry, Point
 
-MIN_DISTANCE = 36.0  # No two landmarks sit closer than this.
+MIN_DISTANCE = 36.0  # No two landmarks sit closer than this while their region has room.
+TIGHTEST = 14.0  # A crowded region packs closer, down to this.
+PACKING = 1.3  # Region area one landmark needs, in squares of its spacing.
+BAND_PACKING = 1.7  # The same inside one band, which is a thin strip and packs less well.
 BORDER_PULL_WEIGHT = 0.3  # A second area holding this much weight pulls the landmark.
 BORDER_PULL = 0.6  # How far towards that border, as a share of the way.
 RELAX_ROUNDS = 120
-MARGIN = 14.0  # Keep landmarks this far inside their region.
+MARGIN = 24.0  # Keep landmarks this far inside their region.
+
+# Three bands per region, by how many sources a concept appears in. What recurs sits
+# nearer the centre of the map; what was seen once sits at the rim.
+CORE, MIDDLE, RIM = 0, 1, 2
+BANDS = (CORE, MIDDLE, RIM)
+# The radii a landmark can use, clear of the roughened edges and the margin.
+_WEDGE_SPAN = (INNER_RADIUS + 30.0, OUTER_RADIUS - 35.0)
+_SELF_SPAN = (MIN_DISTANCE, INNER_RADIUS - 30.0)
+
+
+def band_for(sources: int) -> int:
+    """The band for a concept that appears in this many sources."""
+    if sources >= 3:
+        return CORE
+    return MIDDLE if sources == 2 else RIM
+
+
+def band_range(area: LifeArea, band: int) -> tuple[float, float]:
+    """The band's radii from the centre of the map: a third of the region's depth."""
+    low, high = _SELF_SPAN if area is LifeArea.SELF else _WEDGE_SPAN
+    step = (high - low) / len(BANDS)
+    return low + band * step, low + (band + 1) * step
+
+
+def in_band(point: Point, area: LifeArea, band: int | None) -> bool:
+    if band is None:
+        return True
+    low, high = band_range(area, band)
+    return low - 0.01 <= math.dist(point, CENTRE) <= high + 0.01
 
 
 @dataclass(frozen=True)
@@ -30,6 +63,7 @@ class ToPlace:
     weights: Mapping[str, float] = field(default_factory=dict)
     neighbours: Sequence[str] = ()
     is_self: bool = False
+    band: int | None = None  # None: anywhere in the region.
 
 
 def _rng(seed: int, key: str) -> random.Random:
@@ -46,15 +80,52 @@ def inside(geometry: Geometry, point: Point, area: LifeArea) -> bool:
     )
 
 
-def random_point(geometry: Geometry, area: LifeArea, rng: random.Random) -> Point:
-    """A seeded random point inside the region."""
-    anchor = geometry.anchor(area)
+_GRID = 10.0
+
+
+@lru_cache(maxsize=64)
+def _usable_areas(seed: int) -> dict[tuple[LifeArea, int | None], float]:
+    """The area a landmark can sit in, counted on a grid: per region (band None) and per band."""
+    geometry = Geometry(seed)
+    areas: dict[tuple[LifeArea, int | None], float] = {}
+    steps = int(1000 / _GRID)
+    for i in range(steps):
+        for j in range(steps):
+            point = ((i + 0.5) * _GRID, (j + 0.5) * _GRID)
+            area = geometry.region_of(point)
+            if area is None or not inside(geometry, point, area):
+                continue
+            areas[area, None] = areas.get((area, None), 0.0) + _GRID * _GRID
+            band = band_of(point, area)
+            if band is not None:
+                areas[area, band] = areas.get((area, band), 0.0) + _GRID * _GRID
+    return areas
+
+
+def band_of(point: Point, area: LifeArea) -> int | None:
+    """The band a point lies in, or None when it is outside all three."""
+    return next((band for band in BANDS if in_band(point, area, band)), None)
+
+
+def spacing(geometry: Geometry, area: LifeArea, count: int) -> float:
+    """How far apart landmarks sit in a region holding `count` of them."""
+    if count <= 0:
+        return MIN_DISTANCE
+    room = _usable_areas(geometry.seed).get((area, None), 0.0)
+    return max(TIGHTEST, min(MIN_DISTANCE, math.sqrt(room / (PACKING * count))))
+
+
+def random_point(
+    geometry: Geometry, area: LifeArea, rng: random.Random, band: int | None = None
+) -> Point:
+    """A seeded random point inside the region, and inside the band when one is given."""
+    low, high = (0.0, 500.0) if band is None else band_range(area, band)
     for _ in range(400):
-        radius = 500.0 * math.sqrt(rng.random())
+        radius = math.sqrt(low * low + rng.random() * (high * high - low * low))
         candidate = geometry.cartesian(radius, rng.uniform(0.0, 360.0))
         if inside(geometry, candidate, area):
             return candidate
-    return anchor
+    return geometry.anchor(area) if band is None else random_point(geometry, area, rng)
 
 
 def pull_into(geometry: Geometry, point: Point, area: LifeArea) -> Point:
@@ -71,6 +142,15 @@ def pull_into(geometry: Geometry, point: Point, area: LifeArea) -> Point:
         if inside(geometry, candidate, area):
             return candidate
     return anchor
+
+
+def into_band(geometry: Geometry, point: Point, area: LifeArea, band: int | None) -> Point:
+    """Move a point along its own direction from the centre into the band, inside the region."""
+    if band is not None and not in_band(point, area, band):
+        low, high = band_range(area, band)
+        radius, angle = geometry.polar(point)
+        point = geometry.cartesian(min(max(radius, low), high), angle)
+    return pull_into(geometry, point, area)
 
 
 def towards_border(geometry: Geometry, point: Point, home: LifeArea, other: LifeArea) -> Point:
@@ -125,24 +205,44 @@ def _target(
         )
         point = pull_into(geometry, point, item.home)
     else:
-        point = random_point(geometry, item.home, rng)
+        point = random_point(geometry, item.home, rng, item.band)
     other = second_area(item)
-    return towards_border(geometry, point, item.home, other) if other else point
+    if other:
+        point = towards_border(geometry, point, item.home, other)
+    return into_band(geometry, point, item.home, item.band)
 
 
-def _free(point: Point, taken: Sequence[Point]) -> bool:
-    return all(math.dist(point, other) >= MIN_DISTANCE for other in taken)
+def _free(point: Point, taken: Sequence[Point], gap: float) -> bool:
+    return all(math.dist(point, other) >= gap for other in taken)
 
 
-def _spiral(geometry: Geometry, start: Point, area: LifeArea, taken: Sequence[Point]) -> Point:
-    """The nearest free spot to `start` inside the region, searching outwards."""
-    for ring in range(1, 80):
-        radius = ring * MIN_DISTANCE * 0.5
-        for step in range(ring * 8):
-            angle = math.tau * step / (ring * 8)
-            candidate = (start[0] + radius * math.cos(angle), start[1] + radius * math.sin(angle))
-            if inside(geometry, candidate, area) and _free(candidate, taken):
-                return candidate
+def _spiral(
+    geometry: Geometry,
+    start: Point,
+    area: LifeArea,
+    taken: Sequence[Point],
+    gap: float,
+    band: int | None = None,
+) -> Point:
+    """The nearest free spot to `start` inside the region, searching outwards.
+
+    A spot in the concept's band is preferred; a full band spills into the rest of the region.
+    """
+    for wanted in (band, None) if band is not None else (None,):
+        for ring in range(1, 80):
+            radius = ring * gap * 0.5
+            for step in range(ring * 8):
+                angle = math.tau * step / (ring * 8)
+                candidate = (
+                    start[0] + radius * math.cos(angle),
+                    start[1] + radius * math.sin(angle),
+                )
+                if (
+                    in_band(candidate, area, wanted)
+                    and inside(geometry, candidate, area)
+                    and _free(candidate, taken, gap)
+                ):
+                    return candidate
     return start
 
 
@@ -151,6 +251,34 @@ def place(
 ) -> dict[str, Point]:
     """Positions for the new concepts. Existing landmarks are pinned and never move."""
     ordered = sorted(new, key=lambda item: (not item.is_self, item.key, item.id))
+    # A region that holds more than fits at the usual spacing packs closer, so nothing overlaps.
+    counts: dict[LifeArea, int] = {}
+    for point in existing.values():
+        region = geometry.region_of(point)
+        if region is not None:
+            counts[region] = counts.get(region, 0) + 1
+    for item in ordered:
+        counts[item.home] = counts.get(item.home, 0) + 1
+    gaps = {area: spacing(geometry, area, count) for area, count in counts.items()}
+    # A band takes what fits at that spacing; the rest go anywhere in the region.
+    room = _usable_areas(geometry.seed)
+    in_use: dict[tuple[LifeArea, int], int] = {}
+    for point in existing.values():
+        region = geometry.region_of(point)
+        held = band_of(point, region) if region is not None else None
+        if region is not None and held is not None:
+            in_use[region, held] = in_use.get((region, held), 0) + 1
+    fitted: list[ToPlace] = []
+    for item in ordered:
+        if item.band is not None:
+            slot = (item.home, item.band)
+            holds = int(room.get(slot, 0.0) / (BAND_PACKING * gaps[item.home] ** 2))
+            if in_use.get(slot, 0) < holds:
+                in_use[slot] = in_use.get(slot, 0) + 1
+            else:
+                item = replace(item, band=None)
+        fitted.append(item)
+    ordered = fitted
     placed: dict[str, Point] = dict(existing)
     positions: dict[str, Point] = {}
     for item in ordered:
@@ -167,23 +295,24 @@ def place(
         moved = False
         for item in movable:
             here = positions[item.id]
+            gap = gaps[item.home]
             others = pinned + [positions[o.id] for o in movable if o.id != item.id]
             push_x = push_y = 0.0
             for other in others:
                 distance = math.dist(here, other)
-                if distance >= MIN_DISTANCE:
+                if distance >= gap:
                     continue
                 if distance < 1e-6:
                     angle = _rng(geometry.seed, item.key + "/nudge").uniform(0.0, math.tau)
                     dx, dy = math.cos(angle), math.sin(angle)
                 else:
                     dx, dy = (here[0] - other[0]) / distance, (here[1] - other[1]) / distance
-                shove = (MIN_DISTANCE - distance) / 2 + 0.5
+                shove = (gap - distance) / 2 + 0.5
                 push_x += dx * shove
                 push_y += dy * shove
             if push_x or push_y:
-                positions[item.id] = pull_into(
-                    geometry, (here[0] + push_x, here[1] + push_y), item.home
+                positions[item.id] = into_band(
+                    geometry, (here[0] + push_x, here[1] + push_y), item.home, item.band
                 )
                 moved = True
         if not moved:
@@ -193,8 +322,9 @@ def place(
     settled = list(pinned)
     for item in movable:
         here = positions[item.id]
-        if not _free(here, settled) or not inside(geometry, here, item.home):
-            here = _spiral(geometry, here, item.home, settled)
+        gap = gaps[item.home]
+        if not _free(here, settled, gap) or not inside(geometry, here, item.home):
+            here = _spiral(geometry, here, item.home, settled, gap, item.band)
         positions[item.id] = (round(here[0], 2), round(here[1], 2))
         settled.append(positions[item.id])
     for item in ordered:

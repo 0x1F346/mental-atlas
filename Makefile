@@ -1,4 +1,4 @@
-.PHONY: smoke reembed backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -73,6 +73,10 @@ smoke:
 # Calls the hosted embedding model: ask the owner first. `make reembed DRY=1` only counts.
 reembed:
 	cd $(BACKEND) && uv run python -m atlas.cli reembed $(if $(DRY),--dry-run,)
+
+# Place every landmark under the current layout version (M6F-T8). No outside call.
+relayout:
+	cd $(BACKEND) && uv run python -m atlas.cli relayout
 
 # The same scorecard with each fixture's expected output replayed. No outside call.
 eval-fake:

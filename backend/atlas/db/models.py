@@ -398,6 +398,8 @@ class MapPosition(Row):
     layout_id: Mapped[uuid.UUID] = mapped_column(_fk("map_layouts.id"))
     # Null for the concept's own position; a life area for an echo of it there.
     area: Mapped[str | None]
+    # The band it was placed in (0 core, 1 middle, 2 rim); null for the owner's own concept.
+    band: Mapped[int | None]
     x: Mapped[float] = mapped_column(Float)
     y: Mapped[float] = mapped_column(Float)
     placed_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())

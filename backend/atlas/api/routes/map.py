@@ -28,7 +28,7 @@ from atlas.domain.generated.vocabulary import (
 from atlas.domain.labels import labels_of
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
-from atlas.pipeline.place import current_layout
+from atlas.pipeline.place import current_layout, sources_by_node
 
 router = APIRouter(tags=["map"])
 
@@ -235,14 +235,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
             echoes.setdefault(row.node_id, []).append(
                 Echo(area=LifeArea(row.area), x=row.x, y=row.y)
             )
-    sources: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for node_id, source_id in db.execute(
-        select(Evidence.target_id, Statement.source_id)
-        .join(Statement, Statement.id == Evidence.statement_id)
-        .where(Evidence.target_kind == "node")
-        .distinct()
-    ):
-        sources.setdefault(node_id, set()).add(source_id)
+    sources = sources_by_node(db)
     landmarks = []
     for node in graph.nodes():
         if node.id not in positions:

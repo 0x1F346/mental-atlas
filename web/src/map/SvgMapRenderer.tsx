@@ -40,8 +40,8 @@ const FIT_PADDING = { top: 120, bottom: 72, side: 24 }
 const FALLBACK_SIZE = { width: 1000, height: 800 }
 const SELF_DIAMETER = 44
 /** Membrane insets, as a share of the map size. */
-const OUTER_INSET = 0.006
-const INNER_INSET = 0.014
+const OUTER_INSET = 0.012
+const INNER_INSET = 0.022
 /** Relationship types drawn as tension: dashed coral, no glow. */
 const TENSION_TYPES = new Set(['CONFLICTS_WITH'])
 const BREATHS = ['7s', '9s', '11s']

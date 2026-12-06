@@ -32,10 +32,10 @@ In order. Nothing below has been done unless marked.
 14. Done 2026-12-05: M6R reviewed, its ten review defects fixed (D-074), and merged into `main`.
 15. D-071: purge removes deleted rows for good but keeps the edit log, whose before values can still hold a purged item's name or text. Keep it so (rule 20), or decide that purge should erase those values too.
 16. Review is now `always` for every source kind by default. Switch it off for a kind in Settings if you want v1's direct flow for it.
-17. M6F, before using the branch: run `make migrate` (migrations 0007, the provider call table; 0008, vocabulary version 3; 0009, one concept in several life areas).
-18. M6F-T2: run the one live check of the Jev adapter, on invented text, about a cent: `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`. Claude Code was not allowed to run it. Check TypeSafe's retention terms and its price (`ATLAS_PRICES`; the figure in settings is from a third-party guide). Review the cleanup rules in D-076.
+17. Done 2026-12-06 by Claude Code on the owner's word: `make migrate` (0007 to 0010).
+18. Done 2026-12-06 by Claude Code on the owner's word: the live check of the Jev adapter passed on invented text (a bridge turn 0.99, a real answer kept 1.00). Still the owner's: check TypeSafe's retention terms and its price (`ATLAS_PRICES`; the figure in settings is from a third-party guide), and review the cleanup rules in D-076.
 19. Done 2026-12-06: vocabulary version 3 approved as proposed (D-075 item 1, D-079).
-20. M6F-T8: confirm the one re-placement of every landmark (D-075 item 4).
+20. Done 2026-12-06: the re-placement for M6F-T8 confirmed; Claude Code ran `make migrate` and `make relayout` on the owner's word. For review: the crowding rule in D-084, and whether Self should be larger.
 21. M6F-T6: confirm one live `make eval` for concepts prompt v2, about a quarter of a dollar (D-075 item 5). Prompt v2 is in use on the branch and has not met a live model; do not extract the real session again before this run.
 22. M6F: `make e2e` was not run (D-077). Say whether it may run against the local stack now that it holds the real session.
 23. Done 2026-12-06: the design of M6F-T12 and T13 agreed (D-083), with promotion of a trial added. Still to come: one live `make eval` per newly offered model (Opus, Fable, and Haiku in the extraction slots), asked for when T12 is built.
@@ -119,7 +119,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T5: Edit, show and filter by labels (D-080): label and other-name controls in Edit, chips in the panel, Time and Goals filter rows, past items drawn quieter.
 - [x] M6F-T6: People that read properly (D-081): who a person is beside the type, the "Who is this?" card in review, concepts prompt v2. `make eval-fake` passes; the live `make eval` for prompt v2 has NOT been run and needs the owner's word.
 - [x] M6F-T7: One item in two sections (D-082): "Also appears in" in Edit; a small twin in each extra area, joined to the original. Run `make migrate` (0009).
-- [ ] M6F-T8: Wider gaps and radial bands; one re-placement. Needs the owner's confirmation.
+- [x] M6F-T8: Wider gaps, three bands by number of sources, and a crowded region packs closer so nothing overlaps (D-084). Migration 0010; layout version 2; `make relayout` places everything again once.
 - [x] M6F-T9: Relationship-type toggles (six connection kinds; they filter the strands and the Related list).
 - [x] M6F-T10: What connects two items (shift-click a second concept, or "See what connects this to…"; up to three steps, never through "Me").
 - [x] M6F-T11: Find and illuminate.

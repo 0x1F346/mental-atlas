@@ -8,12 +8,19 @@ from sqlalchemy.orm import Session
 
 from atlas.db.models import MapLayout, MapPosition, Node, Source
 from atlas.db.session import user_session
+from atlas.domain.generated.vocabulary import LifeArea
 from atlas.evaluation.fixtures import ingest, load_fixture
 from atlas.graph.geometry import CENTRE, Geometry
-from atlas.graph.layout import MIN_DISTANCE, inside
+from atlas.graph.layout import CORE, MIDDLE, MIN_DISTANCE, RIM, band_for, in_band, inside
 from atlas.graph.store import load_graph
 from atlas.pipeline import sources
-from atlas.pipeline.place import home_of, layout_seed
+from atlas.pipeline.place import (
+    LAYOUT_VERSION,
+    home_of,
+    layout_seed,
+    place_new_concepts,
+    sources_by_node,
+)
 from atlas.pipeline.stages import Stage
 from atlas.providers.base import Providers
 from tests.conftest import run_pipeline
@@ -40,7 +47,7 @@ def test_every_active_concept_sits_inside_its_home_region(
         process(user_id, providers, load_fixture(name))
 
     layout = db.scalars(select(MapLayout)).one()
-    assert layout.version == 1 and layout.parameters["seed"] == layout_seed(user_id)
+    assert layout.version == LAYOUT_VERSION and layout.parameters["seed"] == layout_seed(user_id)
     geometry = Geometry(layout.parameters["seed"])
     graph = load_graph(db)
     placed = {row.node_id: (row.x, row.y) for row in db.scalars(select(MapPosition))}
@@ -59,26 +66,69 @@ def test_every_active_concept_sits_inside_its_home_region(
     assert min(gaps) >= MIN_DISTANCE - 0.01
 
 
-def test_adding_a_second_source_moves_no_existing_landmark(
+def test_adding_a_second_source_moves_only_landmarks_whose_band_changed(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:
     use_oracle(providers)
     process(user_id, providers, load_fixture("session_one"))
     before = positions(db)
     homes = {n.id: n.life_area_id for n in db.scalars(select(Node))}
+    bands_before = {row.node_id: row.band for row in db.scalars(select(MapPosition))}
 
     process(user_id, providers, load_fixture("session_two"))
     after = positions(db)
 
     assert len(after) > len(before)
-    changed_home = {
-        f"{n.type}:{n.normalized_name}"
-        for n in db.scalars(select(Node))
-        if n.id in homes and homes[n.id] != n.life_area_id
-    }
-    for key, point in before.items():
-        if key not in changed_home:
-            assert after[key] == point, key
+    db.expire_all()
+    seen_in = sources_by_node(db)
+    moved_band = 0
+    for node in db.scalars(select(Node)):
+        key = f"{node.type}:{node.normalized_name}"
+        if key not in before or homes[node.id] != node.life_area_id:
+            continue
+        if node.attributes.get("is_self"):
+            assert after[key] == before[key]
+        elif band_for(len(seen_in.get(node.id, ()))) == bands_before[node.id]:
+            assert after[key] == before[key], key
+        else:
+            # Seen in both sessions now: it left the rim for the middle band.
+            assert bands_before[node.id] == RIM
+            assert in_band(after[key], home_of_row(db, node), MIDDLE) or after[key] != before[key]
+            moved_band += 1
+    assert moved_band > 0
+    rows = {row.node_id: row.band for row in db.scalars(select(MapPosition))}
+    assert CORE not in rows.values() and MIDDLE in rows.values()
+
+
+def home_of_row(db: Session, node: Node) -> LifeArea:
+    graph = load_graph(db)
+    return home_of(next(n for n in graph.nodes() if n.id == node.id))
+
+
+def test_an_older_layout_is_replaced_once_with_everything_placed_again(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    use_oracle(providers)
+    process(user_id, providers, load_fixture("journal_one"))
+    with user_session(user_id) as session:
+        layout = session.scalars(select(MapLayout)).one()
+        layout.version = 1
+        for row in session.scalars(select(MapPosition)):
+            row.band = None
+    count = len(positions(db))
+
+    with user_session(user_id) as session:
+        assert place_new_concepts(session, user_id) == count
+    with user_session(user_id) as session:
+        newest = session.scalars(select(MapLayout).order_by(MapLayout.version.desc())).first()
+        assert newest is not None and newest.version == LAYOUT_VERSION
+        assert newest.parameters["seed"] == layout_seed(user_id)
+        placed = session.scalars(
+            select(MapPosition).where(MapPosition.layout_id == newest.id)
+        ).all()
+        assert len(placed) == count
+        # A second run places nothing: the positions are pinned again.
+        assert place_new_concepts(session, user_id) == 0
 
 
 def test_reprocessing_keeps_the_same_landmarks_and_pinned_positions(
@@ -131,7 +181,7 @@ def test_map_document(
     sign_in_and_load(signed_in, providers, account)
     document = signed_in.get(f"{API}/map").json()
 
-    assert document["layout_version"] == 1 and document["size"] == 1000
+    assert document["layout_version"] == LAYOUT_VERSION and document["size"] == 1000
     assert [r["key"] for r in document["regions"]] == [
         "love", "family", "friendships", "work", "body_health", "self",
     ]  # fmt: skip
