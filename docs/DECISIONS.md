@@ -716,7 +716,7 @@ Entry format:
   5. Concepts prompt version 2 and one live `make eval` (M6F-T6).
 - Reason: The findings come from M6-T3/T4 and decide whether the atlas is usable, which is what Stage A is for. Nothing here starts Stage B.
 - Alternatives considered: Folding it into M6-T5 (tuning); it is far more than tuning. Pulling M11 retrieval forward for typed questions; it would go past the gate and ahead of the safety floor.
-- Approved by owner: the plan for M6F was approved on 2026-12-06. The five items above are not recorded as approved until the owner confirms each.
+- Approved by owner: the plan for M6F was approved on 2026-12-06. Item 1 (vocabulary version 3, as proposed, `time_status` unchanged) was approved by the owner on 2026-12-06, after the discussion of chapters recorded in `docs/plan/IDEAS.md`. Items 4 and 5 are not recorded as approved until the owner confirms each.
 
 ## D-076 (2026-12-06) Turn cleanup: what is dropped, and what the classifier is sent (M6F-T2)
 
@@ -745,3 +745,12 @@ Entry format:
 - Reason: Each is the simplest form that keeps the later tasks possible: prices outside the data, a job where a write to the atlas needs a run, and a renderer prop (`highlightIds`) that Ljós's cited items can use in M11.
 - Alternatives considered: Storing a cost per call; a wrong price would then be stored for good. Searching with embeddings; it costs a call per keystroke and belongs with retrieval in M11.
 - Approved by owner: no. For the owner's review with M6F.
+
+## D-078 (2026-12-06) A point on the map is called a rune
+
+- Context: The screen says "concept", the docs say "item", the code says "node" and "landmark". The owner wanted one word for any point on the map, of any type, and wanted it beautiful.
+- Decision: The word is **rune** (plural runes): "these are your runes". It is the owner's word for what the owner sees. Code, the database and the vocabulary file keep their names (`Node`, `Landmark`, node types); a rune is a node as shown to the owner.
+- Not done: no screen, test or prompt has been changed, and neither has `docs/LJOS.md` or the persona file. Renaming on screen is a task of its own, to be done everywhere at once (map, evidence panel, review window, search, deleted list) so no screen mixes the two words. What Ljós calls them is a persona change and needs the owner's word separately.
+- Reason: Old Norse *rún* means a secret or a whispered counsel, and the runes are won from Yggdrasil, which fits the tree view the owner is considering (`docs/plan/IDEAS.md`). It works for a person, an event, a feeling or a goal alike.
+- Alternatives considered: aspect, landmark, ember, spark, star, lantern, seed (see `docs/plan/IDEAS.md`).
+- Approved by owner: yes, decided by the owner on 2026-12-06.

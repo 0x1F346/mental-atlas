@@ -10,6 +10,8 @@ disagree, v2 wins. Read the section you are working on before changing code.
 - Decisions and deviations: `docs/DECISIONS.md`
 - Vocabulary: `ontology/atlas.yaml` (readable copy: `docs/ONTOLOGY.md`)
 - The companion's scope: `docs/LJOS.md`
+- Ideas kept for later, not planned: `docs/plan/IDEAS.md`
+- A point on the map is a "rune" to the owner; `Node` and `Landmark` in code (D-078)
 
 ## Session routine
 - Start every session with /session-start.
