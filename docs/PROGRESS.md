@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6F-T4 (T1, T2, T3 done), on branch `m6f-first-session-fixes`. M6F is the fixes from the first real session (D-075).
-- Next step: M6F-T1 to T11 in order, then the owner extracts the real session again; then M6-T4 and M6-T5.
-- Blocked on: nothing for T1 and T3. Five items in D-075 need the owner's confirmation when their task starts (T2, T4, T6, T8). Open, not blocking: the purge question in D-071.
+- Current task: M6F-T4, waiting for the owner's confirmation of vocabulary version 3. Done on branch `m6f-first-session-fixes`, not merged: T1, T2, T3, T9, T10, T11. M6F is the fixes from the first real session (D-075).
+- Next step: M6F-T4 to T8 in order (T4, T6's live eval and T8 each need the owner's word), then the owner extracts the real session again; then M6-T4 and M6-T5.
+- Blocked on: the owner's confirmation of vocabulary version 3 (T4; T5, T6 and T7 depend on it), of the one re-placement of landmarks (T8), and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -32,6 +32,12 @@ In order. Nothing below has been done unless marked.
 14. Done 2026-12-05: M6R reviewed, its ten review defects fixed (D-074), and merged into `main`.
 15. D-071: purge removes deleted rows for good but keeps the edit log, whose before values can still hold a purged item's name or text. Keep it so (rule 20), or decide that purge should erase those values too.
 16. Review is now `always` for every source kind by default. Switch it off for a kind in Settings if you want v1's direct flow for it.
+17. M6F, before using the branch: run `make migrate` (migration 0007, the provider call table).
+18. M6F-T2: run the one live check of the Jev adapter, on invented text, about a cent: `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`. Claude Code was not allowed to run it. Check TypeSafe's retention terms and its price (`ATLAS_PRICES`; the figure in settings is from a third-party guide). Review the cleanup rules in D-076.
+19. M6F-T4: confirm or change vocabulary version 3 (D-075 item 1). T5, T6 and T7 wait for it.
+20. M6F-T8: confirm the one re-placement of every landmark (D-075 item 4).
+21. M6F-T6: confirm one live `make eval` for concepts prompt v2, about a quarter of a dollar (D-075 item 5).
+22. M6F: `make e2e` was not run (D-077). Say whether it may run against the local stack now that it holds the real session.
 
 ## Milestones
 v1 milestones, as built:
@@ -193,6 +199,13 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-06 (M6F, first part)
+- Done: the owner's notes from the first real session became milestone M6F (D-075), and six of its eleven tasks, one commit each on `m6f-first-session-fixes`: T1 (every provider call recorded; cost per step and per source on the source page), T2 (`clean_turns` stage with the Jev classifier behind `TurnClassifier`, D-076), T3 (edit a source's title and date; the atlas follows the date), T9 (connection kinds switched on and off), T10 (what connects two concepts), T11 (a search box that lights the matches). Choices in D-076 and D-077.
+- Verified by: `make verify` before every commit (last: 280 backend, 47 web tests, lint, types, generated-file check).
+- Not verified: `make e2e` was not run for any M6F task (D-077). The Jev adapter has made no live call; it is tested against a stub of the documented response. Nothing was looked at in a browser, and no screenshots were taken.
+- Unfinished: T4 to T8. T4, T8 and T6's live eval wait for the owner; T5, T6 and T7 depend on T4. Not merged.
+- Next: the owner's steps 17 to 22 above; then M6F-T4.
+
 ### 2026-12-05 (M6R review fixes)
 - Done: a code review of the whole M6R branch found ten defects; all ten are fixed, each with a regression test that fails without the fix (`tests/test_m6r_review_fixes.py`, one more in `web/src/atlas/deleted.test.tsx`). Deleted statements no longer reach the model on a reprocess from concepts; restore no longer revives a relationship to a deleted concept; a second edit in the review window adds to the first; a type change in review sees edited ends, and commit re-checks endpoints; a statement period is checked against stored dates; a slow change is shown as queued, not failed; a replayed edit that breaks a rule is skipped; relationships follow the Event they happened in (this also removes the purge collision from Known issues); the speaker-roles run keeps its usage when it waits; test data with review off keeps earlier rejections. Choices logged in D-074.
 - Verified: `make verify` (241 backend and 28 web tests) and `make e2e` (6 passed).
@@ -236,6 +249,9 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Departures from the working rules: several tasks were committed together where they shared one module (M2-T2/3/4/6/7, M3-T3 to T8, M4-T3 to T5, M5-T1 to T5); each commit message lists its tasks.
 
 ## Known issues
+- M6F: the map changes of T9, T10 and T11 and the source page changes of T1 and T3 have component tests only. No browser test covers them and none was run (D-077).
+- M6F-T3: dates the model worked out from the old source date (a statement's `about_from`, an event's `when`) are not shifted when the source date changes. Extract again to refresh them.
+- M6F-T10: connections are searched up to three steps and capped at 200 paths; two concepts joined only through "Me", or further apart, show as not connected.
 - Every provider adapter has now made one live call through `make smoke` (D-063). No prompt has been run against a live model on real extraction work yet (D-015).
 - The concepts schema is near the structured-outputs limits (20 of 24 optional properties) and near the compiled-grammar size limit (D-064). Adding attributes to the vocabulary may need the schema reshaped; the schema test catches the published limits but not the grammar size.
 - `docs/plan/IMPLEMENTATION_PLAN.md` is a text extract of the PDF, not the owner's Markdown export (D-002).

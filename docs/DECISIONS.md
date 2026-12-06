@@ -731,3 +731,17 @@ Entry format:
 - Reason: Conservative rules keep an owner's one-word answer, which plan v2 names as a hard case, and keep model calls to the few turns rules cannot settle.
 - Alternatives considered: Dropping "yeah" and "right" by rule; an agreement with what a therapist reflected back carries meaning. Keeping dropped turns as flagged segments; character positions are defined over all segments, so every later stage would need to skip them.
 - Approved by owner: the provider and the stage were asked for in the owner's notes of 2026-12-06 and in the approved plan. The rules above are for the owner's review.
+
+## D-077 (2026-12-06) Choices made in M6F-T1, T3, T9, T10 and T11
+
+- Context: The M6F plan left these open, or the code led somewhere the plan did not say.
+- Decision:
+  - T1, run cost. Adapters report counts to a collector (`providers/metering.py`); the worker stores them as `provider_calls` rows in their own transaction, so a failed or repeated attempt still counts. A row holds counts only. Prices are configuration (`ATLAS_PRICES`), and cost is worked out when read, so a corrected price corrects old runs. A call by a fake provider costs nothing; a call whose model has no price is shown as not priced, not as zero. The API fields are `spend` on a step and `total_spend` on a source (the plan said `cost` and `usage`).
+  - T3, source date. The change is a `redate` item job with its own run. It sets each statement's time from the source date and the statement's offset, and recomputes first and last seen for the concepts and relationships touched; running it twice changes nothing. Dates the model inferred from the old date are left alone and the page says so.
+  - T9, connection kinds. Six groups (causes, holds, belonging, needs, conflicts, about) over the seventeen relationship types. The choice lives in the page, not in the database or the address.
+  - T10, connections. The query parameters are `first` and `second` (the plan said `from` and `to`; `from` is a reserved word in Python). At most three steps and 200 paths. A path never passes through the owner's own node, since nearly everything connects through it.
+  - T11, search. Every word of the query must appear in one field of a concept: its name, one of its other names, or its description. Order: name, then other name, then description; at most 50. It reads through `GraphStore`, so deleted items are never found, and it makes no provider call. On the map, a comparison of two concepts takes precedence over search results for what is lit.
+- Not done: `make e2e`. It runs against the local stack, which now holds the owner's real session, and it changes the seed user's review settings while it runs. It waits for the owner's word. No browser test was written for M6F.
+- Reason: Each is the simplest form that keeps the later tasks possible: prices outside the data, a job where a write to the atlas needs a run, and a renderer prop (`highlightIds`) that Ljós's cited items can use in M11.
+- Alternatives considered: Storing a cost per call; a wrong price would then be stored for good. Searching with embeddings; it costs a call per keystroke and belongs with retrieval in M11.
+- Approved by owner: no. For the owner's review with M6F.
