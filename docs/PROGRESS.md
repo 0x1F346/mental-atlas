@@ -4,7 +4,8 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
 - Current task: none in progress. M6F (T1 to T13, the fixes from the first real session, D-075) is merged into `main` (2026-12-06, on the owner's word; not pushed).
-- Next step: the owner restarts `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
+- Next step for Claude Code: one unattended night agreed by the owner (D-089): M6-T5, then M7 to M11 in order, without a stop between milestones while `make verify` and `make e2e-scratch` pass; up to 15 dollars of live calls on invented fixtures; stop before M12.
+- Next step for the owner: restart `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 

@@ -910,3 +910,16 @@ Entry format:
 - Reason: The smallest change that makes the bands true as sources arrive, without placing a whole region again.
 - Approved by owner: handling the open items, on 2026-12-06. This rule is for the owner's review.
 
+## D-089 (2026-12-06) One unattended night: M6-T5, then M7 to M11
+
+- Context: With M6F merged, the owner asked for a large amount of work to run overnight. The Stage A gate is closed (the real session is not yet reviewed and committed, and the default models missed one scorecard target in each of two live runs), every milestone stops for review (D-058, D-061), and live scorecards need asking first.
+- Decision, each point the owner's answer on 2026-12-06:
+  - Stage B may be built before the Stage A gate is met. The gate's conditions stay open and stay the owner's: the real session reviewed and committed, and the live scorecard meeting its targets.
+  - The night's scope, in order: M6-T5 (tuning against the invented fixtures), then M7, M8, M9, M10 and M11. Stop before M12, whose first task is the owner's line-by-line review of the persona file.
+  - For this night only, one milestone follows the next without a stop, as long as `make verify` and `make e2e-scratch` pass. One branch and one report per milestone, each merged into `main` when its checks pass. If a check fails and cannot be fixed, the run stops there.
+  - Live calls on invented fixtures may cost up to 15 US dollars in total without asking. Every run and its cost is recorded. Live runs use the scratch database (D-087).
+  - The safety floor (M9) is built with Claude Code's draft wording for the distress and crisis replies and draft phrase lists, marked as not reviewed. Ljós is not to be used for real until the owner has read them and written their plan.
+- Not covered: anything that needs the owner's approval and is not named here (a vocabulary change beyond those approved in D-059, a new paid service, a notification, the persona file). Those stop the task and wait.
+- Reason: The owner's choice of pace. The work uses invented fixtures only, and each milestone is still checked and reported on its own.
+- Approved by owner: 2026-12-06.
+
