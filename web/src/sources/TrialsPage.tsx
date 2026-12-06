@@ -23,6 +23,10 @@ export function describeModels(models: Record<string, string>): string {
   return `${part('statements')} · ${part('concepts')}`
 }
 
+function plural(count: number, word: string): string {
+  return `${count} ${word}${count === 1 ? '' : 's'}`
+}
+
 function trialName(trial: Trial, index: number): string {
   return trial.label || `Trial ${index + 1}`
 }
@@ -165,7 +169,7 @@ export default function TrialsPage() {
         <p className="muted" data-testid="trial-estimate">
           {estimate === null
             ? 'No estimate yet: this source has no earlier run to go by.'
-            : `About ${formatCost(estimate)}, going by what this source's last run used. A different model reads and writes a different number of tokens, so take it as a guide.`}
+            : `${estimate > 0 && estimate < 0.01 ? 'Under $0.01' : `About ${formatCost(estimate)}`}, going by what this source's last run used. A different model reads and writes a different number of tokens, so take it as a guide.`}
         </p>
         <div className="row">
           <button type="button" onClick={start}>
@@ -206,9 +210,9 @@ export default function TrialsPage() {
                 {trial.spend.calls > 0 && <p className="source-meta">{formatSpend(trial.spend)}</p>}
                 {['succeeded', 'promoted'].includes(trial.status) && (
                   <p className="source-meta">
-                    {trial.counts.statements} statements · {trial.counts.concepts} concepts (
+                    {plural(trial.counts.statements, 'statement')} · {plural(trial.counts.concepts, 'concept')} (
                     {trial.counts.new_concepts} new, {trial.counts.matched_concepts} already in your atlas) ·{' '}
-                    {trial.counts.relationships} relationships
+                    {plural(trial.counts.relationships, 'relationship')}
                   </p>
                 )}
                 <div className="row">
