@@ -793,3 +793,18 @@ Entry format:
 - Reason: The relationship is one fact and should be stated once, in its own field, where a label can sit beside it.
 - Alternatives considered: Rewriting stored names and descriptions of people already in the atlas; the pipeline never changes meaning in place (rule 4), and the owner can edit them.
 - Approved by owner: prompt version 2 is in the approved M6F plan. Its live run is not approved yet (D-075 item 5).
+
+## D-082 (2026-12-06) Choices made in M6F-T7: one concept in more than one life area
+
+- Context: A family member who is also a co-worker sits in one life area on the map. The graph can already say both (two groups); the map could not.
+- Decision:
+  - A new owner-set column, `nodes.also_in`: the other life areas the concept belongs to. It is set in Edit ("Also appears in"), logged in the edit history with before and after, and re-applied after a reprocess like any other edit. Never set by a model, and never automatic.
+  - The home area is never in the list, and the owner's own concept has none.
+  - The map draws an echo in each such area: a small dashed twin, joined to the original by a faint line. Selecting it selects the original. A filter or a search that hides or dims the original does the same to its echoes.
+  - Storage: `map_positions.area`, null for a concept's own position and a life area for an echo. The one unique constraint became two partial unique indexes (migration 0009). An echo is placed once in its area and then pinned, like every position; it goes when the owner removes the area.
+  - API: a landmark carries `echoes` (area, x, y). The plan said a separate landmark with `echo_of`; echoes inside the landmark keep one id per concept, so selection, filters and search need no second lookup.
+  - Only a concept already in the atlas can be given other areas, not one still in review.
+- Not done: an echo takes no part in neighbour pull or border pull, and is not labelled on the map. With T8 it will be sampled inside its band like any landmark.
+- Reason: The owner asked to link across sections. An echo shows the concept where the owner would look for it without making two concepts of one.
+- Alternatives considered: Echoes from life-area weights, automatically; it would fill the map with twins the owner never asked for.
+- Approved by owner: in the approved M6F plan. The details above are for the owner's review.

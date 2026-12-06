@@ -1134,9 +1134,42 @@ button.lm:hover .orb {
   opacity: 0.22;
 }
 
+/* The same concept shown in a second life area: a small twin joined to the original. */
+.lm.echo .orb {
+  border-style: dashed;
+}
+
+.echo-link {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+
 /* Something that is over: still there, drawn quieter. */
 .lm.past:not(.selected):not(.dimmed) {
   opacity: 0.55;
+}
+
+.also-in {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+.also-in legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.also-in .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .label-chips {

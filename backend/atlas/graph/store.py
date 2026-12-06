@@ -39,6 +39,7 @@ class GraphNode:
     life_area: str | None
     life_area_weights: dict[str, float]
     is_system: bool
+    also_in: tuple[str, ...] = ()
 
     @property
     def is_self(self) -> bool:
@@ -192,6 +193,7 @@ def load_graph(session: Session, *, include_unsorted: bool = False) -> InMemoryG
             life_area=areas.get(n.life_area_id) if n.life_area_id else None,
             life_area_weights=dict(n.life_area_weights),
             is_system=n.is_system,
+            also_in=tuple(n.also_in),
         )
         for n in session.scalars(
             select(Node)

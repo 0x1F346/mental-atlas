@@ -27,7 +27,7 @@ from atlas.domain.generated.vocabulary import (
 )
 from atlas.domain.rules import EvidenceFact
 from atlas.domain.text import collapse_whitespace
-from atlas.review.items import EDGE_FIELDS, NODE_FIELDS, STATEMENT_FIELDS
+from atlas.review.items import COMMITTED_NODE_FIELDS, EDGE_FIELDS, NODE_FIELDS, STATEMENT_FIELDS
 
 MAX_NAME_CHARS = 200
 MAX_TEXT_CHARS = 2000
@@ -131,14 +131,18 @@ def clean_node_edit(
     edges: Sequence[EdgeEnd],
     *,
     confirm: bool = False,
+    committed: bool = False,
 ) -> NodeEdit:
     """Name, description, type, kind, type-specific fields, home life area, aliases.
+
+    `committed` is true for a concept already in the atlas, which can also be given
+    other life areas to appear in (`also_in`).
 
     `current` holds the node's type, kind and attributes. `facts` is its evidence, for
     the diagnosis rule. A type change must leave every relationship valid; the ones it
     would not are refused until the owner confirms they go.
     """
-    _only(payload, NODE_FIELDS, "concept")
+    _only(payload, COMMITTED_NODE_FIELDS if committed else NODE_FIELDS, "concept")
     out: dict[str, Any] = {}
     if "name" in payload:
         out["name"] = _text(payload["name"], "The name", MAX_NAME_CHARS, required=True)
@@ -201,6 +205,13 @@ def clean_node_edit(
                 out["life_area"] = LifeArea(str(payload["life_area"])).value
             except ValueError as error:
                 raise EditRefused("unknown_life_area", "That is not a life area.") from error
+    if "also_in" in payload:
+        areas = payload["also_in"]
+        try:
+            assert isinstance(areas, list)
+            out["also_in"] = sorted({LifeArea(str(area)).value for area in areas})
+        except (AssertionError, ValueError) as error:
+            raise EditRefused("unknown_life_area", "That is not a life area.") from error
     if "aliases" in payload:
         aliases = payload["aliases"]
         if not isinstance(aliases, list) or not all(isinstance(a, str) for a in aliases):

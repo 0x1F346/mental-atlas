@@ -259,6 +259,8 @@ class Node(SoftDeletable, Row):
     is_system: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Fields the owner set by hand ("name", "life_area"); a later commit never overwrites them.
     owner_set: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    # Other life areas the owner says this belongs to; the map shows an echo of it in each.
+    also_in: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     embedding: Mapped[Any | None] = mapped_column(Vector())
     embedding_model: Mapped[str | None]
     embedding_dimension: Mapped[int | None]
@@ -394,6 +396,8 @@ class MapPosition(Row):
 
     node_id: Mapped[uuid.UUID] = mapped_column(_fk("nodes.id"))
     layout_id: Mapped[uuid.UUID] = mapped_column(_fk("map_layouts.id"))
+    # Null for the concept's own position; a life area for an echo of it there.
+    area: Mapped[str | None]
     x: Mapped[float] = mapped_column(Float)
     y: Mapped[float] = mapped_column(Float)
     placed_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())

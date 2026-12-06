@@ -38,6 +38,20 @@ def home_of(node: GraphNode) -> LifeArea:
     return LifeArea(node.life_area) if node.life_area else LifeArea.SELF
 
 
+ECHO_MARK = "@"
+
+
+def echo_id(node_id: uuid.UUID, area: str) -> str:
+    return f"{node_id}{ECHO_MARK}{area}"
+
+
+def echo_areas(node: GraphNode) -> list[str]:
+    """The other life areas the owner put this concept in, where an echo of it is drawn."""
+    if node.is_self:
+        return []
+    return sorted(area for area in node.also_in if area != home_of(node).value)
+
+
 def place_new_concepts(session: Session, user_id: uuid.UUID) -> int:
     """Place every active concept that has no position. Returns how many were placed."""
     layout, geometry = current_layout(session, user_id)
@@ -48,6 +62,13 @@ def place_new_concepts(session: Session, user_id: uuid.UUID) -> int:
     existing: dict[str, tuple[float, float]] = {}
     for row in rows:
         node = on_map.get(row.node_id)
+        if row.area is not None:
+            # An echo goes when the owner no longer has the concept in that area.
+            if node is None or row.area not in echo_areas(node):
+                session.execute(delete(MapPosition).where(MapPosition.id == row.id))
+            else:
+                existing[echo_id(row.node_id, row.area)] = (row.x, row.y)
+            continue
         # A position goes when its concept leaves the map, or when its home area changes.
         moved_home = (
             node is not None
@@ -71,9 +92,28 @@ def place_new_concepts(session: Session, user_id: uuid.UUID) -> int:
         for node in on_map.values()
         if str(node.id) not in existing
     ]
-    for node_id, (x, y) in place(geometry, existing, new).items():
+    # An echo sits in its own area by that area alone: no weights, no neighbours.
+    new += [
+        ToPlace(
+            id=echo_id(node.id, area),
+            key=f"{node.type}:{node.normalized_name}@{area}",
+            home=LifeArea(area),
+        )
+        for node in on_map.values()
+        for area in echo_areas(node)
+        if echo_id(node.id, area) not in existing
+    ]
+    for placed_id, (x, y) in place(geometry, existing, new).items():
+        node_id, _, area = placed_id.partition(ECHO_MARK)
         session.add(
-            MapPosition(user_id=user_id, node_id=uuid.UUID(node_id), layout_id=layout.id, x=x, y=y)
+            MapPosition(
+                user_id=user_id,
+                node_id=uuid.UUID(node_id),
+                layout_id=layout.id,
+                x=x,
+                y=y,
+                area=area or None,
+            )
         )
     session.flush()
     return len(new)

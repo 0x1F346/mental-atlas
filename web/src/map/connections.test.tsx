@@ -76,6 +76,7 @@ function mark(id: string, x: number): Landmark {
     status_line: 's',
     is_hypothesis: false,
     labels: {},
+    echoes: [],
     noticed_by: ['self'],
     evidence_count: 1,
     first_seen_at: null,

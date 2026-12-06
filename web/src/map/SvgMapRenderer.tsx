@@ -15,6 +15,7 @@ import {
   prominentIds,
   typeColour,
 } from './appearance'
+import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { insetPolygon, myceliumPaths, namePosition, outlinePath, softenPolygon, strand } from './tissue'
 import type { Landmark, MapRendererProps, RelationshipLine } from './types'
 
@@ -299,6 +300,19 @@ export default function SvgMapRenderer({
               <path d={inner} className="memb2" />
             </g>
           ))}
+          {visible.flatMap((mark) =>
+            mark.echoes.map((echo) => (
+              <line
+                key={`${mark.id}@${echo.area}`}
+                className="echo-link"
+                x1={mark.x}
+                y1={mark.y}
+                x2={echo.x}
+                y2={echo.y}
+                style={{ stroke: typeColour(mark.type) }}
+              />
+            )),
+          )}
         </g>
       </svg>
 
@@ -363,6 +377,36 @@ export default function SvgMapRenderer({
                 </span>
               )
             })}
+        {visible.flatMap((mark) =>
+          mark.echoes.map((echo) => {
+            const chosen = mark.id === selectedNodeId || mark.id === compareNodeId
+            const label = `${landmarkLabel(mark)}, also in ${LIFE_AREA_LABELS[echo.area]}`
+            return (
+              <button
+                key={`${mark.id}@${echo.area}`}
+                type="button"
+                className={`lm echo compact status-${mark.status}${chosen ? ' selected' : ''}${highlightIds && !highlightIds.has(mark.id) && !chosen ? ' dimmed' : ''}`}
+                style={
+                  {
+                    left: `${echo.x * scale}px`,
+                    top: `${echo.y * scale}px`,
+                    '--d': '14px',
+                    '--c': typeColour(mark.type),
+                    '--o': 0.6,
+                  } as CSSProperties
+                }
+                aria-label={label}
+                aria-pressed={chosen}
+                title={label}
+                data-echo-of={mark.id}
+                data-area={echo.area}
+                onClick={(event) => (event.shiftKey ? onSelectNode(mark.id, true) : onSelectNode(mark.id))}
+              >
+                <span className="orb" aria-hidden="true" />
+              </button>
+            )
+          }),
+        )}
         {visible.map((mark, index) => {
           const lit = highlightIds?.has(mark.id) ?? false
           const chosen = mark.id === selectedNodeId || mark.id === compareNodeId

@@ -56,6 +56,7 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
     ),
   )
   const [otherNames, setOtherNames] = useState((node?.aliases ?? []).join(', '))
+  const [alsoIn, setAlsoIn] = useState<Set<LifeArea>>(new Set(node?.also_in ?? []))
   const [into, setInto] = useState('')
   const [splitIds, setSplitIds] = useState<Set<string>>(new Set())
   const [splitName, setSplitName] = useState('')
@@ -90,6 +91,10 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
     if (!isSelf) {
       const attributes = attributesToSave(node.attributes, labels, nodeType, nodeType !== node.type)
       if (attributes) changes.attributes = attributes
+    }
+    if (!isSelf) {
+      const areas = LIFE_AREAS.filter((area) => alsoIn.has(area) && area !== lifeArea)
+      if ([...areas].sort().join() !== [...node.also_in].sort().join()) changes.also_in = areas
     }
     const names = parseNames(otherNames)
     if (names.join('\n') !== node.aliases.join('\n')) changes.aliases = names
@@ -231,6 +236,24 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
                   ))}
                 </select>
               </label>
+              <fieldset className="field also-in">
+                <legend>Also appears in</legend>
+                {LIFE_AREAS.filter((area) => area !== lifeArea).map((area) => (
+                  <label key={area} className="check">
+                    <input
+                      type="checkbox"
+                      checked={alsoIn.has(area)}
+                      onChange={() => {
+                        const next = new Set(alsoIn)
+                        if (next.has(area)) next.delete(area)
+                        else next.add(area)
+                        setAlsoIn(next)
+                      }}
+                    />
+                    {LIFE_AREA_LABELS[area]}
+                  </label>
+                ))}
+              </fieldset>
               {Object.entries(ownerFields(nodeType)).map(([field, values]) => (
                 <label className="field" key={field}>
                   {LABEL_NAMES[field] ?? field}

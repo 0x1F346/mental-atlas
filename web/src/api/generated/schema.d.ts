@@ -705,6 +705,17 @@ export interface components {
             /** Type */
             type: string | null;
         };
+        /**
+         * Echo
+         * @description A second place the same concept is drawn, in another life area the owner chose.
+         */
+        Echo: {
+            area: components["schemas"]["LifeArea"];
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -869,6 +880,11 @@ export interface components {
         };
         /** Landmark */
         Landmark: {
+            /**
+             * Echoes
+             * @default []
+             */
+            echoes: components["schemas"]["Echo"][];
             /** Evidence Count */
             evidence_count: number;
             /** First Seen At */
@@ -967,6 +983,11 @@ export interface components {
         NodeDetail: {
             /** Aliases */
             aliases: string[];
+            /**
+             * Also In
+             * @default []
+             */
+            also_in: components["schemas"]["LifeArea"][];
             /** Attributes */
             attributes: {
                 [key: string]: unknown;

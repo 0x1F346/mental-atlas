@@ -175,6 +175,7 @@ def snapshot(session: Session, kind: Target, row: Any) -> dict[str, Any]:
             "attributes": dict(row.attributes),
             "life_area": area.key if area else None,
             "aliases": [a for a in aliases if a != row.name],
+            "also_in": list(row.also_in),
             "owner_set": list(row.owner_set),
         }
     if kind is Target.EDGE:
@@ -537,7 +538,7 @@ def edit_node(
     ]
     current = {"type": node.type, "kind": node.kind, "attributes": dict(node.attributes)}
     change = clean_node_edit(
-        current, changes, _facts(session, "node", node.id), ends, confirm=confirm
+        current, changes, _facts(session, "node", node.id), ends, confirm=confirm, committed=True
     )
     payload = change.payload
     owner_set = set(node.owner_set)
@@ -564,6 +565,12 @@ def edit_node(
                 select(LifeArea.id).where(LifeArea.key == payload["life_area"])
             )
             owner_set.add("life_area")
+    if "also_in" in payload:
+        node.also_in = list(payload["also_in"])
+    # An echo is for another area: never the home, and never for the owner's own concept.
+    home = session.get(LifeArea, node.life_area_id) if node.life_area_id else None
+    kept = [a for a in node.also_in if home is None or a != home.key]
+    node.also_in = [] if node.attributes.get("is_self") else kept
     if "aliases" in payload:
         names = list(payload["aliases"])
     _set_aliases(session, node, names)

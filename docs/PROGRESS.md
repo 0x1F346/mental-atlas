@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6F-T7. Done on branch `m6f-first-session-fixes`, not merged: T1 to T6, T9, T10, T11. M6F is the fixes from the first real session (D-075).
-- Next step: M6F-T7, then T8 (T8 and the live eval for T6's prompt each need the owner's word), then the owner extracts the real session again; then M6-T4 and M6-T5.
-- Blocked on: nothing for T7. The owner's confirmation of the one re-placement of landmarks (T8) and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
+- Current task: M6F-T8, waiting for the owner's word. Done on branch `m6f-first-session-fixes`, not merged: every other M6F task (T1 to T7, T9 to T11). M6F is the fixes from the first real session (D-075).
+- Next step: M6F-T8 and the live eval for T6's prompt, each on the owner's word, then the owner extracts the real session again; then M6-T4 and M6-T5.
+- Blocked on: the owner, for everything left in M6F. The owner's confirmation of the one re-placement of landmarks (T8) and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -32,7 +32,7 @@ In order. Nothing below has been done unless marked.
 14. Done 2026-12-05: M6R reviewed, its ten review defects fixed (D-074), and merged into `main`.
 15. D-071: purge removes deleted rows for good but keeps the edit log, whose before values can still hold a purged item's name or text. Keep it so (rule 20), or decide that purge should erase those values too.
 16. Review is now `always` for every source kind by default. Switch it off for a kind in Settings if you want v1's direct flow for it.
-17. M6F, before using the branch: run `make migrate` (migrations 0007, the provider call table, and 0008, vocabulary version 3).
+17. M6F, before using the branch: run `make migrate` (migrations 0007, the provider call table; 0008, vocabulary version 3; 0009, one concept in several life areas).
 18. M6F-T2: run the one live check of the Jev adapter, on invented text, about a cent: `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`. Claude Code was not allowed to run it. Check TypeSafe's retention terms and its price (`ATLAS_PRICES`; the figure in settings is from a third-party guide). Review the cleanup rules in D-076.
 19. Done 2026-12-06: vocabulary version 3 approved as proposed (D-075 item 1, D-079).
 20. M6F-T8: confirm the one re-placement of every landmark (D-075 item 4).
@@ -117,7 +117,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set (approved 2026-12-06, D-079). Run `make migrate` (0008).
 - [x] M6F-T5: Edit, show and filter by labels (D-080): label and other-name controls in Edit, chips in the panel, Time and Goals filter rows, past items drawn quieter.
 - [x] M6F-T6: People that read properly (D-081): who a person is beside the type, the "Who is this?" card in review, concepts prompt v2. `make eval-fake` passes; the live `make eval` for prompt v2 has NOT been run and needs the owner's word.
-- [ ] M6F-T7: One item in two sections (echo landmarks).
+- [x] M6F-T7: One item in two sections (D-082): "Also appears in" in Edit; a small twin in each extra area, joined to the original. Run `make migrate` (0009).
 - [ ] M6F-T8: Wider gaps and radial bands; one re-placement. Needs the owner's confirmation.
 - [x] M6F-T9: Relationship-type toggles (six connection kinds; they filter the strands and the Related list).
 - [x] M6F-T10: What connects two items (shift-click a second concept, or "See what connects this to…"; up to three steps, never through "Me").
@@ -199,6 +199,13 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-06 (M6F, second part)
+- Done: the owner approved vocabulary version 3 and named a point on the map a "rune" (D-078). T4 (vocabulary version 3, labels only the owner sets, D-079), T5 (set, show and filter by labels, D-080), T6 (who a person is, the "Who is this?" card, concepts prompt v2, D-081), T7 (one concept in several life areas, D-082), one commit each. `docs/plan/IDEAS.md` started: the tree view, constellations, ages and chapters.
+- Verified by: `make verify` before every commit (last: 289 backend, 54 web tests, lint, types, generated-file check); `make eval-fake` after prompt v2.
+- Not verified: nothing was looked at in a browser, `make e2e` was not run, and concepts prompt v2 has not met a live model.
+- Unfinished: T8 (wider gaps, radial bands, one re-placement) and the live `make eval`, both waiting for the owner. The screens still say "concept"; renaming them to "rune" is not scheduled.
+- Next: the owner's steps 17, 18 and 20 to 22 above; then M6F-T8.
+
 ### 2026-12-06 (M6F, first part)
 - Done: the owner's notes from the first real session became milestone M6F (D-075), and six of its eleven tasks, one commit each on `m6f-first-session-fixes`: T1 (every provider call recorded; cost per step and per source on the source page), T2 (`clean_turns` stage with the Jev classifier behind `TurnClassifier`, D-076), T3 (edit a source's title and date; the atlas follows the date), T9 (connection kinds switched on and off), T10 (what connects two concepts), T11 (a search box that lights the matches). Choices in D-076 and D-077.
 - Verified by: `make verify` before every commit (last: 280 backend, 47 web tests, lint, types, generated-file check).

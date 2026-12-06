@@ -186,6 +186,29 @@
         "title": "DeletedItemOut",
         "type": "object"
       },
+      "Echo": {
+        "description": "A second place the same concept is drawn, in another life area the owner chose.",
+        "properties": {
+          "area": {
+            "$ref": "#/components/schemas/LifeArea"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "area",
+          "x",
+          "y"
+        ],
+        "title": "Echo",
+        "type": "object"
+      },
       "ErrorBody": {
         "properties": {
           "code": {
@@ -575,6 +598,14 @@
       },
       "Landmark": {
         "properties": {
+          "echoes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Echo"
+            },
+            "title": "Echoes",
+            "type": "array"
+          },
           "evidence_count": {
             "title": "Evidence Count",
             "type": "integer"
@@ -840,6 +871,14 @@
               "type": "string"
             },
             "title": "Aliases",
+            "type": "array"
+          },
+          "also_in": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/LifeArea"
+            },
+            "title": "Also In",
             "type": "array"
           },
           "attributes": {

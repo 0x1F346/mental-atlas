@@ -48,6 +48,14 @@ class Region(BaseModel):
     polygon: list[list[float]]
 
 
+class Echo(BaseModel):
+    """A second place the same concept is drawn, in another life area the owner chose."""
+
+    area: LifeArea
+    x: float
+    y: float
+
+
 class Landmark(BaseModel):
     id: uuid.UUID
     type: NodeType
@@ -67,6 +75,7 @@ class Landmark(BaseModel):
     is_self: bool
     source_ids: list[uuid.UUID]
     labels: dict[str, str] = {}
+    echoes: list[Echo] = []
 
 
 class MapDocument(BaseModel):
@@ -141,6 +150,8 @@ class NodeDetail(NodeSummary):
     attributes: dict[str, object]
     aliases: list[str]
     life_area: LifeArea
+    # Other life areas the owner put this in.
+    also_in: list[LifeArea] = []
     noticed_by: list[NoticedBy]
     evidence_count: int
     first_seen_at: datetime.datetime | None
@@ -211,10 +222,19 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         )
         for area in (*WEDGES, LifeArea.SELF)
     ]
-    positions = {
-        row.node_id: (row.x, row.y)
-        for row in db.scalars(select(MapPosition).where(MapPosition.layout_id == layout.id))
-    }
+    positions: dict[uuid.UUID, tuple[float, float]] = {}
+    echoes: dict[uuid.UUID, list[Echo]] = {}
+    for row in db.scalars(
+        select(MapPosition)
+        .where(MapPosition.layout_id == layout.id)
+        .order_by(MapPosition.area.nulls_first())
+    ):
+        if row.area is None:
+            positions[row.node_id] = (row.x, row.y)
+        else:
+            echoes.setdefault(row.node_id, []).append(
+                Echo(area=LifeArea(row.area), x=row.x, y=row.y)
+            )
     sources: dict[uuid.UUID, set[uuid.UUID]] = {}
     for node_id, source_id in db.execute(
         select(Evidence.target_id, Statement.source_id)
@@ -240,6 +260,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 last_seen_at=node.last_seen_at,
                 is_self=node.is_self,
                 source_ids=sorted(sources.get(node.id, set())),
+                echoes=echoes.get(node.id, []),
             )
         )
     return MapDocument(
@@ -354,6 +375,7 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
         attributes=node.attributes,
         aliases=[alias for alias in aliases if alias != node.name],
         life_area=_home(node),
+        also_in=[LifeArea(a) for a in node.also_in if a != _home(node).value and not node.is_self],
         noticed_by=[NoticedBy(n) for n in node.noticed_by],
         evidence_count=node.evidence_count,
         first_seen_at=node.first_seen_at,

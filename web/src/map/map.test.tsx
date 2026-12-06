@@ -38,6 +38,7 @@ function landmark(id: string, more: Partial<Landmark> = {}): Landmark {
     is_self: false,
     source_ids: ['s1'],
     labels: {},
+    echoes: [],
     ...more,
   }
 }
@@ -297,6 +298,7 @@ const NODE: NodeDetail = {
   labels: {},
   aliases: [],
   life_area: 'family',
+  also_in: [],
   evidence_count: 2,
   first_seen_at: '2026-01-12T10:00:00Z',
   last_seen_at: '2026-01-19T10:00:00Z',
