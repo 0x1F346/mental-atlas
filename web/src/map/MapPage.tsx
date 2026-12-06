@@ -5,11 +5,20 @@ import { api, unwrap, type Source } from '../api/client'
 import { NODE_TYPES, type NodeType } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
+import ConnectionPanel from './ConnectionPanel'
 import EvidencePanel from './EvidencePanel'
 import Legend from './Legend'
 import { CONNECTION_GROUPS, type ConnectionGroup, typesIn } from './relationships'
 import SvgMapRenderer from './SvgMapRenderer'
-import type { Evidence, Landmark, MapDocument, MapRenderer, NodeDetail, RelationshipLine } from './types'
+import type {
+  Connections,
+  Evidence,
+  Landmark,
+  MapDocument,
+  MapRenderer,
+  NodeDetail,
+  RelationshipLine,
+} from './types'
 
 // The one place the renderer is chosen.
 const Renderer: MapRenderer = SvgMapRenderer
@@ -52,6 +61,11 @@ export default function MapPage() {
   const [edgeId, setEdgeId] = useState<string | null>(null)
   const [node, setNode] = useState<NodeDetail | null>(null)
   const [evidence, setEvidence] = useState<Evidence | null>(null)
+  // A second concept, chosen to see what connects it to the selected one.
+  const [compareId, setCompareId] = useState<string | null>(null)
+  const [connections, setConnections] = useState<Connections | null>(null)
+  // After "See what connects this to…", the next landmark picked becomes the second one.
+  const [picking, setPicking] = useState(false)
   // Connection kinds switched off: their strands and Related entries are not shown.
   const [hiddenGroups, setHiddenGroups] = useState<Set<ConnectionGroup>>(new Set())
   const [moreOpen, setMoreOpen] = useState(false)
@@ -98,15 +112,46 @@ export default function MapPage() {
     }
   }, [nodeId, edgeId, version])
 
+  useEffect(() => {
+    let cancelled = false
+    // An answer for an earlier pair is ignored below, so nothing needs clearing here.
+    if (!nodeId || !compareId) return
+    api
+      .GET('/api/v1/connections', { params: { query: { first: nodeId, second: compareId } } })
+      .then((result) => !cancelled && setConnections(unwrap(result)))
+      .catch(() => !cancelled && setFailed(true))
+    return () => {
+      cancelled = true
+    }
+  }, [nodeId, compareId, version])
+
   const hidden = useMemo(() => (map ? hiddenLandmarks(map.landmarks, filters) : new Set<string>()), [map, filters])
   const typesPresent = useMemo(
     () => NODE_TYPES.filter((type) => map?.landmarks.some((mark) => mark.type === type)),
     [map],
   )
   const hiddenTypes = useMemo(() => typesIn(hiddenGroups), [hiddenGroups])
+  const comparing = connections !== null && connections.first.id === nodeId && connections.second.id === compareId
+  const highlightIds = useMemo(
+    () =>
+      comparing && connections
+        ? new Set([connections.first.id, connections.second.id, ...connections.between.map((item) => item.id)])
+        : null,
+    [comparing, connections],
+  )
   const lines: RelationshipLine[] = useMemo(
     () =>
-      node && node.id === nodeId
+      comparing && connections
+        ? connections.edges
+            .filter((edge) => !hiddenTypes.has(edge.type))
+            .map((edge) => ({
+              edgeId: edge.edge_id,
+              type: edge.type,
+              fromId: edge.from_id,
+              otherId: edge.to_id,
+              isHypothesis: edge.is_hypothesis,
+            }))
+        : node && node.id === nodeId
         ? node.relationships
             .filter((relationship) => !hiddenTypes.has(relationship.type))
             .map((relationship) => ({
@@ -116,12 +161,20 @@ export default function MapPage() {
             isHypothesis: relationship.is_hypothesis,
             }))
         : [],
-    [node, nodeId, hiddenTypes],
+    [node, nodeId, hiddenTypes, comparing, connections],
   )
 
-  function selectNode(id: string | null) {
+  function selectNode(id: string | null, compare = false) {
+    if ((compare || picking) && id && nodeId && id !== nodeId) {
+      setCompareId(id)
+      setEdgeId(null)
+      setPicking(false)
+      return
+    }
     setNodeId(id)
     setEdgeId(null)
+    setCompareId(null)
+    setPicking(false)
   }
 
   function applied(gone: boolean) {
@@ -168,11 +221,29 @@ export default function MapPage() {
             document={map}
             hiddenIds={hidden}
             selectedNodeId={nodeId}
+            compareNodeId={compareId}
+            highlightIds={highlightIds}
             selectedEdgeId={edgeId}
             lines={lines}
             onSelectNode={selectNode}
-            onSelectEdge={setEdgeId}
+            onSelectEdge={(id) => {
+              if (comparing && connections) {
+                // A strand between two concepts: open it from the concept it starts at.
+                const edge = connections.edges.find((item) => item.edge_id === id)
+                if (edge) setNodeId(edge.from_id)
+                setCompareId(null)
+              }
+              setEdgeId(id)
+            }}
           />
+          {picking && (
+            <p className="map-hint glass" role="status">
+              Choose a second concept on the map.{' '}
+              <button type="button" className="linklike" onClick={() => setPicking(false)}>
+                Cancel
+              </button>
+            </p>
+          )}
 
           <section className={`map-toolbar glass${filtersFolded ? ' folded' : ''}`} aria-label="Filters">
             <button
@@ -267,7 +338,20 @@ export default function MapPage() {
           )}
           <Legend />
         </div>
-        {evidence && nodeId && (
+        {comparing && connections && (
+          <ConnectionPanel
+            connections={connections}
+            hiddenTypes={hiddenTypes}
+            onSelectNode={(id) => selectNode(id)}
+            onOpenEdge={(fromId, id) => {
+              setCompareId(null)
+              setNodeId(fromId)
+              setEdgeId(id)
+            }}
+            onClose={() => setCompareId(null)}
+          />
+        )}
+        {!comparing && evidence && nodeId && (
           <EvidencePanel
             node={edgeId ? null : node}
             evidence={evidence}
@@ -277,6 +361,7 @@ export default function MapPage() {
             landmarks={map.landmarks}
             onApplied={applied}
             hiddenTypes={hiddenTypes}
+            onCompare={() => setPicking(true)}
           />
         )}
       </div>

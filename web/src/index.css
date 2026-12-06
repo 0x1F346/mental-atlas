@@ -1082,6 +1082,32 @@ button.lm:hover .orb {
   animation: halo 4.5s ease-in-out infinite;
 }
 
+.map-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  z-index: 5;
+}
+
+.panel-compare {
+  padding: 0 1.25rem;
+  font-size: 0.85rem;
+}
+
+.connection-steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lm.dimmed {
+  opacity: 0.22;
+}
+
 .lm.selected {
   z-index: 5;
 }

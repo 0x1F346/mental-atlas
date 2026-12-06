@@ -26,7 +26,7 @@ from atlas.domain.generated.vocabulary import (
     Status,
 )
 from atlas.graph.geometry import SIZE, WEDGES
-from atlas.graph.store import GraphEdge, GraphNode, GraphStore, load_graph
+from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
 from atlas.pipeline.place import current_layout
 
 router = APIRouter(tags=["map"])
@@ -95,6 +95,30 @@ class RelationshipOut(BaseModel):
     valid_from: datetime.date | None
     valid_to: datetime.date | None
     other: NodeSummary
+
+
+class ConnectionEdge(BaseModel):
+    edge_id: uuid.UUID
+    type: RelationshipType
+    from_id: uuid.UUID
+    to_id: uuid.UUID
+    status: Status
+    is_hypothesis: bool
+    evidence_count: int
+
+
+class ConnectionsOut(BaseModel):
+    """What connects two concepts: the concepts in between and the relationships used."""
+
+    first: NodeSummary
+    second: NodeSummary
+    # Concepts on a path between the two, nearest to `first` first.
+    between: list[NodeSummary]
+    edges: list[ConnectionEdge]
+    # The two are related directly, whatever else connects them.
+    direct: bool
+    max_hops: int
+    truncated: bool
 
 
 class NodeDetail(NodeSummary):
@@ -204,6 +228,38 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         )
     return MapDocument(
         layout_version=layout.version, size=SIZE, regions=regions, landmarks=landmarks
+    )
+
+
+@router.get("/connections")
+def get_connections(first: uuid.UUID, second: uuid.UUID, graph: GraphDep) -> ConnectionsOut:
+    """What lies between two concepts, up to three relationships apart."""
+    one, other = graph.node(first), graph.node(second)
+    if one is None or other is None:
+        raise ApiError(404, "node_not_found", "No such concept.")
+    if first == second:
+        raise ApiError(422, "same_concept", "Choose two different concepts.")
+    found = graph.connections(first, second)
+    ends = {first, second}
+    return ConnectionsOut(
+        first=_summary(one),
+        second=_summary(other),
+        between=[_summary(node) for node in found.nodes],
+        edges=[
+            ConnectionEdge(
+                edge_id=edge.id,
+                type=RelationshipType(edge.type),
+                from_id=edge.from_id,
+                to_id=edge.to_id,
+                status=Status(edge.status),
+                is_hypothesis=Status(edge.status) is Status.HYPOTHESIS,
+                evidence_count=edge.evidence_count,
+            )
+            for edge in found.edges
+        ],
+        direct=any({edge.from_id, edge.to_id} == ends for edge in found.edges),
+        max_hops=MAX_HOPS,
+        truncated=found.truncated,
     )
 
 

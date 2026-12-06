@@ -55,6 +55,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/connections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Connections
+         * @description What lies between two concepts, up to three relationships apart.
+         */
+        get: operations["get_connections_api_v1_connections_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deleted": {
         parameters: {
             query?: never;
@@ -595,6 +615,48 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** ConnectionEdge */
+        ConnectionEdge: {
+            /**
+             * Edge Id
+             * Format: uuid
+             */
+            edge_id: string;
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * From Id
+             * Format: uuid
+             */
+            from_id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            status: components["schemas"]["Status"];
+            /**
+             * To Id
+             * Format: uuid
+             */
+            to_id: string;
+            type: components["schemas"]["RelationshipType"];
+        };
+        /**
+         * ConnectionsOut
+         * @description What connects two concepts: the concepts in between and the relationships used.
+         */
+        ConnectionsOut: {
+            /** Between */
+            between: components["schemas"]["NodeSummary"][];
+            /** Direct */
+            direct: boolean;
+            /** Edges */
+            edges: components["schemas"]["ConnectionEdge"][];
+            first: components["schemas"]["NodeSummary"];
+            /** Max Hops */
+            max_hops: number;
+            second: components["schemas"]["NodeSummary"];
+            /** Truncated */
+            truncated: boolean;
+        };
         /** DeletedItemOut */
         DeletedItemOut: {
             /** Also Deleted */
@@ -1680,6 +1742,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_connections_api_v1_connections_get: {
+        parameters: {
+            query: {
+                first: string;
+                second: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConnectionsOut"];
                 };
             };
             /** @description Client Error */

@@ -31,6 +31,8 @@ interface Props {
   onApplied: (gone: boolean) => void
   /** Relationship types switched off on the map; they are left out of Related too. */
   hiddenTypes?: ReadonlySet<string>
+  /** Start choosing a second concept, to see what connects the two. */
+  onCompare?: () => void
 }
 
 /** The quotes behind a concept or a relationship, each traceable to its moment in a source. */
@@ -43,6 +45,7 @@ export default function EvidencePanel({
   landmarks,
   onApplied,
   hiddenTypes,
+  onCompare,
 }: Props) {
   const related = node ? node.relationships.filter((item) => !hiddenTypes?.has(item.type)) : []
   const unseen = node ? node.relationships.length - related.length : 0
@@ -122,6 +125,15 @@ export default function EvidencePanel({
         {node?.description && <p className="description">{node.description}</p>}
         <StatusLine status={evidence.status} line={evidence.status_line} hypothesis={evidence.is_hypothesis} />
       </header>
+
+      {node && onCompare && (
+        <p className="panel-compare">
+          <button type="button" className="linklike" onClick={onCompare}>
+            See what connects this to…
+          </button>{' '}
+          <span className="muted">or shift-click another concept.</span>
+        </p>
+      )}
 
       <ItemControls
         key={`${evidence.target_kind}:${evidence.target_id}`}

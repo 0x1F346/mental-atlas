@@ -82,7 +82,8 @@ interface LandmarkProps {
   compact: boolean
   fade: number
   index: number
-  onSelect: (id: string) => void
+  dimmed: boolean
+  onSelect: (id: string, compare?: boolean) => void
 }
 
 /** One landmark: an orb with its type icon, outlined by status, sized by evidence, faded by age. */
@@ -94,6 +95,7 @@ const LandmarkButton = memo(function LandmarkButton({
   compact,
   fade,
   index,
+  dimmed,
   onSelect,
 }: LandmarkProps) {
   const full = mark.is_self ? SELF_DIAMETER : landmarkDiameter(mark.evidence_count)
@@ -112,7 +114,7 @@ const LandmarkButton = memo(function LandmarkButton({
   return (
     <button
       type="button"
-      className={`lm status-${mark.status}${selected ? ' selected' : ''}${mark.is_self ? ' self' : ''}${compact ? ' compact' : ''}`}
+      className={`lm status-${mark.status}${selected ? ' selected' : ''}${mark.is_self ? ' self' : ''}${compact ? ' compact' : ''}${dimmed ? ' dimmed' : ''}`}
       style={style}
       aria-label={label}
       aria-pressed={selected}
@@ -120,7 +122,7 @@ const LandmarkButton = memo(function LandmarkButton({
       data-x={mark.x}
       data-y={mark.y}
       data-area={mark.life_area}
-      onClick={() => onSelect(mark.id)}
+      onClick={(event) => (event.shiftKey ? onSelect(mark.id, true) : onSelect(mark.id))}
     >
       {selected && <span className="halo" aria-hidden="true" />}
       <span className="orb" aria-hidden="true">
@@ -147,6 +149,8 @@ export default function SvgMapRenderer({
   selectedNodeId,
   selectedEdgeId,
   lines,
+  compareNodeId = null,
+  highlightIds = null,
   onSelectNode,
   onSelectEdge,
 }: MapRendererProps) {
@@ -218,8 +222,10 @@ export default function SvgMapRenderer({
     () =>
       selected
         ? lines.flatMap((line) => {
+            const from = line.fromId ? byId.get(line.fromId) : selected
             const other = byId.get(line.otherId)
-            return other && !hiddenIds.has(other.id) ? [{ line, other }] : []
+            const shown = from && other && !hiddenIds.has(other.id) && !hiddenIds.has(from.id)
+            return shown ? [{ line, from, other }] : []
           })
         : [],
     [selected, lines, byId, hiddenIds],
@@ -228,7 +234,10 @@ export default function SvgMapRenderer({
   const limit = labelLimit(zoomLevel)
   const prominent = useMemo(() => prominentIds(visible.filter((mark) => !mark.is_self), limit), [visible, limit])
   const detailed = zoomLevel >= DETAIL_ZOOM
-  const neighbours = useMemo(() => new Set(shownLines.map(({ other }) => other.id)), [shownLines])
+  const neighbours = useMemo(
+    () => new Set(shownLines.flatMap(({ from, other }) => [from.id, other.id])),
+    [shownLines],
+  )
 
   // Bring a landmark chosen elsewhere (the panel, the keyboard) into view if it is off-screen.
   useEffect(() => {
@@ -296,8 +305,8 @@ export default function SvgMapRenderer({
       <svg className="map-svg strands">
         <g ref={strandsRef}>
           {selected &&
-            shownLines.map(({ line, other }) => {
-              const shape = strand([selected.x, selected.y], [other.x, other.y], line.edgeId)
+            shownLines.map(({ line, from, other }) => {
+              const shape = strand([from.x, from.y], [other.x, other.y], line.edgeId)
               const tension = TENSION_TYPES.has(line.type)
               const active = line.edgeId === selectedEdgeId
               const classes = ['strand', tension && 'tension', line.isHypothesis && 'hypothesis', active && 'active']
@@ -311,7 +320,7 @@ export default function SvgMapRenderer({
                     className="strand-hit"
                     role="button"
                     tabIndex={0}
-                    aria-label={relationshipName(selected, line, other)}
+                    aria-label={relationshipName(from, line, other)}
                     aria-pressed={active}
                     onClick={() => onSelectEdge(line.edgeId)}
                     onKeyDown={(event) => {
@@ -341,8 +350,8 @@ export default function SvgMapRenderer({
         {selected &&
           shownLines
             .filter(({ line }) => line.isHypothesis)
-            .map(({ line, other }) => {
-              const { middle } = strand([selected.x, selected.y], [other.x, other.y], line.edgeId)
+            .map(({ line, from, other }) => {
+              const { middle } = strand([from.x, from.y], [other.x, other.y], line.edgeId)
               return (
                 <span
                   key={line.edgeId}
@@ -355,14 +364,18 @@ export default function SvgMapRenderer({
               )
             })}
         {visible.map((mark, index) => {
-          const labelled =
-            mark.is_self || mark.id === selectedNodeId || prominent.has(mark.id) || neighbours.has(mark.id)
+          const lit = highlightIds?.has(mark.id) ?? false
+          const chosen = mark.id === selectedNodeId || mark.id === compareNodeId
+          const labelled = highlightIds
+            ? lit || chosen
+            : mark.is_self || chosen || prominent.has(mark.id) || neighbours.has(mark.id)
           return (
             <LandmarkButton
               key={mark.id}
               mark={mark}
               scale={scale}
-              selected={mark.id === selectedNodeId}
+              selected={chosen}
+              dimmed={highlightIds !== null && !lit && !chosen}
               labelled={labelled}
               compact={!labelled && !detailed}
               fade={fadeOf(mark.last_seen_at, newest)}

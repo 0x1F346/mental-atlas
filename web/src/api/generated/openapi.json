@@ -12,6 +12,98 @@
         "title": "Action",
         "type": "string"
       },
+      "ConnectionEdge": {
+        "properties": {
+          "edge_id": {
+            "format": "uuid",
+            "title": "Edge Id",
+            "type": "string"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "from_id": {
+            "format": "uuid",
+            "title": "From Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "to_id": {
+            "format": "uuid",
+            "title": "To Id",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RelationshipType"
+          }
+        },
+        "required": [
+          "edge_id",
+          "type",
+          "from_id",
+          "to_id",
+          "status",
+          "is_hypothesis",
+          "evidence_count"
+        ],
+        "title": "ConnectionEdge",
+        "type": "object"
+      },
+      "ConnectionsOut": {
+        "description": "What connects two concepts: the concepts in between and the relationships used.",
+        "properties": {
+          "between": {
+            "items": {
+              "$ref": "#/components/schemas/NodeSummary"
+            },
+            "title": "Between",
+            "type": "array"
+          },
+          "direct": {
+            "title": "Direct",
+            "type": "boolean"
+          },
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/ConnectionEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "first": {
+            "$ref": "#/components/schemas/NodeSummary"
+          },
+          "max_hops": {
+            "title": "Max Hops",
+            "type": "integer"
+          },
+          "second": {
+            "$ref": "#/components/schemas/NodeSummary"
+          },
+          "truncated": {
+            "title": "Truncated",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "first",
+          "second",
+          "between",
+          "edges",
+          "direct",
+          "max_hops",
+          "truncated"
+        ],
+        "title": "ConnectionsOut",
+        "type": "object"
+      },
       "DeletedItemOut": {
         "properties": {
           "also_deleted": {
@@ -2834,6 +2926,60 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/connections": {
+      "get": {
+        "description": "What lies between two concepts, up to three relationships apart.",
+        "operationId": "get_connections_api_v1_connections_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "first",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "First",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "second",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Second",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Connections",
+        "tags": [
+          "map"
         ]
       }
     },
