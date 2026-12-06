@@ -7,16 +7,17 @@ other's concepts. The users are deleted afterwards.
 import datetime
 import json
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Evidence, Node, Run, Source, Statement
+from atlas.db.models import Evidence, Node, ProviderCall, Run, Source, Statement
 from atlas.db.seed import create_user
 from atlas.db.session import get_engine, user_session
+from atlas.domain import costs
 from atlas.domain.generated.vocabulary import (
     VOCABULARY_VERSION,
     NodeType,
@@ -26,6 +27,7 @@ from atlas.domain.generated.vocabulary import (
 from atlas.evaluation.fixtures import Fixture, ingest, load_fixture
 from atlas.evaluation.oracle import oracle_handlers
 from atlas.evaluation.scorecard import Tally, render, score_fixture
+from atlas.pipeline import models as model_choice
 from atlas.pipeline.handlers import HANDLERS
 from atlas.pipeline.runner import drain
 from atlas.pipeline.stages import PIPELINE_VERSION
@@ -66,6 +68,11 @@ class EvalResult:
     failed: list[str]
     scorecard: str
     all_met: bool
+    # The model and effort per use, and the estimated cost of the extraction calls
+    # (the judge's own calls are not counted).
+    model_set: dict[str, str] = field(default_factory=dict)
+    cost_usd: float = 0.0
+    unpriced_calls: int = 0
 
 
 def oracle_providers(fixtures: list[Fixture]) -> Providers:
@@ -78,7 +85,11 @@ def oracle_providers(fixtures: list[Fixture]) -> Providers:
 
 
 def judge(
-    session: Session, source_id: uuid.UUID, providers: Providers, model: str
+    session: Session,
+    source_id: uuid.UUID,
+    providers: Providers,
+    model: str,
+    effort: str | None = None,
 ) -> dict[uuid.UUID, bool]:
     """Ask the model whether each stored concept is supported by the statements it cites."""
     statement_ids = select(Statement.id).where(Statement.source_id == source_id)
@@ -119,7 +130,7 @@ def judge(
         answer = providers.extraction.call(
             ToolCall(
                 model, [TextBlock(JUDGE_PROMPT)], [TextBlock(json.dumps(entry, indent=1))],
-                JUDGE_TOOL, max_tokens=400, purpose="judge_support",
+                JUDGE_TOOL, max_tokens=400, purpose="judge_support", effort=effort,
             )
         )  # fmt: skip
         verdicts[node.id] = bool(answer.data.get("supported"))
@@ -148,6 +159,8 @@ def run_eval(
     failed: list[str] = []
     models: set[str] = set()
     prompts: set[str] = set()
+    calls: list[ProviderCall] = []
+    model_set = model_choice.defaults(settings).as_choice()
     try:
         for fixture in fixtures:
             with Session(get_engine()) as session, session.begin():
@@ -164,11 +177,23 @@ def run_eval(
                 if source is None or source.status != "ready":
                     failed.append(fixture.name)
                     continue
+                # The judge stays on the default extraction model whatever is being
+                # scored, so two model sets are judged by the same reader.
                 verdicts = (
-                    judge(session, source_id, providers, settings.extraction_model)
+                    judge(
+                        session,
+                        source_id,
+                        providers,
+                        settings.extraction_model,
+                        settings.extraction_effort,
+                    )
                     if live
                     else None
                 )
+                calls += list(
+                    session.scalars(select(ProviderCall).where(ProviderCall.source_id == source_id))
+                )
+                session.expunge_all()
                 tally = score_fixture(session, source_id, fixture, verdicts)
                 for run in session.scalars(select(Run).where(Run.source_id == source_id)):
                     for key, value in (run.usage or {}).items():
@@ -183,6 +208,7 @@ def run_eval(
     finally:
         delete_eval_users(settings)
 
+    spend = costs.total(calls, settings.prices)
     results = total.results()
     scorecard, all_met = render(results)
     all_met = all_met and not failed
@@ -203,8 +229,20 @@ def run_eval(
             "failed": failed,
             "results": results,
             "usage": usage,
+            "model_set": model_set,
+            "cost_usd": round(spend.cost_usd, 4),
             "all_met": all_met,
         }
         with history.open("a") as handle:
             handle.write(json.dumps(line, sort_keys=True) + "\n")
-    return EvalResult(results, per_fixture, usage, failed, scorecard, all_met)
+    return EvalResult(
+        results,
+        per_fixture,
+        usage,
+        failed,
+        scorecard,
+        all_met,
+        model_set,
+        spend.cost_usd,
+        spend.unpriced_calls,
+    )

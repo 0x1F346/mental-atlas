@@ -19,6 +19,7 @@ from atlas.db.session import user_session
 from atlas.domain import costs
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerRole
 from atlas.logging import get_logger
+from atlas.pipeline import models as model_choice
 from atlas.pipeline import queue, sources
 from atlas.pipeline.sources import DuplicateSource
 from atlas.pipeline.speakers import apply_roles, valid_assignment
@@ -26,7 +27,7 @@ from atlas.pipeline.stages import STATUS_DURING, Stage
 from atlas.pipeline.test_data import BlobError, parse_test_data
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
-from atlas.settings import get_settings
+from atlas.settings import Settings, get_settings
 
 router = APIRouter(tags=["sources"])
 log = get_logger("atlas.api.sources")
@@ -59,6 +60,9 @@ class SourceCreate(BaseModel):
     # Or test data: concepts by type, such as {"person": [...], "feeling": [...]}.
     # See atlas/pipeline/test_data.py for the format.
     test_data: dict[str, Any] | None = None
+    # The model per use for this source, such as {"concepts": "claude-opus-5-5"}.
+    # Anything left out follows the defaults. See GET /model-choices.
+    models: dict[str, str] | None = None
 
     @model_validator(mode="after")
     def one_input(self) -> "SourceCreate":
@@ -102,6 +106,9 @@ class StageOut(BaseModel):
     started_at: datetime.datetime
     finished_at: datetime.datetime | None
     model: str | None = None
+    effort: str | None = None
+    # Every model that answered a call of this run, the fallback model included.
+    models: list[str] = Field(default_factory=list)
     spend: SpendOut = Field(default_factory=SpendOut)
 
 
@@ -118,6 +125,8 @@ class SourceOut(BaseModel):
     stages: list[StageOut] = Field(default_factory=list)
     # Every call made for this source: failed attempts, repeats and retracted runs included.
     total_spend: SpendOut | None = None
+    # The model and effort per use that the next run of this source will take.
+    models: dict[str, str] = Field(default_factory=dict)
 
 
 class UploadTarget(BaseModel):
@@ -166,6 +175,28 @@ class SpeakerRoles(BaseModel):
 
 class ReprocessRequest(BaseModel):
     stage: Stage
+    # Change the source's models before running again. Left out: keep what it has.
+    models: dict[str, str] | None = None
+
+
+class ModelChoices(BaseModel):
+    """What can be chosen for a run, and what a run takes when nothing is chosen."""
+
+    models: list[str]
+    efforts: list[str]
+    defaults: dict[str, str]
+    # US dollars per million tokens: {"input": ..., "output": ...} per model.
+    prices: dict[str, dict[str, float]]
+
+
+def _choice(settings: Settings, source: Source, choice: dict[str, str] | None) -> None:
+    """Keep the owner's model choice on the source, refusing anything not offered."""
+    if choice is None:
+        return
+    try:
+        model_choice.set_for_source(source, model_choice.validate_choice(settings, choice))
+    except model_choice.InvalidChoice as error:
+        raise ApiError(422, "model_not_offered", str(error)) from error
 
 
 def _source(db: Session, source_id: uuid.UUID) -> Source:
@@ -207,6 +238,10 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
                 started_at=run.started_at,
                 finished_at=run.finished_at,
                 model=run.model,
+                effort=run.effort,
+                models=sorted(
+                    {c.model for c in by_run.get(run.id, []) if c.provider == "anthropic"}
+                ),
                 spend=_spend(by_run.get(run.id, []), prices),
             )
             for run in latest.values()
@@ -223,6 +258,7 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
         audio_media_id=audio.id if audio else None,
         stages=stages,
         total_spend=total_spend,
+        models=model_choice.for_source(get_settings(), source).as_choice(),
     )
 
 
@@ -232,6 +268,20 @@ def _duplicate(error: DuplicateSource) -> ApiError:
         "duplicate_source",
         "This file has already been uploaded.",
         source_id=str(error.existing_source_id),
+    )
+
+
+@router.get("/model-choices")
+def model_choices(settings: SettingsDep) -> ModelChoices:
+    return ModelChoices(
+        models=settings.model_choices,
+        efforts=list(model_choice.EFFORTS),
+        defaults=model_choice.defaults(settings).as_choice(),
+        prices={
+            model: {key: rates[key] for key in ("input", "output") if key in rates}
+            for model, rates in settings.prices.items()
+            if model in settings.model_choices
+        },
     )
 
 
@@ -274,6 +324,7 @@ def create_source(
             )
         except DuplicateSource as error:
             raise _duplicate(error) from error
+        _choice(settings, source, body.models)
         log.info("source.created", source_id=source.id, kind=body.kind, input="text")
         return SourceCreated(source=_out(db, source), upload=None)
 
@@ -289,6 +340,7 @@ def create_source(
         expected_names=names,
         mime_type=content_type,
     )
+    _choice(settings, source, body.models)
     ttl = settings.signed_link_ttl_seconds
     upload = UploadTarget(
         url=providers.blobs.signed_upload_url(media.storage_key, content_type, ttl),
@@ -436,7 +488,9 @@ def set_speakers(source_id: uuid.UUID, body: SpeakerRoles, auth: AuthDep, db: Db
 
 
 @router.post("/sources/{source_id}/reprocess")
-def reprocess(source_id: uuid.UUID, body: ReprocessRequest, db: DbDep) -> SourceOut:
+def reprocess(
+    source_id: uuid.UUID, body: ReprocessRequest, db: DbDep, settings: SettingsDep
+) -> SourceOut:
     source = _source(db, source_id)
     if body.stage not in REPROCESSABLE:
         raise ApiError(422, "stage_not_reprocessable", "Reprocess from the concepts stage instead.")
@@ -446,6 +500,7 @@ def reprocess(source_id: uuid.UUID, body: ReprocessRequest, db: DbDep) -> Source
     early = (Stage.MEDIA, Stage.TRANSCRIBE, Stage.CLEAN_TURNS, Stage.SEGMENT_TEXT, Stage.IMPORT)
     if body.stage not in early and not has_speakers:
         raise ApiError(409, "no_transcript", "This source has no transcript yet.")
+    _choice(settings, source, body.models)
     sources.reprocess(db, source, body.stage)
     log.info("source.reprocess", source_id=source.id, stage=body.stage)
     return _out(db, source, with_stages=True)

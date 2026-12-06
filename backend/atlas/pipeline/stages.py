@@ -59,6 +59,7 @@ class Next:
     raw_output: dict[str, Any] | None = None
     model: str | None = None
     prompt_version: str | None = None
+    effort: str | None = None
 
 
 @dataclass(frozen=True)
@@ -77,6 +78,7 @@ class Wait:
     raw_output: dict[str, Any] | None = None
     model: str | None = None
     prompt_version: str | None = None
+    effort: str | None = None
 
 
 type Outcome = Next | Defer | Wait

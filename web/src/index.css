@@ -2237,3 +2237,21 @@ button.play:hover:not(:disabled) {
   font-weight: 500;
   font-size: 0.85rem;
 }
+
+.model-picker summary {
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.model-picker[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.model-picker label {
+  margin-top: 0.6rem;
+}
+
+.step-model {
+  color: var(--text-2);
+}

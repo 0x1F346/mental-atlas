@@ -52,8 +52,7 @@ def build_live_providers(settings: Settings, blobs: BlobStore) -> Providers:
         # With no key set, the SDK falls back to its own credential chain.
         extraction=AnthropicExtractionModel(
             key.get_secret_value() if key else None,
-            effort_model=settings.extraction_model,
-            effort=settings.extraction_effort,
+            fallback_models=tuple(settings.fallback_models),
             fallbacks=settings.extraction_fallbacks,
         ),
         embedder=embedder,

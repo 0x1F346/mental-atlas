@@ -689,7 +689,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
     tool = extraction_schema()["record_concepts"]
     usage: dict[str, int] = {}
     raw_calls: list[dict[str, Any]] = []
-    model = ctx.settings.extraction_model
+    chosen = ctx.models
+    model, effort, fallbacks = chosen.concepts, chosen.concepts_effort, chosen.fallbacks
     done: set[str] = set()
 
     for span in windows(len(segments)):
@@ -703,10 +704,18 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         done |= set(window)
         ask, context = render_window(work, window, shortlist(work, vectors, window))
         result = ctx.providers.extraction.call(
-            ToolCall(model, system, [TextBlock(ask)], tool, purpose="concepts", context=context)
+            ToolCall(
+                model,
+                system,
+                [TextBlock(ask)],
+                tool,
+                purpose="concepts",
+                context=context,
+                effort=effort,
+                fallbacks=fallbacks,
+            )
         )
         add_usage(usage, result.usage)
-        model = result.model
         raw_calls.append({"window": [span.start, span.end], "output": result.data})
         refs: dict[str, tuple[str, str]] = {}
         failed = fold(work, result.data, window, refs, final=False)
@@ -728,6 +737,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                     tool,
                     purpose="concepts_repair",
                     context={**context, "failed": failed},
+                    effort=effort,
+                    fallbacks=fallbacks,
                 )
             )
             add_usage(usage, repair.usage)
@@ -741,7 +752,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                     # The repair left it out: settle the original as it stands.
                     fold(work, {failure["in"]: [failure["item"]]}, window, refs, final=True)
 
-    decisions = match_pending(ctx, work, model, usage)
+    decisions = match_pending(ctx, work, usage)
     proposal = build_proposal(work, decisions)
     outcome = Next(
         Stage.COMMIT,
@@ -761,6 +772,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
             },
         },
         model=model,
+        effort=effort,
         prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
     )
     # Matching is done, so the review can show what is new and what joins the atlas.
@@ -791,11 +803,10 @@ def load_vocabulary_block() -> str:
 # --- Matching and the proposal ----------------------------------------------
 
 
-def match_pending(
-    ctx: StageContext, work: Working, model: str, usage: dict[str, int]
-) -> list[Decision]:
+def match_pending(ctx: StageContext, work: Working, usage: dict[str, int]) -> list[Decision]:
     """Resolve every new concept against the atlas and log each decision."""
     settings = ctx.settings
+    chosen = ctx.models
     fresh = [
         p for p in work.pending.values() if p.node_id is None and p.type != NodeType.UNSORTED.value
     ]
@@ -828,12 +839,13 @@ def match_pending(
         )
         result = ctx.providers.extraction.call(
             ToolCall(
-                settings.small_model,
+                chosen.match,
                 [TextBlock(load_prompt(MATCH_PROMPT, MATCH_PROMPT_VERSION))],
                 [TextBlock(described)],
                 MATCH_TOOL,
                 max_tokens=400,
                 purpose="match_decision",
+                fallbacks=chosen.fallbacks,
                 context={"proposed": proposed.names, "candidate": sorted(candidate.aliases)},
             )
         )

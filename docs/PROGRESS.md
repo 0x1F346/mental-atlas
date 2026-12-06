@@ -123,7 +123,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T9: Relationship-type toggles (six connection kinds; they filter the strands and the Related list).
 - [x] M6F-T10: What connects two items (shift-click a second concept, or "See what connects this to…"; up to three steps, never through "Me").
 - [x] M6F-T11: Find and illuminate.
-- [ ] M6F-T12: A model per stage, chosen for a run and recorded on it (D-083): five model slots with defaults in settings, a list of offered models, the choice on upload and "Extract again", model and effort on every run and on the source page, the live scorecard run with a model set. Offered models: Haiku, Sonnet, Opus, Fable. Design agreed by the owner 2026-12-06.
+- [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. The new models have not been run live yet.
 - [ ] M6F-T13: Compare models on one source without touching the atlas (D-083): trials from the stored segments, a cost estimate before starting, a side-by-side view of cost, counts and differences, and "Use this result" to make a trial the real result without paying again. Design agreed by the owner 2026-12-06.
 
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05

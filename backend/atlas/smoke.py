@@ -39,8 +39,7 @@ def claude(settings: Settings, model: str) -> str:
     key = settings.anthropic_api_key
     adapter = AnthropicExtractionModel(
         key.get_secret_value() if key else None,
-        effort_model=settings.extraction_model,
-        effort=settings.extraction_effort,
+        fallback_models=tuple(settings.fallback_models),
         fallbacks=settings.extraction_fallbacks,
     )
     result = adapter.call(

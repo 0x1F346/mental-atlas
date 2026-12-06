@@ -21,7 +21,8 @@ from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
-from atlas.pipeline import queue
+from atlas.pipeline import models, queue
+from atlas.pipeline.models import ModelSet
 from atlas.pipeline.queue import ITEM_STAGE, REDATE, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
@@ -55,6 +56,11 @@ class StageContext:
     providers: Providers
     settings: Settings
     workdir: Path
+
+    @property
+    def models(self) -> ModelSet:
+        """The model for each use in this run: the source's own choice over the defaults."""
+        return models.for_source(self.settings, self.source)
 
     def remember(self, **values: object) -> None:
         """Keep values on the job between deferred attempts of the same stage."""
@@ -137,6 +143,7 @@ def _finish(ctx: StageContext, stage: Stage, outcome: Outcome) -> None:
     ctx.run.usage = outcome.usage or None
     ctx.run.raw_output = outcome.raw_output
     ctx.run.model = outcome.model
+    ctx.run.effort = outcome.effort
     ctx.run.prompt_version = outcome.prompt_version
     if isinstance(outcome, Wait):
         ctx.source.status = outcome.status.value

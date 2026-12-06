@@ -62,7 +62,7 @@ e2e:
 
 # Live extraction scorecard. Calls the paid model: ask the owner first.
 eval:
-	cd $(BACKEND) && uv run python ../evals/run_eval.py --providers live
+	cd $(BACKEND) && uv run python ../evals/run_eval.py --providers live $(if $(MODELS),--models "$(MODELS)",)
 
 # One live call per provider adapter, with invented material. Costs money: ask the owner first.
 # `make smoke RECORD=1` also saves the transcription response as the recorded test fixture.

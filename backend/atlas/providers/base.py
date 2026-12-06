@@ -89,6 +89,10 @@ class ToolCall:
     # Names what the call is for, so a fake can answer without parsing prompts.
     purpose: str = ""
     context: dict[str, Any] = field(default_factory=dict)
+    # Reasoning effort for this call; None leaves the model's own default.
+    effort: str | None = None
+    # False: a declined request is never answered by another model.
+    fallbacks: bool = True
 
 
 @dataclass(frozen=True)

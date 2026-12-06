@@ -178,7 +178,7 @@ def speakers_stage(ctx: StageContext) -> Outcome:
     )
     result = ctx.providers.extraction.call(
         ToolCall(
-            model=ctx.settings.small_model,
+            model=ctx.models.speakers,
             system=[TextBlock(load_prompt("speaker_roles", PROMPT_VERSION))],
             user=[TextBlock(listing)],
             tool=SPEAKER_ROLES_TOOL,

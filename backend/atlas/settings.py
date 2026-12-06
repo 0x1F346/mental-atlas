@@ -53,8 +53,26 @@ class Settings(BaseSettings):
     extraction_model: str = "claude-sonnet-5-5"
     small_model: str = "claude-haiku-5-5"
     extraction_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    # One model per use (M6F-T12). Unset, statements and concepts follow `extraction_model`
+    # and speaker roles and match decisions follow `small_model`; the two efforts follow
+    # `extraction_effort`. A source can carry its own choice, from `model_choices` only.
+    speakers_model: str | None = None
+    statements_model: str | None = None
+    concepts_model: str | None = None
+    match_model: str | None = None
+    statements_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    concepts_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    # The models offered for a run. Each needs an entry in `prices`.
+    model_choices: list[str] = [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5",
+        "claude-opus-5-5",
+        "claude-fable-5-2",
+    ]
     # Retry a declined request on the provider's recommended fallback model.
     extraction_fallbacks: bool = True
+    # The models the server-side fallback is asked for. Only confirmed for Sonnet 5.5.
+    fallback_models: list[str] = ["claude-sonnet-5-5"]
     transcription_model: str = "scribe_v3"
     # "direct" waits for the transcript in one request; "poll" submits and asks again later.
     transcription_mode: Literal["direct", "poll"] = "direct"
@@ -76,6 +94,12 @@ class Settings(BaseSettings):
         },
         "claude-haiku-5-5": {
             "input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125,
+        },
+        "claude-opus-5-5": {
+            "input": 4.0, "output": 20.0, "cache_read": 0.20, "cache_write": 5.0,
+        },
+        "claude-fable-5-2": {
+            "input": 8.0, "output": 40.0, "cache_read": 0.20, "cache_write": 10.0,
         },
         "scribe_v3": {"audio_hour": 0.20, "key_terms_hour": 0.05},
         "voyage-4": {"input": 0.06},

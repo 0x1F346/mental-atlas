@@ -35,15 +35,13 @@ class AnthropicExtractionModel:
         self,
         api_key: str | None,
         *,
-        effort_model: str,
-        effort: str,
         fallbacks: bool = True,
+        fallback_models: tuple[str, ...] = (),
         client: Any | None = None,
     ) -> None:
         self._client = client or anthropic.Anthropic(api_key=api_key, max_retries=3)
-        self._effort_model = effort_model
-        self._effort = effort
         self._fallbacks = fallbacks
+        self._fallback_models = fallback_models
 
     def call(self, request: ToolCall) -> ToolResult:
         output_config: dict[str, Any] = {
@@ -52,8 +50,8 @@ class AnthropicExtractionModel:
                 "schema": supported_schema(request.tool["input_schema"]),
             }
         }
-        if request.model == self._effort_model:
-            output_config["effort"] = self._effort
+        if request.effort:
+            output_config["effort"] = request.effort
         params: dict[str, Any] = {
             "model": request.model,
             "max_tokens": max(request.max_tokens, MIN_MAX_TOKENS),
@@ -70,9 +68,11 @@ class AnthropicExtractionModel:
             ],
             "output_config": output_config,
         }
-        # A declined request is retried server-side on the recommended fallback model.
-        # Haiku has no server-side fallback.
-        use_fallback = self._fallbacks and "haiku" not in request.model
+        # A declined request is retried server-side on the recommended fallback model,
+        # for the models it is confirmed for and unless the call forbids it.
+        use_fallback = (
+            self._fallbacks and request.fallbacks and request.model in self._fallback_models
+        )
         manager: Any
         try:
             if use_fallback:

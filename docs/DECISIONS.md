@@ -854,3 +854,20 @@ Entry format:
 - Reason: Wider gaps with the old fixed spacing would have made the overlap worse. Packing closer is the smallest change that keeps every landmark visible; it costs label room in a crowded region, which zoom recovers.
 - Alternatives considered: A hard band (a full band stays full and overlaps); with one source it would put every landmark in a thin ring and leave the middle empty. Making Self larger; not without the owner.
 - Approved by owner: the re-placement was confirmed on 2026-12-06 ("run all of the next steps yourself"). The crowding rule was not in the plan and is for the owner's review.
+
+## D-085 (2026-12-06) Choices made in M6F-T12: a model per use, chosen for a run
+
+- Context: D-083 set the design. These are the points it left open or that changed while building.
+- Decision:
+  - The choice is kept on the source (`sources.metadata.models`), not in the job payload as D-083 said. A source's pipeline stops and starts (speaker check, review, deferred transcription), and a choice on the source survives all of it without being copied from job to job. "Extract again" without a choice keeps what the source has; an empty choice goes back to the defaults.
+  - The two shared settings stay (`ATLAS_EXTRACTION_MODEL`, `ATLAS_SMALL_MODEL`, `ATLAS_EXTRACTION_EFFORT`) as what a slot follows when its own setting is unset, so the owner's env file keeps working unchanged. D-083 said they would be replaced.
+  - Four slots can be chosen per run: speaker roles, statements, concepts, match decisions; and the effort of statements and of concepts. The turn-cleanup model is another provider's and stays a setting; its run records it.
+  - A run records the model it asked for and the effort (`runs.effort`, migration 0011). The source page lists every model that answered a call of the run, from the call rows, so a fallback answer is visible.
+  - Until now the stage carried on with whichever model answered the previous window, so one fallback answer moved the rest of the run to the fallback model. Each window now asks for the chosen model.
+  - The server-side fallback is asked for only on the models in `ATLAS_FALLBACK_MODELS` (Sonnet 5.5, the one it has run on live). For the others a declined request fails the stage with `model_refused` and is retried by the owner.
+  - Prices added from Anthropic's published list on 2026-12-06: Opus 5.5 at 4 and 20 dollars per million tokens in and out, Fable 5.2 at 8 and 40. An `ATLAS_PRICES` value in the env file replaces the whole table, so it needs the two new entries too, or those calls show as "no price set".
+  - The scorecard: `make eval MODELS="concepts=claude-opus-5-5 concepts_effort=high"`. It prints the model per use and the estimated cost of the extraction calls, and writes both to the history. The judge stays on the default extraction model whatever is scored, so two model sets are judged by the same reader; its calls are not in the cost.
+- For the owner to know before using Fable 5.2 on a real session: Anthropic requires 30-day retention for that model, with no zero-retention option. It belongs with the retention check in "Needs the owner" item 11.
+- Not done: none of the three models new to extraction (Opus, Fable, Haiku in the extraction slots) has been run live yet; that is the live scorecard, next.
+- Reason: The simplest storage that survives a paused pipeline, and no change to how an existing env file behaves.
+- Approved by owner: the design in D-083 on 2026-12-06. The changes from it above are for the owner's review.

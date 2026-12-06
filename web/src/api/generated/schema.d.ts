@@ -206,6 +206,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/model-choices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Model Choices */
+        get: operations["model_choices_api_v1_model_choices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nodes/{node_id}": {
         parameters: {
             query?: never;
@@ -979,6 +996,26 @@ export interface components {
             into: string;
             reason?: components["schemas"]["Reason"] | null;
         };
+        /**
+         * ModelChoices
+         * @description What can be chosen for a run, and what a run takes when nothing is chosen.
+         */
+        ModelChoices: {
+            /** Defaults */
+            defaults: {
+                [key: string]: string;
+            };
+            /** Efforts */
+            efforts: string[];
+            /** Models */
+            models: string[];
+            /** Prices */
+            prices: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+        };
         /** NodeDetail */
         NodeDetail: {
             /** Aliases */
@@ -1225,6 +1262,10 @@ export interface components {
         RelationshipType: "LED_TO" | "OCCURRED_IN" | "ABOUT" | "CAME_FROM" | "HOLDS" | "HAS" | "BELONGS_TO" | "INVOLVES" | "PART_OF" | "SERVES" | "HELPS" | "BLOCKS" | "CONFLICTS_WITH" | "SEEN_IN" | "HAS_STEP" | "BETWEEN" | "CONCERNS";
         /** ReprocessRequest */
         ReprocessRequest: {
+            /** Models */
+            models?: {
+                [key: string]: string;
+            } | null;
             stage: components["schemas"]["Stage"];
         };
         /** ReviewBulkIn */
@@ -1519,6 +1560,10 @@ export interface components {
             /** Expected Names */
             expected_names?: string[];
             kind: components["schemas"]["SourceKind"];
+            /** Models */
+            models?: {
+                [key: string]: string;
+            } | null;
             /**
              * Occurred At
              * Format: date-time
@@ -1573,6 +1618,10 @@ export interface components {
             kind: components["schemas"]["SourceKind"];
             /** Language */
             language: string | null;
+            /** Models */
+            models?: {
+                [key: string]: string;
+            };
             /**
              * Occurred At
              * Format: date-time
@@ -1687,12 +1736,16 @@ export interface components {
         Stage: "media" | "transcribe" | "clean_turns" | "segment_text" | "import" | "speakers" | "statements" | "concepts" | "commit" | "embed" | "place";
         /** StageOut */
         StageOut: {
+            /** Effort */
+            effort?: string | null;
             /** Error */
             error: string | null;
             /** Finished At */
             finished_at: string | null;
             /** Model */
             model?: string | null;
+            /** Models */
+            models?: string[];
             spend?: components["schemas"]["SpendOut"];
             /** Stage */
             stage: string;
@@ -2082,6 +2135,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaLink"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    model_choices_api_v1_model_choices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModelChoices"];
                 };
             };
             /** @description Client Error */

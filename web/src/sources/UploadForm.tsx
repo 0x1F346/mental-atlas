@@ -5,6 +5,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { api, ApiFailure, unwrap, type Source } from '../api/client'
 import { Icon } from '../icons'
 import { KIND_LABELS } from './labels'
+import ModelPicker from './ModelPicker'
+import type { ModelChoice } from './models'
 
 type Kind = Source['kind']
 const FILE_KINDS: Kind[] = ['therapy_session', 'voice_note']
@@ -26,6 +28,7 @@ export default function UploadForm() {
   const [text, setText] = useState('')
   const [testData, setTestData] = useState('')
   const [file, setFile] = useState<File | null>(null)
+  const [models, setModels] = useState<ModelChoice>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiFailure | Error | null>(null)
 
@@ -65,14 +68,14 @@ export default function UploadForm() {
         return
       }
       if (mode === 'text') {
-        const created = unwrap(await api.POST('/api/v1/sources', { body: { ...common, text } }))
+        const created = unwrap(await api.POST('/api/v1/sources', { body: { ...common, text, models } }))
         navigate(`/sources/${created.source.id}`)
         return
       }
       if (!file) throw new Error('Choose a file.')
       const contentType = file.type || 'application/octet-stream'
       const created = unwrap(
-        await api.POST('/api/v1/sources', { body: { ...common, content_type: contentType } }),
+        await api.POST('/api/v1/sources', { body: { ...common, content_type: contentType, models } }),
       )
       const upload = created.upload
       if (!upload) throw new Error('The server did not return an upload link.')
@@ -185,6 +188,7 @@ export default function UploadForm() {
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={8} required />
         </label>
       )}
+      {mode !== 'test' && <ModelPicker value={models} onChange={setModels} />}
       {error && (
         <p role="alert" className="error">
           {error.message}{' '}

@@ -864,6 +864,50 @@
         "title": "MergeIn",
         "type": "object"
       },
+      "ModelChoices": {
+        "description": "What can be chosen for a run, and what a run takes when nothing is chosen.",
+        "properties": {
+          "defaults": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Defaults",
+            "type": "object"
+          },
+          "efforts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Efforts",
+            "type": "array"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
+          },
+          "prices": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "title": "Prices",
+            "type": "object"
+          }
+        },
+        "required": [
+          "models",
+          "efforts",
+          "defaults",
+          "prices"
+        ],
+        "title": "ModelChoices",
+        "type": "object"
+      },
       "NodeDetail": {
         "properties": {
           "aliases": {
@@ -1523,6 +1567,20 @@
       },
       "ReprocessRequest": {
         "properties": {
+          "models": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Models"
+          },
           "stage": {
             "$ref": "#/components/schemas/Stage"
           }
@@ -2398,6 +2456,20 @@
           "kind": {
             "$ref": "#/components/schemas/SourceKind"
           },
+          "models": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Models"
+          },
           "occurred_at": {
             "format": "date-time",
             "title": "Occurred At",
@@ -2556,6 +2628,13 @@
               }
             ],
             "title": "Language"
+          },
+          "models": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "object"
           },
           "occurred_at": {
             "format": "date-time",
@@ -2808,6 +2887,17 @@
       },
       "StageOut": {
         "properties": {
+          "effort": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effort"
+          },
           "error": {
             "anyOf": [
               {
@@ -2841,6 +2931,13 @@
               }
             ],
             "title": "Model"
+          },
+          "models": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Models",
+            "type": "array"
           },
           "spend": {
             "$ref": "#/components/schemas/SpendOut"
@@ -3384,6 +3481,37 @@
           }
         },
         "summary": "Media Link",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/v1/model-choices": {
+      "get": {
+        "operationId": "model_choices_api_v1_model_choices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModelChoices"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Model Choices",
         "tags": [
           "sources"
         ]

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { api, unwrap, type Source, type Transcript } from '../api/client'
+import { api, unwrap, type ModelChoices, type Source, type Transcript } from '../api/client'
 import { Icon } from '../icons'
 import {
   formatLongDate,
@@ -13,6 +13,8 @@ import {
   STAGE_LABELS,
   STATUS_LABELS,
 } from './labels'
+import ModelPicker from './ModelPicker'
+import { modelName, overrides, type ModelChoice } from './models'
 import SourceEdit from './SourceEdit'
 import SpeakerCheck from './SpeakerCheck'
 
@@ -28,6 +30,8 @@ export default function SourcePage() {
   const [missing, setMissing] = useState(false)
   const [tick, setTick] = useState(0)
   const refresh = useCallback(() => setTick((value) => value + 1), [])
+  // "Extract again" first asks which models to use; null while that is closed.
+  const [again, setAgain] = useState<ModelChoice | null>(null)
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined
@@ -59,13 +63,21 @@ export default function SourcePage() {
     if (target && transcript) document.getElementById(target)?.scrollIntoView({ block: 'center' })
   }, [target, transcript])
 
-  async function reprocess(stage: 'statements' | 'speakers') {
+  async function openAgain() {
+    if (!source) return
+    // Start from what this source last ran with, shown as its differences from the defaults.
+    const choices = (await api.GET('/api/v1/model-choices')).data as ModelChoices | undefined
+    setAgain(overrides(source.models ?? {}, choices?.defaults ?? {}))
+  }
+
+  async function extractAgain() {
     unwrap(
       await api.POST('/api/v1/sources/{source_id}/reprocess', {
         params: { path: { source_id: sourceId } },
-        body: { stage },
+        body: { stage: 'statements', models: again ?? {} },
       }),
     )
+    setAgain(null)
     refresh()
   }
 
@@ -107,6 +119,12 @@ export default function SourcePage() {
               {STEP_STATUS[stage.status] ?? stage.status}
               {stage.error ? ` (${stage.error})` : ''}
             </span>
+            {stage.models && stage.models.length > 0 && (
+              <span className="step-status step-model">
+                {stage.models.map(modelName).join(', ')}
+                {stage.effort ? `, ${stage.effort} effort` : ''}
+              </span>
+            )}
             {stage.spend && stage.spend.calls > 0 && (
               <span className="step-status step-cost">{formatSpend(stage.spend)}</span>
             )}
@@ -184,7 +202,7 @@ export default function SourcePage() {
           </Link>
         )}
         {['ready', 'failed', 'needs_review'].includes(source.status) && speakers.length > 0 && (
-          <button type="button" className="quiet" onClick={() => reprocess('statements')}>
+          <button type="button" className="quiet" onClick={openAgain} aria-expanded={again !== null}>
             Extract again
           </button>
         )}
@@ -192,6 +210,25 @@ export default function SourcePage() {
           Retract this source
         </button>
       </div>
+
+      {again !== null && (
+        <section className="card stack" aria-label="Extract again">
+          <h2>Extract again</h2>
+          <p className="muted">
+            Statements and concepts are found again from the transcript, and what was found before is replaced. This
+            is a paid run.
+          </p>
+          <ModelPicker value={again} onChange={setAgain} open />
+          <div className="row">
+            <button type="button" onClick={extractAgain}>
+              Extract again with these models
+            </button>
+            <button type="button" className="quiet" onClick={() => setAgain(null)}>
+              Cancel
+            </button>
+          </div>
+        </section>
+      )}
 
       {transcript && transcript.segments.length > 0 && (
         <section aria-label="Transcript" className="transcript-section">

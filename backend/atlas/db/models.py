@@ -94,6 +94,8 @@ class Run(Row):
     prompt_version: Mapped[str | None]
     schema_version: Mapped[int | None]
     model: Mapped[str | None]
+    # Reasoning effort asked for, on the stages that set one.
+    effort: Mapped[str | None]
     status: Mapped[str] = mapped_column(default="running")
     raw_output: Mapped[Json | None]
     usage: Mapped[Json | None]
