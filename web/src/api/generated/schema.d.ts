@@ -360,7 +360,15 @@ export interface paths {
         delete: operations["delete_source_api_v1_sources__source_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Edit Source
+         * @description Change a source's title or date.
+         *
+         *     The source's own row changes at once. What the atlas holds from it (when each
+         *     statement was said, first and last seen) follows in a worker job, so the worker
+         *     stays the only writer of the atlas.
+         */
+        patch: operations["edit_source_api_v1_sources__source_id__patch"];
         trace?: never;
     };
     "/api/v1/sources/{source_id}/complete": {
@@ -1372,6 +1380,16 @@ export interface components {
             upload: components["schemas"]["UploadTarget"] | null;
         };
         /**
+         * SourceEdit
+         * @description A change to a source's own details. Give at least one.
+         */
+        SourceEdit: {
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
          * SourceKind
          * @description What sort of input a source is.
          * @enum {string}
@@ -2243,6 +2261,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_source_api_v1_sources__source_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SourceEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SourceOut"];
+                };
             };
             /** @description Client Error */
             "4XX": {

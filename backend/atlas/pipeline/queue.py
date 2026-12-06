@@ -43,6 +43,8 @@ def enqueue(
 
 
 ITEM_STAGE = "item"
+# The item job that follows a change to a source's date.
+REDATE = "redate"
 
 
 def enqueue_item(session: Session, user_id: uuid.UUID, payload: dict[str, Any]) -> Job:

@@ -22,7 +22,7 @@ from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
 from atlas.pipeline import queue
-from atlas.pipeline.queue import ITEM_STAGE, ClaimedJob
+from atlas.pipeline.queue import ITEM_STAGE, REDATE, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
@@ -269,7 +269,11 @@ def _run_item_job(
             job = session.get(Job, claimed.job_id, with_for_update=True)
             if job is None or job.status != "running":
                 return
-            if job.payload.get("action") == edits.PURGE:
+            if job.payload.get("action") == REDATE:
+                moved = atlas_store.redate_source(session, uuid.UUID(job.payload["source_id"]))
+                job.payload = {**job.payload, "moved": moved}
+                action, kind = REDATE, "source"
+            elif job.payload.get("action") == edits.PURGE:
                 counts = edits.purge(session)
                 job.payload = {**job.payload, "purged": counts}
                 action, kind = edits.PURGE, "all"

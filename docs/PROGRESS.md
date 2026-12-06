@@ -107,7 +107,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 ### M6F Fixes from the first real session (D-075)
 - [x] M6F-T1: Record every provider call and show the cost of a run. Run `make migrate` (migration 0007) before `make dev`.
 - [ ] M6F-T2: `clean_turns` stage: drop acknowledgement turns, join the speech around them (Jev classifier). Needs the owner's confirmation.
-- [ ] M6F-T3: Edit a source's date and title.
+- [x] M6F-T3: Edit a source's date and title.
 - [ ] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set. Needs the owner's confirmation.
 - [ ] M6F-T5: Edit, show and filter by labels.
 - [ ] M6F-T6: People that read properly: display, the "Who is this?" card, concepts prompt v2. The live eval needs the owner's confirmation.

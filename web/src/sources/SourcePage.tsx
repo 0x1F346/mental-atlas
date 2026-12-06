@@ -13,6 +13,7 @@ import {
   STAGE_LABELS,
   STATUS_LABELS,
 } from './labels'
+import SourceEdit from './SourceEdit'
 import SpeakerCheck from './SpeakerCheck'
 
 const ROLE_LABELS = { self: 'Me', therapist: 'Therapist', other: 'Other' } as const
@@ -127,6 +128,7 @@ export default function SourcePage() {
           {formatLongDate(source.occurred_at)}
           {source.duration_ms ? ` · ${formatTime(source.duration_ms)}` : ''}
         </p>
+        <SourceEdit source={source} onDone={refresh} />
         <div className="row source-chips">
           <span className={`status status-${source.status}`} data-testid="source-status">
             {STATUS_LABELS[source.status]}

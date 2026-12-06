@@ -81,6 +81,19 @@ class SpendOut(BaseModel):
     unpriced_calls: int = 0
 
 
+class SourceEdit(BaseModel):
+    """A change to a source's own details. Give at least one."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    occurred_at: datetime.datetime | None = None
+
+    @model_validator(mode="after")
+    def something(self) -> "SourceEdit":
+        if self.title is None and self.occurred_at is None:
+            raise ValueError("give a title or a date")
+        return self
+
+
 class StageOut(BaseModel):
     stage: str
     status: str
@@ -317,6 +330,27 @@ def list_sources(db: DbDep) -> list[SourceOut]:
 @router.get("/sources/{source_id}")
 def get_source(source_id: uuid.UUID, db: DbDep) -> SourceOut:
     return _out(db, _source(db, source_id), with_stages=True)
+
+
+@router.patch("/sources/{source_id}")
+def edit_source(source_id: uuid.UUID, body: SourceEdit, auth: AuthDep, db: DbDep) -> SourceOut:
+    """Change a source's title or date.
+
+    The source's own row changes at once. What the atlas holds from it (when each
+    statement was said, first and last seen) follows in a worker job, so the worker
+    stays the only writer of the atlas.
+    """
+    source = _source(db, source_id)
+    if body.title is not None:
+        source.title = body.title.strip() or source.title
+    if body.occurred_at is not None and body.occurred_at != source.occurred_at:
+        if body.occurred_at.tzinfo is None:
+            raise ApiError(422, "date_needs_zone", "Give the date with its time zone.")
+        source.occurred_at = body.occurred_at
+        queue.enqueue_item(db, auth.user_id, {"action": queue.REDATE, "source_id": str(source.id)})
+        log.info("source.redated", source_id=source.id)
+    db.flush()
+    return _out(db, source, with_stages=True)
 
 
 @router.get("/sources/{source_id}/transcript")

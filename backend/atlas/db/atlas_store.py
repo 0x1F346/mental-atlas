@@ -10,7 +10,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import DateTime, delete, func, literal, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db.live import all_rows
@@ -301,3 +301,35 @@ def retract_source(session: Session, source_id: uuid.UUID) -> Retraction:
     session.flush()
     session.expire_all()
     return total
+
+
+def redate_source(session: Session, source_id: uuid.UUID) -> int:
+    """Move a source's statements to its current date and recompute what they support.
+
+    A statement's time is the source's date plus the quote's offset into the recording,
+    as at commit, so running this twice changes nothing. First and last seen on every
+    concept and relationship the source supports follow. Dates the model worked out
+    from the old date (a period a statement is about, an event's day) are not changed;
+    only extracting again redoes those.
+    """
+    source = session.get(Source, source_id)
+    if source is None:
+        return 0
+    offset = func.make_interval(0, 0, 0, 0, 0, 0, func.coalesce(Statement.start_ms, 0) / 1000.0)
+    moved = session.execute(
+        update(Statement)
+        .where(Statement.source_id == source_id)
+        .values(said_at=literal(source.occurred_at, DateTime(timezone=True)) + offset)
+        .execution_options(synchronize_session=False)
+    ).rowcount  # type: ignore[attr-defined]
+    session.expire_all()
+    touched: dict[str, set[uuid.UUID]] = {NODE: set(), EDGE: set()}
+    rows = session.execute(
+        select(Evidence.target_kind, Evidence.target_id)
+        .join(Statement, Statement.id == Evidence.statement_id)
+        .where(Statement.source_id == source_id)
+    )
+    for kind, target_id in rows:
+        touched[kind].add(target_id)
+    recompute(session, touched[NODE], touched[EDGE], strict=False)
+    return int(moved)
