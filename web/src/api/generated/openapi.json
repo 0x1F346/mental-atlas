@@ -2133,6 +2133,76 @@
         "title": "ReviewWindow",
         "type": "object"
       },
+      "SearchHit": {
+        "properties": {
+          "alias": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alias"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "matched": {
+            "enum": [
+              "name",
+              "alias",
+              "description"
+            ],
+            "title": "Matched",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NodeType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "kind",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "matched"
+        ],
+        "title": "SearchHit",
+        "type": "object"
+      },
       "SegmentOut": {
         "properties": {
           "end_char": {
@@ -3509,6 +3579,53 @@
         "summary": "Review Quality",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "description": "Find concepts on the map by their name, other names or description.\n\nEvery word asked for must appear in the same field. Plain text matching over the\ngraph already in memory: no model or embedding call is made.",
+        "operationId": "search_api_v1_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SearchHit"
+                  },
+                  "title": "Response Search Api V1 Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Search",
+        "tags": [
+          "map"
         ]
       }
     },

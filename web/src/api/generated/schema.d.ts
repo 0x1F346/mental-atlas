@@ -326,6 +326,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search
+         * @description Find concepts on the map by their name, other names or description.
+         *
+         *     Every word asked for must appear in the same field. Plain text matching over the
+         *     graph already in memory: no model or embedding call is made.
+         */
+        get: operations["search_api_v1_search_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/settings": {
         parameters: {
             query?: never;
@@ -1373,6 +1396,31 @@ export interface components {
             /** Unsorted */
             unsorted: components["schemas"]["ReviewConceptOut"][];
         };
+        /** SearchHit */
+        SearchHit: {
+            /** Alias */
+            alias?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Kind */
+            kind: string | null;
+            /**
+             * Matched
+             * @enum {string}
+             */
+            matched: "name" | "alias" | "description";
+            /** Name */
+            name: string;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            type: components["schemas"]["NodeType"];
+        };
         /** SegmentOut */
         SegmentOut: {
             /** End Char */
@@ -2175,6 +2223,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualityReport"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    search_api_v1_search_get: {
+        parameters: {
+            query: {
+                q: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchHit"][];
                 };
             };
             /** @description Client Error */

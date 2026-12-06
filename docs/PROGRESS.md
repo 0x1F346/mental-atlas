@@ -115,7 +115,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [ ] M6F-T8: Wider gaps and radial bands; one re-placement. Needs the owner's confirmation.
 - [x] M6F-T9: Relationship-type toggles (six connection kinds; they filter the strands and the Related list).
 - [x] M6F-T10: What connects two items (shift-click a second concept, or "See what connects this to…"; up to three steps, never through "Me").
-- [ ] M6F-T11: Find and illuminate.
+- [x] M6F-T11: Find and illuminate.
 
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
 - [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).

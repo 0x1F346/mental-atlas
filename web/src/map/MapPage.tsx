@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap, type Source } from '../api/client'
@@ -8,6 +8,7 @@ import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearanc
 import ConnectionPanel from './ConnectionPanel'
 import EvidencePanel from './EvidencePanel'
 import Legend from './Legend'
+import MapSearch, { type SearchHit } from './MapSearch'
 import { CONNECTION_GROUPS, type ConnectionGroup, typesIn } from './relationships'
 import SvgMapRenderer from './SvgMapRenderer'
 import type {
@@ -66,6 +67,9 @@ export default function MapPage() {
   const [connections, setConnections] = useState<Connections | null>(null)
   // After "See what connects this to…", the next landmark picked becomes the second one.
   const [picking, setPicking] = useState(false)
+  // Concepts found by the search box; they are lit and everything else dims.
+  const [found, setFound] = useState<SearchHit[] | null>(null)
+  const showFound = useCallback((hits: SearchHit[] | null) => setFound(hits), [])
   // Connection kinds switched off: their strands and Related entries are not shown.
   const [hiddenGroups, setHiddenGroups] = useState<Set<ConnectionGroup>>(new Set())
   const [moreOpen, setMoreOpen] = useState(false)
@@ -136,8 +140,10 @@ export default function MapPage() {
     () =>
       comparing && connections
         ? new Set([connections.first.id, connections.second.id, ...connections.between.map((item) => item.id)])
-        : null,
-    [comparing, connections],
+        : found
+          ? new Set(found.map((hit) => hit.id))
+          : null,
+    [comparing, connections, found],
   )
   const lines: RelationshipLine[] = useMemo(
     () =>
@@ -246,6 +252,7 @@ export default function MapPage() {
           )}
 
           <section className={`map-toolbar glass${filtersFolded ? ' folded' : ''}`} aria-label="Filters">
+            <MapSearch onResults={showFound} onSelect={(id) => selectNode(id)} />
             <button
               type="button"
               className="chip filters-toggle"

@@ -1082,6 +1082,32 @@ button.lm:hover .orb {
   animation: halo 4.5s ease-in-out infinite;
 }
 
+.map-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.map-search input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex-basis: 100%;
+}
+
+.search-results .muted {
+  font-size: 0.75rem;
+}
+
 .map-hint {
   position: absolute;
   left: 50%;

@@ -121,6 +121,17 @@ class ConnectionsOut(BaseModel):
     truncated: bool
 
 
+class SearchHit(NodeSummary):
+    # Where the words were found: the name, another name, or the description.
+    matched: Literal["name", "alias", "description"]
+    # The other name that matched, when `matched` is "alias".
+    alias: str | None = None
+
+
+SEARCH_LIMIT = 50
+_RANK = {"name": 0, "alias": 1, "description": 2}
+
+
 class NodeDetail(NodeSummary):
     description: str | None
     attributes: dict[str, object]
@@ -229,6 +240,49 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
     return MapDocument(
         layout_version=layout.version, size=SIZE, regions=regions, landmarks=landmarks
     )
+
+
+@router.get("/search")
+def search(q: str, db: DbDep, graph: GraphDep) -> list[SearchHit]:
+    """Find concepts on the map by their name, other names or description.
+
+    Every word asked for must appear in the same field. Plain text matching over the
+    graph already in memory: no model or embedding call is made.
+    """
+    words = q.casefold().split()
+    if not words:
+        return []
+    on_map = {node.id: node for node in graph.nodes() if node.type != NodeType.UNSORTED.value}
+    aliases: dict[uuid.UUID, list[str]] = {}
+    for node_id, alias in db.execute(select(NodeAlias.node_id, NodeAlias.alias)):
+        if node_id in on_map:
+            aliases.setdefault(node_id, []).append(alias)
+
+    def has(text: str | None) -> bool:
+        folded = (text or "").casefold()
+        return all(word in folded for word in words)
+
+    hits: list[tuple[tuple[int, int, str], SearchHit]] = []
+    for node in on_map.values():
+        matched: Literal["name", "alias", "description"] | None = None
+        other_name = next((a for a in sorted(aliases.get(node.id, [])) if has(a)), None)
+        if has(node.name):
+            matched, other_name = "name", None
+        elif other_name is not None:
+            matched = "alias"
+        elif has(node.description):
+            matched = "description"
+        if matched is None:
+            continue
+        starts = 0 if node.name.casefold().startswith(words[0]) else 1
+        hits.append(
+            (
+                (_RANK[matched], starts, node.name.casefold()),
+                SearchHit(**_summary(node).model_dump(), matched=matched, alias=other_name),
+            )
+        )
+    hits.sort(key=lambda hit: hit[0])
+    return [hit for _, hit in hits[:SEARCH_LIMIT]]
 
 
 @router.get("/connections")
