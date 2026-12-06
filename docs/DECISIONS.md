@@ -780,3 +780,16 @@ Entry format:
 - Reason: The simplest forms that follow what is already there: one summary shape, one way a filter behaves.
 - Alternatives considered: A filter that hides only concepts with a different label and keeps the unlabelled; it makes "show me what is past" return nearly everything.
 - Approved by owner: no. For the owner's review with M6F.
+
+## D-081 (2026-12-06) Choices made in M6F-T6: people that read properly
+
+- Context: A person read as "my dad. Also called my father. The owner's father, who…": the relationship said three times, and never where it belongs.
+- Decision:
+  - Display. In the evidence panel and the review window, who a person is to the owner (`relationship_to_owner`, stored since M3 and never shown) sits beside the type: "Person · father · Family". "Also called" leaves out a name that only restates the relationship ("my father" when the relationship is father). Nothing stored changes; the name still matches later sources.
+  - "Who is this?" Every new person in the review window, until decided, carries a short form: the name you use, who they are to you, living or deceased, in your life. It saves as an ordinary review edit. When the name changes, the name the person was found under is kept as another name.
+  - Concepts prompt version 2 (`concepts_v2.md`, three added lines): give `relationship_to_owner` when the statements make it clear; a person's description never restates the relationship or begins "The owner's", and is empty when there is nothing more to say; a given name is the name and the relational term goes in `also_called`.
+  - Enforced in code as well: a person's description that only restates the relationship is emptied when the concept is validated (`person_description`).
+- Not done: the live `make eval` for prompt version 2. Only `make eval-fake` has run, which replays expected output and says nothing about what a live model does with the new lines.
+- Reason: The relationship is one fact and should be stated once, in its own field, where a label can sit beside it.
+- Alternatives considered: Rewriting stored names and descriptions of people already in the atlas; the pipeline never changes meaning in place (rule 4), and the owner can edit them.
+- Approved by owner: prompt version 2 is in the approved M6F plan. Its live run is not approved yet (D-075 item 5).

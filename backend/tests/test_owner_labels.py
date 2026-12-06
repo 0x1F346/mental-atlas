@@ -7,11 +7,19 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from atlas.domain.generated.vocabulary import NODE_ATTRIBUTE_MODELS, OWNER_ONLY_FIELDS, NodeType
-from atlas.pipeline.concepts import Pending, validate_concept
+from atlas.pipeline.concepts import (
+    PROMPT_VERSION,
+    Pending,
+    person_description,
+    validate_concept,
+)
+from atlas.pipeline.prompts import load_prompt
 from atlas.pipeline.statements import StatementDraft
 from atlas.providers.base import Providers
 from tests.conftest import run_pipeline
 from tests.test_item_edits import done
+from tests.test_review_api import decide
+from tests.test_review_api import upload as review_upload
 from tests.test_test_data import landmarks, upload
 
 API = "/api/v1"
@@ -138,3 +146,42 @@ def test_labels_reach_the_map_and_an_event_shows_its_time_from_what_happened(
     assert signed_in.get(f"{API}/nodes/{marks['Dana']['id']}").json()["labels"] == labels
     found = signed_in.get(f"{API}/search", params={"q": "dana"}).json()
     assert found[0]["labels"] == labels
+
+
+def test_a_person_description_that_only_restates_the_relationship_is_emptied() -> None:
+    assert person_description("The owner's father.", "father") == ""
+    assert person_description("Their Father", "father") == ""
+    kept = "Criticises the owner's work in front of others."
+    assert person_description(kept, "manager") == kept
+    assert person_description("The owner's father.", None) == "The owner's father."
+    assert "relationship_to_owner" in load_prompt("concepts", PROMPT_VERSION)
+
+
+def test_who_this_is_answered_in_review_reaches_the_atlas(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    source_id = review_upload(signed_in, providers, account[0])
+    doc = signed_in.get(f"{API}/sources/{source_id}/review").json()
+    person = next(c for c in doc["concepts"] if c["type"] == "person" and c["is_new"])
+    answer = {
+        "name": "Invented Name",
+        "aliases": [*person["aliases"], person["name"]],
+        "attributes": {
+            **person["attributes"],
+            "relationship_to_owner": "manager",
+            "vital_status": "living",
+            "time_status": "past",
+        },
+    }
+    saved = decide(signed_in, source_id, person["key"], verdict="edited", edited=answer)
+    assert saved.status_code == 200, saved.json()
+    signed_in.post(f"{API}/sources/{source_id}/review/bulk", json={})
+    assert signed_in.post(f"{API}/sources/{source_id}/review/commit").status_code == 200
+    run_pipeline(providers)
+
+    mark = landmarks(signed_in)["Invented Name"]
+    assert mark["labels"] == {"time_status": "past", "vital_status": "living"}
+    detail = signed_in.get(f"{API}/nodes/{mark['id']}").json()
+    assert detail["attributes"]["relationship_to_owner"] == "manager"
+    # The name it was found under stays, so a later source still matches it.
+    assert person["name"] in detail["aliases"]

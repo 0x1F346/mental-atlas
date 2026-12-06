@@ -54,7 +54,7 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 1
 SHORTLIST_SIZE = 20
@@ -279,6 +279,21 @@ def _names_it(name: str, statement: StatementDraft) -> bool:
     return any(word.startswith(stem) for stem in stems for word in said)
 
 
+_RESTATES = re.compile(r"^(the owner's|their|his|her|my)\s+", re.IGNORECASE)
+
+
+def person_description(description: str, relationship: object) -> str:
+    """Empty when the description only restates who the person is to the owner.
+
+    "The owner's father." says nothing the relationship field does not. The prompt
+    asks for this; the check here is what enforces it.
+    """
+    if not isinstance(relationship, str) or not relationship.strip():
+        return description
+    said = _RESTATES.sub("", description.strip().rstrip(".").strip())
+    return "" if normalize_name(said) == normalize_name(relationship) else description
+
+
 def validate_concept(
     item: object, window: dict[str, StatementDraft], by_id: dict[str, StatementDraft]
 ) -> Pending | str:
@@ -339,6 +354,9 @@ def validate_concept(
         )
     except ValidationError:
         return "invalid_attributes"
+
+    if node_type is NodeType.PERSON:
+        description = person_description(description, attributes.get("relationship_to_owner"))
 
     also = item.get("also_called")
     names = [name] + [

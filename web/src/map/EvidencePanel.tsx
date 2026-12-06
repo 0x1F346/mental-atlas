@@ -8,6 +8,7 @@ import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
 import ItemControls from './ItemControls'
 import { labelValue } from './labels'
+import { namesToShow, relationshipOf } from './people'
 import { groupRelationships } from './relationships'
 import StatusLine from './StatusLine'
 import type { Evidence, EvidenceItem, Landmark, NodeDetail } from './types'
@@ -105,6 +106,9 @@ export default function EvidencePanel({
   const oldest = quotes.at(-1)
   const newest = quotes[0]
 
+  const relationship = node && !node.is_self ? relationshipOf(node.attributes) : null
+  const otherNames = node ? namesToShow(node.aliases, relationship) : []
+
   return (
     <aside className="evidence-panel" aria-label="Evidence">
       <header className="panel-head">
@@ -113,6 +117,7 @@ export default function EvidencePanel({
             {node && <Icon name={typeIcon(node.type)} size={15} />}
             {node ? TYPE_LABELS[node.type] : 'Relationship'}
             {node?.kind ? ` · ${node.kind.replace('_', ' ')}` : ''}
+            {relationship ? ` · ${relationship}` : ''}
             {node ? ` · ${LIFE_AREA_LABELS[node.life_area]}` : ''}
           </p>
           <button type="button" className="icon-button close" onClick={onClose} aria-label="Close the panel">
@@ -129,9 +134,7 @@ export default function EvidencePanel({
             ))}
           </ul>
         )}
-        {node?.aliases && node.aliases.length > 0 && (
-          <p className="muted">Also called {node.aliases.join(', ')}</p>
-        )}
+        {otherNames.length > 0 && <p className="muted">Also called {otherNames.join(', ')}</p>}
         {node?.description && <p className="description">{node.description}</p>}
         <StatusLine status={evidence.status} line={evidence.status_line} hypothesis={evidence.is_hypothesis} />
       </header>
