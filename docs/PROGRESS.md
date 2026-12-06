@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6-T3. M6R (T1 to T10, and the fixes from its code review) is merged into `main` (2026-12-05).
-- Next step: M6-T3: the owner uploads one real therapy session (plan v2 section 11, Stage A, M6). Then M6-T4 (review all of it in the window) and M6-T5.
-- Blocked on: the owner uploading a real session. Open, not blocking: the purge question in D-071.
+- Current task: M6F-T1, on branch `m6f-first-session-fixes`. M6F is the fixes from the first real session (D-075).
+- Next step: M6F-T1 to T11 in order, then the owner extracts the real session again; then M6-T4 and M6-T5.
+- Blocked on: nothing for T1 and T3. Five items in D-075 need the owner's confirmation when their task starts (T2, T4, T6, T8). Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -46,7 +46,8 @@ Plan v2, section 11:
 
 Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the map; the live scorecard meets its targets.
 - [ ] M6 First real session (in progress)
-- [ ] M6R Review, edits and soft deletion (built, waiting for the owner's review)
+- [x] M6R Review, edits and soft deletion
+- [ ] M6F Fixes from the first real session (D-075, in progress)
 
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [ ] M7 The space shell and home
@@ -102,6 +103,19 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 - [x] M6-T7: Embedding provider Voyage `voyage-4` via MongoDB (D-062); `make smoke` passed (D-063); `make reembed` done; `make eval` meets every target after two schema fixes (D-064). Reviewed and merged.
 
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
+
+### M6F Fixes from the first real session (D-075)
+- [ ] M6F-T1: Record every provider call and show the cost of a run.
+- [ ] M6F-T2: `clean_turns` stage: drop acknowledgement turns, join the speech around them (Jev classifier). Needs the owner's confirmation.
+- [ ] M6F-T3: Edit a source's date and title.
+- [ ] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set. Needs the owner's confirmation.
+- [ ] M6F-T5: Edit, show and filter by labels.
+- [ ] M6F-T6: People that read properly: display, the "Who is this?" card, concepts prompt v2. The live eval needs the owner's confirmation.
+- [ ] M6F-T7: One item in two sections (echo landmarks).
+- [ ] M6F-T8: Wider gaps and radial bands; one re-placement. Needs the owner's confirmation.
+- [ ] M6F-T9: Relationship-type toggles.
+- [ ] M6F-T10: What connects two items.
+- [ ] M6F-T11: Find and illuminate.
 
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
 - [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).

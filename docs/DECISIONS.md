@@ -703,3 +703,17 @@ Entry format:
   4. A reprocess from the concepts stage works from the statement rows as the owner left them: deleted statements are left out of the model's input, the review window and the commit, and edited statements carry the edit.
 - Reason: 1 and 2 keep rule 19 (no live row may point at a deleted one) without losing anything, since both are reversible; clearing the context instead could collide with an identical relationship and could not be undone by a restore. 3 because the alternative was a source that fails on every reprocess. 4 is rule 19 for model contexts.
 - Approved by owner: fixes requested by the owner on 2026-12-05; the choices above are for the owner's review with M6R
+
+## D-075 (2026-12-06) M6F: fixes from the first real session, as a new milestone in Stage A
+
+- Context: The owner's notes after the first real session: acknowledgement turns break up the transcript and inflate the output; people read badly; nothing sorts people, goals, roles or events; the map is hard to navigate; a source's date cannot be changed; a run's cost is not shown. Plan v2 covers none of it.
+- Decision: A new milestone, M6F, inside Stage A, before the gate. Eleven tasks in three groups, listed in `docs/PROGRESS.md`: pipeline (run cost, turn cleanup, source date), labels and people (vocabulary version 3, label controls, people, one item in two sections), map (gaps and radial bands, relationship toggles, connections between two items, find and illuminate). The search box finds and illuminates with no model call; written answers stay with Ljós in M11.
+- Proposed in the plan, each to be confirmed by the owner when its task starts, because each falls under "Ask the owner before":
+  1. Vocabulary version 3 (M6F-T4): `vital_status` (living, deceased) on person; `time_status` (current, past, tentative) on person, role, situation and group; `category` on goal (career, money, health, relationships, personal_growth, creative_hobby, travel_experience, home_living). All set by the owner, not extracted. "Pregnant" is not a label: it is a Situation.
+  2. A new paid provider, TypeSafe's Jev, as the classifier in turn cleanup (M6F-T2). The owner asked for it and created the key; the retention terms are unchecked.
+  3. A new stage `clean_turns` between `transcribe` and `speakers` (M6F-T2).
+  4. One re-placement of every landmark for wider gaps and three radial bands by the number of sources an item appears in (M6F-T8).
+  5. Concepts prompt version 2 and one live `make eval` (M6F-T6).
+- Reason: The findings come from M6-T3/T4 and decide whether the atlas is usable, which is what Stage A is for. Nothing here starts Stage B.
+- Alternatives considered: Folding it into M6-T5 (tuning); it is far more than tuning. Pulling M11 retrieval forward for typed questions; it would go past the gate and ahead of the safety floor.
+- Approved by owner: the plan for M6F was approved on 2026-12-06. The five items above are not recorded as approved until the owner confirms each.
