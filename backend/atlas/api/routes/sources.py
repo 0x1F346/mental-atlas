@@ -38,6 +38,7 @@ REPROCESSABLE = frozenset(
     {
         Stage.MEDIA,
         Stage.TRANSCRIBE,
+        Stage.CLEAN_TURNS,
         Stage.SEGMENT_TEXT,
         Stage.IMPORT,
         Stage.SPEAKERS,
@@ -155,6 +156,8 @@ class TranscriptOut(BaseModel):
     source_id: uuid.UUID
     speakers: list[SpeakerOut]
     segments: list[SegmentOut]
+    # Acknowledgement turns that turn cleanup left out of the segments.
+    removed_turns: int = 0
 
 
 class SpeakerRoles(BaseModel):
@@ -365,8 +368,19 @@ def get_transcript(source_id: uuid.UUID, db: DbDep) -> TranscriptOut:
     speakers = db.scalars(
         select(Speaker).where(Speaker.source_id == source.id).order_by(Speaker.provider_label)
     )
+    cleanup = db.scalars(
+        select(Run)
+        .where(
+            Run.source_id == source.id,
+            Run.kind == Stage.CLEAN_TURNS.value,
+            Run.status == "succeeded",
+        )
+        .order_by(Run.started_at.desc(), Run.id.desc())
+    ).first()
+    removed = len((cleanup.raw_output or {}).get("dropped", [])) if cleanup else 0
     return TranscriptOut(
         source_id=source.id,
+        removed_turns=removed,
         speakers=[
             SpeakerOut(
                 id=s.id,
@@ -429,7 +443,7 @@ def reprocess(source_id: uuid.UUID, body: ReprocessRequest, db: DbDep) -> Source
     if source.status == SourceStatus.UPLOADED.value:
         raise ApiError(409, "upload_missing", "The file has not been uploaded yet.")
     has_speakers = db.scalars(select(Speaker.id).where(Speaker.source_id == source.id)).first()
-    early = (Stage.MEDIA, Stage.TRANSCRIBE, Stage.SEGMENT_TEXT, Stage.IMPORT)
+    early = (Stage.MEDIA, Stage.TRANSCRIBE, Stage.CLEAN_TURNS, Stage.SEGMENT_TEXT, Stage.IMPORT)
     if body.stage not in early and not has_speakers:
         raise ApiError(409, "no_transcript", "This source has no transcript yet.")
     sources.reprocess(db, source, body.stage)

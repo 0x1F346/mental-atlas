@@ -12,6 +12,7 @@ from sqlalchemy import delete, select
 
 from atlas.db.models import MediaFile, Node, Segment, Speaker, Transcript
 from atlas.domain.generated.vocabulary import NodeType, RecordState, SourceKind
+from atlas.pipeline import turns
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.segments import BuiltSegment, build_segments, build_text_segments
 from atlas.pipeline.stages import PIPELINE_VERSION, Defer, Next, Outcome, Stage, StageError
@@ -228,8 +229,41 @@ def transcribe_stage(ctx: StageContext) -> Outcome:
         )
     )
     ctx.source.language = result.language
+    # The transcript as recorded, so there is something to read if cleanup fails.
     store_segments(ctx, build_segments(result.words))
-    return Next(Stage.SPEAKERS, model=result.model)
+    return Next(Stage.CLEAN_TURNS, model=result.model)
+
+
+def clean_turns_stage(ctx: StageContext) -> Outcome:
+    """Drop acknowledgement turns and join the speech around them (atlas.pipeline.turns).
+
+    Works from the stored raw words, so it can run again under new rules without
+    transcribing again. The run keeps counts and the times of the dropped turns, never
+    their text.
+    """
+    result = _stored_transcript(ctx)
+    if result is None:
+        raise StageError("transcript_missing")
+    classifier = ctx.providers.turn_classifier
+    cleaned = turns.clean(result.words, classifier.classify, ctx.settings.turn_bridge_threshold)
+    if not cleaned.words:
+        raise StageError("transcript_empty")
+    store_segments(ctx, build_segments(cleaned.words))
+    return Next(
+        Stage.SPEAKERS,
+        raw_output={
+            "cleanup_version": turns.CLEANUP_VERSION,
+            "turns": cleaned.turns,
+            "candidates": cleaned.candidates,
+            "classified": cleaned.classified,
+            "dropped": [
+                {"start_ms": drop.start_ms, "end_ms": drop.end_ms, "by": drop.by}
+                for drop in cleaned.dropped
+            ],
+        },
+        model=classifier.model if cleaned.classified else None,
+        prompt_version=str(turns.CLEANUP_VERSION),
+    )
 
 
 def store_segments(ctx: StageContext, built: list[BuiltSegment]) -> None:

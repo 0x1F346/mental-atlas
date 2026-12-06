@@ -1,10 +1,11 @@
 """Real provider adapters, chosen when ATLAS_PROVIDERS=live."""
 
 from atlas.providers.anthropic_model import AnthropicExtractionModel
-from atlas.providers.base import BlobStore, Embedder, Providers
+from atlas.providers.base import BlobStore, Embedder, KeepEveryTurn, Providers, TurnClassifier
 from atlas.providers.elevenlabs import ElevenLabsTranscriber
 from atlas.providers.embeddings_http import HttpEmbedder
 from atlas.providers.fakes import FakeEmbedder
+from atlas.providers.typesafe import TypeSafeTurnClassifier
 from atlas.settings import Settings
 
 
@@ -24,6 +25,15 @@ def build_embedder(settings: Settings) -> Embedder:
         # No embedding provider configured: the local hashed embedder sends nothing outside.
         return FakeEmbedder()
     raise ProviderConfigError("ATLAS_EMBEDDING_BASE_URL and ATLAS_EMBEDDING_API_KEY are not set")
+
+
+def build_turn_classifier(settings: Settings) -> TurnClassifier:
+    if settings.typesafe_api_key is None:
+        # No key: nothing is sent, and only the rules drop turns.
+        return KeepEveryTurn()
+    return TypeSafeTurnClassifier(
+        settings.typesafe_api_key.get_secret_value(), settings.turn_classifier_model
+    )
 
 
 def build_live_providers(settings: Settings, blobs: BlobStore) -> Providers:
@@ -47,4 +57,5 @@ def build_live_providers(settings: Settings, blobs: BlobStore) -> Providers:
             fallbacks=settings.extraction_fallbacks,
         ),
         embedder=embedder,
+        turn_classifier=build_turn_classifier(settings),
     )

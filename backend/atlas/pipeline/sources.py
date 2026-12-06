@@ -22,6 +22,7 @@ TEXT_MIME = "text/plain; charset=utf-8"
 STAGE_ORDER: tuple[Stage, ...] = (
     Stage.MEDIA,
     Stage.TRANSCRIBE,
+    Stage.CLEAN_TURNS,
     Stage.SEGMENT_TEXT,
     Stage.IMPORT,
     Stage.SPEAKERS,

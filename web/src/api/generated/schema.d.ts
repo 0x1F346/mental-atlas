@@ -1525,7 +1525,7 @@ export interface components {
          * Stage
          * @enum {string}
          */
-        Stage: "media" | "transcribe" | "segment_text" | "import" | "speakers" | "statements" | "concepts" | "commit" | "embed" | "place";
+        Stage: "media" | "transcribe" | "clean_turns" | "segment_text" | "import" | "speakers" | "statements" | "concepts" | "commit" | "embed" | "place";
         /** StageOut */
         StageOut: {
             /** Error */
@@ -1559,6 +1559,11 @@ export interface components {
         Status: "stated" | "observed" | "hypothesis";
         /** TranscriptOut */
         TranscriptOut: {
+            /**
+             * Removed Turns
+             * @default 0
+             */
+            removed_turns: number;
             /** Segments */
             segments: components["schemas"]["SegmentOut"][];
             /**

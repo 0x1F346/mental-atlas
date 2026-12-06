@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     elevenlabs_api_key: SecretStr | None = None
     embedding_api_key: SecretStr | None = None
+    # TypeSafe's Jev, the classifier in turn cleanup. Without a key no turn is sent
+    # anywhere and only the rules drop turns.
+    typesafe_api_key: SecretStr | None = None
 
     # Model ids live here, never in code.
     extraction_model: str = "claude-sonnet-5-5"
@@ -57,6 +60,7 @@ class Settings(BaseSettings):
     transcription_mode: Literal["direct", "poll"] = "direct"
     # Zero-retention mode at ElevenLabs (enterprise accounts only).
     transcription_zero_retention: bool = False
+    turn_classifier_model: str = "jev-latest"
     embedding_model: str = "fake-embedding"
     embedding_dimension: int = 256
     # Base URL of the hosted embedding API. Empty until the owner chooses a provider.
@@ -75,10 +79,13 @@ class Settings(BaseSettings):
         },
         "scribe_v3": {"audio_hour": 0.20, "key_terms_hour": 0.05},
         "voyage-4": {"input": 0.06},
+        "jev-latest": {"input": 0.042},
     }  # fmt: skip
 
     # Pipeline thresholds (starting values from the plan; tuned in the evaluation harness).
     speaker_role_confidence_threshold: float = 0.9
+    # A short turn is dropped as a bridge only when the classifier is at least this sure.
+    turn_bridge_threshold: float = 0.8
     match_accept_threshold: float = 0.90
     match_review_threshold: float = 0.75
 

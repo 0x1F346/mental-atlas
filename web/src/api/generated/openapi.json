@@ -2560,6 +2560,7 @@
         "enum": [
           "media",
           "transcribe",
+          "clean_turns",
           "segment_text",
           "import",
           "speakers",
@@ -2659,6 +2660,11 @@
       },
       "TranscriptOut": {
         "properties": {
+          "removed_turns": {
+            "default": 0,
+            "title": "Removed Turns",
+            "type": "integer"
+          },
           "segments": {
             "items": {
               "$ref": "#/components/schemas/SegmentOut"

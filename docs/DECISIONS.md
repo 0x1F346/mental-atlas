@@ -717,3 +717,17 @@ Entry format:
 - Reason: The findings come from M6-T3/T4 and decide whether the atlas is usable, which is what Stage A is for. Nothing here starts Stage B.
 - Alternatives considered: Folding it into M6-T5 (tuning); it is far more than tuning. Pulling M11 retrieval forward for typed questions; it would go past the gate and ahead of the safety floor.
 - Approved by owner: the plan for M6F was approved on 2026-12-06. The five items above are not recorded as approved until the owner confirms each.
+
+## D-076 (2026-12-06) Turn cleanup: what is dropped, and what the classifier is sent (M6F-T2)
+
+- Context: The owner's notes asked for acknowledgement turns to be removed, with Jev telling a bridge from an answer, and for the speech on either side to be joined. The plan left the exact rules open.
+- Decision:
+  - A new stage `clean_turns` runs after `transcribe`, from the stored raw words, with its own `CLEANUP_VERSION`. `PIPELINE_VERSION` is not raised, so nothing is transcribed again.
+  - Only a turn of four words or fewer, between two turns of the same other speaker, can be dropped. After a question it is always kept. A turn of listening sounds only ("mm-hmm", "uh-huh") is dropped by rule. Every other candidate ("yeah", "right", "do you?") goes to the classifier and is dropped only when it answers "bridge" with at least `ATLAS_TURN_BRIDGE_THRESHOLD` (0.8). In doubt, the turn stays.
+  - The classifier is a new interface, `TurnClassifier`. The live adapter calls TypeSafe's `POST /v1/systemone` with one `choice` question (bridge or response), as its API reference describes on 2026-12-06. One call carries the short turn and up to 300 characters of the speech before and after it; nothing else is sent. With no key set, nothing is sent and only the rules apply.
+  - Dropped turns are not shown in the transcript. The run keeps their count and times, never their text; the raw response keeps everything. The transcript page says how many were left out.
+- Not done: the live check (`make smoke`, or `python -m atlas.smoke --only typesafe`) was not run; the adapter is tested against a stub of the documented response only. TypeSafe's retention terms are unchecked. The price in settings (0.042 dollars per million input tokens) comes from a third-party guide.
+- Known effect: a statement's fingerprint is its character positions, so on a source cleaned for the first time, review decisions and edits already made on its statements do not carry over. Those on concepts and relationships do.
+- Reason: Conservative rules keep an owner's one-word answer, which plan v2 names as a hard case, and keep model calls to the few turns rules cannot settle.
+- Alternatives considered: Dropping "yeah" and "right" by rule; an agreement with what a therapist reflected back carries meaning. Keeping dropped turns as flagged segments; character positions are defined over all segments, so every later stage would need to skip them.
+- Approved by owner: the provider and the stage were asked for in the owner's notes of 2026-12-06 and in the approved plan. The rules above are for the owner's review.

@@ -196,6 +196,13 @@ export default function SourcePage() {
       {transcript && transcript.segments.length > 0 && (
         <section aria-label="Transcript" className="transcript-section">
           <h2 className="visually-hidden">Transcript</h2>
+          {(transcript.removed_turns ?? 0) > 0 && (
+            <p className="muted" data-testid="removed-turns">
+              {transcript.removed_turns === 1
+                ? '1 short acknowledgement was left out, and the speech around it joined.'
+                : `${transcript.removed_turns} short acknowledgements were left out, and the speech around them joined.`}
+            </p>
+          )}
           <ol className={`transcript${transcript.segments.some((item) => item.start_ms != null) ? ' timed' : ''}`}>
             {transcript.segments.map((segment) => {
               const voice = voiceName(segment.speaker_id)

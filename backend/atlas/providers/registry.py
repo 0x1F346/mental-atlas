@@ -6,6 +6,7 @@ from atlas.providers.fakes import (
     FakeEmbedder,
     FakeExtractionModel,
     FakeTranscriber,
+    FakeTurnClassifier,
 )
 from atlas.settings import Settings, get_settings
 
@@ -33,6 +34,7 @@ def build_providers(settings: Settings) -> Providers:
         transcriber=FakeTranscriber(),
         extraction=FakeExtractionModel(default_handlers()),
         embedder=FakeEmbedder(),
+        turn_classifier=FakeTurnClassifier(),
     )
 
 

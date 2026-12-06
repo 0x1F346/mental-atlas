@@ -29,6 +29,7 @@ export const KIND_ICONS: Record<Source['kind'], IconName> = {
 export const STAGE_LABELS: Record<string, string> = {
   media: 'Prepare audio',
   transcribe: 'Transcribe',
+  clean_turns: 'Tidy the turns',
   segment_text: 'Read text',
   import: 'Import test data',
   speakers: 'Identify voices',

@@ -34,6 +34,7 @@ from atlas.providers.fakes import (  # noqa: E402
     FakeEmbedder,
     FakeExtractionModel,
     FakeTranscriber,
+    FakeTurnClassifier,
 )
 from atlas.providers.registry import set_providers  # noqa: E402
 from atlas.review.modes import ReviewMode, set_review_modes  # noqa: E402
@@ -115,6 +116,7 @@ def providers() -> Iterator[Providers]:
         transcriber=FakeTranscriber(),
         extraction=FakeExtractionModel(default_handlers()),
         embedder=FakeEmbedder(),
+        turn_classifier=FakeTurnClassifier(),
     )
     set_providers(bundle)
     yield bundle
