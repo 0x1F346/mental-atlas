@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: none in progress. Every M6F task (T1 to T13) is built on branch `m6f-first-session-fixes`, not merged. M6F is the fixes from the first real session (D-075).
-- Next step: the owner restarts `make dev`, reviews M6F (D-075 to D-088) and has it merged; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
-- Blocked on: the owner's review of M6F. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
+- Current task: none in progress. M6F (T1 to T13, the fixes from the first real session, D-075) is merged into `main` (2026-12-06, on the owner's word; not pushed).
+- Next step: the owner restarts `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
+- Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -59,7 +59,7 @@ Plan v2, section 11:
 Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the map; the live scorecard meets its targets.
 - [ ] M6 First real session (in progress)
 - [x] M6R Review, edits and soft deletion
-- [ ] M6F Fixes from the first real session (D-075, in progress)
+- [x] M6F Fixes from the first real session (D-075)
 
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [ ] M7 The space shell and home
@@ -222,7 +222,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
   Quote validity, speaker attribution, duplicates and the diagnosis rule were at target in every run. Targets: statement recall 85%, concept recall 80%, concept precision 90%.
 - Verified by: `make verify` before every commit (last: 333 backend, 61 web tests, lint, types, generated-file check); `make e2e-scratch` (6 passed); the map, the model picker, the source page and the trials page looked at in a browser on the scratch stack at 1440 pixels, the map and trials page also at 390, with invented data in the proportions of the owner's atlas.
 - Not verified: nothing was run against the real session. Trials ran with the fake providers only; no trial has made a live call. The owner's running worker is on the old code.
-- Unfinished: nothing in M6F. Not merged: the owner reviews first.
+- Unfinished: nothing in M6F. Merged into `main` on the owner's word the same day; D-083 to D-088 are still for the owner's review.
 - Next: the owner's steps 24 to 28 above; then M6-T4 and M6-T5.
 
 ### 2026-12-06 (M6F, second part)
