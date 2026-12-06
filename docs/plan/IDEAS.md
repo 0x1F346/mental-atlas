@@ -155,3 +155,16 @@ questions and work together.
   the label, a slice cannot tell "still in my life" from "came up again".
 - Not proposed: an "ended in chapter X" field. The last chapter with evidence
   already shows it.
+
+## A separate pass that links a session to the atlas (2026-12-06)
+
+The owner's sketch: a stronger model reads the session and creates its statements
+and concepts; a cheaper model then links them to what the atlas already holds.
+
+- Today linking is not its own step. The concepts call sees a shortlist of
+  existing runes and does most of the linking itself; the small model only
+  decides borderline matches (D-083).
+- Splitting it would change the settled pipeline order, so it needs the owner's
+  decision.
+- What would show whether it is worth doing: the model comparisons of M6F-T13,
+  in particular how often a cheaper concepts model reuses the right rune.

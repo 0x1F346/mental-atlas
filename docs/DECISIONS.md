@@ -808,3 +808,33 @@ Entry format:
 - Reason: The owner asked to link across sections. An echo shows the concept where the owner would look for it without making two concepts of one.
 - Alternatives considered: Echoes from life-area weights, automatically; it would fill the map with twins the owner never asked for.
 - Approved by owner: in the approved M6F plan. The details above are for the owner's review.
+
+## D-083 (2026-12-06) M6F-T12 and T13: a model per stage on every run, and comparing models on one source
+
+- Context: The owner wants to weigh quality against cost: run the same input through different models and compare what comes out and what it costs, with the thought that different stages may deserve different models (a cheap one for turn cleanup, a stronger one for statements and concepts, a cheaper one for linking to the atlas). Today two settings cover every Claude call (`extraction_model` for statements and concepts, `small_model` for speaker roles and match decisions), they apply to every run, and running a stage again retracts the earlier run, so two models can never be seen side by side.
+- Decision: two tasks added to M6F. The owner asked for one (T12); it is split in two so each is one commit and the first is usable on its own.
+- M6F-T12, a model per stage, chosen for a run and recorded on it:
+  - Five model slots, one per use: turn cleanup (`clean_turns`), speaker roles (`speakers`), statements, concepts, match decisions. Settings hold the default for each and replace the two shared settings; effort is set for statements and for concepts separately.
+  - The choices offered are a list in settings: only models that have a price entry. Model ids stay in configuration, never in code. Opus is added to the list with its price looked up when the task is built.
+  - A run can be given its own models: on upload and on "Extract again", with the defaults filled in. The choice travels in the job payload from stage to stage; a stage reads its model from there, not from settings.
+  - Every run row records the model and effort it used; the source page shows them beside each step's cost. A request answered by the fallback model is shown as such (the call rows already record the model that answered).
+  - The live scorecard takes the same model set, and prints the model per stage and the cost beside the scores, so quality has a number and not only an impression.
+  - Not offered per run: the embedding model. Vectors from two models cannot be compared, so changing it means `make reembed` for the whole atlas.
+- M6F-T13, comparing models on one source without touching the atlas:
+  - A trial runs statements, concepts and match decisions for one source with a chosen model set, from the segments already stored. Every trial of a source therefore reads the same input; nothing is transcribed or cleaned again.
+  - A trial writes no statement, concept, relationship, evidence or review item. It stores its run rows (output, counts, models) and its call rows (cost), tied to a new `trials` table (with `user_id` and its policy in the same migration). Deleting a trial deletes exactly those rows.
+  - One shared filter keeps trial runs out of everything that looks for "the latest run of a stage": the pipeline, retraction, review and the source page. The cost of trials is shown on the source page as its own total.
+  - A trial sees the atlas as it was before this source: concepts that only this source supports are left out of the shortlist and the match candidates. Otherwise a source that is already committed would be matched against its own results. Deleted items stay invisible, as everywhere (rule 19).
+  - Trials run with the fallback model off, so a result is never from a model other than the one named.
+  - Before a trial starts, the page shows an estimate from the token counts of the source's last run and the chosen models' prices.
+  - The comparison view puts two or more trials side by side: models and effort per stage; tokens, cache use, cost and duration per stage and in total; counts (statements by kind, concepts by type, relationships, matched to an existing concept or new, dropped by validation and why); and the difference itself: statements found by both, by one only (keyed by segment and quote position), and the same for concepts (keyed by type and name). The owner reads the items on screen; none of it is logged (rule 9).
+  - The same model can be run twice. Two runs of one model differ, and that difference is the yardstick for reading a difference between two models.
+  - Not in T13: turning a trial into the source's real result. After choosing, the owner uses "Extract again" with those models (paid a second time). Not in T13: trying another turn-cleanup or speaker model, because either changes the segments and then the trials no longer share an input; those two are compared through the scorecard.
+- Corrections to the owner's sketch of three models, recorded so the design is read correctly:
+  - Linking to the atlas is not a separate pass. Most of it happens inside the concepts call (the model is shown a shortlist of existing concepts and reuses them or relates new ones to them), the embedding model ranks the candidates, and the small model only decides the borderline matches. So the model chosen for concepts is also the model that does most of the linking, and the third slot is the smallest of the three.
+  - A separate "link to the atlas" stage with its own model would change the settled pipeline order. It is not planned; T13 is what would show whether it is worth it. Kept in `docs/plan/IDEAS.md`.
+  - Speaker roles are a fourth Claude use the sketch did not list. Most acknowledgement turns are dropped by rules with no model at all; Jev sees only the unclear ones.
+- Needs the owner before or during the work: each model added to the list should pass one live `make eval` before it is used on a real session (the extraction schema is near the grammar size limit, D-064, and a new model may treat it differently); every trial is a paid run that the owner starts.
+- Reason: The decision between models is the owner's, on evidence. Counts and cost from a real session and scores from the invented fixtures are the two kinds of evidence available; neither can be had today without overwriting the result being compared.
+- Alternatives considered: Letting "Extract again" keep both results; the stage key would need the model in it and the atlas would hold one source twice. Comparing only through the scorecard; it scores invented material and says nothing about cost or volume on a real session.
+- Approved by owner: the owner asked for the task on 2026-12-06. The design above is proposed by Claude Code and not yet confirmed.
