@@ -7,6 +7,7 @@ run, that the commit stage inserts in one transaction.
 import datetime
 import json
 import re
+import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
@@ -16,7 +17,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.db.ids import new_id
-from atlas.db.models import Edge, Node, NodeAlias, Run
+from atlas.db.live import with_trials
+from atlas.db.models import Edge, Evidence, Node, NodeAlias, Run, Statement
 from atlas.domain.generated.vocabulary import (
     CORE_TYPES,
     EDGE_ATTRIBUTE_MODELS,
@@ -24,6 +26,7 @@ from atlas.domain.generated.vocabulary import (
     KIND_REQUIRED,
     NODE_ATTRIBUTE_MODELS,
     NODE_KINDS,
+    OWNER_ONLY_FIELDS,
     RELATIONSHIP_PHASE,
     EvidenceBasis,
     EvidenceStance,
@@ -53,7 +56,7 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 1
 SHORTLIST_SIZE = 20
@@ -156,8 +159,15 @@ def _vector(value: object) -> list[float] | None:
     return [float(x) for x in value]  # type: ignore[attr-defined]
 
 
-def load_existing(session: Session, embedding_model: str | None = None) -> dict[str, Candidate]:
+def load_existing(
+    session: Session,
+    embedding_model: str | None = None,
+    leave_out: frozenset[uuid.UUID] = frozenset(),
+) -> dict[str, Candidate]:
     """Every node of the user's atlas a new mention could be the same as.
+
+    `leave_out` names nodes to keep from view: a trial leaves out what only its own
+    source supports, so the source is not matched against its earlier result.
 
     Given `embedding_model`, a vector from any other model is left out, because
     vectors from two models cannot be compared (D-062). Such a node can still
@@ -171,6 +181,7 @@ def load_existing(session: Session, embedding_model: str | None = None) -> dict[
         )
         # A retracted diagnosis must not come back by a later mention attaching to it.
         if not (node.state == RecordState.RETRACTED.value and node.kind == DIAGNOSIS_KIND)
+        and node.id not in leave_out
     ]
     aliases: dict[str, set[str]] = {}
     for node_id, alias in session.execute(select(NodeAlias.node_id, NodeAlias.normalized_alias)):
@@ -278,6 +289,21 @@ def _names_it(name: str, statement: StatementDraft) -> bool:
     return any(word.startswith(stem) for stem in stems for word in said)
 
 
+_RESTATES = re.compile(r"^(the owner's|their|his|her|my)\s+", re.IGNORECASE)
+
+
+def person_description(description: str, relationship: object) -> str:
+    """Empty when the description only restates who the person is to the owner.
+
+    "The owner's father." says nothing the relationship field does not. The prompt
+    asks for this; the check here is what enforces it.
+    """
+    if not isinstance(relationship, str) or not relationship.strip():
+        return description
+    said = _RESTATES.sub("", description.strip().rstrip(".").strip())
+    return "" if normalize_name(said) == normalize_name(relationship) else description
+
+
 def validate_concept(
     item: object, window: dict[str, StatementDraft], by_id: dict[str, StatementDraft]
 ) -> Pending | str:
@@ -331,10 +357,16 @@ def validate_concept(
             return "diagnosis_without_explicit_statement"
     try:
         attributes = _clean_attributes(
-            NODE_ATTRIBUTE_MODELS[node_type], item.get("attributes"), drop=("is_self",)
+            NODE_ATTRIBUTE_MODELS[node_type],
+            item.get("attributes"),
+            # A model never sets the owner's own node, or a field only the owner sets.
+            drop=("is_self", *OWNER_ONLY_FIELDS.get(node_type, ())),
         )
     except ValidationError:
         return "invalid_attributes"
+
+    if node_type is NodeType.PERSON:
+        description = person_description(description, attributes.get("relationship_to_owner"))
 
     also = item.get("also_called")
     names = [name] + [
@@ -642,8 +674,52 @@ def render_window(
 # --- The stage --------------------------------------------------------------
 
 
+def own_nodes(session: Session, source_id: uuid.UUID) -> frozenset[uuid.UUID]:
+    """The concepts only this source supports: made by one of its runs, with no live
+    evidence from any other source."""
+    made = set(
+        session.scalars(
+            select(Node.id).join(Run, Run.id == Node.run_id).where(Run.source_id == source_id)
+        )
+    )
+    if not made:
+        return frozenset()
+    shared = set(
+        session.scalars(
+            select(Evidence.target_id)
+            .join(Statement, Statement.id == Evidence.statement_id)
+            .where(
+                Evidence.target_kind == "node",
+                Evidence.target_id.in_(made),
+                Statement.source_id != source_id,
+            )
+        )
+    )
+    return frozenset(made - shared)
+
+
+def trial_run(session: Session, trial_id: uuid.UUID, stage: Stage) -> Run:
+    """A trial's own run of a stage."""
+    run = session.scalars(
+        with_trials(
+            select(Run).where(
+                Run.trial_id == trial_id, Run.kind == stage.value, Run.status == "succeeded"
+            )
+        ).order_by(Run.started_at.desc(), Run.id.desc())
+    ).first()
+    if run is None or run.raw_output is None:
+        raise StageError(f"{stage.value}_output_missing")
+    return run
+
+
 def concepts_stage(ctx: StageContext) -> Outcome:
-    statements_run = latest_run(ctx.session, ctx.source.id, Stage.STATEMENTS)
+    if ctx.trial is not None:
+        # A trial works from its own statements and sees the atlas without this source.
+        statements_run = trial_run(ctx.session, ctx.trial.id, Stage.STATEMENTS)
+        leave_out = own_nodes(ctx.session, ctx.source.id)
+    else:
+        statements_run = latest_run(ctx.session, ctx.source.id, Stage.STATEMENTS)
+        leave_out = frozenset()
     assert statements_run.raw_output is not None
     # Statements the owner deleted never reach the model, and their edits do (rule 19).
     kept = kept_drafts(ctx.session, statements_run.id, statements_run.raw_output["statements"])
@@ -651,7 +727,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
     segments = load_segments(ctx.session, ctx.source.id)
     work = Working(
         statements={f"T{i + 1}": draft for i, draft in enumerate(drafts)},
-        existing=load_existing(ctx.session, ctx.providers.embedder.model),
+        existing=load_existing(ctx.session, ctx.providers.embedder.model, leave_out),
     )
     embedder = ctx.providers.embedder
     vectors = dict(
@@ -667,7 +743,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
     tool = extraction_schema()["record_concepts"]
     usage: dict[str, int] = {}
     raw_calls: list[dict[str, Any]] = []
-    model = ctx.settings.extraction_model
+    chosen = ctx.models
+    model, effort, fallbacks = chosen.concepts, chosen.concepts_effort, chosen.fallbacks
     done: set[str] = set()
 
     for span in windows(len(segments)):
@@ -681,10 +758,18 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         done |= set(window)
         ask, context = render_window(work, window, shortlist(work, vectors, window))
         result = ctx.providers.extraction.call(
-            ToolCall(model, system, [TextBlock(ask)], tool, purpose="concepts", context=context)
+            ToolCall(
+                model,
+                system,
+                [TextBlock(ask)],
+                tool,
+                purpose="concepts",
+                context=context,
+                effort=effort,
+                fallbacks=fallbacks,
+            )
         )
         add_usage(usage, result.usage)
-        model = result.model
         raw_calls.append({"window": [span.start, span.end], "output": result.data})
         refs: dict[str, tuple[str, str]] = {}
         failed = fold(work, result.data, window, refs, final=False)
@@ -706,6 +791,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                     tool,
                     purpose="concepts_repair",
                     context={**context, "failed": failed},
+                    effort=effort,
+                    fallbacks=fallbacks,
                 )
             )
             add_usage(usage, repair.usage)
@@ -719,7 +806,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                     # The repair left it out: settle the original as it stands.
                     fold(work, {failure["in"]: [failure["item"]]}, window, refs, final=True)
 
-    decisions = match_pending(ctx, work, model, usage)
+    decisions = match_pending(ctx, work, usage)
     proposal = build_proposal(work, decisions)
     outcome = Next(
         Stage.COMMIT,
@@ -739,8 +826,12 @@ def concepts_stage(ctx: StageContext) -> Outcome:
             },
         },
         model=model,
+        effort=effort,
         prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
     )
+    if ctx.trial is not None:
+        # A trial ends here: nothing goes to review and nothing is committed.
+        return outcome
     # Matching is done, so the review can show what is new and what joins the atlas.
     return pause_for_review(ctx, outcome, kept)
 
@@ -769,11 +860,10 @@ def load_vocabulary_block() -> str:
 # --- Matching and the proposal ----------------------------------------------
 
 
-def match_pending(
-    ctx: StageContext, work: Working, model: str, usage: dict[str, int]
-) -> list[Decision]:
+def match_pending(ctx: StageContext, work: Working, usage: dict[str, int]) -> list[Decision]:
     """Resolve every new concept against the atlas and log each decision."""
     settings = ctx.settings
+    chosen = ctx.models
     fresh = [
         p for p in work.pending.values() if p.node_id is None and p.type != NodeType.UNSORTED.value
     ]
@@ -806,12 +896,13 @@ def match_pending(
         )
         result = ctx.providers.extraction.call(
             ToolCall(
-                settings.small_model,
+                chosen.match,
                 [TextBlock(load_prompt(MATCH_PROMPT, MATCH_PROMPT_VERSION))],
                 [TextBlock(described)],
                 MATCH_TOOL,
                 max_tokens=400,
                 purpose="match_decision",
+                fallbacks=chosen.fallbacks,
                 context={"proposed": proposed.names, "candidate": sorted(candidate.aliases)},
             )
         )

@@ -4,7 +4,21 @@ import pytest
 
 from atlas.domain.generated.vocabulary import LifeArea
 from atlas.graph.geometry import CENTRE, WEDGES, Geometry
-from atlas.graph.layout import MIN_DISTANCE, ToPlace, inside, place
+from atlas.graph.layout import (
+    BANDS,
+    CORE,
+    MIDDLE,
+    MIN_DISTANCE,
+    RIM,
+    ToPlace,
+    band_for,
+    band_range,
+    in_band,
+    inside,
+    place,
+    spacing,
+    trade_places,
+)
 
 AREAS = [*WEDGES, LifeArea.SELF]
 
@@ -60,7 +74,19 @@ def test_every_concept_sits_inside_its_home_region_without_overlap(area: LifeAre
     positions = place(geometry, {}, items(40, area))
     assert len(positions) == 40
     assert all(inside(geometry, point, area) for point in positions.values())
-    assert min_gap(list(positions.values())) >= MIN_DISTANCE - 0.01
+    assert min_gap(list(positions.values())) >= spacing(geometry, area, 40) - 0.01
+
+
+@pytest.mark.parametrize("area", [LifeArea.SELF, LifeArea.LOVE])
+@pytest.mark.parametrize("count", [82, 150])
+def test_a_crowded_region_packs_closer_and_never_overlaps(area: LifeArea, count: int) -> None:
+    geometry = Geometry(11)
+    gap = spacing(geometry, area, count)
+    assert gap < MIN_DISTANCE and spacing(geometry, area, 10) == MIN_DISTANCE
+    for band in (None, RIM):
+        positions = place(geometry, {}, items(count, area, band=band))
+        assert all(inside(geometry, point, area) for point in positions.values())
+        assert min_gap(list(positions.values())) >= gap - 0.01
 
 
 def test_placement_is_deterministic() -> None:
@@ -113,3 +139,84 @@ def test_the_owner_sits_at_the_centre_of_self() -> None:
     assert positions["me"] == CENTRE
     others = [p for key, p in positions.items() if key != "me"]
     assert all(math.dist(p, CENTRE) >= MIN_DISTANCE - 0.01 for p in others)
+
+
+def test_the_band_follows_the_number_of_sources() -> None:
+    assert [band_for(n) for n in (0, 1, 2, 3, 7)] == [RIM, RIM, MIDDLE, CORE, CORE]
+    for area in AREAS:
+        ranges = [band_range(area, band) for band in BANDS]
+        # Core is nearest the centre of the map; the bands meet and do not overlap.
+        assert ranges[0][0] < ranges[0][1] == ranges[1][0] < ranges[1][1] == ranges[2][0]
+
+
+@pytest.mark.parametrize("area", AREAS)
+@pytest.mark.parametrize("band", BANDS)
+def test_a_concept_sits_inside_its_band(area: LifeArea, band: int) -> None:
+    geometry = Geometry(11)
+    positions = place(geometry, {}, items(4, area, band=band))
+    assert all(inside(geometry, point, area) for point in positions.values())
+    assert all(in_band(point, area, band) for point in positions.values())
+    assert min_gap(list(positions.values())) >= MIN_DISTANCE - 0.01
+
+
+def test_what_recurs_sits_nearer_the_centre() -> None:
+    geometry = Geometry(11)
+    new = [
+        *items(5, LifeArea.WORK, "c", band=CORE),
+        *items(5, LifeArea.WORK, "m", band=MIDDLE),
+        *items(5, LifeArea.WORK, "r", band=RIM),
+    ]
+    positions = place(geometry, {}, new)
+
+    def furthest(prefix: str) -> float:
+        return max(math.dist(p, CENTRE) for key, p in positions.items() if key[0] == prefix)
+
+    def nearest(prefix: str) -> float:
+        return min(math.dist(p, CENTRE) for key, p in positions.items() if key[0] == prefix)
+
+    assert furthest("c") <= nearest("m") + 0.02 and furthest("m") <= nearest("r") + 0.02
+
+
+def test_a_full_band_spills_into_the_rest_of_the_region() -> None:
+    geometry = Geometry(11)
+    positions = place(geometry, {}, items(60, LifeArea.WORK, band=CORE))
+    points = list(positions.values())
+    assert all(inside(geometry, point, LifeArea.WORK) for point in points)
+    assert min_gap(points) >= spacing(geometry, LifeArea.WORK, 60) - 0.01
+    assert any(not in_band(point, LifeArea.WORK, CORE) for point in points)
+    assert sum(in_band(point, LifeArea.WORK, CORE) for point in points) >= 10
+
+
+def test_a_concept_that_changes_band_trades_places_with_one_that_spilled_there() -> None:
+    # One source so far: everything belongs on the rim, and what does not fit has spilled
+    # into the other bands. A concept then seen in three sources belongs in the core.
+    geometry = Geometry(7)
+    area = LifeArea.WORK
+    first = items(60, area, band=RIM)
+    positions = place(geometry, {}, first)
+    spilled_into_core = [i for i, point in positions.items() if in_band(point, area, CORE)]
+    assert spilled_into_core
+    movers = [i for i, point in positions.items() if in_band(point, area, RIM)][:5]
+    bands = {item.id: (CORE if item.id in movers else RIM) for item in first}
+    homes = {item.id: area for item in first}
+
+    traded = trade_places(geometry, positions, homes, bands, movers)
+
+    after = {**positions, **traded}
+    assert all(in_band(after[i], area, CORE) for i in movers)
+    # Places were exchanged: the same spots are in use, so nothing overlaps that did not.
+    assert sorted(after.values()) == sorted(positions.values())
+    changed = {i for i in positions if after[i] != positions[i]}
+    assert len(changed) == 2 * len(movers)
+    # The ones that made way were on the wrong band and are now on their own.
+    assert all(in_band(after[i], area, RIM) for i in changed - set(movers))
+
+
+def test_a_concept_with_no_one_to_trade_with_is_left_for_placing() -> None:
+    geometry = Geometry(7)
+    area = LifeArea.WORK
+    first = items(4, area, band=RIM)
+    positions = place(geometry, {}, first)
+    bands = {item.id: RIM for item in first} | {"n0": CORE}
+    homes = {item.id: area for item in first}
+    assert trade_places(geometry, positions, homes, bands, ["n0"]) == {}

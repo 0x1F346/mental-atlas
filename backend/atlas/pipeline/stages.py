@@ -13,6 +13,7 @@ PIPELINE_VERSION = 1
 class Stage(StrEnum):
     MEDIA = "media"
     TRANSCRIBE = "transcribe"
+    CLEAN_TURNS = "clean_turns"
     SEGMENT_TEXT = "segment_text"
     IMPORT = "import"
     SPEAKERS = "speakers"
@@ -27,6 +28,7 @@ class Stage(StrEnum):
 STATUS_DURING: dict[Stage, SourceStatus] = {
     Stage.MEDIA: SourceStatus.TRANSCRIBING,
     Stage.TRANSCRIBE: SourceStatus.TRANSCRIBING,
+    Stage.CLEAN_TURNS: SourceStatus.TRANSCRIBING,
     Stage.SEGMENT_TEXT: SourceStatus.TRANSCRIBING,
     Stage.IMPORT: SourceStatus.EXTRACTING,
     Stage.SPEAKERS: SourceStatus.TRANSCRIBING,
@@ -57,6 +59,7 @@ class Next:
     raw_output: dict[str, Any] | None = None
     model: str | None = None
     prompt_version: str | None = None
+    effort: str | None = None
 
 
 @dataclass(frozen=True)
@@ -75,6 +78,7 @@ class Wait:
     raw_output: dict[str, Any] | None = None
     model: str | None = None
     prompt_version: str | None = None
+    effort: str | None = None
 
 
 type Outcome = Next | Defer | Wait

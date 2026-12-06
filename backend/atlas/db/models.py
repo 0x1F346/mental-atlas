@@ -94,12 +94,57 @@ class Run(Row):
     prompt_version: Mapped[str | None]
     schema_version: Mapped[int | None]
     model: Mapped[str | None]
+    # Reasoning effort asked for, on the stages that set one.
+    effort: Mapped[str | None]
     status: Mapped[str] = mapped_column(default="running")
     raw_output: Mapped[Json | None]
     usage: Mapped[Json | None]
     error: Mapped[str | None]
     started_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
     finished_at: Mapped[datetime.datetime | None]
+    # Set on a run a trial made. Such a run is left out of every read that does not ask
+    # for trial runs (atlas.db.live), and writes nothing to the atlas.
+    trial_id: Mapped[uuid.UUID | None] = mapped_column(_fk("trials.id"))
+
+
+class Trial(Row):
+    """One source run again with a chosen set of models, to compare (D-083).
+
+    A trial writes no statement, concept, relationship, evidence or review item: only its
+    own runs and the call rows that record what they cost.
+    """
+
+    __tablename__ = "trials"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    label: Mapped[str | None]
+    # The model and effort for every use, as chosen when the trial was made.
+    models: Mapped[Json] = mapped_column(default=dict, server_default="{}")
+    status: Mapped[str] = mapped_column(default="queued", server_default="queued")
+    error: Mapped[str | None]
+    started_at: Mapped[datetime.datetime | None]
+    finished_at: Mapped[datetime.datetime | None]
+
+
+class ProviderCall(Row):
+    """What one call to an outside provider used. Counts only, never content.
+
+    Written in its own transaction, so the calls of a failed attempt are kept.
+    """
+
+    __tablename__ = "provider_calls"
+
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", ondelete="SET NULL"))
+    provider: Mapped[str]
+    model: Mapped[str]
+    purpose: Mapped[str]
+    input_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    output_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    cache_read_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    cache_write_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    audio_ms: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
+    key_terms: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
 class Job(Row):
@@ -238,6 +283,8 @@ class Node(SoftDeletable, Row):
     is_system: Mapped[bool] = mapped_column(default=False, server_default="false")
     # Fields the owner set by hand ("name", "life_area"); a later commit never overwrites them.
     owner_set: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    # Other life areas the owner says this belongs to; the map shows an echo of it in each.
+    also_in: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     embedding: Mapped[Any | None] = mapped_column(Vector())
     embedding_model: Mapped[str | None]
     embedding_dimension: Mapped[int | None]
@@ -373,6 +420,10 @@ class MapPosition(Row):
 
     node_id: Mapped[uuid.UUID] = mapped_column(_fk("nodes.id"))
     layout_id: Mapped[uuid.UUID] = mapped_column(_fk("map_layouts.id"))
+    # Null for the concept's own position; a life area for an echo of it there.
+    area: Mapped[str | None]
+    # The band it was placed in (0 core, 1 middle, 2 rim); null for the owner's own concept.
+    band: Mapped[int | None]
     x: Mapped[float] = mapped_column(Float)
     y: Mapped[float] = mapped_column(Float)
     placed_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())

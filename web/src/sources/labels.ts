@@ -29,6 +29,7 @@ export const KIND_ICONS: Record<Source['kind'], IconName> = {
 export const STAGE_LABELS: Record<string, string> = {
   media: 'Prepare audio',
   transcribe: 'Transcribe',
+  clean_turns: 'Tidy the turns',
   segment_text: 'Read text',
   import: 'Import test data',
   speakers: 'Identify voices',
@@ -62,4 +63,20 @@ export function formatDate(iso: string): string {
 
 export function formatLongDate(iso: string): string {
   return new Date(iso).toLocaleDateString(undefined, { dateStyle: 'full' })
+}
+
+type Spend = NonNullable<Source['total_spend']>
+
+/** An estimated cost in US dollars: cents for small sums, never a false zero. */
+export function formatCost(usd: number): string {
+  if (usd === 0) return '$0.00'
+  if (usd < 0.01) return 'under $0.01'
+  return `$${usd.toFixed(2)}`
+}
+
+/** "$0.42 · 12 calls", with a note when some calls have no price configured. */
+export function formatSpend(spend: Spend): string {
+  const calls = `${spend.calls} ${spend.calls === 1 ? 'call' : 'calls'}`
+  const unpriced = spend.unpriced_calls > 0 ? `, ${spend.unpriced_calls} with no price set` : ''
+  return `${formatCost(spend.cost_usd)} · ${calls}${unpriced}`
 }

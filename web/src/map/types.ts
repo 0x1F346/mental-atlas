@@ -10,12 +10,16 @@ export type Relationship = Schemas['RelationshipOut']
 export type Evidence = Schemas['EvidenceOut']
 export type EvidenceItem = Schemas['EvidenceItem']
 
+export type Connections = Schemas['ConnectionsOut']
+
 /** A relationship line drawn from the selected landmark to one of its neighbours. */
 export interface RelationshipLine {
   edgeId: string
   type: string
   otherId: string
   isHypothesis: boolean
+  /** Where the line starts, when that is not the selected landmark. */
+  fromId?: string
 }
 
 export interface MapRendererProps {
@@ -23,10 +27,15 @@ export interface MapRendererProps {
   /** Landmarks hidden by the filters. Hidden landmarks are not drawn. */
   hiddenIds: ReadonlySet<string>
   selectedNodeId: string | null
+  /** A second landmark, chosen to see what connects it to the selected one. */
+  compareNodeId?: string | null
+  /** When given, these landmarks are lit and labelled and every other one is dimmed. */
+  highlightIds?: ReadonlySet<string> | null
   selectedEdgeId: string | null
   /** Relationships of the selected landmark; empty until one is selected. */
   lines: RelationshipLine[]
-  onSelectNode: (id: string | null) => void
+  /** `compare` is true when the landmark was picked as a second one (shift-click). */
+  onSelectNode: (id: string | null, compare?: boolean) => void
   onSelectEdge: (edgeId: string) => void
 }
 

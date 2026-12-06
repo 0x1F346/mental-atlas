@@ -193,7 +193,8 @@ def statements_stage(ctx: StageContext) -> Outcome:
     drafts: list[StatementDraft] = []
     dropped: dict[str, int] = {}
     repaired = 0
-    model = ctx.settings.extraction_model
+    chosen = ctx.models
+    model, effort, fallbacks = chosen.statements, chosen.statements_effort, chosen.fallbacks
 
     for window in windows(len(segments)):
         view = segments[window.start : window.end]
@@ -206,11 +207,19 @@ def statements_stage(ctx: StageContext) -> Outcome:
             "Record the statements whose quotes lie in these segments."
         )
         result = ctx.providers.extraction.call(
-            ToolCall(model, system, [TextBlock(ask)], tool, purpose="statements", context=context)
+            ToolCall(
+                model,
+                system,
+                [TextBlock(ask)],
+                tool,
+                purpose="statements",
+                context=context,
+                effort=effort,
+                fallbacks=fallbacks,
+            )
         )
         add_usage(usage, result.usage)
         raw_calls.append({"window": [window.start, window.end], "output": result.data})
-        model = result.model
 
         failed: list[dict[str, Any]] = []
         proposed = result.data.get("statements", [])
@@ -240,6 +249,8 @@ def statements_stage(ctx: StageContext) -> Outcome:
                     tool,
                     purpose="statements_repair",
                     context={**context, "failed": failed},
+                    effort=effort,
+                    fallbacks=fallbacks,
                 )
             )
             add_usage(usage, repair.usage)
@@ -271,5 +282,6 @@ def statements_stage(ctx: StageContext) -> Outcome:
             },
         },
         model=model,
+        effort=effort,
         prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
     )

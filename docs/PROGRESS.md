@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6-T3. M6R (T1 to T10, and the fixes from its code review) is merged into `main` (2026-12-05).
-- Next step: M6-T3: the owner uploads one real therapy session (plan v2 section 11, Stage A, M6). Then M6-T4 (review all of it in the window) and M6-T5.
-- Blocked on: the owner uploading a real session. Open, not blocking: the purge question in D-071.
+- Current task: none in progress. Every M6F task (T1 to T13) is built on branch `m6f-first-session-fixes`, not merged. M6F is the fixes from the first real session (D-075).
+- Next step: the owner restarts `make dev`, reviews M6F (D-075 to D-088) and has it merged; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
+- Blocked on: the owner's review of M6F. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -32,6 +32,18 @@ In order. Nothing below has been done unless marked.
 14. Done 2026-12-05: M6R reviewed, its ten review defects fixed (D-074), and merged into `main`.
 15. D-071: purge removes deleted rows for good but keeps the edit log, whose before values can still hold a purged item's name or text. Keep it so (rule 20), or decide that purge should erase those values too.
 16. Review is now `always` for every source kind by default. Switch it off for a kind in Settings if you want v1's direct flow for it.
+17. Done 2026-12-06 by Claude Code on the owner's word: `make migrate` (0007 to 0010).
+18. Done 2026-12-06 by Claude Code on the owner's word: the live check of the Jev adapter passed on invented text (a bridge turn 0.99, a real answer kept 1.00). Still the owner's: check TypeSafe's retention terms and its price (`ATLAS_PRICES`; the figure in settings is from a third-party guide), and review the cleanup rules in D-076.
+19. Done 2026-12-06: vocabulary version 3 approved as proposed (D-075 item 1, D-079).
+20. Done 2026-12-06: the re-placement for M6F-T8 confirmed; Claude Code ran `make migrate` and `make relayout` on the owner's word. For review: the crowding rule in D-084, and whether Self should be larger.
+21. Done 2026-12-06 by Claude Code on the owner's word: the live scorecard for concepts prompt v2, twice on the default models. Each run missed one target by one item (concept recall 78.8% against 80%, then concept precision 88.2% against 90%). See the scorecard table in the session log; for the owner to weigh in M6-T5.
+22. Done 2026-12-06 by Claude Code on the owner's word: the browser tests passed (6 of 6) on a scratch stack, `make e2e-scratch`, without touching the real data (D-087). `make e2e` itself still signs in to the stack that holds the real session; prefer `make e2e-scratch`.
+23. Done 2026-12-06: the design of M6F-T12 and T13 agreed (D-083), with promotion of a trial added. The live scorecards for Opus, Fable and Haiku in the extraction slots ran on 2026-12-06 (session log).
+24. Restart `make dev`. The worker that is running was started before M6F-T12 and T13 and runs the old code; Claude Code was not allowed to stop it. The database is at migration 0012.
+25. If the local env file sets `ATLAS_PRICES`, add the Opus 5.5 and Fable 5.2 entries from `.env.example`, or their calls show as "no price set".
+26. Before using Fable 5.2 on a real session: Anthropic keeps its requests for 30 days, with no zero-retention option (D-085).
+27. Compare models on the real session: "Compare models" on its page, run trials, tick two, "Use this result" on the one to keep, then review it (M6-T4). Each trial is a paid run; the page gives an estimate first.
+28. Review D-083 to D-088, most of all the crowding rule and whether Self should be larger (D-084), and the trade of places (D-088).
 
 ## Milestones
 v1 milestones, as built:
@@ -46,7 +58,8 @@ Plan v2, section 11:
 
 Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the map; the live scorecard meets its targets.
 - [ ] M6 First real session (in progress)
-- [ ] M6R Review, edits and soft deletion (built, waiting for the owner's review)
+- [x] M6R Review, edits and soft deletion
+- [ ] M6F Fixes from the first real session (D-075, in progress)
 
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [ ] M7 The space shell and home
@@ -102,6 +115,21 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 - [x] M6-T7: Embedding provider Voyage `voyage-4` via MongoDB (D-062); `make smoke` passed (D-063); `make reembed` done; `make eval` meets every target after two schema fixes (D-064). Reviewed and merged.
 
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
+
+### M6F Fixes from the first real session (D-075)
+- [x] M6F-T1: Record every provider call and show the cost of a run. Run `make migrate` (migration 0007) before `make dev`.
+- [x] M6F-T2: `clean_turns` stage: drop acknowledgement turns, join the speech around them (Jev classifier, D-076). Not run live: the owner runs `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`.
+- [x] M6F-T3: Edit a source's date and title.
+- [x] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set (approved 2026-12-06, D-079). Run `make migrate` (0008).
+- [x] M6F-T5: Edit, show and filter by labels (D-080): label and other-name controls in Edit, chips in the panel, Time and Goals filter rows, past items drawn quieter.
+- [x] M6F-T6: People that read properly (D-081): who a person is beside the type, the "Who is this?" card in review, concepts prompt v2. `make eval-fake` passes; the live `make eval` ran twice on 2026-12-06 and missed one target by one item each time (session log).
+- [x] M6F-T7: One item in two sections (D-082): "Also appears in" in Edit; a small twin in each extra area, joined to the original. Run `make migrate` (0009).
+- [x] M6F-T8: Wider gaps, three bands by number of sources, and a crowded region packs closer so nothing overlaps (D-084). Migration 0010; layout version 2; `make relayout` places everything again once. A concept that changes band trades places with one that spilled into that band (D-088).
+- [x] M6F-T9: Relationship-type toggles (six connection kinds; they filter the strands and the Related list).
+- [x] M6F-T10: What connects two items (shift-click a second concept, or "See what connects this to…"; up to three steps, never through "Me").
+- [x] M6F-T11: Find and illuminate.
+- [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
+- [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
 - [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
@@ -179,6 +207,38 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-06 (M6F, third part)
+- Done, on the owner's word to run the next steps and the open items: T8 (wider gaps, three bands, closer packing when crowded, D-084; `make migrate` and `make relayout` on the local database), T12 (a model per use, chosen for a run and recorded, D-085), T13 (trials, the comparison, using a trial's result, D-086), one commit each. Then `make e2e-scratch` and the scratch database for scorecards (D-087), the live check of the Jev adapter, and the live scorecards. Looking at a crowded map on the scratch stack found that the bands did not hold as sources arrived; fixed by a trade of places (D-088). `make migrate` to 0012 on the local database.
+- Live scorecards on the three invented fixtures, one run each except the default, judged by Sonnet 5.5 every time. Cost is the extraction calls only. One run on 33 expected concepts: a difference of one item is three points, so read these as a first look.
+
+  | Statements and concepts by | Statement recall | Concept recall | Concept precision | Targets | Cost |
+  |---|---|---|---|---|---|
+  | Sonnet 5.5 (default), run 1 | 90.3% | 78.8% | 93.5% | concept recall missed | $0.20 |
+  | Sonnet 5.5 (default), run 2 | 90.3% | 81.8% | 88.2% | concept precision missed | $0.21 |
+  | Opus 5.5 | 100% | 93.9% | 84.6% | concept precision missed | $0.49 |
+  | Fable 5.2 | 100% | 87.9% | 91.7% | all met | $1.01 |
+  | Haiku 5.5 | 93.5% | 81.8% | 91.9% | all met | $0.02 |
+
+  Quote validity, speaker attribution, duplicates and the diagnosis rule were at target in every run. Targets: statement recall 85%, concept recall 80%, concept precision 90%.
+- Verified by: `make verify` before every commit (last: 333 backend, 61 web tests, lint, types, generated-file check); `make e2e-scratch` (6 passed); the map, the model picker, the source page and the trials page looked at in a browser on the scratch stack at 1440 pixels, the map and trials page also at 390, with invented data in the proportions of the owner's atlas.
+- Not verified: nothing was run against the real session. Trials ran with the fake providers only; no trial has made a live call. The owner's running worker is on the old code.
+- Unfinished: nothing in M6F. Not merged: the owner reviews first.
+- Next: the owner's steps 24 to 28 above; then M6-T4 and M6-T5.
+
+### 2026-12-06 (M6F, second part)
+- Done: the owner approved vocabulary version 3 and named a point on the map a "rune" (D-078). T4 (vocabulary version 3, labels only the owner sets, D-079), T5 (set, show and filter by labels, D-080), T6 (who a person is, the "Who is this?" card, concepts prompt v2, D-081), T7 (one concept in several life areas, D-082), one commit each. `docs/plan/IDEAS.md` started: the tree view, constellations, ages and chapters.
+- Verified by: `make verify` before every commit (last: 289 backend, 54 web tests, lint, types, generated-file check); `make eval-fake` after prompt v2.
+- Not verified: nothing was looked at in a browser, `make e2e` was not run, and concepts prompt v2 has not met a live model.
+- Unfinished: T8 (wider gaps, radial bands, one re-placement) and the live `make eval`, both waiting for the owner. The screens still say "concept"; renaming them to "rune" is not scheduled.
+- Next: the owner's steps 17, 18 and 20 to 22 above; then M6F-T8.
+
+### 2026-12-06 (M6F, first part)
+- Done: the owner's notes from the first real session became milestone M6F (D-075), and six of its eleven tasks, one commit each on `m6f-first-session-fixes`: T1 (every provider call recorded; cost per step and per source on the source page), T2 (`clean_turns` stage with the Jev classifier behind `TurnClassifier`, D-076), T3 (edit a source's title and date; the atlas follows the date), T9 (connection kinds switched on and off), T10 (what connects two concepts), T11 (a search box that lights the matches). Choices in D-076 and D-077.
+- Verified by: `make verify` before every commit (last: 280 backend, 47 web tests, lint, types, generated-file check).
+- Not verified: `make e2e` was not run for any M6F task (D-077). The Jev adapter has made no live call; it is tested against a stub of the documented response. Nothing was looked at in a browser, and no screenshots were taken.
+- Unfinished: T4 to T8. T4, T8 and T6's live eval wait for the owner; T5, T6 and T7 depend on T4. Not merged.
+- Next: the owner's steps 17 to 22 above; then M6F-T4.
+
 ### 2026-12-05 (M6R review fixes)
 - Done: a code review of the whole M6R branch found ten defects; all ten are fixed, each with a regression test that fails without the fix (`tests/test_m6r_review_fixes.py`, one more in `web/src/atlas/deleted.test.tsx`). Deleted statements no longer reach the model on a reprocess from concepts; restore no longer revives a relationship to a deleted concept; a second edit in the review window adds to the first; a type change in review sees edited ends, and commit re-checks endpoints; a statement period is checked against stored dates; a slow change is shown as queued, not failed; a replayed edit that breaks a rule is skipped; relationships follow the Event they happened in (this also removes the purge collision from Known issues); the speaker-roles run keeps its usage when it waits; test data with review off keeps earlier rejections. Choices logged in D-074.
 - Verified: `make verify` (241 backend and 28 web tests) and `make e2e` (6 passed).
@@ -222,6 +282,11 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Departures from the working rules: several tasks were committed together where they shared one module (M2-T2/3/4/6/7, M3-T3 to T8, M4-T3 to T5, M5-T1 to T5); each commit message lists its tasks.
 
 ## Known issues
+- M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
+- The default models (Sonnet 5.5 for statements and concepts) with concepts prompt v2 missed one scorecard target by one item in each of two live runs on 2026-12-06. The Stage A gate asks for the live scorecard to meet its targets.
+- On the map, landmarks keep their size at any zoom, so in a crowded region the larger ones overlap each other and their names at 100% and separate on zooming in. The filter panel covers the top of the map on a short window (D-088).
+- M6F-T3: dates the model worked out from the old source date (a statement's `about_from`, an event's `when`) are not shifted when the source date changes. Extract again to refresh them.
+- M6F-T10: connections are searched up to three steps and capped at 200 paths; two concepts joined only through "Me", or further apart, show as not connected.
 - Every provider adapter has now made one live call through `make smoke` (D-063). No prompt has been run against a live model on real extraction work yet (D-015).
 - The concepts schema is near the structured-outputs limits (20 of 24 optional properties) and near the compiled-grammar size limit (D-064). Adding attributes to the vocabulary may need the schema reshaped; the schema test catches the published limits but not the grammar size.
 - `docs/plan/IMPLEMENTATION_PLAN.md` is a text extract of the PDF, not the owner's Markdown export (D-002).

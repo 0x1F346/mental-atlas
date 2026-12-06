@@ -7,40 +7,17 @@ import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
 import ItemControls from './ItemControls'
+import { labelValue } from './labels'
+import { namesToShow, relationshipOf } from './people'
+import { groupRelationships } from './relationships'
 import StatusLine from './StatusLine'
-import type { Evidence, EvidenceItem, Landmark, NodeDetail, Relationship } from './types'
+import type { Evidence, EvidenceItem, Landmark, NodeDetail } from './types'
 import { useItemChange } from './useItemChange'
 
 const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
-const RELATIONSHIP_PHRASES: Record<string, [string, string]> = {
-  LED_TO: ['Led to', 'Came after'],
-  OCCURRED_IN: ['Showed up during', 'What showed up'],
-  ABOUT: ['About', 'What is about this'],
-  CAME_FROM: ['Came from', 'What came from this'],
-  HOLDS: ['Holds', 'Held by'],
-  HAS: ['Has', 'Belongs to'],
-  BELONGS_TO: ['Belongs to', 'Members'],
-  INVOLVES: ['Involves', 'Part of'],
-  PART_OF: ['Part of', 'Includes'],
-  SERVES: ['Serves the need', 'Served by'],
-  HELPS: ['Helps', 'Helped by'],
-  BLOCKS: ['Blocks', 'Blocked by'],
-  CONFLICTS_WITH: ['Conflicts with', 'Conflicts with'],
-}
-
 /** Newest first. Quotes said at the same moment keep the order the API gave them. */
 function newestFirst(items: EvidenceItem[]): EvidenceItem[] {
   return [...items].sort((a, b) => Date.parse(b.said_at) - Date.parse(a.said_at))
-}
-
-function groupRelationships(relationships: Relationship[]): [string, Relationship[]][] {
-  const groups = new Map<string, Relationship[]>()
-  for (const relationship of relationships) {
-    const phrases = RELATIONSHIP_PHRASES[relationship.type] ?? [relationship.type, relationship.type]
-    const heading = relationship.direction === 'out' ? phrases[0] : phrases[1]
-    groups.set(heading, [...(groups.get(heading) ?? []), relationship])
-  }
-  return [...groups.entries()]
 }
 
 interface Props {
@@ -54,6 +31,10 @@ interface Props {
   landmarks: Landmark[]
   /** Called once the worker has applied an owner's change. `gone` when the item left the map. */
   onApplied: (gone: boolean) => void
+  /** Relationship types switched off on the map; they are left out of Related too. */
+  hiddenTypes?: ReadonlySet<string>
+  /** Start choosing a second concept, to see what connects the two. */
+  onCompare?: () => void
 }
 
 /** The quotes behind a concept or a relationship, each traceable to its moment in a source. */
@@ -65,7 +46,11 @@ export default function EvidencePanel({
   onClose,
   landmarks,
   onApplied,
+  hiddenTypes,
+  onCompare,
 }: Props) {
+  const related = node ? node.relationships.filter((item) => !hiddenTypes?.has(item.type)) : []
+  const unseen = node ? node.relationships.length - related.length : 0
   const audio = useRef<HTMLAudioElement>(null)
   const removal = useItemChange()
   const [removing, setRemoving] = useState<string | null>(null)
@@ -121,6 +106,9 @@ export default function EvidencePanel({
   const oldest = quotes.at(-1)
   const newest = quotes[0]
 
+  const relationship = node && !node.is_self ? relationshipOf(node.attributes) : null
+  const otherNames = node ? namesToShow(node.aliases, relationship) : []
+
   return (
     <aside className="evidence-panel" aria-label="Evidence">
       <header className="panel-head">
@@ -129,6 +117,7 @@ export default function EvidencePanel({
             {node && <Icon name={typeIcon(node.type)} size={15} />}
             {node ? TYPE_LABELS[node.type] : 'Relationship'}
             {node?.kind ? ` · ${node.kind.replace('_', ' ')}` : ''}
+            {relationship ? ` · ${relationship}` : ''}
             {node ? ` · ${LIFE_AREA_LABELS[node.life_area]}` : ''}
           </p>
           <button type="button" className="icon-button close" onClick={onClose} aria-label="Close the panel">
@@ -136,12 +125,28 @@ export default function EvidencePanel({
           </button>
         </div>
         <h2>{evidence.title}</h2>
-        {node?.aliases && node.aliases.length > 0 && (
-          <p className="muted">Also called {node.aliases.join(', ')}</p>
+        {node?.labels && Object.keys(node.labels).length > 0 && (
+          <ul className="label-chips" aria-label="Labels">
+            {Object.entries(node.labels).map(([field, value]) => (
+              <li key={field} className={`label-chip label-${value}`}>
+                {labelValue(value)}
+              </li>
+            ))}
+          </ul>
         )}
+        {otherNames.length > 0 && <p className="muted">Also called {otherNames.join(', ')}</p>}
         {node?.description && <p className="description">{node.description}</p>}
         <StatusLine status={evidence.status} line={evidence.status_line} hypothesis={evidence.is_hypothesis} />
       </header>
+
+      {node && onCompare && (
+        <p className="panel-compare">
+          <button type="button" className="linklike" onClick={onCompare}>
+            See what connects this to…
+          </button>{' '}
+          <span className="muted">or shift-click another concept.</span>
+        </p>
+      )}
 
       <ItemControls
         key={`${evidence.target_kind}:${evidence.target_id}`}
@@ -184,7 +189,12 @@ export default function EvidencePanel({
       {node && node.relationships.length > 0 && (
         <section aria-label="Related" className="panel-section">
           <h3>Related</h3>
-          {groupRelationships(node.relationships).map(([heading, items]) => (
+          {unseen > 0 && (
+            <p className="muted" data-testid="related-hidden">
+              {unseen} more {unseen === 1 ? 'is' : 'are'} switched off under Connections.
+            </p>
+          )}
+          {groupRelationships(related).map(([heading, items]) => (
             <div key={heading} className="related-group">
               <h4>{heading}</h4>
               <ul>

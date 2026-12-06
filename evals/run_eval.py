@@ -1,6 +1,10 @@
 """Extraction scorecard against the synthetic fixtures.
 
     make eval        live model; costs money, ask the owner first
+    make eval MODELS="concepts=claude-opus-5-5 concepts_effort=high"
+                     the same, with a model or an effort chosen per use
+                     (speakers, statements, concepts, match, statements_effort,
+                     concepts_effort); the rest follow the settings
     make eval-fake   no outside call: replays each fixture's expected output through
                      the pipeline, which checks the pipeline and the scorecard, not the model
 
@@ -12,6 +16,7 @@ import sys
 
 from atlas.evaluation.fixtures import fixture_names
 from atlas.evaluation.runner import run_eval
+from atlas.pipeline.models import InvalidChoice, validate_choice
 from atlas.settings import get_settings
 
 
@@ -22,8 +27,19 @@ def main() -> int:
     parser.add_argument("--providers", choices=["live", "oracle"], default="live")
     parser.add_argument("--fixture", action="append", help="fixture name; repeat for several")
     parser.add_argument("--no-history", action="store_true")
+    parser.add_argument("--models", default="", help='such as "concepts=claude-opus-5-5"')
     args = parser.parse_args()
     settings = get_settings()
+    try:
+        pairs = dict(pair.split("=", 1) for pair in args.models.split())
+        choice = validate_choice(settings, pairs)
+    except (InvalidChoice, ValueError) as error:
+        sys.stderr.write(f"--models: {error}\n")
+        return 2
+    # A slot is a setting of the same name with `_model` added; an effort keeps its name.
+    settings = settings.model_copy(
+        update={(k if k.endswith("_effort") else f"{k}_model"): v for k, v in choice.items()}
+    )
     live = args.providers == "live"
     if live:
         settings = settings.model_copy(update={"providers": "live"})
@@ -34,6 +50,13 @@ def main() -> int:
     sys.stdout.write(f"Fixtures: {', '.join(names)}  ({args.providers})\n\n{outcome.scorecard}\n")
     if outcome.failed:
         sys.stdout.write(f"\nDid not finish: {', '.join(outcome.failed)}\n")
+    if live:
+        chosen = ", ".join(f"{k}={v}" for k, v in outcome.model_set.items())
+        lower = " at least" if outcome.unpriced_calls else ""
+        sys.stdout.write(
+            f"\nModels: {chosen}\nCost:{lower} ${outcome.cost_usd:.2f} "
+            "(extraction calls; the judge's calls are not counted)\n"
+        )
     if outcome.usage:
         tokens = ", ".join(f"{k}={v}" for k, v in sorted(outcome.usage.items()))
         sys.stdout.write(f"\nTokens: {tokens}\n")

@@ -14,10 +14,13 @@ from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep, SettingsDep
 from atlas.api.errors import ApiError
-from atlas.db.models import MediaFile, Run, Segment, Source, Speaker
+from atlas.db.live import with_trials
+from atlas.db.models import MediaFile, ProviderCall, Run, Segment, Source, Speaker
 from atlas.db.session import user_session
+from atlas.domain import costs
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerRole
 from atlas.logging import get_logger
+from atlas.pipeline import models as model_choice
 from atlas.pipeline import queue, sources
 from atlas.pipeline.sources import DuplicateSource
 from atlas.pipeline.speakers import apply_roles, valid_assignment
@@ -25,6 +28,7 @@ from atlas.pipeline.stages import STATUS_DURING, Stage
 from atlas.pipeline.test_data import BlobError, parse_test_data
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
+from atlas.settings import Settings, get_settings
 
 router = APIRouter(tags=["sources"])
 log = get_logger("atlas.api.sources")
@@ -36,6 +40,7 @@ REPROCESSABLE = frozenset(
     {
         Stage.MEDIA,
         Stage.TRANSCRIBE,
+        Stage.CLEAN_TURNS,
         Stage.SEGMENT_TEXT,
         Stage.IMPORT,
         Stage.SPEAKERS,
@@ -56,6 +61,9 @@ class SourceCreate(BaseModel):
     # Or test data: concepts by type, such as {"person": [...], "feeling": [...]}.
     # See atlas/pipeline/test_data.py for the format.
     test_data: dict[str, Any] | None = None
+    # The model per use for this source, such as {"concepts": "claude-opus-5-5"}.
+    # Anything left out follows the defaults. See GET /model-choices.
+    models: dict[str, str] | None = None
 
     @model_validator(mode="after")
     def one_input(self) -> "SourceCreate":
@@ -65,12 +73,44 @@ class SourceCreate(BaseModel):
         return self
 
 
+class SpendOut(BaseModel):
+    """What provider calls used and an estimate of their cost. Counts only."""
+
+    calls: int = 0
+    input_tokens: int = 0
+    output_tokens: int = 0
+    cache_read_tokens: int = 0
+    cache_write_tokens: int = 0
+    audio_ms: int = 0
+    # US dollars at the configured prices; a lower bound while `unpriced_calls` > 0.
+    cost_usd: float = 0.0
+    unpriced_calls: int = 0
+
+
+class SourceEdit(BaseModel):
+    """A change to a source's own details. Give at least one."""
+
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    occurred_at: datetime.datetime | None = None
+
+    @model_validator(mode="after")
+    def something(self) -> "SourceEdit":
+        if self.title is None and self.occurred_at is None:
+            raise ValueError("give a title or a date")
+        return self
+
+
 class StageOut(BaseModel):
     stage: str
     status: str
     error: str | None
     started_at: datetime.datetime
     finished_at: datetime.datetime | None
+    model: str | None = None
+    effort: str | None = None
+    # Every model that answered a call of this run, the fallback model included.
+    models: list[str] = Field(default_factory=list)
+    spend: SpendOut = Field(default_factory=SpendOut)
 
 
 class SourceOut(BaseModel):
@@ -84,6 +124,12 @@ class SourceOut(BaseModel):
     duration_ms: int | None = None
     audio_media_id: uuid.UUID | None = None
     stages: list[StageOut] = Field(default_factory=list)
+    # Every call made for this source: failed attempts, repeats and retracted runs included.
+    total_spend: SpendOut | None = None
+    # The part of the total that trials (model comparisons) cost.
+    trial_spend: SpendOut | None = None
+    # The model and effort per use that the next run of this source will take.
+    models: dict[str, str] = Field(default_factory=dict)
 
 
 class UploadTarget(BaseModel):
@@ -122,6 +168,8 @@ class TranscriptOut(BaseModel):
     source_id: uuid.UUID
     speakers: list[SpeakerOut]
     segments: list[SegmentOut]
+    # Acknowledgement turns that turn cleanup left out of the segments.
+    removed_turns: int = 0
 
 
 class SpeakerRoles(BaseModel):
@@ -130,6 +178,28 @@ class SpeakerRoles(BaseModel):
 
 class ReprocessRequest(BaseModel):
     stage: Stage
+    # Change the source's models before running again. Left out: keep what it has.
+    models: dict[str, str] | None = None
+
+
+class ModelChoices(BaseModel):
+    """What can be chosen for a run, and what a run takes when nothing is chosen."""
+
+    models: list[str]
+    efforts: list[str]
+    defaults: dict[str, str]
+    # US dollars per million tokens: {"input": ..., "output": ...} per model.
+    prices: dict[str, dict[str, float]]
+
+
+def _choice(settings: Settings, source: Source, choice: dict[str, str] | None) -> None:
+    """Keep the owner's model choice on the source, refusing anything not offered."""
+    if choice is None:
+        return
+    try:
+        model_choice.set_for_source(source, model_choice.validate_choice(settings, choice))
+    except model_choice.InvalidChoice as error:
+        raise ApiError(422, "model_not_offered", str(error)) from error
 
 
 def _source(db: Session, source_id: uuid.UUID) -> Source:
@@ -139,12 +209,32 @@ def _source(db: Session, source_id: uuid.UUID) -> Source:
     return source
 
 
+def _spend(calls: list[ProviderCall], prices: costs.Prices) -> SpendOut:
+    return SpendOut.model_validate(costs.total(calls, prices), from_attributes=True)
+
+
 def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
     audio = db.scalars(
         select(MediaFile).where(MediaFile.source_id == source.id, MediaFile.role == "audio")
     ).first()
     stages: list[StageOut] = []
+    total_spend: SpendOut | None = None
+    trial_spend: SpendOut | None = None
     if with_stages:
+        calls = list(db.scalars(select(ProviderCall).where(ProviderCall.source_id == source.id)))
+        by_run: dict[uuid.UUID | None, list[ProviderCall]] = {}
+        for call in calls:
+            by_run.setdefault(call.run_id, []).append(call)
+        prices = get_settings().prices
+        total_spend = _spend(calls, prices)
+        trial_runs = set(
+            db.scalars(
+                with_trials(
+                    select(Run.id).where(Run.source_id == source.id, Run.trial_id.is_not(None))
+                )
+            )
+        )
+        trial_spend = _spend([c for c in calls if c.run_id in trial_runs], prices)
         latest: dict[str, Run] = {}
         runs = db.scalars(
             select(Run).where(Run.source_id == source.id).order_by(Run.started_at, Run.id)
@@ -159,6 +249,12 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
                 error=run.error,
                 started_at=run.started_at,
                 finished_at=run.finished_at,
+                model=run.model,
+                effort=run.effort,
+                models=sorted(
+                    {c.model for c in by_run.get(run.id, []) if c.provider == "anthropic"}
+                ),
+                spend=_spend(by_run.get(run.id, []), prices),
             )
             for run in latest.values()
         ]
@@ -173,6 +269,9 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
         duration_ms=audio.duration_ms if audio else None,
         audio_media_id=audio.id if audio else None,
         stages=stages,
+        total_spend=total_spend,
+        trial_spend=trial_spend,
+        models=model_choice.for_source(get_settings(), source).as_choice(),
     )
 
 
@@ -182,6 +281,20 @@ def _duplicate(error: DuplicateSource) -> ApiError:
         "duplicate_source",
         "This file has already been uploaded.",
         source_id=str(error.existing_source_id),
+    )
+
+
+@router.get("/model-choices")
+def model_choices(settings: SettingsDep) -> ModelChoices:
+    return ModelChoices(
+        models=settings.model_choices,
+        efforts=list(model_choice.EFFORTS),
+        defaults=model_choice.defaults(settings).as_choice(),
+        prices={
+            model: {key: rates[key] for key in ("input", "output") if key in rates}
+            for model, rates in settings.prices.items()
+            if model in settings.model_choices
+        },
     )
 
 
@@ -224,6 +337,7 @@ def create_source(
             )
         except DuplicateSource as error:
             raise _duplicate(error) from error
+        _choice(settings, source, body.models)
         log.info("source.created", source_id=source.id, kind=body.kind, input="text")
         return SourceCreated(source=_out(db, source), upload=None)
 
@@ -239,6 +353,7 @@ def create_source(
         expected_names=names,
         mime_type=content_type,
     )
+    _choice(settings, source, body.models)
     ttl = settings.signed_link_ttl_seconds
     upload = UploadTarget(
         url=providers.blobs.signed_upload_url(media.storage_key, content_type, ttl),
@@ -285,6 +400,27 @@ def get_source(source_id: uuid.UUID, db: DbDep) -> SourceOut:
     return _out(db, _source(db, source_id), with_stages=True)
 
 
+@router.patch("/sources/{source_id}")
+def edit_source(source_id: uuid.UUID, body: SourceEdit, auth: AuthDep, db: DbDep) -> SourceOut:
+    """Change a source's title or date.
+
+    The source's own row changes at once. What the atlas holds from it (when each
+    statement was said, first and last seen) follows in a worker job, so the worker
+    stays the only writer of the atlas.
+    """
+    source = _source(db, source_id)
+    if body.title is not None:
+        source.title = body.title.strip() or source.title
+    if body.occurred_at is not None and body.occurred_at != source.occurred_at:
+        if body.occurred_at.tzinfo is None:
+            raise ApiError(422, "date_needs_zone", "Give the date with its time zone.")
+        source.occurred_at = body.occurred_at
+        queue.enqueue_item(db, auth.user_id, {"action": queue.REDATE, "source_id": str(source.id)})
+        log.info("source.redated", source_id=source.id)
+    db.flush()
+    return _out(db, source, with_stages=True)
+
+
 @router.get("/sources/{source_id}/transcript")
 def get_transcript(source_id: uuid.UUID, db: DbDep) -> TranscriptOut:
     source = _source(db, source_id)
@@ -297,8 +433,19 @@ def get_transcript(source_id: uuid.UUID, db: DbDep) -> TranscriptOut:
     speakers = db.scalars(
         select(Speaker).where(Speaker.source_id == source.id).order_by(Speaker.provider_label)
     )
+    cleanup = db.scalars(
+        select(Run)
+        .where(
+            Run.source_id == source.id,
+            Run.kind == Stage.CLEAN_TURNS.value,
+            Run.status == "succeeded",
+        )
+        .order_by(Run.started_at.desc(), Run.id.desc())
+    ).first()
+    removed = len((cleanup.raw_output or {}).get("dropped", [])) if cleanup else 0
     return TranscriptOut(
         source_id=source.id,
+        removed_turns=removed,
         speakers=[
             SpeakerOut(
                 id=s.id,
@@ -354,16 +501,19 @@ def set_speakers(source_id: uuid.UUID, body: SpeakerRoles, auth: AuthDep, db: Db
 
 
 @router.post("/sources/{source_id}/reprocess")
-def reprocess(source_id: uuid.UUID, body: ReprocessRequest, db: DbDep) -> SourceOut:
+def reprocess(
+    source_id: uuid.UUID, body: ReprocessRequest, db: DbDep, settings: SettingsDep
+) -> SourceOut:
     source = _source(db, source_id)
     if body.stage not in REPROCESSABLE:
         raise ApiError(422, "stage_not_reprocessable", "Reprocess from the concepts stage instead.")
     if source.status == SourceStatus.UPLOADED.value:
         raise ApiError(409, "upload_missing", "The file has not been uploaded yet.")
     has_speakers = db.scalars(select(Speaker.id).where(Speaker.source_id == source.id)).first()
-    early = (Stage.MEDIA, Stage.TRANSCRIBE, Stage.SEGMENT_TEXT, Stage.IMPORT)
+    early = (Stage.MEDIA, Stage.TRANSCRIBE, Stage.CLEAN_TURNS, Stage.SEGMENT_TEXT, Stage.IMPORT)
     if body.stage not in early and not has_speakers:
         raise ApiError(409, "no_transcript", "This source has no transcript yet.")
+    _choice(settings, source, body.models)
     sources.reprocess(db, source, body.stage)
     log.info("source.reprocess", source_id=source.id, stage=body.stage)
     return _out(db, source, with_stages=True)

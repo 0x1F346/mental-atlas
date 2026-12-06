@@ -12,6 +12,7 @@ from typing import Any
 import anthropic
 
 from atlas.pipeline.stages import StageError
+from atlas.providers import metering
 from atlas.providers.base import ToolCall, ToolResult
 
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
@@ -34,15 +35,13 @@ class AnthropicExtractionModel:
         self,
         api_key: str | None,
         *,
-        effort_model: str,
-        effort: str,
         fallbacks: bool = True,
+        fallback_models: tuple[str, ...] = (),
         client: Any | None = None,
     ) -> None:
         self._client = client or anthropic.Anthropic(api_key=api_key, max_retries=3)
-        self._effort_model = effort_model
-        self._effort = effort
         self._fallbacks = fallbacks
+        self._fallback_models = fallback_models
 
     def call(self, request: ToolCall) -> ToolResult:
         output_config: dict[str, Any] = {
@@ -51,8 +50,8 @@ class AnthropicExtractionModel:
                 "schema": supported_schema(request.tool["input_schema"]),
             }
         }
-        if request.model == self._effort_model:
-            output_config["effort"] = self._effort
+        if request.effort:
+            output_config["effort"] = request.effort
         params: dict[str, Any] = {
             "model": request.model,
             "max_tokens": max(request.max_tokens, MIN_MAX_TOKENS),
@@ -69,9 +68,11 @@ class AnthropicExtractionModel:
             ],
             "output_config": output_config,
         }
-        # A declined request is retried server-side on the recommended fallback model.
-        # Haiku has no server-side fallback.
-        use_fallback = self._fallbacks and "haiku" not in request.model
+        # A declined request is retried server-side on the recommended fallback model,
+        # for the models it is confirmed for and unless the call forbids it.
+        use_fallback = (
+            self._fallbacks and request.fallbacks and request.model in self._fallback_models
+        )
         manager: Any
         try:
             if use_fallback:
@@ -95,6 +96,17 @@ class AnthropicExtractionModel:
         except anthropic.APIConnectionError as error:
             raise StageError("model_unavailable", retryable=True) from error
 
+        usage = {
+            name: int(getattr(message.usage, name, 0) or 0)
+            for name in (
+                "input_tokens",
+                "output_tokens",
+                "cache_read_input_tokens",
+                "cache_creation_input_tokens",
+            )
+        }
+        # Reported before the checks below: a refused or truncated call is still paid for.
+        metering.record_model_call("anthropic", str(message.model), request.purpose, usage)
         if message.stop_reason == "refusal":
             raise StageError("model_refused")
         if message.stop_reason == "max_tokens":
@@ -106,13 +118,4 @@ class AnthropicExtractionModel:
             data = None
         if not isinstance(data, dict):
             raise StageError("model_output_invalid", retryable=True)
-        usage = {
-            name: int(getattr(message.usage, name, 0) or 0)
-            for name in (
-                "input_tokens",
-                "output_tokens",
-                "cache_read_input_tokens",
-                "cache_creation_input_tokens",
-            )
-        }
         return ToolResult(data=data, model=str(message.model), usage=usage)

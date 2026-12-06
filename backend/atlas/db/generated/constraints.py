@@ -4,7 +4,7 @@ Check constraints by table, and the trigger function that enforces relationship
 endpoint rules. Migrations apply these; a test compares them with the live database.
 """
 
-VOCABULARY_VERSION = 2
+VOCABULARY_VERSION = 3
 
 CHECK_CONSTRAINTS: dict[str, dict[str, str]] = {
     "sources": {

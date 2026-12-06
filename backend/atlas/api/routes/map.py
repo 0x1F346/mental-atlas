@@ -25,9 +25,10 @@ from atlas.domain.generated.vocabulary import (
     StatementKind,
     Status,
 )
+from atlas.domain.labels import labels_of
 from atlas.graph.geometry import SIZE, WEDGES
-from atlas.graph.store import GraphEdge, GraphNode, GraphStore, load_graph
-from atlas.pipeline.place import current_layout
+from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
+from atlas.pipeline.place import current_layout, sources_by_node
 
 router = APIRouter(tags=["map"])
 
@@ -45,6 +46,14 @@ class Region(BaseModel):
     # Points are [x, y] pairs in map units.
     anchor: list[float]
     polygon: list[list[float]]
+
+
+class Echo(BaseModel):
+    """A second place the same concept is drawn, in another life area the owner chose."""
+
+    area: LifeArea
+    x: float
+    y: float
 
 
 class Landmark(BaseModel):
@@ -65,6 +74,8 @@ class Landmark(BaseModel):
     last_seen_at: datetime.datetime | None
     is_self: bool
     source_ids: list[uuid.UUID]
+    labels: dict[str, str] = {}
+    echoes: list[Echo] = []
 
 
 class MapDocument(BaseModel):
@@ -82,6 +93,8 @@ class NodeSummary(BaseModel):
     status: Status
     status_line: str
     is_hypothesis: bool
+    # Labels the owner set, and an event's past or tentative from its `occurrence`.
+    labels: dict[str, str] = {}
 
 
 class RelationshipOut(BaseModel):
@@ -97,11 +110,48 @@ class RelationshipOut(BaseModel):
     other: NodeSummary
 
 
+class ConnectionEdge(BaseModel):
+    edge_id: uuid.UUID
+    type: RelationshipType
+    from_id: uuid.UUID
+    to_id: uuid.UUID
+    status: Status
+    is_hypothesis: bool
+    evidence_count: int
+
+
+class ConnectionsOut(BaseModel):
+    """What connects two concepts: the concepts in between and the relationships used."""
+
+    first: NodeSummary
+    second: NodeSummary
+    # Concepts on a path between the two, nearest to `first` first.
+    between: list[NodeSummary]
+    edges: list[ConnectionEdge]
+    # The two are related directly, whatever else connects them.
+    direct: bool
+    max_hops: int
+    truncated: bool
+
+
+class SearchHit(NodeSummary):
+    # Where the words were found: the name, another name, or the description.
+    matched: Literal["name", "alias", "description"]
+    # The other name that matched, when `matched` is "alias".
+    alias: str | None = None
+
+
+SEARCH_LIMIT = 50
+_RANK = {"name": 0, "alias": 1, "description": 2}
+
+
 class NodeDetail(NodeSummary):
     description: str | None
     attributes: dict[str, object]
     aliases: list[str]
     life_area: LifeArea
+    # Other life areas the owner put this in.
+    also_in: list[LifeArea] = []
     noticed_by: list[NoticedBy]
     evidence_count: int
     first_seen_at: datetime.datetime | None
@@ -154,6 +204,7 @@ def _summary(node: GraphNode) -> NodeSummary:
         status=status,
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
+        labels=labels_of(node.type, node.attributes),
     )
 
 
@@ -171,18 +222,20 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         )
         for area in (*WEDGES, LifeArea.SELF)
     ]
-    positions = {
-        row.node_id: (row.x, row.y)
-        for row in db.scalars(select(MapPosition).where(MapPosition.layout_id == layout.id))
-    }
-    sources: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for node_id, source_id in db.execute(
-        select(Evidence.target_id, Statement.source_id)
-        .join(Statement, Statement.id == Evidence.statement_id)
-        .where(Evidence.target_kind == "node")
-        .distinct()
+    positions: dict[uuid.UUID, tuple[float, float]] = {}
+    echoes: dict[uuid.UUID, list[Echo]] = {}
+    for row in db.scalars(
+        select(MapPosition)
+        .where(MapPosition.layout_id == layout.id)
+        .order_by(MapPosition.area.nulls_first())
     ):
-        sources.setdefault(node_id, set()).add(source_id)
+        if row.area is None:
+            positions[row.node_id] = (row.x, row.y)
+        else:
+            echoes.setdefault(row.node_id, []).append(
+                Echo(area=LifeArea(row.area), x=row.x, y=row.y)
+            )
+    sources = sources_by_node(db)
     landmarks = []
     for node in graph.nodes():
         if node.id not in positions:
@@ -200,10 +253,86 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 last_seen_at=node.last_seen_at,
                 is_self=node.is_self,
                 source_ids=sorted(sources.get(node.id, set())),
+                echoes=echoes.get(node.id, []),
             )
         )
     return MapDocument(
         layout_version=layout.version, size=SIZE, regions=regions, landmarks=landmarks
+    )
+
+
+@router.get("/search")
+def search(q: str, db: DbDep, graph: GraphDep) -> list[SearchHit]:
+    """Find concepts on the map by their name, other names or description.
+
+    Every word asked for must appear in the same field. Plain text matching over the
+    graph already in memory: no model or embedding call is made.
+    """
+    words = q.casefold().split()
+    if not words:
+        return []
+    on_map = {node.id: node for node in graph.nodes() if node.type != NodeType.UNSORTED.value}
+    aliases: dict[uuid.UUID, list[str]] = {}
+    for node_id, alias in db.execute(select(NodeAlias.node_id, NodeAlias.alias)):
+        if node_id in on_map:
+            aliases.setdefault(node_id, []).append(alias)
+
+    def has(text: str | None) -> bool:
+        folded = (text or "").casefold()
+        return all(word in folded for word in words)
+
+    hits: list[tuple[tuple[int, int, str], SearchHit]] = []
+    for node in on_map.values():
+        matched: Literal["name", "alias", "description"] | None = None
+        other_name = next((a for a in sorted(aliases.get(node.id, [])) if has(a)), None)
+        if has(node.name):
+            matched, other_name = "name", None
+        elif other_name is not None:
+            matched = "alias"
+        elif has(node.description):
+            matched = "description"
+        if matched is None:
+            continue
+        starts = 0 if node.name.casefold().startswith(words[0]) else 1
+        hits.append(
+            (
+                (_RANK[matched], starts, node.name.casefold()),
+                SearchHit(**_summary(node).model_dump(), matched=matched, alias=other_name),
+            )
+        )
+    hits.sort(key=lambda hit: hit[0])
+    return [hit for _, hit in hits[:SEARCH_LIMIT]]
+
+
+@router.get("/connections")
+def get_connections(first: uuid.UUID, second: uuid.UUID, graph: GraphDep) -> ConnectionsOut:
+    """What lies between two concepts, up to three relationships apart."""
+    one, other = graph.node(first), graph.node(second)
+    if one is None or other is None:
+        raise ApiError(404, "node_not_found", "No such concept.")
+    if first == second:
+        raise ApiError(422, "same_concept", "Choose two different concepts.")
+    found = graph.connections(first, second)
+    ends = {first, second}
+    return ConnectionsOut(
+        first=_summary(one),
+        second=_summary(other),
+        between=[_summary(node) for node in found.nodes],
+        edges=[
+            ConnectionEdge(
+                edge_id=edge.id,
+                type=RelationshipType(edge.type),
+                from_id=edge.from_id,
+                to_id=edge.to_id,
+                status=Status(edge.status),
+                is_hypothesis=Status(edge.status) is Status.HYPOTHESIS,
+                evidence_count=edge.evidence_count,
+            )
+            for edge in found.edges
+        ],
+        direct=any({edge.from_id, edge.to_id} == ends for edge in found.edges),
+        max_hops=MAX_HOPS,
+        truncated=found.truncated,
     )
 
 
@@ -239,6 +368,7 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
         attributes=node.attributes,
         aliases=[alias for alias in aliases if alias != node.name],
         life_area=_home(node),
+        also_in=[LifeArea(a) for a in node.also_in if a != _home(node).value and not node.is_self],
         noticed_by=[NoticedBy(n) for n in node.noticed_by],
         evidence_count=node.evidence_count,
         first_seen_at=node.first_seen_at,

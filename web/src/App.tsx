@@ -10,6 +10,7 @@ import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
 import LoginPage from './sources/LoginPage'
 import SourcePage from './sources/SourcePage'
+import TrialsPage from './sources/TrialsPage'
 import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
 
 function Shell() {
@@ -60,6 +61,7 @@ export default function App() {
             <Route path="/sources" element={<SourcesPage />}>
               <Route index element={<NoSourceOpen />} />
               <Route path=":sourceId" element={<SourcePage />} />
+              <Route path=":sourceId/trials" element={<TrialsPage />} />
             </Route>
             <Route path="/review" element={<ReviewQueuePage />} />
             <Route path="/review/quality" element={<QualityPage />} />

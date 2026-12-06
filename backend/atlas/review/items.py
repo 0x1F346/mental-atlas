@@ -43,6 +43,8 @@ class Reason(StrEnum):
 # What the owner may change on each kind of item. Never a quote or a speaker.
 STATEMENT_FIELDS = ("text", "kind", "about_time_text", "about_from", "about_to")
 NODE_FIELDS = ("name", "description", "type", "kind", "attributes", "life_area", "aliases")
+# A concept already in the atlas can also be shown in other life areas.
+COMMITTED_NODE_FIELDS = (*NODE_FIELDS, "also_in")
 EDGE_FIELDS = (
     "type",
     "from_node_id",

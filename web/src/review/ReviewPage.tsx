@@ -24,6 +24,8 @@ import {
 } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { TYPE_LABELS } from '../map/appearance'
+import { LABEL_NAMES, labelValue, ownerFields } from '../map/labels'
+import { namesToShow, relationshipOf } from '../map/people'
 import StatusLine from '../map/StatusLine'
 import { formatDate, KIND_LABELS } from '../sources/labels'
 import { REASON_LABELS, VERDICT_LABELS, relationshipLabel } from './labels'
@@ -367,17 +369,20 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
   const [editing, setEditing] = useState(false)
   const editable = c.is_new || c.decision?.as_new === true
   const needed = c.needed_by.length
+  const relationship = relationshipOf(c.attributes)
+  const otherNames = namesToShow(c.aliases, relationship)
   return (
     <article className={`review-item${c.decision ? ` decided-${c.decision.verdict}` : ''}`} aria-label={c.name}>
       <div className="review-item-head">
         <span className="kind">
           <Icon name={typeIcon(c.type)} size={15} /> {TYPE_LABELS[c.type]}
-          {c.kind ? ` · ${c.kind.replace('_', ' ')}` : ''} · {LIFE_AREA_LABELS[c.life_area]}
+          {c.kind ? ` · ${c.kind.replace('_', ' ')}` : ''}
+          {relationship ? ` · ${relationship}` : ''} · {LIFE_AREA_LABELS[c.life_area]}
         </span>
         <DecisionBadge decision={c.decision} />
       </div>
       <h4>{c.name}</h4>
-      {c.aliases.length > 0 && <p className="muted">Also called {c.aliases.join(', ')}</p>}
+      {otherNames.length > 0 && <p className="muted">Also called {otherNames.join(', ')}</p>}
       {c.description && <p className="description">{c.description}</p>}
       <p className="row review-match">
         {c.is_new ? (
@@ -393,6 +398,7 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       </p>
       <StatusLine status={c.status} line={c.status_line} hypothesis={c.is_hypothesis} />
       <Quotes quotes={c.quotes} />
+      {c.type === 'person' && c.is_new && !c.decision && <WhoIsThis concept={c} decide={decide} />}
       <Actions
         itemKey={c.key}
         label={c.name}
@@ -419,6 +425,84 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       />
       {editing && <ConceptEditor concept={c} decide={decide} close={() => setEditing(false)} />}
     </article>
+  )
+}
+
+/** A new person: the owner says who they are, in a few fields, before deciding. */
+function WhoIsThis({ concept: c, decide }: { concept: ReviewConcept; decide: Decide }) {
+  const [name, setName] = useState(c.name)
+  const [relationship, setRelationship] = useState(relationshipOf(c.attributes) ?? '')
+  const [labels, setLabels] = useState<Record<string, string>>({})
+  const { error, save } = useEditor(decide, c.key, () => undefined)
+
+  function answer(): Record<string, unknown> {
+    const out: Record<string, unknown> = {}
+    const used = name.trim()
+    if (used && used !== c.name) {
+      out.name = used
+      // The name it was found under stays, so later sources still match it.
+      out.aliases = [...new Set([...c.aliases, c.name])].filter((alias) => alias !== used)
+    }
+    const set = Object.entries(labels).filter(([, value]) => value)
+    if (relationship.trim() !== (relationshipOf(c.attributes) ?? '') || set.length > 0) {
+      const attributes: Record<string, unknown> = { ...c.attributes, ...Object.fromEntries(set) }
+      if (relationship.trim()) attributes.relationship_to_owner = relationship.trim()
+      else delete attributes.relationship_to_owner
+      out.attributes = attributes
+    }
+    return out
+  }
+
+  return (
+    <form
+      className="review-editor who-is-this stack"
+      aria-label={`Who is ${c.name}?`}
+      onSubmit={(event) => {
+        event.preventDefault()
+        void save(answer())
+      }}
+    >
+      <p className="filter-label">Who is this?</p>
+      <div className="row">
+        <label>
+          The name you use
+          <input value={name} onChange={(e) => setName(e.target.value)} required maxLength={200} />
+        </label>
+        <label>
+          Who they are to you
+          <input
+            value={relationship}
+            onChange={(e) => setRelationship(e.target.value)}
+            placeholder="father, manager, friend"
+            maxLength={200}
+          />
+        </label>
+        {Object.entries(ownerFields('person')).map(([field, values]) => (
+          <label key={field}>
+            {LABEL_NAMES[field] ?? field}
+            <select value={labels[field] ?? ''} onChange={(e) => setLabels({ ...labels, [field]: e.target.value })}>
+              <option value="">Not set</option>
+              {values.map((value) => (
+                <option key={value} value={value}>
+                  {labelValue(value)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+      </div>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <div className="row">
+        <button type="submit" className="small">
+          Save who this is
+        </button>
+        <span className="muted">Or leave it and decide below.</span>
+      </div>
+    </form>
   )
 }
 

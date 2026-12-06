@@ -703,3 +703,210 @@ Entry format:
   4. A reprocess from the concepts stage works from the statement rows as the owner left them: deleted statements are left out of the model's input, the review window and the commit, and edited statements carry the edit.
 - Reason: 1 and 2 keep rule 19 (no live row may point at a deleted one) without losing anything, since both are reversible; clearing the context instead could collide with an identical relationship and could not be undone by a restore. 3 because the alternative was a source that fails on every reprocess. 4 is rule 19 for model contexts.
 - Approved by owner: fixes requested by the owner on 2026-12-05; the choices above are for the owner's review with M6R
+
+## D-075 (2026-12-06) M6F: fixes from the first real session, as a new milestone in Stage A
+
+- Context: The owner's notes after the first real session: acknowledgement turns break up the transcript and inflate the output; people read badly; nothing sorts people, goals, roles or events; the map is hard to navigate; a source's date cannot be changed; a run's cost is not shown. Plan v2 covers none of it.
+- Decision: A new milestone, M6F, inside Stage A, before the gate. Eleven tasks in three groups, listed in `docs/PROGRESS.md`: pipeline (run cost, turn cleanup, source date), labels and people (vocabulary version 3, label controls, people, one item in two sections), map (gaps and radial bands, relationship toggles, connections between two items, find and illuminate). The search box finds and illuminates with no model call; written answers stay with Ljós in M11.
+- Proposed in the plan, each to be confirmed by the owner when its task starts, because each falls under "Ask the owner before":
+  1. Vocabulary version 3 (M6F-T4): `vital_status` (living, deceased) on person; `time_status` (current, past, tentative) on person, role, situation and group; `category` on goal (career, money, health, relationships, personal_growth, creative_hobby, travel_experience, home_living). All set by the owner, not extracted. "Pregnant" is not a label: it is a Situation.
+  2. A new paid provider, TypeSafe's Jev, as the classifier in turn cleanup (M6F-T2). The owner asked for it and created the key; the retention terms are unchecked.
+  3. A new stage `clean_turns` between `transcribe` and `speakers` (M6F-T2).
+  4. One re-placement of every landmark for wider gaps and three radial bands by the number of sources an item appears in (M6F-T8).
+  5. Concepts prompt version 2 and one live `make eval` (M6F-T6).
+- Reason: The findings come from M6-T3/T4 and decide whether the atlas is usable, which is what Stage A is for. Nothing here starts Stage B.
+- Alternatives considered: Folding it into M6-T5 (tuning); it is far more than tuning. Pulling M11 retrieval forward for typed questions; it would go past the gate and ahead of the safety floor.
+- Approved by owner: the plan for M6F was approved on 2026-12-06. Item 1 (vocabulary version 3, as proposed, `time_status` unchanged) was approved by the owner on 2026-12-06, after the discussion of chapters recorded in `docs/plan/IDEAS.md`. Items 4 and 5 are not recorded as approved until the owner confirms each.
+
+## D-076 (2026-12-06) Turn cleanup: what is dropped, and what the classifier is sent (M6F-T2)
+
+- Context: The owner's notes asked for acknowledgement turns to be removed, with Jev telling a bridge from an answer, and for the speech on either side to be joined. The plan left the exact rules open.
+- Decision:
+  - A new stage `clean_turns` runs after `transcribe`, from the stored raw words, with its own `CLEANUP_VERSION`. `PIPELINE_VERSION` is not raised, so nothing is transcribed again.
+  - Only a turn of four words or fewer, between two turns of the same other speaker, can be dropped. After a question it is always kept. A turn of listening sounds only ("mm-hmm", "uh-huh") is dropped by rule. Every other candidate ("yeah", "right", "do you?") goes to the classifier and is dropped only when it answers "bridge" with at least `ATLAS_TURN_BRIDGE_THRESHOLD` (0.8). In doubt, the turn stays.
+  - The classifier is a new interface, `TurnClassifier`. The live adapter calls TypeSafe's `POST /v1/systemone` with one `choice` question (bridge or response), as its API reference describes on 2026-12-06. One call carries the short turn and up to 300 characters of the speech before and after it; nothing else is sent. With no key set, nothing is sent and only the rules apply.
+  - Dropped turns are not shown in the transcript. The run keeps their count and times, never their text; the raw response keeps everything. The transcript page says how many were left out.
+- Not done: the live check (`make smoke`, or `python -m atlas.smoke --only typesafe`) was not run; the adapter is tested against a stub of the documented response only. TypeSafe's retention terms are unchecked. The price in settings (0.042 dollars per million input tokens) comes from a third-party guide.
+- Known effect: a statement's fingerprint is its character positions, so on a source cleaned for the first time, review decisions and edits already made on its statements do not carry over. Those on concepts and relationships do.
+- Reason: Conservative rules keep an owner's one-word answer, which plan v2 names as a hard case, and keep model calls to the few turns rules cannot settle.
+- Alternatives considered: Dropping "yeah" and "right" by rule; an agreement with what a therapist reflected back carries meaning. Keeping dropped turns as flagged segments; character positions are defined over all segments, so every later stage would need to skip them.
+- Approved by owner: the provider and the stage were asked for in the owner's notes of 2026-12-06 and in the approved plan. The rules above are for the owner's review.
+
+## D-077 (2026-12-06) Choices made in M6F-T1, T3, T9, T10 and T11
+
+- Context: The M6F plan left these open, or the code led somewhere the plan did not say.
+- Decision:
+  - T1, run cost. Adapters report counts to a collector (`providers/metering.py`); the worker stores them as `provider_calls` rows in their own transaction, so a failed or repeated attempt still counts. A row holds counts only. Prices are configuration (`ATLAS_PRICES`), and cost is worked out when read, so a corrected price corrects old runs. A call by a fake provider costs nothing; a call whose model has no price is shown as not priced, not as zero. The API fields are `spend` on a step and `total_spend` on a source (the plan said `cost` and `usage`).
+  - T3, source date. The change is a `redate` item job with its own run. It sets each statement's time from the source date and the statement's offset, and recomputes first and last seen for the concepts and relationships touched; running it twice changes nothing. Dates the model inferred from the old date are left alone and the page says so.
+  - T9, connection kinds. Six groups (causes, holds, belonging, needs, conflicts, about) over the seventeen relationship types. The choice lives in the page, not in the database or the address.
+  - T10, connections. The query parameters are `first` and `second` (the plan said `from` and `to`; `from` is a reserved word in Python). At most three steps and 200 paths. A path never passes through the owner's own node, since nearly everything connects through it.
+  - T11, search. Every word of the query must appear in one field of a concept: its name, one of its other names, or its description. Order: name, then other name, then description; at most 50. It reads through `GraphStore`, so deleted items are never found, and it makes no provider call. On the map, a comparison of two concepts takes precedence over search results for what is lit.
+- Not done: `make e2e`. It runs against the local stack, which now holds the owner's real session, and it changes the seed user's review settings while it runs. It waits for the owner's word. No browser test was written for M6F.
+- Reason: Each is the simplest form that keeps the later tasks possible: prices outside the data, a job where a write to the atlas needs a run, and a renderer prop (`highlightIds`) that Ljós's cited items can use in M11.
+- Alternatives considered: Storing a cost per call; a wrong price would then be stored for good. Searching with embeddings; it costs a call per keystroke and belongs with retrieval in M11.
+- Approved by owner: no. For the owner's review with M6F.
+
+## D-078 (2026-12-06) A point on the map is called a rune
+
+- Context: The screen says "concept", the docs say "item", the code says "node" and "landmark". The owner wanted one word for any point on the map, of any type, and wanted it beautiful.
+- Decision: The word is **rune** (plural runes): "these are your runes". It is the owner's word for what the owner sees. Code, the database and the vocabulary file keep their names (`Node`, `Landmark`, node types); a rune is a node as shown to the owner.
+- Not done: no screen, test or prompt has been changed, and neither has `docs/LJOS.md` or the persona file. Renaming on screen is a task of its own, to be done everywhere at once (map, evidence panel, review window, search, deleted list) so no screen mixes the two words. What Ljós calls them is a persona change and needs the owner's word separately.
+- Reason: Old Norse *rún* means a secret or a whispered counsel, and the runes are won from Yggdrasil, which fits the tree view the owner is considering (`docs/plan/IDEAS.md`). It works for a person, an event, a feeling or a goal alike.
+- Alternatives considered: aspect, landmark, ember, spark, star, lantern, seed (see `docs/plan/IDEAS.md`).
+- Approved by owner: yes, decided by the owner on 2026-12-06.
+
+## D-079 (2026-12-06) Vocabulary version 3: labels the owner sets (M6F-T4)
+
+- Context: D-075 item 1, approved by the owner on 2026-12-06 after the discussion of chapters (`docs/plan/IDEAS.md`): `time_status` stays as proposed, as a companion to chapters. A chapter says when the evidence is about; `time_status` says where the thing stands in the owner's life today.
+- Decision:
+  - New fields, all enums in `nodes.attributes`: `vital_status` (living, deceased) and `time_status` (current, past, tentative) on person; `time_status` on group, situation and role; `category` on goal (career, money, health, relationships, personal_growth, creative_hobby, travel_experience, home_living). Unset means not known.
+  - A new field flag in `ontology/atlas.yaml`, `owner_only: true`. Such a field is left out of the extraction schema and the vocabulary block of the prompt, and code drops it if a model returns it anyway (`OWNER_ONLY_FIELDS`). An owner-only field must be an enum, so a control can list its values. The extraction schema is unchanged apart from its version number, so it stays where it was against the limits of D-064.
+  - Migration 0008 changes nothing in the database: the fields live in JSON that code checks against the generated models. It exists because the vocabulary rule asks for a migration with every version, and its downgrade removes the three keys so version 2's models still accept every row.
+  - The test-data upload may set these fields, since that file is the owner's own.
+- Not done: no control sets them yet (M6F-T5). Events get no new field: past or tentative is shown from the existing `occurrence`.
+- Reason: The concepts schema is at 20 of 24 optional properties and near the grammar size limit, and a label like "deceased" set wrongly by a model is worse than one left empty.
+- Alternatives considered: Model pre-fill as a hypothesis; kept for later. "Pregnant" as a label; it is temporary and dated, so it is a Situation linked to the person.
+- Approved by owner: yes, 2026-12-06.
+
+## D-080 (2026-12-06) Choices made in M6F-T5: showing, setting and filtering by labels
+
+- Context: The plan named the controls; it left open how labels reach the screen and what a filter does to an item with no label.
+- Decision:
+  - The API returns `labels` on every concept summary (map, detail, search): the owner-set fields that have a value, and for an Event a `time_status` worked out from its stored `occurrence` (happened is past, planned is tentative). One function, `domain/labels.py`, so no screen works it out for itself. Nothing new is stored for events.
+  - The edit form shows a select per owner-set field of the concept's type, each with "Not set", and an "Other names" field. Saving sends all of the concept's fields, because the API replaces them as a set; the fields the form does not show are carried over unchanged. A type change keeps only the labels the new type has.
+  - The Time and Goals filter rows appear only once some concept carries such a label. Like every other filter they narrow: with "Past" chosen, a concept with no time status is hidden.
+  - A concept whose time status is past is drawn at reduced opacity, unless it is selected.
+  - The owner's own concept gets no label controls.
+- Reason: The simplest forms that follow what is already there: one summary shape, one way a filter behaves.
+- Alternatives considered: A filter that hides only concepts with a different label and keeps the unlabelled; it makes "show me what is past" return nearly everything.
+- Approved by owner: no. For the owner's review with M6F.
+
+## D-081 (2026-12-06) Choices made in M6F-T6: people that read properly
+
+- Context: A person read as "my dad. Also called my father. The owner's father, who…": the relationship said three times, and never where it belongs.
+- Decision:
+  - Display. In the evidence panel and the review window, who a person is to the owner (`relationship_to_owner`, stored since M3 and never shown) sits beside the type: "Person · father · Family". "Also called" leaves out a name that only restates the relationship ("my father" when the relationship is father). Nothing stored changes; the name still matches later sources.
+  - "Who is this?" Every new person in the review window, until decided, carries a short form: the name you use, who they are to you, living or deceased, in your life. It saves as an ordinary review edit. When the name changes, the name the person was found under is kept as another name.
+  - Concepts prompt version 2 (`concepts_v2.md`, three added lines): give `relationship_to_owner` when the statements make it clear; a person's description never restates the relationship or begins "The owner's", and is empty when there is nothing more to say; a given name is the name and the relational term goes in `also_called`.
+  - Enforced in code as well: a person's description that only restates the relationship is emptied when the concept is validated (`person_description`).
+- Not done: the live `make eval` for prompt version 2. Only `make eval-fake` has run, which replays expected output and says nothing about what a live model does with the new lines.
+- Reason: The relationship is one fact and should be stated once, in its own field, where a label can sit beside it.
+- Alternatives considered: Rewriting stored names and descriptions of people already in the atlas; the pipeline never changes meaning in place (rule 4), and the owner can edit them.
+- Approved by owner: prompt version 2 is in the approved M6F plan. Its live run is not approved yet (D-075 item 5).
+
+## D-082 (2026-12-06) Choices made in M6F-T7: one concept in more than one life area
+
+- Context: A family member who is also a co-worker sits in one life area on the map. The graph can already say both (two groups); the map could not.
+- Decision:
+  - A new owner-set column, `nodes.also_in`: the other life areas the concept belongs to. It is set in Edit ("Also appears in"), logged in the edit history with before and after, and re-applied after a reprocess like any other edit. Never set by a model, and never automatic.
+  - The home area is never in the list, and the owner's own concept has none.
+  - The map draws an echo in each such area: a small dashed twin, joined to the original by a faint line. Selecting it selects the original. A filter or a search that hides or dims the original does the same to its echoes.
+  - Storage: `map_positions.area`, null for a concept's own position and a life area for an echo. The one unique constraint became two partial unique indexes (migration 0009). An echo is placed once in its area and then pinned, like every position; it goes when the owner removes the area.
+  - API: a landmark carries `echoes` (area, x, y). The plan said a separate landmark with `echo_of`; echoes inside the landmark keep one id per concept, so selection, filters and search need no second lookup.
+  - Only a concept already in the atlas can be given other areas, not one still in review.
+- Not done: an echo takes no part in neighbour pull or border pull, and is not labelled on the map. With T8 it will be sampled inside its band like any landmark.
+- Reason: The owner asked to link across sections. An echo shows the concept where the owner would look for it without making two concepts of one.
+- Alternatives considered: Echoes from life-area weights, automatically; it would fill the map with twins the owner never asked for.
+- Approved by owner: in the approved M6F plan. The details above are for the owner's review.
+
+## D-083 (2026-12-06) M6F-T12 and T13: a model per stage on every run, and comparing models on one source
+
+- Context: The owner wants to weigh quality against cost: run the same input through different models and compare what comes out and what it costs, with the thought that different stages may deserve different models (a cheap one for turn cleanup, a stronger one for statements and concepts, a cheaper one for linking to the atlas). Today two settings cover every Claude call (`extraction_model` for statements and concepts, `small_model` for speaker roles and match decisions), they apply to every run, and running a stage again retracts the earlier run, so two models can never be seen side by side.
+- Decision: two tasks added to M6F. The owner asked for one (T12); it is split in two so each is one commit and the first is usable on its own.
+- M6F-T12, a model per stage, chosen for a run and recorded on it:
+  - Five model slots, one per use: turn cleanup (`clean_turns`), speaker roles (`speakers`), statements, concepts, match decisions. Settings hold the default for each and replace the two shared settings; effort is set for statements and for concepts separately.
+  - The choices offered are a list in settings: only models that have a price entry. Model ids stay in configuration, never in code. The owner's list (2026-12-06): every current Anthropic model, that is Haiku, Sonnet, Opus and Fable. Opus and Fable are added with prices looked up when the task is built.
+  - A run can be given its own models: on upload and on "Extract again", with the defaults filled in. The choice travels in the job payload from stage to stage; a stage reads its model from there, not from settings.
+  - Every run row records the model and effort it used; the source page shows them beside each step's cost. A request answered by the fallback model is shown as such (the call rows already record the model that answered).
+  - The live scorecard takes the same model set, and prints the model per stage and the cost beside the scores, so quality has a number and not only an impression.
+  - Not offered per run: the embedding model. Vectors from two models cannot be compared, so changing it means `make reembed` for the whole atlas.
+- M6F-T13, comparing models on one source without touching the atlas:
+  - A trial runs statements, concepts and match decisions for one source with a chosen model set, from the segments already stored. Every trial of a source therefore reads the same input; nothing is transcribed or cleaned again.
+  - A trial writes no statement, concept, relationship, evidence or review item. It stores its run rows (output, counts, models) and its call rows (cost), tied to a new `trials` table (with `user_id` and its policy in the same migration). Deleting a trial deletes exactly those rows.
+  - One shared filter keeps trial runs out of everything that looks for "the latest run of a stage": the pipeline, retraction, review and the source page. The cost of trials is shown on the source page as its own total.
+  - A trial sees the atlas as it was before this source: concepts that only this source supports are left out of the shortlist and the match candidates. Otherwise a source that is already committed would be matched against its own results. Deleted items stay invisible, as everywhere (rule 19).
+  - Trials run with the fallback model off, so a result is never from a model other than the one named.
+  - Before a trial starts, the page shows an estimate from the token counts of the source's last run and the chosen models' prices.
+  - The comparison view puts two or more trials side by side: models and effort per stage; tokens, cache use, cost and duration per stage and in total; counts (statements by kind, concepts by type, relationships, matched to an existing concept or new, dropped by validation and why); and the difference itself: statements found by both, by one only (keyed by segment and quote position), and the same for concepts (keyed by type and name). The owner reads the items on screen; none of it is logged (rule 9).
+  - The same model can be run twice. Two runs of one model differ, and that difference is the yardstick for reading a difference between two models.
+  - "Use this result" turns a trial into the source's real result without paying for the extraction again (the owner's decision, 2026-12-06). The source's current statements, concepts and commit runs are retracted, the trial's runs become the source's runs, and the source goes on to review and commit as after any extraction. Earlier review decisions and edits carry over by fingerprint, as they do after "Extract again". The atlas may have changed since the trial ran, so every existing concept the trial refers to is checked first; one that is deleted or merged since goes through matching again, which costs a few small-model calls at most. The other trials of the source stay until the owner deletes them.
+  - Not in T13: trying another turn-cleanup or speaker model, because either changes the segments and then the trials no longer share an input; those two are compared through the scorecard.
+- Corrections to the owner's sketch of three models, recorded so the design is read correctly:
+  - Linking to the atlas is not a separate pass. Most of it happens inside the concepts call (the model is shown a shortlist of existing concepts and reuses them or relates new ones to them), the embedding model ranks the candidates, and the small model only decides the borderline matches. So the model chosen for concepts is also the model that does most of the linking, and the third slot is the smallest of the three.
+  - A separate "link to the atlas" stage with its own model would change the settled pipeline order. It is not planned; T13 is what would show whether it is worth it. Kept in `docs/plan/IDEAS.md`.
+  - Speaker roles are a fourth Claude use the sketch did not list. Most acknowledgement turns are dropped by rules with no model at all; Jev sees only the unclear ones.
+- Needs the owner before or during the work: each model added to the list should pass one live `make eval` before it is used on a real session (the extraction schema is near the grammar size limit, D-064, and a new model may treat it differently); every trial is a paid run that the owner starts.
+- Reason: The decision between models is the owner's, on evidence. Counts and cost from a real session and scores from the invented fixtures are the two kinds of evidence available; neither can be had today without overwriting the result being compared.
+- Alternatives considered: Letting "Extract again" keep both results; the stage key would need the model in it and the atlas would hold one source twice. Comparing only through the scorecard; it scores invented material and says nothing about cost or volume on a real session.
+- Approved by owner: the owner asked for the task on 2026-12-06 and, the same day, agreed to the design: a trial sees the atlas without this source's own concepts; the same model can be run twice; turn cleanup and speaker models are compared through the scorecard only; each new model passes one live `make eval` before it is used on a real session. The owner changed one point: a trial can be made the real result now, not later. Each live `make eval` is still asked for when it is due.
+
+## D-084 (2026-12-06) Choices made in M6F-T8: wider gaps, three bands, and a crowded region that packs closer
+
+- Context: The plan asked for wider gaps between regions and three bands per region by the number of sources a concept appears in. Building it showed something the plan did not know: the owner's atlas holds 82 concepts in Self and 57 in Love after one session, and a region has room for about 50 (Self) to 65 (a wedge) at the fixed spacing of 36 units. Past that, the old placement put landmarks on top of each other. That is part of why the map was hard to read.
+- Decision:
+  - Gaps: the margin a landmark keeps from its region's edge rises from 14 to 24 units, and the drawn membranes move in with it (insets 0.012 and 0.022 of the map size, from 0.006 and 0.014).
+  - Bands: core for three or more sources, middle for two, rim for one or none. Each band is a third of the region's depth, core nearest the centre of the map; the Self circle has the same three rings. The owner's own concept stays at the centre.
+  - A landmark is placed again only when its concept's band changes. The band it was placed for is stored (`map_positions.band`, migration 0010), which takes the place of the plan's "margin so it does not flicker": a stored band cannot flicker.
+  - Crowding: spacing in a region is 36 units while everything fits, and shrinks with the number of landmarks in it, down to 14. Nothing overlaps at any count tested (to 200 in one region).
+  - A band takes what fits at that spacing; the rest go anywhere in the region. With one source everything belongs in the rim, so the rim fills first and the remainder spreads inwards. As sources are added, what recurs is placed in the middle and core.
+  - Layout version 2. The first placement after the change makes a new layout with the same borders and places everything again, once; the positions of version 1 are kept, not deleted. `make relayout` does it without waiting for the next source.
+- Not done: bands are not drawn. Life areas keep equal sizes, although Self holds over 40% of the concepts in about a tenth of the map; changing region sizes would move the borders, which are fixed per user, and is the owner's decision.
+- Reason: Wider gaps with the old fixed spacing would have made the overlap worse. Packing closer is the smallest change that keeps every landmark visible; it costs label room in a crowded region, which zoom recovers.
+- Alternatives considered: A hard band (a full band stays full and overlaps); with one source it would put every landmark in a thin ring and leave the middle empty. Making Self larger; not without the owner.
+- Approved by owner: the re-placement was confirmed on 2026-12-06 ("run all of the next steps yourself"). The crowding rule was not in the plan and is for the owner's review.
+
+## D-085 (2026-12-06) Choices made in M6F-T12: a model per use, chosen for a run
+
+- Context: D-083 set the design. These are the points it left open or that changed while building.
+- Decision:
+  - The choice is kept on the source (`sources.metadata.models`), not in the job payload as D-083 said. A source's pipeline stops and starts (speaker check, review, deferred transcription), and a choice on the source survives all of it without being copied from job to job. "Extract again" without a choice keeps what the source has; an empty choice goes back to the defaults.
+  - The two shared settings stay (`ATLAS_EXTRACTION_MODEL`, `ATLAS_SMALL_MODEL`, `ATLAS_EXTRACTION_EFFORT`) as what a slot follows when its own setting is unset, so the owner's env file keeps working unchanged. D-083 said they would be replaced.
+  - Four slots can be chosen per run: speaker roles, statements, concepts, match decisions; and the effort of statements and of concepts. The turn-cleanup model is another provider's and stays a setting; its run records it.
+  - A run records the model it asked for and the effort (`runs.effort`, migration 0011). The source page lists every model that answered a call of the run, from the call rows, so a fallback answer is visible.
+  - Until now the stage carried on with whichever model answered the previous window, so one fallback answer moved the rest of the run to the fallback model. Each window now asks for the chosen model.
+  - The server-side fallback is asked for only on the models in `ATLAS_FALLBACK_MODELS` (Sonnet 5.5, the one it has run on live). For the others a declined request fails the stage with `model_refused` and is retried by the owner.
+  - Prices added from Anthropic's published list on 2026-12-06: Opus 5.5 at 4 and 20 dollars per million tokens in and out, Fable 5.2 at 8 and 40. An `ATLAS_PRICES` value in the env file replaces the whole table, so it needs the two new entries too, or those calls show as "no price set".
+  - The scorecard: `make eval MODELS="concepts=claude-opus-5-5 concepts_effort=high"`. It prints the model per use and the estimated cost of the extraction calls, and writes both to the history. The judge stays on the default extraction model whatever is scored, so two model sets are judged by the same reader; its calls are not in the cost.
+- For the owner to know before using Fable 5.2 on a real session: Anthropic requires 30-day retention for that model, with no zero-retention option. It belongs with the retention check in "Needs the owner" item 11.
+- Not done: none of the three models new to extraction (Opus, Fable, Haiku in the extraction slots) has been run live yet; that is the live scorecard, next.
+- Reason: The simplest storage that survives a paused pipeline, and no change to how an existing env file behaves.
+- Approved by owner: the design in D-083 on 2026-12-06. The changes from it above are for the owner's review.
+
+## D-086 (2026-12-06) Choices made in M6F-T13: trials, the comparison, and using a trial's result
+
+- Context: D-083 set the design. These are the points it left open or that changed while building.
+- Decision:
+  - A trial is a row in `trials` (migration 0012, with `user_id` and its policy in the same migration) and two runs marked with `runs.trial_id`. The shared filter in `atlas.db.live` now also leaves trial runs out of every read of runs unless the read asks for them with `with_trials()`. The pipeline, retraction, review, the scorecard and the source page therefore cannot pick a trial's run by mistake.
+  - A trial's jobs carry the trial's id. "Extract again" does not cancel them; retracting the source does. A trial that fails, or whose worker dies too often, fails itself and leaves its source's status alone (the claim function is updated for this).
+  - "This source's own concepts" that a trial does not see: concepts made by one of the source's runs that have no live evidence from another source. Concepts the source shares with other sources, and the owner's own and the therapist's, stay in view.
+  - The estimate prices the token counts of the source's last statements and concepts runs at the chosen models' rates, with cached input priced as written, since a trial writes the cache again. It is a guide: another model reads and writes a different number of tokens.
+  - The comparison counts two statements as the same when their quotes share at least half of the shorter one in the same segment, because two models rarely cut a quote at the same character. Two concepts are the same when both joined the same existing concept, or they have the same type and share a name.
+  - "Use this result" copies the trial's two runs in as the source's own (the copies carry `from_trial`), retracts what the source had from the statements stage on, sets the source's models to the trial's, and sends the source to review, or to commit when review is off. The trial keeps its runs and its cost and is marked as in use. A trial is used once.
+  - Changed from D-083: if a concept the trial joined has been deleted since, the trial is refused with "run the trial again", not re-matched. Re-matching part of a stored result would mean a second way of running the concepts stage; the case needs the owner to have deleted a concept between running a trial and using it.
+  - Changed from D-083: deleting a trial deletes its runs and keeps its call rows, so the money spent stays in the source's total.
+  - The source page shows what comparisons cost as its own part of the total.
+- Not done: more than two trials side by side in one table (tick any two). A trial of test data, which no model extracts.
+- Reason: One filter that hides trial runs everywhere is the same pattern as the live-rows filter, and for the same reason: a read that forgets cannot go wrong.
+- Approved by owner: the design in D-083 on 2026-12-06, promotion included. The changes from it above are for the owner's review.
+
+## D-087 (2026-12-06) Browser tests and live scorecards run on scratch databases
+
+- Context: The local stack now holds the owner's real session. `make e2e` signs in to that stack, uploads sources and retracts them, and the live scorecard writes its fixtures through the pipeline; neither should run beside real data (the open question in D-077 and "Needs the owner" item 22). The owner asked Claude Code to handle the open items.
+- Decision:
+  - `make e2e-scratch` (`scripts/e2e_scratch.sh`) runs the same browser tests on a stack of its own: database `atlas_e2e`, dropped and built from the migrations each time; bucket `atlas-e2e`; the API on port 8010 and the web server on 5183; fake providers; its own worker. It starts and stops only its own processes, so `make dev` can stay up. `web/vite.config.ts` reads its port and API address from the environment, and `web/playwright.config.ts` starts no server when `E2E_BASE_URL` is set. `make e2e` is unchanged.
+  - The live scorecards of this session ran against a second scratch database, `atlas_scratch`, by setting the two database addresses for the command. Nothing in the scorecard changed.
+  - Both databases live in the local Postgres beside `atlas` and hold invented material only. They can be dropped at any time.
+- Not done: CI still runs no browser tests.
+- Reason: The simplest way to keep test writes away from real rows without changing what the tests do.
+- Approved by owner: handling the open items, on 2026-12-06. The approach is for the owner's review.
+
+## D-088 (2026-12-06) A concept that changes band trades places with one that spilled there
+
+- Context: Found by looking at a crowded map on the scratch stack (invented data in the proportions of the owner's atlas, three sources). With one source every concept belongs on the rim, the rim is full, and most spill into the middle and the core (D-084). When later sources moved a concept to the core, the core was already full of spilled concepts, so the concept spilled too: of seven concepts in three sources in one region, five ended up near the rim. The bands of M6F-T8 did not hold once a region was crowded.
+- Decision: Before placing, a concept whose band changed exchanges places with the nearest concept that sits in that band but belongs to another one, preferring one that belongs where the mover sits now (`trade_places` in `atlas.graph.layout`, used by the place stage). Two landmarks move for each change of band, every spot stays in use, so nothing new overlaps. A concept with no one to trade with is placed as before.
+- This widens D-084's "a second source moves no landmark unless its band changed": a landmark that was out of its band can also move, once, to make way.
+- Checked on the same scratch data after the change: every concept in three sources sits in the core of its region, and all but one of those in two sources in the middle.
+- Seen and left for the owner: landmarks keep their size on screen at any zoom, so in a crowded region the larger, well-evidenced ones overlap each other and their names at 100% and separate on zooming in. The filter panel covers the top of the map on a 900-pixel-high window. Neither is new in M6F.
+- Reason: The smallest change that makes the bands true as sources arrive, without placing a whole region again.
+- Approved by owner: handling the open items, on 2026-12-06. This rule is for the owner's review.
+

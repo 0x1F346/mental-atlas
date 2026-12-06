@@ -37,6 +37,8 @@ function landmark(id: string, more: Partial<Landmark> = {}): Landmark {
     last_seen_at: '2026-01-12T10:00:00Z',
     is_self: false,
     source_ids: ['s1'],
+    labels: {},
+    echoes: [],
     ...more,
   }
 }
@@ -202,7 +204,13 @@ test('filters by type, by who noticed it and by source', () => {
     landmark('c', { noticed_by: ['ai'], source_ids: ['s1', 's2'] }),
     landmark('me', { type: 'person', is_self: true, noticed_by: [], source_ids: [] }),
   ]
-  const none = { types: new Set<never>(), noticed: new Set<never>(), sourceId: '' }
+  const none = {
+    types: new Set<never>(),
+    noticed: new Set<never>(),
+    sourceId: '',
+    times: new Set<string>(),
+    categories: new Set<string>(),
+  }
   expect(hiddenLandmarks(marks, none)).toEqual(new Set())
   expect(hiddenLandmarks(marks, { ...none, types: new Set(['belief']) })).toEqual(new Set(['a', 'c']))
   expect(hiddenLandmarks(marks, { ...none, noticed: new Set(['ai', 'therapist']) })).toEqual(new Set(['a']))
@@ -287,8 +295,10 @@ const NODE: NodeDetail = {
   name: 'shame',
   description: null,
   attributes: {},
+  labels: {},
   aliases: [],
   life_area: 'family',
+  also_in: [],
   evidence_count: 2,
   first_seen_at: '2026-01-12T10:00:00Z',
   last_seen_at: '2026-01-19T10:00:00Z',
@@ -306,7 +316,7 @@ const NODE: NodeDetail = {
       evidence_count: 1,
       valid_from: null,
       valid_to: null,
-      other: { id: 'dinner', type: 'event', kind: null, name: 'The dinner', status: 'stated', status_line: 's', is_hypothesis: false },
+      other: { id: 'dinner', type: 'event', kind: null, name: 'The dinner', status: 'stated', status_line: 's', is_hypothesis: false, labels: {} },
     },
   ],
 }

@@ -69,14 +69,15 @@ def message(text: str | None, stop_reason: str = "end_turn") -> Any:
     )
 
 
-def request(model: str = "claude-sonnet-5-5") -> ToolCall:
+def request(model: str = "claude-sonnet-5-5", **more: Any) -> ToolCall:
     system = [TextBlock("instructions"), TextBlock("an invented transcript", cache=True)]
-    return ToolCall(model, system, [TextBlock("window")], TOOL)
+    effort = "medium" if model == "claude-sonnet-5-5" else None
+    return ToolCall(model, system, [TextBlock("window")], TOOL, **{"effort": effort, **more})
 
 
 def adapter(client: StubClient, **kwargs: Any) -> AnthropicExtractionModel:
     return AnthropicExtractionModel(
-        None, effort_model="claude-sonnet-5-5", effort="medium", client=client, **kwargs
+        None, client=client, **{"fallback_models": ("claude-sonnet-5-5",), **kwargs}
     )
 
 

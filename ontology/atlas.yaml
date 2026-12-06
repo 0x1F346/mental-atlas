@@ -5,7 +5,7 @@
 # To change it: get the owner's approval, edit this file, raise `version`,
 # run `make generate`, and add a migration.
 
-version: 2
+version: 3
 
 # ---------------------------------------------------------------------------
 # Node types
@@ -15,6 +15,8 @@ version: 2
 # kinds: allowed values of the node's `kind` column. Omitted means the type has no kinds.
 # fields: type-specific values stored in the node's `attributes`.
 #   field type is one of: text, date, boolean, enum (with `values`).
+#   owner_only: true means only the owner sets the field. It is left out of the
+#   extraction schema and the prompt, and dropped if a model returns it.
 
 node_types:
   person:
@@ -24,11 +26,15 @@ node_types:
     fields:
       relationship_to_owner: {type: text, meaning: "How this person relates to the owner, in the owner's words."}
       is_self: {type: boolean, meaning: "True only for the owner's own Person node."}
+      vital_status: {type: enum, values: [living, deceased], owner_only: true, meaning: "Whether the person is alive. Unset means not known."}
+      time_status: {type: enum, values: [current, past, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, or not yet certain."}
   group:
     label: Group
     group: core
     meaning: "A set of people: a family, an employer, a friend circle."
     kinds: [family, employer, friend_circle, other]
+    fields:
+      time_status: {type: enum, values: [current, past, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, or not yet certain."}
   situation:
     label: Situation
     group: core
@@ -36,6 +42,7 @@ node_types:
     fields:
       start: {type: date, meaning: When the situation began, if known.}
       end: {type: date, meaning: When the situation ended, if it has.}
+      time_status: {type: enum, values: [current, past, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, or not yet certain."}
   event:
     label: Event
     group: core
@@ -77,6 +84,7 @@ node_types:
     meaning: Something being worked towards.
     fields:
       progress: {type: enum, values: [open, reached, dropped], meaning: Where the goal stands.}
+      category: {type: enum, values: [career, money, health, relationships, personal_growth, creative_hobby, travel_experience, home_living], owner_only: true, meaning: "The part of life the goal belongs to. One value."}
   trait:
     label: Trait
     group: core
@@ -87,6 +95,8 @@ node_types:
     label: Role
     group: core
     meaning: A role or identity a person holds.
+    fields:
+      time_status: {type: enum, values: [current, past, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, or not yet certain."}
 
   pattern:
     label: Pattern

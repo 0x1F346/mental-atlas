@@ -4,6 +4,7 @@ These make real, paid calls using invented material only: a one-line prompt, the
 synthetic two-voice recording and one invented sentence. Ask the owner first.
 
     python -m atlas.smoke                 run every adapter that is configured
+    python -m atlas.smoke --only typesafe run one adapter's check
     python -m atlas.smoke --record        also save the transcription response as the
                                           recorded fixture for tests/test_elevenlabs.py
 """
@@ -15,9 +16,10 @@ from collections.abc import Callable
 
 from atlas.pipeline.stages import StageError
 from atlas.providers.anthropic_model import AnthropicExtractionModel
-from atlas.providers.base import TextBlock, ToolCall
+from atlas.providers.base import TextBlock, ToolCall, TurnInContext
 from atlas.providers.elevenlabs import ElevenLabsTranscriber
 from atlas.providers.embeddings_http import HttpEmbedder
+from atlas.providers.typesafe import TypeSafeTurnClassifier
 from atlas.settings import REPO_ROOT, Settings, get_settings
 
 RECORDING = REPO_ROOT / "evals/fixtures/synthetic/audio/two_voice_session.m4a"
@@ -37,8 +39,7 @@ def claude(settings: Settings, model: str) -> str:
     key = settings.anthropic_api_key
     adapter = AnthropicExtractionModel(
         key.get_secret_value() if key else None,
-        effort_model=settings.extraction_model,
-        effort=settings.extraction_effort,
+        fallback_models=tuple(settings.fallback_models),
         fallbacks=settings.extraction_fallbacks,
     )
     result = adapter.call(
@@ -85,11 +86,38 @@ def embeddings(settings: Settings) -> str:
     return f"model={adapter.model} dimension={len(vectors[0])} matches_setting={matches}"
 
 
+def typesafe(settings: Settings) -> str:
+    if settings.typesafe_api_key is None:
+        return "skipped: ATLAS_TYPESAFE_API_KEY is not set"
+    adapter = TypeSafeTurnClassifier(
+        settings.typesafe_api_key.get_secret_value(), settings.turn_classifier_model
+    )
+    bridge = adapter.classify(
+        TurnInContext(
+            before="So I packed the car the night before and set two alarms",
+            turn="Yeah.",
+            after="and I still managed to leave an hour late.",
+        )
+    )
+    answer = adapter.classify(
+        TurnInContext(
+            before="I keep wondering whether you would rather we moved the trip.",
+            turn="No, keep it.",
+            after="All right, then I will book the ferry tonight.",
+        )
+    )
+    return (
+        f"model={adapter.model} bridge={bridge.bridge}:{bridge.confidence:.2f} "
+        f"answer_is_bridge={answer.bridge}:{answer.confidence:.2f}"
+    )
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
     parser.add_argument("--record", action="store_true")
+    parser.add_argument("--only", help="run only the checks whose name contains this")
     args = parser.parse_args()
     settings = get_settings()
     checks: list[tuple[str, Callable[[], str]]] = [
@@ -97,9 +125,12 @@ def main() -> int:
         ("claude small", lambda: claude(settings, settings.small_model)),
         ("elevenlabs", lambda: elevenlabs(settings, args.record)),
         ("embeddings", lambda: embeddings(settings)),
+        ("typesafe turns", lambda: typesafe(settings)),
     ]
     failed = False
     for name, check in checks:
+        if args.only and args.only not in name:
+            continue
         try:
             outcome = check()
         except StageError as error:

@@ -39,6 +39,7 @@ class GraphNode:
     life_area: str | None
     life_area_weights: dict[str, float]
     is_system: bool
+    also_in: tuple[str, ...] = ()
 
     @property
     def is_self(self) -> bool:
@@ -69,12 +70,29 @@ class Neighbour:
     direction: Direction  # "out": the edge runs from the asked-about node to this one.
 
 
+@dataclass(frozen=True)
+class Connections:
+    """What lies between two nodes: every node and edge on a short path from one to the other."""
+
+    nodes: tuple[GraphNode, ...]  # The nodes in between, nearest to the first end first.
+    edges: tuple[GraphEdge, ...]
+    # True when the search stopped at its limit, so more paths exist than are shown.
+    truncated: bool = False
+
+
+MAX_HOPS = 3
+MAX_PATHS = 200
+
+
 class GraphStore(Protocol):
     def nodes(self) -> Sequence[GraphNode]: ...
     def node(self, node_id: uuid.UUID) -> GraphNode | None: ...
     def edges(self) -> Sequence[GraphEdge]: ...
     def edge(self, edge_id: uuid.UUID) -> GraphEdge | None: ...
     def neighbours(self, node_id: uuid.UUID) -> Sequence[Neighbour]: ...
+    def connections(
+        self, first: uuid.UUID, second: uuid.UUID, max_hops: int = MAX_HOPS
+    ) -> Connections: ...
 
 
 class InMemoryGraphStore:
@@ -108,6 +126,49 @@ class InMemoryGraphStore:
     def neighbours(self, node_id: uuid.UUID) -> Sequence[Neighbour]:
         return sorted(self._adjacent.get(node_id, []), key=lambda n: (n.edge.type, n.node.name))
 
+    def connections(
+        self, first: uuid.UUID, second: uuid.UUID, max_hops: int = MAX_HOPS
+    ) -> Connections:
+        """Every simple path of at most `max_hops` relationships between two nodes.
+
+        Relationships are followed in either direction. The owner's own node is never
+        a step on the way: nearly everything hangs from it, so a path through it says
+        nothing about how the two ends relate.
+        """
+        if first == second or first not in self._nodes or second not in self._nodes:
+            return Connections((), ())
+        depth: dict[uuid.UUID, int] = {}
+        edges: dict[uuid.UUID, GraphEdge] = {}
+        found = 0
+        truncated = False
+        # (node, nodes on the path so far, edges on the path so far)
+        stack: list[tuple[uuid.UUID, tuple[uuid.UUID, ...], tuple[GraphEdge, ...]]] = [
+            (first, (first,), ())
+        ]
+        while stack:
+            current, path, used = stack.pop()
+            for neighbour in self.neighbours(current):
+                step = neighbour.node.id
+                if step in path:
+                    continue
+                if step == second:
+                    if found >= MAX_PATHS:
+                        truncated = True
+                        continue
+                    found += 1
+                    for edge in (*used, neighbour.edge):
+                        edges[edge.id] = edge
+                    for hops, node_id in enumerate(path[1:], start=1):
+                        depth[node_id] = min(depth.get(node_id, hops), hops)
+                elif len(used) + 1 < max_hops and not neighbour.node.is_self:
+                    stack.append((step, (*path, step), (*used, neighbour.edge)))
+        between = sorted(depth, key=lambda node_id: (depth[node_id], self._nodes[node_id].name))
+        return Connections(
+            nodes=tuple(self._nodes[node_id] for node_id in between),
+            edges=tuple(sorted(edges.values(), key=lambda edge: (edge.type, str(edge.id)))),
+            truncated=truncated,
+        )
+
 
 def load_graph(session: Session, *, include_unsorted: bool = False) -> InMemoryGraphStore:
     """Read the current user's active graph from Postgres, the only source of truth."""
@@ -132,6 +193,7 @@ def load_graph(session: Session, *, include_unsorted: bool = False) -> InMemoryG
             life_area=areas.get(n.life_area_id) if n.life_area_id else None,
             life_area_weights=dict(n.life_area_weights),
             is_system=n.is_system,
+            also_in=tuple(n.also_in),
         )
         for n in session.scalars(
             select(Node)

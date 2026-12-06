@@ -9,6 +9,7 @@ come from settings. The model name and dimension are stored with every vector.
 import httpx
 
 from atlas.pipeline.stages import StageError
+from atlas.providers import metering
 
 
 class HttpEmbedder:
@@ -39,7 +40,15 @@ class HttpEmbedder:
             raise StageError("embedder_unavailable", retryable=True)
         if response.status_code >= 400:
             raise StageError("embedder_rejected_request")
-        rows = sorted(response.json()["data"], key=lambda row: row.get("index", 0))
+        body = response.json()
+        used = body.get("usage") or {}
+        tokens = int(used.get("total_tokens") or used.get("prompt_tokens") or 0)
+        metering.record(
+            metering.ProviderUse(
+                provider="embedding", model=self.model, purpose="embed", input_tokens=tokens
+            )
+        )
+        rows = sorted(body["data"], key=lambda row: row.get("index", 0))
         vectors = [[float(x) for x in row["embedding"]] for row in rows]
         if len(vectors) != len(texts):
             raise StageError("embedder_output_invalid", retryable=True)

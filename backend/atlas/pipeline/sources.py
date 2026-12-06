@@ -22,6 +22,7 @@ TEXT_MIME = "text/plain; charset=utf-8"
 STAGE_ORDER: tuple[Stage, ...] = (
     Stage.MEDIA,
     Stage.TRANSCRIBE,
+    Stage.CLEAN_TURNS,
     Stage.SEGMENT_TEXT,
     Stage.IMPORT,
     Stage.SPEAKERS,
@@ -214,7 +215,7 @@ def retract(session: Session, source_id: uuid.UUID) -> list[str]:
     """Retract a source and everything derived from it. Returns storage keys to delete."""
     source = session.get(Source, source_id)
     user_id = source.user_id if source is not None else None
-    queue.cancel_pending(session, source_id)
+    queue.cancel_pending(session, source_id, trials=True)
     keys = atlas_store.retract_source(session, source_id).storage_keys
     if user_id is not None:
         # Files a stage may have written without yet recording them in the database.

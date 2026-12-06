@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-VOCABULARY_VERSION = 2
+VOCABULARY_VERSION = 3
 
 
 class NodeType(StrEnum):
@@ -267,6 +267,17 @@ CONTEXT_EVENT_RELATIONSHIPS: frozenset[RelationshipType] = frozenset(
 )
 
 
+class PersonVitalStatus(StrEnum):
+    LIVING = "living"
+    DECEASED = "deceased"
+
+
+class PersonTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    TENTATIVE = "tentative"
+
+
 class PersonAttributes(BaseModel):
     """Type-specific fields of a Person node."""
 
@@ -274,12 +285,28 @@ class PersonAttributes(BaseModel):
 
     relationship_to_owner: str | None = None
     is_self: bool | None = None
+    vital_status: PersonVitalStatus | None = None
+    time_status: PersonTimeStatus | None = None
+
+
+class GroupTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    TENTATIVE = "tentative"
 
 
 class GroupAttributes(BaseModel):
     """Type-specific fields of a Group node."""
 
     model_config = ConfigDict(extra="forbid")
+
+    time_status: GroupTimeStatus | None = None
+
+
+class SituationTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    TENTATIVE = "tentative"
 
 
 class SituationAttributes(BaseModel):
@@ -289,6 +316,7 @@ class SituationAttributes(BaseModel):
 
     start: datetime.date | None = None
     end: datetime.date | None = None
+    time_status: SituationTimeStatus | None = None
 
 
 class EventPrecision(StrEnum):
@@ -358,12 +386,24 @@ class GoalProgress(StrEnum):
     DROPPED = "dropped"
 
 
+class GoalCategory(StrEnum):
+    CAREER = "career"
+    MONEY = "money"
+    HEALTH = "health"
+    RELATIONSHIPS = "relationships"
+    PERSONAL_GROWTH = "personal_growth"
+    CREATIVE_HOBBY = "creative_hobby"
+    TRAVEL_EXPERIENCE = "travel_experience"
+    HOME_LIVING = "home_living"
+
+
 class GoalAttributes(BaseModel):
     """Type-specific fields of a Goal node."""
 
     model_config = ConfigDict(extra="forbid")
 
     progress: GoalProgress | None = None
+    category: GoalCategory | None = None
 
 
 class TraitAttributes(BaseModel):
@@ -372,10 +412,18 @@ class TraitAttributes(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class RoleTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    TENTATIVE = "tentative"
+
+
 class RoleAttributes(BaseModel):
     """Type-specific fields of a Role node."""
 
     model_config = ConfigDict(extra="forbid")
+
+    time_status: RoleTimeStatus | None = None
 
 
 class PatternAttributes(BaseModel):
@@ -423,6 +471,15 @@ NODE_ATTRIBUTE_MODELS: dict[NodeType, type[BaseModel]] = {
     NodeType.TENSION: TensionAttributes,
     NodeType.BLIND_SPOT: BlindSpotAttributes,
     NodeType.UNSORTED: UnsortedAttributes,
+}
+
+# Fields only the owner sets. A model never fills them.
+OWNER_ONLY_FIELDS: dict[NodeType, frozenset[str]] = {
+    NodeType.PERSON: frozenset({"vital_status", "time_status"}),
+    NodeType.GROUP: frozenset({"time_status"}),
+    NodeType.SITUATION: frozenset({"time_status"}),
+    NodeType.GOAL: frozenset({"category"}),
+    NodeType.ROLE: frozenset({"time_status"}),
 }
 
 

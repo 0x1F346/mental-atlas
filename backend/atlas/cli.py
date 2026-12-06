@@ -65,10 +65,28 @@ def _reembed(settings: Settings, dry_run: bool) -> int:
     return 0
 
 
+def _relayout(settings: Settings) -> int:
+    """Place every user's landmarks under the current layout version. Prints counts only."""
+    from atlas.db.session import user_session
+    from atlas.pipeline.place import place_new_concepts
+
+    engine = create_engine(settings.database_owner_url.get_secret_value())
+    with engine.connect() as connection:
+        user_ids = [row[0] for row in connection.execute(text("SELECT id FROM users"))]
+    engine.dispose()
+    placed = 0
+    for user_id in user_ids:
+        with user_session(user_id) as session:
+            placed += place_new_concepts(session, user_id)
+    sys.stdout.write(f"users={len(user_ids)} placed={placed}\n")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "command", choices=["set-password", "dev-password", "bucket-versioning", "reembed"]
+        "command",
+        choices=["set-password", "dev-password", "bucket-versioning", "reembed", "relayout"],
     )
     parser.add_argument("--email", default=None)
     parser.add_argument("--dry-run", action="store_true")
@@ -78,6 +96,8 @@ def main() -> int:
 
     if args.command == "reembed":
         return _reembed(settings, args.dry_run)
+    if args.command == "relayout":
+        return _relayout(settings)
 
     if args.command == "bucket-versioning":
         from atlas.providers.blob_s3 import S3BlobStore

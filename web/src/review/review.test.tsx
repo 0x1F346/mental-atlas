@@ -159,3 +159,36 @@ test('the quality page shows counts by item, type, source and week, and no names
   expect(screen.getByRole('table', { name: 'Reasons given' })).toHaveTextContent('Reads too much into it1')
   expect(screen.getByRole('table', { name: 'By source' })).toHaveTextContent(/Invented journal · Journal entry/)
 })
+
+test('a new person asks who they are, and the answer is saved as an edit', async () => {
+  const father = concept('my dad', {
+    type: 'person',
+    life_area: 'family',
+    attributes: { relationship_to_owner: 'father' },
+    aliases: ['my father', 'Pabbi'],
+  })
+  const calls = stub(() => windowDoc({ concepts: [father, concept('dread')] }))
+  renderPage()
+  const card = await screen.findByRole('article', { name: 'my dad' })
+  // Who he is sits beside the type, and a name that only restates it is left out.
+  expect(within(card).getByText(/Person\s+· father · Family/)).toBeInTheDocument()
+  expect(within(card).getByText('Also called Pabbi')).toBeInTheDocument()
+  expect(within(screen.getByRole('article', { name: 'dread' })).queryByRole('form')).toBeNull()
+
+  const form = within(card).getByRole('form', { name: 'Who is my dad?' })
+  fireEvent.change(within(form).getByLabelText('The name you use'), { target: { value: 'Jón' } })
+  fireEvent.change(within(form).getByLabelText('Living or deceased'), { target: { value: 'living' } })
+  fireEvent.change(within(form).getByLabelText('In your life'), { target: { value: 'current' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Save who this is' }))
+  await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+  const put = calls.find((c) => c.method === 'PUT')
+  if (!put) throw new Error('no PUT')
+  expect(await put.json()).toMatchObject({
+    verdict: 'edited',
+    edited: {
+      name: 'Jón',
+      aliases: ['my father', 'Pabbi', 'my dad'],
+      attributes: { relationship_to_owner: 'father', vital_status: 'living', time_status: 'current' },
+    },
+  })
+})

@@ -45,25 +45,71 @@ class Settings(BaseSettings):
     anthropic_api_key: SecretStr | None = None
     elevenlabs_api_key: SecretStr | None = None
     embedding_api_key: SecretStr | None = None
+    # TypeSafe's Jev, the classifier in turn cleanup. Without a key no turn is sent
+    # anywhere and only the rules drop turns.
+    typesafe_api_key: SecretStr | None = None
 
     # Model ids live here, never in code.
     extraction_model: str = "claude-sonnet-5-5"
     small_model: str = "claude-haiku-5-5"
     extraction_effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
+    # One model per use (M6F-T12). Unset, statements and concepts follow `extraction_model`
+    # and speaker roles and match decisions follow `small_model`; the two efforts follow
+    # `extraction_effort`. A source can carry its own choice, from `model_choices` only.
+    speakers_model: str | None = None
+    statements_model: str | None = None
+    concepts_model: str | None = None
+    match_model: str | None = None
+    statements_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    concepts_effort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
+    # The models offered for a run. Each needs an entry in `prices`.
+    model_choices: list[str] = [
+        "claude-haiku-5-5",
+        "claude-sonnet-5-5",
+        "claude-opus-5-5",
+        "claude-fable-5-2",
+    ]
     # Retry a declined request on the provider's recommended fallback model.
     extraction_fallbacks: bool = True
+    # The models the server-side fallback is asked for. Only confirmed for Sonnet 5.5.
+    fallback_models: list[str] = ["claude-sonnet-5-5"]
     transcription_model: str = "scribe_v3"
     # "direct" waits for the transcript in one request; "poll" submits and asks again later.
     transcription_mode: Literal["direct", "poll"] = "direct"
     # Zero-retention mode at ElevenLabs (enterprise accounts only).
     transcription_zero_retention: bool = False
+    turn_classifier_model: str = "jev-latest"
     embedding_model: str = "fake-embedding"
     embedding_dimension: int = 256
     # Base URL of the hosted embedding API. Empty until the owner chooses a provider.
     embedding_base_url: str = ""
 
+    # Prices in US dollars by model id, used only to estimate what a run cost: `input`,
+    # `output`, `cache_read`, `cache_write` per million tokens; `audio_hour` per hour of
+    # audio; `key_terms_hour` extra per hour when key terms are sent. Looked up 2026-12-06;
+    # providers change them, so the figures shown are estimates.
+    prices: dict[str, dict[str, float]] = {
+        "claude-sonnet-5-5": {
+            "input": 2.0, "output": 10.0, "cache_read": 0.10, "cache_write": 2.50,
+        },
+        "claude-haiku-5-5": {
+            "input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125,
+        },
+        "claude-opus-5-5": {
+            "input": 4.0, "output": 20.0, "cache_read": 0.20, "cache_write": 5.0,
+        },
+        "claude-fable-5-2": {
+            "input": 8.0, "output": 40.0, "cache_read": 0.20, "cache_write": 10.0,
+        },
+        "scribe_v3": {"audio_hour": 0.20, "key_terms_hour": 0.05},
+        "voyage-4": {"input": 0.06},
+        "jev-latest": {"input": 0.042},
+    }  # fmt: skip
+
     # Pipeline thresholds (starting values from the plan; tuned in the evaluation harness).
     speaker_role_confidence_threshold: float = 0.9
+    # A short turn is dropped as a bridge only when the classifier is at least this sure.
+    turn_bridge_threshold: float = 0.8
     match_accept_threshold: float = 0.90
     match_review_threshold: float = 0.75
 

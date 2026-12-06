@@ -89,6 +89,10 @@ class ToolCall:
     # Names what the call is for, so a fake can answer without parsing prompts.
     purpose: str = ""
     context: dict[str, Any] = field(default_factory=dict)
+    # Reasoning effort for this call; None leaves the model's own default.
+    effort: str | None = None
+    # False: a declined request is never answered by another model.
+    fallbacks: bool = True
 
 
 @dataclass(frozen=True)
@@ -112,6 +116,43 @@ class Embedder(Protocol):
     def embed(self, texts: list[str]) -> list[list[float]]: ...
 
 
+# --- Turn classifier --------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class TurnInContext:
+    """One short turn with the speech on either side of it, both by the other speaker."""
+
+    before: str
+    turn: str
+    after: str
+
+
+@dataclass(frozen=True)
+class TurnVerdict:
+    # A bridge only acknowledges or prompts ("yeah", "do you?"); a response says something.
+    bridge: bool
+    confidence: float
+
+
+class TurnClassifier(Protocol):
+    """Tells an acknowledgement from an answer, for turn cleanup."""
+
+    model: str
+
+    def classify(self, turn: TurnInContext) -> TurnVerdict: ...
+
+
+class KeepEveryTurn:
+    """The classifier used when none is configured: nothing is sent anywhere, and every
+    turn the rules cannot settle is kept."""
+
+    model = "none"
+
+    def classify(self, turn: TurnInContext) -> TurnVerdict:
+        return TurnVerdict(bridge=False, confidence=1.0)
+
+
 # --- Bundle -----------------------------------------------------------------
 
 
@@ -121,3 +162,4 @@ class Providers:
     transcriber: Transcriber
     extraction: ExtractionModel
     embedder: Embedder
+    turn_classifier: TurnClassifier = field(default_factory=KeepEveryTurn)

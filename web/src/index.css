@@ -625,6 +625,9 @@ textarea.code {
   font-size: 0.8rem;
   color: var(--text-3);
 }
+.source-cost {
+  margin-top: 0.75rem;
+}
 
 .step-mark {
   width: 24px;
@@ -1077,6 +1080,112 @@ button.lm:hover .orb {
   border: 1px solid color-mix(in srgb, var(--c) 70%, transparent);
   background: radial-gradient(circle, color-mix(in srgb, var(--c) 18%, transparent), transparent 70%);
   animation: halo 4.5s ease-in-out infinite;
+}
+
+.map-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.map-search input {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.search-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  flex-basis: 100%;
+}
+
+.search-results .muted {
+  font-size: 0.75rem;
+}
+
+.map-hint {
+  position: absolute;
+  left: 50%;
+  bottom: 72px;
+  transform: translateX(-50%);
+  padding: 0.5rem 0.9rem;
+  border-radius: 999px;
+  z-index: 5;
+}
+
+.panel-compare {
+  padding: 0 1.25rem;
+  font-size: 0.85rem;
+}
+
+.connection-steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+
+.lm.dimmed {
+  opacity: 0.22;
+}
+
+/* The same concept shown in a second life area: a small twin joined to the original. */
+.lm.echo .orb {
+  border-style: dashed;
+}
+
+.echo-link {
+  fill: none;
+  stroke-width: 1;
+  stroke-dasharray: 2 5;
+  opacity: 0.35;
+  vector-effect: non-scaling-stroke;
+}
+
+/* Something that is over: still there, drawn quieter. */
+.lm.past:not(.selected):not(.dimmed) {
+  opacity: 0.55;
+}
+
+.also-in {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.9rem;
+}
+
+.also-in legend {
+  padding: 0;
+  margin-bottom: 0.25rem;
+}
+
+.also-in .check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.label-chips {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.label-chip {
+  font-size: 0.75rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
 }
 
 .lm.selected {
@@ -2127,4 +2236,75 @@ button.play:hover:not(:disabled) {
   color: var(--text-faint);
   font-weight: 500;
   font-size: 0.85rem;
+}
+
+.model-picker summary {
+  cursor: pointer;
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+.model-picker[open] summary {
+  margin-bottom: 0.5rem;
+}
+
+.model-picker label {
+  margin-top: 0.6rem;
+}
+
+.step-model {
+  color: var(--text-2);
+}
+
+a.quiet-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 0.4rem;
+  color: var(--text-2);
+}
+
+.trial-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.trial {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.trial .status {
+  justify-self: start;
+}
+
+.trial-models {
+  margin: 0;
+}
+
+.trial-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.trial-table th,
+.trial-table td {
+  text-align: left;
+  padding: 0.35rem 0.75rem 0.35rem 0;
+  border-bottom: 1px solid var(--line, rgba(128, 128, 128, 0.25));
+}
+
+.trial-diff {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1.25rem;
+}
+
+.trial-diff ul {
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.4rem;
 }

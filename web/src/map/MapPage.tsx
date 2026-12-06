@@ -1,14 +1,26 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap, type Source } from '../api/client'
 import { NODE_TYPES, type NodeType } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
+import ConnectionPanel from './ConnectionPanel'
 import EvidencePanel from './EvidencePanel'
+import { GOAL_CATEGORIES, labelValue, TIME_STATUSES } from './labels'
 import Legend from './Legend'
+import MapSearch, { type SearchHit } from './MapSearch'
+import { CONNECTION_GROUPS, type ConnectionGroup, typesIn } from './relationships'
 import SvgMapRenderer from './SvgMapRenderer'
-import type { Evidence, Landmark, MapDocument, MapRenderer, NodeDetail, RelationshipLine } from './types'
+import type {
+  Connections,
+  Evidence,
+  Landmark,
+  MapDocument,
+  MapRenderer,
+  NodeDetail,
+  RelationshipLine,
+} from './types'
 
 // The one place the renderer is chosen.
 const Renderer: MapRenderer = SvgMapRenderer
@@ -20,6 +32,10 @@ interface Filters {
   types: Set<NodeType>
   noticed: Set<Noticed>
   sourceId: string
+  /** Time status: what the owner set, or an event's past or tentative. */
+  times: Set<string>
+  /** Goal categories. */
+  categories: Set<string>
 }
 
 export function hiddenLandmarks(landmarks: Landmark[], filters: Filters): Set<string> {
@@ -30,7 +46,10 @@ export function hiddenLandmarks(landmarks: Landmark[], filters: Filters): Set<st
     const noticedHidden =
       filters.noticed.size > 0 && !mark.noticed_by.some((who) => filters.noticed.has(who))
     const sourceHidden = filters.sourceId !== '' && !mark.source_ids.includes(filters.sourceId)
-    if (typeHidden || noticedHidden || sourceHidden) hidden.add(mark.id)
+    // Like every filter, these narrow: a concept with no such label is not a match.
+    const timeHidden = filters.times.size > 0 && !filters.times.has(mark.labels?.time_status ?? '')
+    const categoryHidden = filters.categories.size > 0 && !filters.categories.has(mark.labels?.category ?? '')
+    if (typeHidden || noticedHidden || sourceHidden || timeHidden || categoryHidden) hidden.add(mark.id)
   }
   return hidden
 }
@@ -46,11 +65,27 @@ export default function MapPage() {
   const [map, setMap] = useState<MapDocument | null>(null)
   const [sources, setSources] = useState<Source[]>([])
   const [failed, setFailed] = useState(false)
-  const [filters, setFilters] = useState<Filters>({ types: new Set(), noticed: new Set(), sourceId: '' })
+  const [filters, setFilters] = useState<Filters>({
+    types: new Set(),
+    noticed: new Set(),
+    sourceId: '',
+    times: new Set(),
+    categories: new Set(),
+  })
   const [nodeId, setNodeId] = useState<string | null>(null)
   const [edgeId, setEdgeId] = useState<string | null>(null)
   const [node, setNode] = useState<NodeDetail | null>(null)
   const [evidence, setEvidence] = useState<Evidence | null>(null)
+  // A second concept, chosen to see what connects it to the selected one.
+  const [compareId, setCompareId] = useState<string | null>(null)
+  const [connections, setConnections] = useState<Connections | null>(null)
+  // After "See what connects this to…", the next landmark picked becomes the second one.
+  const [picking, setPicking] = useState(false)
+  // Concepts found by the search box; they are lit and everything else dims.
+  const [found, setFound] = useState<SearchHit[] | null>(null)
+  const showFound = useCallback((hits: SearchHit[] | null) => setFound(hits), [])
+  // Connection kinds switched off: their strands and Related entries are not shown.
+  const [hiddenGroups, setHiddenGroups] = useState<Set<ConnectionGroup>>(new Set())
   const [moreOpen, setMoreOpen] = useState(false)
   // Bumped after an owner's change, to load the map and the panel again.
   const [version, setVersion] = useState(0)
@@ -95,27 +130,71 @@ export default function MapPage() {
     }
   }, [nodeId, edgeId, version])
 
+  useEffect(() => {
+    let cancelled = false
+    // An answer for an earlier pair is ignored below, so nothing needs clearing here.
+    if (!nodeId || !compareId) return
+    api
+      .GET('/api/v1/connections', { params: { query: { first: nodeId, second: compareId } } })
+      .then((result) => !cancelled && setConnections(unwrap(result)))
+      .catch(() => !cancelled && setFailed(true))
+    return () => {
+      cancelled = true
+    }
+  }, [nodeId, compareId, version])
+
   const hidden = useMemo(() => (map ? hiddenLandmarks(map.landmarks, filters) : new Set<string>()), [map, filters])
   const typesPresent = useMemo(
     () => NODE_TYPES.filter((type) => map?.landmarks.some((mark) => mark.type === type)),
     [map],
   )
+  const hiddenTypes = useMemo(() => typesIn(hiddenGroups), [hiddenGroups])
+  const comparing = connections !== null && connections.first.id === nodeId && connections.second.id === compareId
+  const highlightIds = useMemo(
+    () =>
+      comparing && connections
+        ? new Set([connections.first.id, connections.second.id, ...connections.between.map((item) => item.id)])
+        : found
+          ? new Set(found.map((hit) => hit.id))
+          : null,
+    [comparing, connections, found],
+  )
   const lines: RelationshipLine[] = useMemo(
     () =>
-      node && node.id === nodeId
-        ? node.relationships.map((relationship) => ({
+      comparing && connections
+        ? connections.edges
+            .filter((edge) => !hiddenTypes.has(edge.type))
+            .map((edge) => ({
+              edgeId: edge.edge_id,
+              type: edge.type,
+              fromId: edge.from_id,
+              otherId: edge.to_id,
+              isHypothesis: edge.is_hypothesis,
+            }))
+        : node && node.id === nodeId
+        ? node.relationships
+            .filter((relationship) => !hiddenTypes.has(relationship.type))
+            .map((relationship) => ({
             edgeId: relationship.edge_id,
             type: relationship.type,
             otherId: relationship.other.id,
             isHypothesis: relationship.is_hypothesis,
-          }))
+            }))
         : [],
-    [node, nodeId],
+    [node, nodeId, hiddenTypes, comparing, connections],
   )
 
-  function selectNode(id: string | null) {
+  function selectNode(id: string | null, compare = false) {
+    if ((compare || picking) && id && nodeId && id !== nodeId) {
+      setCompareId(id)
+      setEdgeId(null)
+      setPicking(false)
+      return
+    }
     setNodeId(id)
     setEdgeId(null)
+    setCompareId(null)
+    setPicking(false)
   }
 
   function applied(gone: boolean) {
@@ -136,6 +215,11 @@ export default function MapPage() {
   if (!map) return <main className="page" aria-busy="true" />
 
   const concepts = map.landmarks.filter((mark) => !mark.is_self).length
+  // A filter row appears only once some concept carries that label.
+  const timesPresent = TIME_STATUSES.filter((value) => map.landmarks.some((mark) => mark.labels?.time_status === value))
+  const categoriesPresent = GOAL_CATEGORIES.filter((value) =>
+    map.landmarks.some((mark) => mark.labels?.category === value),
+  )
   const mainTypes = typesPresent.filter((type) => MAIN_TYPES.includes(type))
   const otherTypes = typesPresent.filter((type) => !MAIN_TYPES.includes(type))
   const otherChosen = otherTypes.filter((type) => filters.types.has(type)).length
@@ -162,13 +246,32 @@ export default function MapPage() {
             document={map}
             hiddenIds={hidden}
             selectedNodeId={nodeId}
+            compareNodeId={compareId}
+            highlightIds={highlightIds}
             selectedEdgeId={edgeId}
             lines={lines}
             onSelectNode={selectNode}
-            onSelectEdge={setEdgeId}
+            onSelectEdge={(id) => {
+              if (comparing && connections) {
+                // A strand between two concepts: open it from the concept it starts at.
+                const edge = connections.edges.find((item) => item.edge_id === id)
+                if (edge) setNodeId(edge.from_id)
+                setCompareId(null)
+              }
+              setEdgeId(id)
+            }}
           />
+          {picking && (
+            <p className="map-hint glass" role="status">
+              Choose a second concept on the map.{' '}
+              <button type="button" className="linklike" onClick={() => setPicking(false)}>
+                Cancel
+              </button>
+            </p>
+          )}
 
           <section className={`map-toolbar glass${filtersFolded ? ' folded' : ''}`} aria-label="Filters">
+            <MapSearch onResults={showFound} onSelect={(id) => selectNode(id)} />
             <button
               type="button"
               className="chip filters-toggle"
@@ -195,6 +298,52 @@ export default function MapPage() {
             {moreOpen && otherTypes.length > 0 && (
               <div id="more-types" className="filter-row more-types" role="group" aria-label="More types">
                 {otherTypes.map(typeChip)}
+              </div>
+            )}
+            <div className="filter-row" role="group" aria-label="Connections shown">
+              <span className="filter-label">Connections</span>
+              {CONNECTION_GROUPS.map((group) => (
+                <button
+                  key={group.key}
+                  type="button"
+                  className="chip"
+                  aria-pressed={!hiddenGroups.has(group.key)}
+                  onClick={() => setHiddenGroups(toggle(hiddenGroups, group.key))}
+                >
+                  {group.label}
+                </button>
+              ))}
+            </div>
+            {timesPresent.length > 0 && (
+              <div className="filter-row" role="group" aria-label="Filter by time">
+                <span className="filter-label">Time</span>
+                {timesPresent.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="chip"
+                    aria-pressed={filters.times.has(value)}
+                    onClick={() => setFilters({ ...filters, times: toggle(filters.times, value) })}
+                  >
+                    {labelValue(value)}
+                  </button>
+                ))}
+              </div>
+            )}
+            {categoriesPresent.length > 0 && (
+              <div className="filter-row" role="group" aria-label="Filter goals by part of life">
+                <span className="filter-label">Goals</span>
+                {categoriesPresent.map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    className="chip"
+                    aria-pressed={filters.categories.has(value)}
+                    onClick={() => setFilters({ ...filters, categories: toggle(filters.categories, value) })}
+                  >
+                    {labelValue(value)}
+                  </button>
+                ))}
               </div>
             )}
             <div className="filter-row">
@@ -247,7 +396,20 @@ export default function MapPage() {
           )}
           <Legend />
         </div>
-        {evidence && nodeId && (
+        {comparing && connections && (
+          <ConnectionPanel
+            connections={connections}
+            hiddenTypes={hiddenTypes}
+            onSelectNode={(id) => selectNode(id)}
+            onOpenEdge={(fromId, id) => {
+              setCompareId(null)
+              setNodeId(fromId)
+              setEdgeId(id)
+            }}
+            onClose={() => setCompareId(null)}
+          />
+        )}
+        {!comparing && evidence && nodeId && (
           <EvidencePanel
             node={edgeId ? null : node}
             evidence={evidence}
@@ -256,6 +418,8 @@ export default function MapPage() {
             onClose={() => selectNode(null)}
             landmarks={map.landmarks}
             onApplied={applied}
+            hiddenTypes={hiddenTypes}
+            onCompare={() => setPicking(true)}
           />
         )}
       </div>

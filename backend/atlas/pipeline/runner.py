@@ -16,23 +16,28 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db import atlas_store
-from atlas.db.models import Job, Run, Source
+from atlas.db.live import with_trials
+from atlas.db.models import Job, ProviderCall, Run, Source, Trial
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
-from atlas.pipeline import queue
-from atlas.pipeline.queue import ITEM_STAGE, ClaimedJob
+from atlas.pipeline import models, queue
+from atlas.pipeline.models import ModelSet
+from atlas.pipeline.queue import ITEM_STAGE, REDATE, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
     Defer,
+    Next,
     Outcome,
     Stage,
     StageError,
     Wait,
 )
+from atlas.providers import metering
 from atlas.providers.base import Providers
+from atlas.providers.metering import ProviderUse
 from atlas.review import edits
 from atlas.review.validate import EditRefused
 from atlas.settings import Settings
@@ -53,6 +58,16 @@ class StageContext:
     providers: Providers
     settings: Settings
     workdir: Path
+    # Set when this run belongs to a trial: it reads the atlas and writes none of it.
+    trial: Trial | None = None
+
+    @property
+    def models(self) -> ModelSet:
+        """The model for each use in this run: the trial's own set, or the source's
+        choice over the defaults. A trial never lets another model answer for the one named."""
+        if self.trial is not None:
+            return models.chosen(self.settings, self.trial.models, fallbacks=False)
+        return models.for_source(self.settings, self.source)
 
     def remember(self, **values: object) -> None:
         """Keep values on the job between deferred attempts of the same stage."""
@@ -74,7 +89,8 @@ def _begin(claimed: ClaimedJob) -> tuple[Stage, uuid.UUID, uuid.UUID] | None:
             return None
         stage = Stage(job.stage)
         run_id = job.payload.get("run_id")
-        run = session.get(Run, uuid.UUID(run_id)) if run_id else None
+        trial_id = job.payload.get(queue.TRIAL_KEY)
+        run = _run(session, uuid.UUID(run_id)) if run_id else None
         if run is None or run.status != "running":
             run = Run(
                 user_id=claimed.user_id,
@@ -82,16 +98,30 @@ def _begin(claimed: ClaimedJob) -> tuple[Stage, uuid.UUID, uuid.UUID] | None:
                 kind=stage.value,
                 pipeline_version=PIPELINE_VERSION,
                 schema_version=VOCABULARY_VERSION,
+                trial_id=uuid.UUID(trial_id) if trial_id else None,
             )
             session.add(run)
             session.flush()
             job.payload = {**job.payload, "run_id": str(run.id)}
-        session.execute(
-            update(Source)
-            .where(Source.id == job.source_id)
-            .values(status=STATUS_DURING[stage].value)
-        )
+        if trial_id:
+            # A trial leaves its source's status alone.
+            session.execute(
+                update(Trial)
+                .where(Trial.id == uuid.UUID(trial_id), Trial.status == "queued")
+                .values(status="running", started_at=func.now())
+            )
+        else:
+            session.execute(
+                update(Source)
+                .where(Source.id == job.source_id)
+                .values(status=STATUS_DURING[stage].value)
+            )
         return stage, job.source_id, run.id
+
+
+def _run(session: Session, run_id: uuid.UUID) -> Run | None:
+    """A run by id, whether or not a trial made it."""
+    return session.scalars(with_trials(select(Run).where(Run.id == run_id))).first()
 
 
 def _retract_previous(
@@ -135,7 +165,23 @@ def _finish(ctx: StageContext, stage: Stage, outcome: Outcome) -> None:
     ctx.run.usage = outcome.usage or None
     ctx.run.raw_output = outcome.raw_output
     ctx.run.model = outcome.model
+    ctx.run.effort = outcome.effort
     ctx.run.prompt_version = outcome.prompt_version
+    if ctx.trial is not None:
+        # A trial goes from statements to concepts and stops there: nothing is committed,
+        # nothing waits for review, and the source's status is not its to change.
+        if isinstance(outcome, Next) and outcome.stage is Stage.CONCEPTS:
+            queue.enqueue(
+                ctx.session,
+                ctx.user_id,
+                ctx.source.id,
+                Stage.CONCEPTS,
+                payload={queue.TRIAL_KEY: str(ctx.trial.id)},
+            )
+        else:
+            ctx.trial.status = "succeeded"
+            ctx.trial.finished_at = _now()
+        return
     if isinstance(outcome, Wait):
         ctx.source.status = outcome.status.value
         return
@@ -170,12 +216,60 @@ def _fail(
             .where(Run.id == run_id)
             .values(status="failed", error=code, finished_at=func.now())
         )
+        trial_id = job.payload.get(queue.TRIAL_KEY)
+        if trial_id:
+            # A failed trial fails itself, never its source.
+            session.execute(
+                update(Trial)
+                .where(Trial.id == uuid.UUID(trial_id))
+                .values(status="failed", error=code, finished_at=func.now())
+            )
+            return False
         session.execute(
             update(Source)
             .where(Source.id == job.source_id)
             .values(status=SourceStatus.FAILED.value)
         )
         return False
+
+
+def _store_uses(
+    user_id: uuid.UUID,
+    source_id: uuid.UUID | None,
+    run_id: uuid.UUID | None,
+    uses: list[ProviderUse],
+) -> None:
+    """Keep what the job's provider calls used, whether or not the job succeeded.
+
+    Its own transaction, after the stage's has ended: a failed stage rolls back its
+    writes but was still paid for.
+    """
+    if not uses:
+        return
+    try:
+        with user_session(user_id) as session:
+            if source_id is not None and session.get(Source, source_id) is None:
+                return  # The source was retracted while the stage ran.
+            session.add_all(
+                ProviderCall(
+                    user_id=user_id,
+                    source_id=source_id,
+                    run_id=run_id,
+                    provider=use.provider,
+                    model=use.model,
+                    purpose=use.purpose,
+                    input_tokens=use.input_tokens,
+                    output_tokens=use.output_tokens,
+                    cache_read_tokens=use.cache_read_tokens,
+                    cache_write_tokens=use.cache_write_tokens,
+                    audio_ms=use.audio_ms,
+                    key_terms=use.key_terms,
+                )
+                for use in uses
+            )
+    except Exception as error:
+        # Losing a cost record must never fail the job it describes.
+        log.warning("provider_calls.not_stored", run_id=run_id, count=len(uses), error=error)
 
 
 class _Heartbeat:
@@ -215,12 +309,24 @@ def _is_item_job(claimed: ClaimedJob) -> bool:
 def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) -> None:
     """An owner's change to one item: applied, logged and recomputed in one transaction."""
     started = _now()
+    with metering.collecting() as uses:
+        _run_item_job(claimed, providers, settings, started)
+    _store_uses(claimed.user_id, None, None, uses)
+
+
+def _run_item_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> None:
     try:
         with user_session(claimed.user_id) as session:
             job = session.get(Job, claimed.job_id, with_for_update=True)
             if job is None or job.status != "running":
                 return
-            if job.payload.get("action") == edits.PURGE:
+            if job.payload.get("action") == REDATE:
+                moved = atlas_store.redate_source(session, uuid.UUID(job.payload["source_id"]))
+                job.payload = {**job.payload, "moved": moved}
+                action, kind = REDATE, "source"
+            elif job.payload.get("action") == edits.PURGE:
                 counts = edits.purge(session)
                 job.payload = {**job.payload, "purged": counts}
                 action, kind = edits.PURGE, "all"
@@ -259,6 +365,20 @@ def run_job(
     if begun is None:
         return
     stage, source_id, run_id = begun
+    with metering.collecting() as uses:
+        _run_stage(claimed, handlers, providers, settings, stage, source_id, run_id)
+    _store_uses(claimed.user_id, source_id, run_id, uses)
+
+
+def _run_stage(
+    claimed: ClaimedJob,
+    handlers: dict[Stage, Handler],
+    providers: Providers,
+    settings: Settings,
+    stage: Stage,
+    source_id: uuid.UUID,
+    run_id: uuid.UUID,
+) -> None:
     started = _now()
     try:
         with (
@@ -268,12 +388,22 @@ def run_job(
         ):
             job = session.get(Job, claimed.job_id)
             source = session.get(Source, source_id)
-            run = session.get(Run, run_id)
+            run = _run(session, run_id)
             if job is None or source is None or run is None:
                 return
-            _retract_previous(session, source_id, stage, keep=run_id)
+            trial = session.get(Trial, run.trial_id) if run.trial_id else None
+            if trial is None:
+                _retract_previous(session, source_id, stage, keep=run_id)
             ctx = StageContext(
-                session, claimed.user_id, source, run, job, providers, settings, Path(workdir)
+                session,
+                claimed.user_id,
+                source,
+                run,
+                job,
+                providers,
+                settings,
+                Path(workdir),
+                trial,
             )
             outcome = handlers[stage](ctx)
             _finish(ctx, stage, outcome)

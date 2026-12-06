@@ -1,4 +1,4 @@
-.PHONY: smoke reembed backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -60,9 +60,14 @@ test:
 e2e:
 	cd $(WEB) && pnpm e2e
 
+# The same browser tests on a scratch database, bucket and ports, beside the running
+# stack and never touching its data (D-087). Fake providers; no outside call.
+e2e-scratch:
+	./scripts/e2e_scratch.sh
+
 # Live extraction scorecard. Calls the paid model: ask the owner first.
 eval:
-	cd $(BACKEND) && uv run python ../evals/run_eval.py --providers live
+	cd $(BACKEND) && uv run python ../evals/run_eval.py --providers live $(if $(MODELS),--models "$(MODELS)",)
 
 # One live call per provider adapter, with invented material. Costs money: ask the owner first.
 # `make smoke RECORD=1` also saves the transcription response as the recorded test fixture.
@@ -73,6 +78,10 @@ smoke:
 # Calls the hosted embedding model: ask the owner first. `make reembed DRY=1` only counts.
 reembed:
 	cd $(BACKEND) && uv run python -m atlas.cli reembed $(if $(DRY),--dry-run,)
+
+# Place every landmark under the current layout version (M6F-T8). No outside call.
+relayout:
+	cd $(BACKEND) && uv run python -m atlas.cli relayout
 
 # The same scorecard with each fixture's expected output replayed. No outside call.
 eval-fake:
