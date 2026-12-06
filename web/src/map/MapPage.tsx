@@ -7,6 +7,7 @@ import { Icon, typeIcon } from '../icons'
 import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
 import EvidencePanel from './EvidencePanel'
 import Legend from './Legend'
+import { CONNECTION_GROUPS, type ConnectionGroup, typesIn } from './relationships'
 import SvgMapRenderer from './SvgMapRenderer'
 import type { Evidence, Landmark, MapDocument, MapRenderer, NodeDetail, RelationshipLine } from './types'
 
@@ -51,6 +52,8 @@ export default function MapPage() {
   const [edgeId, setEdgeId] = useState<string | null>(null)
   const [node, setNode] = useState<NodeDetail | null>(null)
   const [evidence, setEvidence] = useState<Evidence | null>(null)
+  // Connection kinds switched off: their strands and Related entries are not shown.
+  const [hiddenGroups, setHiddenGroups] = useState<Set<ConnectionGroup>>(new Set())
   const [moreOpen, setMoreOpen] = useState(false)
   // Bumped after an owner's change, to load the map and the panel again.
   const [version, setVersion] = useState(0)
@@ -100,17 +103,20 @@ export default function MapPage() {
     () => NODE_TYPES.filter((type) => map?.landmarks.some((mark) => mark.type === type)),
     [map],
   )
+  const hiddenTypes = useMemo(() => typesIn(hiddenGroups), [hiddenGroups])
   const lines: RelationshipLine[] = useMemo(
     () =>
       node && node.id === nodeId
-        ? node.relationships.map((relationship) => ({
+        ? node.relationships
+            .filter((relationship) => !hiddenTypes.has(relationship.type))
+            .map((relationship) => ({
             edgeId: relationship.edge_id,
             type: relationship.type,
             otherId: relationship.other.id,
             isHypothesis: relationship.is_hypothesis,
-          }))
+            }))
         : [],
-    [node, nodeId],
+    [node, nodeId, hiddenTypes],
   )
 
   function selectNode(id: string | null) {
@@ -197,6 +203,20 @@ export default function MapPage() {
                 {otherTypes.map(typeChip)}
               </div>
             )}
+            <div className="filter-row" role="group" aria-label="Connections shown">
+              <span className="filter-label">Connections</span>
+              {CONNECTION_GROUPS.map((group) => (
+                <button
+                  key={group.key}
+                  type="button"
+                  className="chip"
+                  aria-pressed={!hiddenGroups.has(group.key)}
+                  onClick={() => setHiddenGroups(toggle(hiddenGroups, group.key))}
+                >
+                  {group.label}
+                </button>
+              ))}
+            </div>
             <div className="filter-row">
               <div className="filter-row" role="group" aria-label="Filter by who noticed it">
                 <span className="filter-label">Noticed by</span>
@@ -256,6 +276,7 @@ export default function MapPage() {
             onClose={() => selectNode(null)}
             landmarks={map.landmarks}
             onApplied={applied}
+            hiddenTypes={hiddenTypes}
           />
         )}
       </div>

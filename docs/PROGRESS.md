@@ -113,7 +113,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [ ] M6F-T6: People that read properly: display, the "Who is this?" card, concepts prompt v2. The live eval needs the owner's confirmation.
 - [ ] M6F-T7: One item in two sections (echo landmarks).
 - [ ] M6F-T8: Wider gaps and radial bands; one re-placement. Needs the owner's confirmation.
-- [ ] M6F-T9: Relationship-type toggles.
+- [x] M6F-T9: Relationship-type toggles (six connection kinds; they filter the strands and the Related list).
 - [ ] M6F-T10: What connects two items.
 - [ ] M6F-T11: Find and illuminate.
 

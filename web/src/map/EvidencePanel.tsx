@@ -7,40 +7,15 @@ import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
 import ItemControls from './ItemControls'
+import { groupRelationships } from './relationships'
 import StatusLine from './StatusLine'
-import type { Evidence, EvidenceItem, Landmark, NodeDetail, Relationship } from './types'
+import type { Evidence, EvidenceItem, Landmark, NodeDetail } from './types'
 import { useItemChange } from './useItemChange'
 
 const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
-const RELATIONSHIP_PHRASES: Record<string, [string, string]> = {
-  LED_TO: ['Led to', 'Came after'],
-  OCCURRED_IN: ['Showed up during', 'What showed up'],
-  ABOUT: ['About', 'What is about this'],
-  CAME_FROM: ['Came from', 'What came from this'],
-  HOLDS: ['Holds', 'Held by'],
-  HAS: ['Has', 'Belongs to'],
-  BELONGS_TO: ['Belongs to', 'Members'],
-  INVOLVES: ['Involves', 'Part of'],
-  PART_OF: ['Part of', 'Includes'],
-  SERVES: ['Serves the need', 'Served by'],
-  HELPS: ['Helps', 'Helped by'],
-  BLOCKS: ['Blocks', 'Blocked by'],
-  CONFLICTS_WITH: ['Conflicts with', 'Conflicts with'],
-}
-
 /** Newest first. Quotes said at the same moment keep the order the API gave them. */
 function newestFirst(items: EvidenceItem[]): EvidenceItem[] {
   return [...items].sort((a, b) => Date.parse(b.said_at) - Date.parse(a.said_at))
-}
-
-function groupRelationships(relationships: Relationship[]): [string, Relationship[]][] {
-  const groups = new Map<string, Relationship[]>()
-  for (const relationship of relationships) {
-    const phrases = RELATIONSHIP_PHRASES[relationship.type] ?? [relationship.type, relationship.type]
-    const heading = relationship.direction === 'out' ? phrases[0] : phrases[1]
-    groups.set(heading, [...(groups.get(heading) ?? []), relationship])
-  }
-  return [...groups.entries()]
 }
 
 interface Props {
@@ -54,6 +29,8 @@ interface Props {
   landmarks: Landmark[]
   /** Called once the worker has applied an owner's change. `gone` when the item left the map. */
   onApplied: (gone: boolean) => void
+  /** Relationship types switched off on the map; they are left out of Related too. */
+  hiddenTypes?: ReadonlySet<string>
 }
 
 /** The quotes behind a concept or a relationship, each traceable to its moment in a source. */
@@ -65,7 +42,10 @@ export default function EvidencePanel({
   onClose,
   landmarks,
   onApplied,
+  hiddenTypes,
 }: Props) {
+  const related = node ? node.relationships.filter((item) => !hiddenTypes?.has(item.type)) : []
+  const unseen = node ? node.relationships.length - related.length : 0
   const audio = useRef<HTMLAudioElement>(null)
   const removal = useItemChange()
   const [removing, setRemoving] = useState<string | null>(null)
@@ -184,7 +164,12 @@ export default function EvidencePanel({
       {node && node.relationships.length > 0 && (
         <section aria-label="Related" className="panel-section">
           <h3>Related</h3>
-          {groupRelationships(node.relationships).map(([heading, items]) => (
+          {unseen > 0 && (
+            <p className="muted" data-testid="related-hidden">
+              {unseen} more {unseen === 1 ? 'is' : 'are'} switched off under Connections.
+            </p>
+          )}
+          {groupRelationships(related).map(([heading, items]) => (
             <div key={heading} className="related-group">
               <h4>{heading}</h4>
               <ul>
