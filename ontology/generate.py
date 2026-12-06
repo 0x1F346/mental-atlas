@@ -64,6 +64,8 @@ class Vocabulary:
             for field, fspec in spec.get("fields", {}).items():
                 assert fspec["type"] in FIELD_TYPES, (name, field)
                 assert (fspec["type"] == "enum") == ("values" in fspec), (name, field)
+                assert isinstance(fspec.get("owner_only", False), bool), (name, field)
+                assert not fspec.get("owner_only") or fspec["type"] == "enum", (name, field)
             if spec.get("kind_required"):
                 assert spec.get("kinds"), name
         for name, spec in self.relationship_types.items():
@@ -75,6 +77,11 @@ class Vocabulary:
                 assert fspec["type"] in FIELD_TYPES, (name, field)
         for name, spec in self.enums.items():
             assert spec.get("meaning") and spec.get("values"), name
+
+
+def model_fields(spec: dict[str, Any]) -> dict[str, Any]:
+    """The fields a model may fill: every field the owner alone does not set."""
+    return {f: s for f, s in spec.get("fields", {}).items() if not s.get("owner_only")}
 
 
 def load() -> Vocabulary:
@@ -215,6 +222,12 @@ def render_python(v: Vocabulary) -> str:
     out += ["", "", "NODE_ATTRIBUTE_MODELS: dict[NodeType, type[BaseModel]] = {"]
     out += [f"    NodeType.{n.upper()}: {pascal(n)}Attributes," for n in v.node_types]
     out.append("}")
+    out += ["", "# Fields only the owner sets. A model never fills them.", "OWNER_ONLY_FIELDS: dict[NodeType, frozenset[str]] = {"]
+    for name, spec in v.node_types.items():
+        owned = [f for f, s in spec.get("fields", {}).items() if s.get("owner_only")]
+        if owned:
+            out.append(f"    NodeType.{name.upper()}: frozenset({{" + ", ".join(f'"{f}"' for f in owned) + "}),")
+    out.append("}")
     for name, spec in v.relationship_types.items():
         out += attribute_model(f"{pascal(name)}EdgeAttributes", f"a {name} relationship", spec.get("fields", {}))
     out += ["", "", "EDGE_ATTRIBUTE_MODELS: dict[RelationshipType, type[BaseModel]] = {"]
@@ -350,7 +363,7 @@ def render_extraction_schema(v: Vocabulary) -> str:
     all_kinds = sorted({k for s in v.node_types.values() for k in s.get("kinds", [])})
     attribute_properties: dict[str, Any] = {}
     for name in v.core:
-        for field, fspec in v.node_types[name].get("fields", {}).items():
+        for field, fspec in model_fields(v.node_types[name]).items():
             entry = json_type(fspec)
             entry["description"] = f"{v.node_types[name]['label']} only. {fspec['meaning']}"
             attribute_properties[field] = entry
@@ -478,8 +491,8 @@ def render_prompt_block(v: Vocabulary) -> str:
         if spec.get("kinds"):
             requirement = "required" if spec.get("kind_required") else "optional"
             line += f" Kind ({requirement}): {', '.join(spec['kinds'])}."
-        if spec.get("fields"):
-            line += " Fields: " + ", ".join(spec["fields"]) + "."
+        if model_fields(spec):
+            line += " Fields: " + ", ".join(model_fields(spec)) + "."
         out.append(line)
     out += ["", "Relationship types (from -> to):"]
     for name, spec in v.relationship_types.items():
@@ -522,6 +535,16 @@ def render_typescript(v: Vocabulary) -> str:
         out.append(f"export interface {pascal(name)}Attributes {{")
         out += [f"  {field}?: {ts_type(fspec)} | null" for field, fspec in spec.get("fields", {}).items()]
         out += ["}", ""]
+    out += [
+        "// Fields only the owner sets, with their allowed values. A model never fills them.",
+        "export const OWNER_FIELDS: Partial<Record<NodeType, Record<string, readonly string[]>>> = {",
+    ]
+    for name, spec in v.node_types.items():
+        owned = {f: s for f, s in spec.get("fields", {}).items() if s.get("owner_only")}
+        if owned:
+            inner = ", ".join(f"{f}: [" + ", ".join(f"'{x}'" for x in s["values"]) + "]" for f, s in owned.items())
+            out.append(f"  {name}: {{ {inner} }},")
+    out += ["}", ""]
     out.append("export const ENDPOINTS: Record<RelationshipType, { from: readonly NodeType[]; to: readonly NodeType[] }> = {")
     for name, spec in v.relationship_types.items():
         from_types = ", ".join(f"'{t}'" for t in v.endpoints(spec["from"]))
@@ -553,7 +576,9 @@ def render_markdown(v: Vocabulary) -> str:
         kinds = ", ".join(f"`{k}`" for k in spec.get("kinds", [])) or "None"
         if spec.get("kind_required"):
             kinds += " (required)"
-        fields = ", ".join(f"`{f}`" for f in spec.get("fields", {})) or "None"
+        fields = ", ".join(
+            f"`{f}`" + (" (owner sets)" if s.get("owner_only") else "") for f, s in spec.get("fields", {}).items()
+        ) or "None"
         out.append(f"| {spec['label']} (`{name}`) | {spec['group']} | {spec['meaning']} | {kinds} | {fields} |")
     out += ["", "## Relationships", "", "| Name | From | To | Meaning | First used |", "| --- | --- | --- | --- | --- |"]
     shorthand = {"any_core": "Any core type", "any_node": "Any node"}

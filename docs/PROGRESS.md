@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M6F-T4, waiting for the owner's confirmation of vocabulary version 3. Done on branch `m6f-first-session-fixes`, not merged: T1, T2, T3, T9, T10, T11. M6F is the fixes from the first real session (D-075).
-- Next step: M6F-T4 to T8 in order (T4, T6's live eval and T8 each need the owner's word), then the owner extracts the real session again; then M6-T4 and M6-T5.
-- Blocked on: the owner's confirmation of vocabulary version 3 (T4; T5, T6 and T7 depend on it), of the one re-placement of landmarks (T8), and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
+- Current task: M6F-T5. Done on branch `m6f-first-session-fixes`, not merged: T1, T2, T3, T4, T9, T10, T11. M6F is the fixes from the first real session (D-075).
+- Next step: M6F-T5 to T8 in order (T6's live eval and T8 each need the owner's word), then the owner extracts the real session again; then M6-T4 and M6-T5.
+- Blocked on: nothing for T5 and T7. The owner's confirmation of the one re-placement of landmarks (T8) and of the live `make eval` for concepts prompt v2 (T6). See D-075. Open, not blocking: the purge question in D-071.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
@@ -32,9 +32,9 @@ In order. Nothing below has been done unless marked.
 14. Done 2026-12-05: M6R reviewed, its ten review defects fixed (D-074), and merged into `main`.
 15. D-071: purge removes deleted rows for good but keeps the edit log, whose before values can still hold a purged item's name or text. Keep it so (rule 20), or decide that purge should erase those values too.
 16. Review is now `always` for every source kind by default. Switch it off for a kind in Settings if you want v1's direct flow for it.
-17. M6F, before using the branch: run `make migrate` (migration 0007, the provider call table).
+17. M6F, before using the branch: run `make migrate` (migrations 0007, the provider call table, and 0008, vocabulary version 3).
 18. M6F-T2: run the one live check of the Jev adapter, on invented text, about a cent: `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`. Claude Code was not allowed to run it. Check TypeSafe's retention terms and its price (`ATLAS_PRICES`; the figure in settings is from a third-party guide). Review the cleanup rules in D-076.
-19. M6F-T4: confirm or change vocabulary version 3 (D-075 item 1). T5, T6 and T7 wait for it.
+19. Done 2026-12-06: vocabulary version 3 approved as proposed (D-075 item 1, D-079).
 20. M6F-T8: confirm the one re-placement of every landmark (D-075 item 4).
 21. M6F-T6: confirm one live `make eval` for concepts prompt v2, about a quarter of a dollar (D-075 item 5).
 22. M6F: `make e2e` was not run (D-077). Say whether it may run against the local stack now that it holds the real session.
@@ -114,7 +114,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T1: Record every provider call and show the cost of a run. Run `make migrate` (migration 0007) before `make dev`.
 - [x] M6F-T2: `clean_turns` stage: drop acknowledgement turns, join the speech around them (Jev classifier, D-076). Not run live: the owner runs `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`.
 - [x] M6F-T3: Edit a source's date and title.
-- [ ] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set. Needs the owner's confirmation.
+- [x] M6F-T4: Vocabulary version 3: `vital_status`, `time_status`, goal `category`, owner-set (approved 2026-12-06, D-079). Run `make migrate` (0008).
 - [ ] M6F-T5: Edit, show and filter by labels.
 - [ ] M6F-T6: People that read properly: display, the "Who is this?" card, concepts prompt v2. The live eval needs the owner's confirmation.
 - [ ] M6F-T7: One item in two sections (echo landmarks).

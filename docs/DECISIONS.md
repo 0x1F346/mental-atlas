@@ -754,3 +754,16 @@ Entry format:
 - Reason: Old Norse *rún* means a secret or a whispered counsel, and the runes are won from Yggdrasil, which fits the tree view the owner is considering (`docs/plan/IDEAS.md`). It works for a person, an event, a feeling or a goal alike.
 - Alternatives considered: aspect, landmark, ember, spark, star, lantern, seed (see `docs/plan/IDEAS.md`).
 - Approved by owner: yes, decided by the owner on 2026-12-06.
+
+## D-079 (2026-12-06) Vocabulary version 3: labels the owner sets (M6F-T4)
+
+- Context: D-075 item 1, approved by the owner on 2026-12-06 after the discussion of chapters (`docs/plan/IDEAS.md`): `time_status` stays as proposed, as a companion to chapters. A chapter says when the evidence is about; `time_status` says where the thing stands in the owner's life today.
+- Decision:
+  - New fields, all enums in `nodes.attributes`: `vital_status` (living, deceased) and `time_status` (current, past, tentative) on person; `time_status` on group, situation and role; `category` on goal (career, money, health, relationships, personal_growth, creative_hobby, travel_experience, home_living). Unset means not known.
+  - A new field flag in `ontology/atlas.yaml`, `owner_only: true`. Such a field is left out of the extraction schema and the vocabulary block of the prompt, and code drops it if a model returns it anyway (`OWNER_ONLY_FIELDS`). An owner-only field must be an enum, so a control can list its values. The extraction schema is unchanged apart from its version number, so it stays where it was against the limits of D-064.
+  - Migration 0008 changes nothing in the database: the fields live in JSON that code checks against the generated models. It exists because the vocabulary rule asks for a migration with every version, and its downgrade removes the three keys so version 2's models still accept every row.
+  - The test-data upload may set these fields, since that file is the owner's own.
+- Not done: no control sets them yet (M6F-T5). Events get no new field: past or tentative is shown from the existing `occurrence`.
+- Reason: The concepts schema is at 20 of 24 optional properties and near the grammar size limit, and a label like "deceased" set wrongly by a model is worse than one left empty.
+- Alternatives considered: Model pre-fill as a hypothesis; kept for later. "Pregnant" as a label; it is temporary and dated, so it is a Situation linked to the person.
+- Approved by owner: yes, 2026-12-06.

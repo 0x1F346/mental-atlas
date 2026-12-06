@@ -24,6 +24,7 @@ from atlas.domain.generated.vocabulary import (
     KIND_REQUIRED,
     NODE_ATTRIBUTE_MODELS,
     NODE_KINDS,
+    OWNER_ONLY_FIELDS,
     RELATIONSHIP_PHASE,
     EvidenceBasis,
     EvidenceStance,
@@ -331,7 +332,10 @@ def validate_concept(
             return "diagnosis_without_explicit_statement"
     try:
         attributes = _clean_attributes(
-            NODE_ATTRIBUTE_MODELS[node_type], item.get("attributes"), drop=("is_self",)
+            NODE_ATTRIBUTE_MODELS[node_type],
+            item.get("attributes"),
+            # A model never sets the owner's own node, or a field only the owner sets.
+            drop=("is_self", *OWNER_ONLY_FIELDS.get(node_type, ())),
         )
     except ValidationError:
         return "invalid_attributes"
