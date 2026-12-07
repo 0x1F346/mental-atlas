@@ -227,6 +227,54 @@ class Segment(Row):
     words: Mapped[list[Any] | None] = mapped_column(JSONB)
 
 
+# --- Conversation -----------------------------------------------------------
+
+
+class Conversation(Row):
+    """One sitting with Ljós. `state` is his state; `summary` is derived."""
+
+    __tablename__ = "conversations"
+
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    started_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    ended_at: Mapped[datetime.datetime | None]
+    state: Mapped[str] = mapped_column(default="listening", server_default="listening")
+    opened_from: Mapped[str | None]
+    summary: Mapped[str | None]
+    summary_run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+
+
+class ConversationTurn(Row):
+    """One thing said. An owner turn points at its segment once it has one; a turn of
+    Ljós never gets one, so his words can never become evidence (rule 13)."""
+
+    __tablename__ = "conversation_turns"
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(_fk("conversations.id"))
+    idx: Mapped[int]
+    role: Mapped[str]
+    text: Mapped[str]
+    input_mode: Mapped[str | None]
+    segment_id: Mapped[uuid.UUID | None] = mapped_column(_fk("segments.id", "SET NULL"))
+    cited: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    safety_class: Mapped[str | None]
+    model: Mapped[str | None]
+    prompt_version: Mapped[str | None]
+
+
+class CompanionState(Row):
+    """What Ljós keeps about the relationship itself. One row per user."""
+
+    __tablename__ = "companion_state"
+
+    onboarding_stage: Mapped[str] = mapped_column(default="new", server_default="new")
+    last_seen_at: Mapped[datetime.datetime | None]
+    last_conversation_id: Mapped[uuid.UUID | None] = mapped_column(
+        _fk("conversations.id", "SET NULL")
+    )
+    sensitive_tiers_opened: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
 # --- Layer 2: statements ----------------------------------------------------
 
 
