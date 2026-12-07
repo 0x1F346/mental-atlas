@@ -948,6 +948,13 @@ export interface components {
              */
             id: string;
             /**
+             * Review Waiting
+             * @default false
+             */
+            review_waiting: boolean;
+            /** Source Id */
+            source_id?: string | null;
+            /**
              * Started At
              * Format: date-time
              */
@@ -971,6 +978,13 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Review Waiting
+             * @default false
+             */
+            review_waiting: boolean;
+            /** Source Id */
+            source_id?: string | null;
             /**
              * Started At
              * Format: date-time
@@ -2084,7 +2098,7 @@ export interface components {
          * Stage
          * @enum {string}
          */
-        Stage: "media" | "transcribe" | "clean_turns" | "segment_text" | "import" | "speakers" | "statements" | "concepts" | "commit" | "embed" | "place";
+        Stage: "chat" | "media" | "transcribe" | "clean_turns" | "segment_text" | "import" | "speakers" | "statements" | "concepts" | "commit" | "embed" | "place";
         /** StageOut */
         StageOut: {
             /** Effort */

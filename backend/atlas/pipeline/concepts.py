@@ -47,6 +47,7 @@ from atlas.pipeline.statements import (
     ROLE_LABELS,
     StatementDraft,
     add_usage,
+    batch_of,
     extraction_schema,
     load_segments,
     render_transcript,
@@ -213,12 +214,16 @@ def load_existing(
     }
 
 
-def latest_run(session: Session, source_id: object, stage: Stage) -> Run:
-    run = session.scalars(
-        select(Run)
-        .where(Run.source_id == source_id, Run.kind == stage.value, Run.status == "succeeded")
-        .order_by(Run.started_at.desc(), Run.id.desc())
-    ).first()
+def latest_run(
+    session: Session, source_id: object, stage: Stage, batch: tuple[int, int] | None = None
+) -> Run:
+    """The newest succeeded run of a stage for a source; with `batch`, for that range."""
+    query = select(Run).where(
+        Run.source_id == source_id, Run.kind == stage.value, Run.status == "succeeded"
+    )
+    if batch is not None:
+        query = query.where(Run.segment_from == batch[0], Run.segment_to == batch[1])
+    run = session.scalars(query.order_by(Run.started_at.desc(), Run.id.desc())).first()
     if run is None or run.raw_output is None:
         raise StageError(f"{stage.value}_output_missing")
     return run
@@ -713,18 +718,22 @@ def trial_run(session: Session, trial_id: uuid.UUID, stage: Stage) -> Run:
 
 
 def concepts_stage(ctx: StageContext) -> Outcome:
+    batch = batch_of(ctx.run)
     if ctx.trial is not None:
         # A trial works from its own statements and sees the atlas without this source.
         statements_run = trial_run(ctx.session, ctx.trial.id, Stage.STATEMENTS)
         leave_out = own_nodes(ctx.session, ctx.source.id)
     else:
-        statements_run = latest_run(ctx.session, ctx.source.id, Stage.STATEMENTS)
+        statements_run = latest_run(ctx.session, ctx.source.id, Stage.STATEMENTS, batch)
         leave_out = frozenset()
     assert statements_run.raw_output is not None
     # Statements the owner deleted never reach the model, and their edits do (rule 19).
     kept = kept_drafts(ctx.session, statements_run.id, statements_run.raw_output["statements"])
     drafts = [StatementDraft(**item) for item in kept]
-    segments = load_segments(ctx.session, ctx.source.id)
+    # For a batch of a conversation, only the owner's segments of the batch are shown.
+    segments = load_segments(ctx.session, ctx.source.id, batch)
+    if not segments:
+        raise StageError("no_segments")
     work = Working(
         statements={f"T{i + 1}": draft for i, draft in enumerate(drafts)},
         existing=load_existing(ctx.session, ctx.providers.embedder.model, leave_out),
@@ -747,7 +756,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
     model, effort, fallbacks = chosen.concepts, chosen.concepts_effort, chosen.fallbacks
     done: set[str] = set()
 
-    for span in windows(len(segments)):
+    for span in windows(len(segments), first=segments[0].idx):
         window = {
             handle: s
             for handle, s in work.statements.items()

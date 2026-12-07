@@ -11,6 +11,8 @@ PIPELINE_VERSION = 1
 
 
 class Stage(StrEnum):
+    # A conversation's new owner turns become segments and a batch (M10).
+    CHAT = "chat"
     MEDIA = "media"
     TRANSCRIBE = "transcribe"
     CLEAN_TURNS = "clean_turns"
@@ -26,6 +28,7 @@ class Stage(StrEnum):
 
 # The status a source shows while each stage is queued or running.
 STATUS_DURING: dict[Stage, SourceStatus] = {
+    Stage.CHAT: SourceStatus.EXTRACTING,
     Stage.MEDIA: SourceStatus.TRANSCRIBING,
     Stage.TRANSCRIBE: SourceStatus.TRANSCRIBING,
     Stage.CLEAN_TURNS: SourceStatus.TRANSCRIBING,

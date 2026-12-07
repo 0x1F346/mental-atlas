@@ -105,6 +105,10 @@ class Run(Row):
     # Set on a run a trial made. Such a run is left out of every read that does not ask
     # for trial runs (atlas.db.live), and writes nothing to the atlas.
     trial_id: Mapped[uuid.UUID | None] = mapped_column(_fk("trials.id"))
+    # A batch of a chat source: the segment indexes it covers, both included. Empty on
+    # a run of a whole source.
+    segment_from: Mapped[int | None]
+    segment_to: Mapped[int | None]
 
 
 class Trial(Row):

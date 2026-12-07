@@ -13,7 +13,7 @@ from atlas.db.models import MediaFile, Run, Source
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.pipeline import queue
 from atlas.pipeline.ingest import TEST_DATA_MIME
-from atlas.pipeline.stages import PIPELINE_VERSION, STATUS_DURING, Stage
+from atlas.pipeline.stages import EXTRACTION_STAGES, PIPELINE_VERSION, STATUS_DURING, Stage
 from atlas.providers.base import BlobStore
 
 TEXT_MIME = "text/plain; charset=utf-8"
@@ -192,6 +192,24 @@ def reprocess(session: Session, source: Source, stage: Stage, *, force: bool = F
         session, source
     ):
         stage = Stage.IMPORT
+    if source.kind == SourceKind.CHAT.value:
+        # A conversation has no media and no speaker check: whatever stage is named, all
+        # of its batches are retracted and one batch over every segment is made.
+        queue.cancel_pending(session, source.id)
+        runs = session.scalars(
+            select(Run.id)
+            .where(
+                Run.source_id == source.id,
+                Run.kind.in_([Stage.CHAT.value, *(s.value for s in EXTRACTION_STAGES)]),
+                Run.status != "retracted",
+            )
+            .order_by(Run.started_at.desc(), Run.id.desc())
+        ).all()
+        for run_id in runs:
+            atlas_store.retract_run(session, run_id)
+        queue.enqueue(session, source.user_id, source.id, Stage.CHAT)
+        source.status = STATUS_DURING[Stage.CHAT].value
+        return
     queue.cancel_pending(session, source.id)
     later = STAGE_ORDER[STAGE_ORDER.index(stage) :]
     runs = session.scalars(

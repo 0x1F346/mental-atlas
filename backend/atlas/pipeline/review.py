@@ -68,7 +68,19 @@ def existing_node(session: Session, node_id: str) -> dict[str, Any]:
 
 def resume_after_review(session: Session, source: Source) -> None:
     """The owner pressed commit: queue the commit stage, which applies their decisions."""
-    queue.enqueue(session, source.user_id, source.id, Stage.COMMIT)
+    # A chat source commits the batch that was reviewed: its newest proposal's range.
+    proposal = session.scalars(
+        select(Run)
+        .where(
+            Run.source_id == source.id,
+            Run.kind == Stage.CONCEPTS.value,
+            Run.status == "succeeded",
+            Run.segment_from.is_not(None),
+        )
+        .order_by(Run.started_at.desc(), Run.id.desc())
+    ).first()
+    payload = queue.batch_payload(proposal.segment_from, proposal.segment_to) if proposal else None
+    queue.enqueue(session, source.user_id, source.id, Stage.COMMIT, payload=payload)
     source.status = STATUS_DURING[Stage.COMMIT].value
 
 
