@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
@@ -194,6 +194,29 @@ test('the map page lists filters, with the rarer types under More', async () => 
   expect(screen.getByTestId('map-count')).toHaveTextContent('1 of 4 concepts')
   const noticed = screen.getByRole('group', { name: 'Filter by who noticed it' })
   expect(within(noticed).getByRole('button', { name: 'Anyone' })).toHaveAttribute('aria-pressed', 'true')
+  vi.unstubAllGlobals()
+})
+
+test('a node in the address is selected when the map opens', async () => {
+  const asked: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      asked.push(path)
+      const body = path === '/map' ? { ...MAP, landmarks: [landmark('a')] } : path === '/sources' ? [] : null
+      return new Response(JSON.stringify(body ?? { error: { code: 'not_found', message: '' } }), {
+        status: body ? 200 : 404,
+        headers: { 'content-type': 'application/json' },
+      })
+    }),
+  )
+  render(
+    <MemoryRouter initialEntries={['/atlas?node=a']}>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  await waitFor(() => expect(asked).toContain('/nodes/a'))
   vi.unstubAllGlobals()
 })
 

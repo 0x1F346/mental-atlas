@@ -15,6 +15,7 @@ from pathlib import Path
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from atlas.companion import brief
 from atlas.db import atlas_store
 from atlas.db.live import with_trials
 from atlas.db.models import Job, ProviderCall, Run, Source, Trial
@@ -344,6 +345,8 @@ def _run_item_job(
                 request = edits.Request.from_payload(job.payload)
                 edits.perform(session, request, providers.embedder)
                 action, kind = request.action.value, request.kind.value
+            # The owner changed the atlas: the page Ljós is given is written again.
+            brief.rebuild(session, claimed.user_id, None)
             job.status = "succeeded"
             job.error = None
             job.locked_at = job.locked_by = None

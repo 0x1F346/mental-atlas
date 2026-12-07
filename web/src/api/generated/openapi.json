@@ -12,6 +12,59 @@
         "title": "Action",
         "type": "string"
       },
+      "CitedOut": {
+        "description": "An atlas item a reply rests on, as a chip that opens its evidence.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "node",
+              "edge",
+              "statement"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "kind",
+          "id",
+          "label"
+        ],
+        "title": "CitedOut",
+        "type": "object"
+      },
       "ComparisonOut": {
         "properties": {
           "concepts": {
@@ -1541,6 +1594,71 @@
         ],
         "title": "NodeType",
         "type": "string"
+      },
+      "NoteOut": {
+        "properties": {
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "span": {
+            "title": "Span",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "provisional",
+              "linked",
+              "dismissed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "statement_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "turn_id": {
+            "format": "uuid",
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "turn_id",
+          "span",
+          "text",
+          "state",
+          "statement_id",
+          "created_at"
+        ],
+        "title": "NoteOut",
+        "type": "object"
       },
       "NoticedBy": {
         "description": "Who has noticed a node or relationship. Computed from evidence, never set by hand.",
@@ -3924,6 +4042,13 @@
       },
       "TurnOut": {
         "properties": {
+          "cited": {
+            "items": {
+              "$ref": "#/components/schemas/CitedOut"
+            },
+            "title": "Cited",
+            "type": "array"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -4123,6 +4248,42 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/companion/notes": {
+      "get": {
+        "description": "What Lj\u00f3s noted, newest first: nothing he keeps is hidden from the owner.",
+        "operationId": "list_notes_api_v1_companion_notes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoteOut"
+                  },
+                  "title": "Response List Notes Api V1 Companion Notes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Notes",
+        "tags": [
+          "conversations"
         ]
       }
     },

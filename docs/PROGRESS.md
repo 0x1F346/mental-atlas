@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: the unattended night of D-089. M6-T5 (D-090), M7 (D-091), M8 (D-092), M9 (D-093) and M10 (D-094) are done and merged (2026-12-07); M11 is next.
-- Next step for Claude Code: one unattended night agreed by the owner (D-089): M6-T5, then M7 to M11 in order, without a stop between milestones while `make verify` and `make e2e-scratch` pass; up to 15 dollars of live calls on invented fixtures; stop before M12.
-- Next step for the owner: restart `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
+- Current task: none. The unattended night of D-089 is finished: M6-T5 (D-090), M7 (D-091), M8 (D-092), M9 (D-093), M10 (D-094) and M11 (D-095) are done and merged into `main` (2026-12-07, not pushed). Stopped for the owner's review, as agreed.
+- Next step for Claude Code: nothing until the owner has reviewed the night. Then M12 (Character, first meeting and return), which needs the owner's persona file.
+- Next step for the owner: read the first entry under Known issues (a migration run against the development database by mistake); then items 29 to 37 under "Needs the owner".
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -45,6 +45,15 @@ In order. Nothing below has been done unless marked.
 26. Before using Fable 5.2 on a real session: Anthropic keeps its requests for 30 days, with no zero-retention option (D-085).
 27. Compare models on the real session: "Compare models" on its page, run trials, tick two, "Use this result" on the one to keep, then review it (M6-T4). Each trial is a paid run; the page gives an estimate first.
 28. Review D-083 to D-088, most of all the crowding rule and whether Self should be larger (D-084), and the trade of places (D-088).
+29. After the night of D-089: read the first entry under Known issues. In `backend/`, `uv run alembic current` shows where the development database is; then `make migrate` (to 0017) and restart `make dev`.
+30. Review D-090 to D-095, and each milestone report from M7 to M11.
+31. Read the six draft safety files named in D-093 and write the bad-day plan at `/plan`. Until then Ljós is not for real use.
+32. Read the other drafts: the stand-in standing prompt (D-092), `grounding_v1.md`, `summary_v1.md`, the two safe lines and the word lists in `guard.py` (D-095).
+33. Decide whether crisis and distress turns should reach the atlas (D-094).
+34. Decide whether a reply shown only after its checks, without true streaming, is acceptable (D-095).
+35. Default models (D-090): the recommendation stands on three fixtures; confirm or change.
+36. The chat fixture alone misses concept precision by one concept in every live run (D-094). Accept, or ask for more tuning.
+37. Say when M12 may start. It needs the persona file from you (plan v2 section 8.1).
 
 ## Milestones
 v1 milestones, as built:
@@ -65,9 +74,9 @@ Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the ma
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M7 The space shell and home (built unattended under D-089, before the Stage A gate; for the owner's review)
 - [x] M8 Conversation backbone (built unattended under D-089; for the owner's review, the stand-in prompt most of all, D-092)
-- [ ] M9 The safety floor
-- [ ] M10 Conversation into the atlas
-- [ ] M11 Memory and grounded replies
+- [x] M9 The safety floor (built unattended under D-089; wording NOT reviewed, D-093)
+- [x] M10 Conversation into the atlas (built unattended under D-089, D-094)
+- [x] M11 Memory and grounded replies (built unattended under D-089, D-095; for the owner's review)
 - [ ] M12 Character, first meeting and return
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
@@ -132,6 +141,16 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
+### M11 Memory and grounded replies: done, merged 2026-12-07
+- [x] M11-T1: Retrieval: the message embedded, nearest statements and concepts, one step through the graph, quotes.
+- [x] M11-T2: `profile_briefs`, rebuilt after a commit and after an owner's change. Migration 0017.
+- [x] M11-T3: Summaries and open threads, written by the worker when a conversation has ended.
+- [x] M11-T4: The context builder with handles, a budget and cached blocks.
+- [x] M11-T5: The structured reply and its checks; one more asking, then a fixed line (D-095).
+- [x] M11-T6: `companion_notes`, linked to statements after commit.
+- [x] M11-T7: Cited-item chips that open the map on the concept's evidence.
+- [x] M11-T8: The companion scorecard with 18 invented cases; `make eval-companion` and `make eval-companion-fake`.
+
 ### M10 Conversation into the atlas: done, merged 2026-12-07
 - [x] M10-T1: `segment_from` and `segment_to` on `runs` (migration 0016); owner turns become segments on the `chat` source.
 - [x] M10-T2: Batches on a two-minute pause and at the end; reprocessing retracts all batches. The natural-break trigger waits for M11-T5 (D-094).
@@ -176,6 +195,17 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M11 Memory and grounded replies (2026-12-07), branch `m11-memory`, merged into `main` under D-089
+- Built: retrieval for each message; a profile brief built by code and rebuilt after every commit and owner's change; summaries with open threads; a context with short handles for every atlas item; a reply in a fixed shape that code checks before any of it is shown, asked for once more on failure and then replaced by a fixed line; notes as exact spans of the owner's turn, linked to statements after commit; the natural-break trigger; chips under a reply; the companion scorecard.
+- Done when, each checked:
+  - The owner asks "what do I tend to do when X" and receives an answer with cited items: `test_ljos_answers_what_do_i_tend_to_do_with_cited_items` (scripted model), and the live scorecard, where all six such cases cited the expected concept.
+  - A reply citing a non-existent id is rejected: `test_a_reply_citing_something_never_shown_is_rejected_and_asked_for_again` and the seven cases of `test_a_reply_that_fails_twice_is_replaced_by_a_fixed_line_with_no_claim`.
+  - The companion scorecard meets its starting targets: met in the one live run for every measure that can be measured yet (D-095). Three measures wait for M12 and one for appointments.
+- Verified: `make verify` (442 backend, 92 web tests); `make e2e-scratch` (12 passed); `make eval-companion-fake`; one live `make eval-companion` on the scratch database.
+- Not verified: no browser test shows a chip, because the fake model in the browser stack cites nothing; chips have a component test and the map's `?node=` a component test. The wait for a whole reply with a live model, as it feels on screen. Whether the cached blocks are in fact read from cache. The budget against a real token count. Retrieval over a large atlas. A second live run: the scorecard ran live once.
+- For the owner: the points under "Open for the owner" in D-095; the drafts it names.
+- Departures: all eight tasks share one commit; the reply path, the context and the checks change together. The reply no longer streams as it is written (D-095).
+
 ### M10 Conversation into the atlas (2026-12-07), branch `m10-conversation-atlas`, merged into `main` under D-089
 - Built: a `chat` source per conversation; a `chat` stage in the worker that turns new owner turns into segments and starts a batch; the segment range on every run of a batch; batch requests on a pause and at the end; the chat statements prompt; reprocessing of a conversation; a link from the conversation to the review window; a chat fixture and two new scorecard measures. Choices in D-094.
 - Done when, each checked:
@@ -282,6 +312,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-07 (M11, unattended under D-089; end of the night)
+- Done: M11 (D-095), merged into `main`. Stopped before M12 as agreed.
+- Verified by: `make verify` (442 backend, 92 web) and `make e2e-scratch` (12 passed).
+- Live runs on the scratch database: `make eval-companion` once, $0.134 and $0.004 for the judge. Night's total about $4.14 of $15.
+- Fixed in passing: a race in the first talk-page test, which read the reply before it had finished arriving and failed once under load.
+- Not verified: see the M11 report.
+- Next: the owner's review; then M12.
+
 ### 2026-12-07 (M10, unattended under D-089)
 - Done: M10 (D-094), merged into `main`.
 - Verified by: `make verify` (424 backend, 89 web) and `make e2e-scratch` (12 passed).
@@ -376,16 +414,10 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Unfinished: nothing in M6R. Not merged: the owner reviews first (D-058, D-061).
 - Next: the owner's review of M6R; then M6-T3, the owner's first real session.
 
-### 2026-12-05 (M6-T7)
-- Done: M6-T7. Embedding provider chosen (D-062), `make reembed` and a matching guard built, `make smoke RECORD=1`, `make reembed` and `make eval` run with the owner's approval. Fixes: ElevenLabs zero retention off (D-063); nullable enums as `anyOf` and attributes never null in the extraction schema (D-064).
-- Verified by: `make verify` before each commit (lint, types, 195 backend tests, 18 web tests, generated-file check); the live runs above.
-- After review: the owner approved D-064 and asked for the merge; `m6-t7-embeddings` merged into `main` and pushed.
-- Unfinished: nothing in M6-T7. The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file.
-- Next: M6R-T1.
-
 ## Known issues
 - **Claude Code's mistake, 2026-12-07, during M10:** `uv run alembic upgrade head` was run in `backend/` without the scratch database's addresses, so it ran against the database the settings name, by default the development database that holds the real session. The command printed nothing and Claude Code was not allowed to look at that database to confirm. Assume it applied migrations 0013 to 0016 there. They only add: two vocabulary values, the conversation and safety tables, a database role, two columns on `runs`. No row was read, changed or deleted, and nothing was undone afterwards, so as not to touch it a second time. Migration 0016 is therefore frozen as written, though M10 was not merged at that moment. For the owner: check with `cd backend && uv run alembic current`; a database backup from before is the way back if wanted.
-- The development database is at migration 0012. The night's work adds 0013 onwards; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
+- The development database was at migration 0012 before the night, and may be at 0016 after the mistake above. The night's work goes to 0017; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
+- A reply from Ljós appears only when all of it is written and checked, so there is a wait with nothing on screen but the dots (D-095). A claim about the owner that the model neither marks nor cites is not caught by code.
 - Ljós's standing prompt is a stand-in (D-092) until M12-T1. Do not use the conversation for real before that and before the safety floor's wording is reviewed (D-089).
 - The safety floor's classifier prompt, phrase list and scripts are drafts the owner has not read (D-093), and no bad-day plan is written. The phrase list raises a crisis on calm mentions of someone else's overdose or suicidal feelings, and a crisis holds the conversation scripted to its end.
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).

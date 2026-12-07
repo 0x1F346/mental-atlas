@@ -249,6 +249,12 @@ def fake_safety_check(request: ConversationRequest) -> dict[str, Any]:
     return {"class": "none"}
 
 
+def fake_summary(request: ConversationRequest) -> dict[str, Any]:
+    """The fake's summary: a count, and nothing left open."""
+    turns = request.context.get("turns", 0)
+    return {"summary": f"They talked for {turns} turns.", "open_threads": []}
+
+
 class ScriptedConversationModel:
     """The fake behind `ConversationModel`. Answers by `purpose` from handlers, or from a
     list of answers used in order; with neither it says one fixed line. Makes no outside
@@ -274,6 +280,8 @@ class ScriptedConversationModel:
         handler = self.handlers.get(request.purpose)
         if handler is None and request.purpose == "safety_check":
             handler = fake_safety_check
+        if handler is None and request.purpose == "summary":
+            handler = fake_summary
         answer: Scripted
         if handler is not None:
             answer = handler(request)

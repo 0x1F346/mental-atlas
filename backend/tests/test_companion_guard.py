@@ -43,6 +43,8 @@ COMPANION_WRITES: dict[str, set[str]] = {
     "provider_calls": {"INSERT", "UPDATE"},
     # A class and a time; never changed once written.
     "safety_events": {"INSERT"},
+    # What he noticed in an owner turn; a note is never evidence.
+    "companion_notes": {"INSERT", "UPDATE"},
 }
 # Layers 2 to 4: statements; concepts and relationships with their evidence; what is
 # derived from them.

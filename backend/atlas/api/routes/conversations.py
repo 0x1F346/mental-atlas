@@ -6,7 +6,7 @@ Every route here works on a companion session, which cannot write layers 2 to 4.
 import datetime
 import uuid
 from collections.abc import Iterator
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Response
 from fastapi.responses import StreamingResponse
@@ -21,7 +21,16 @@ from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
 from atlas.companion.scripts import script_of
 from atlas.companion.session import companion_session
-from atlas.db.models import Conversation, ConversationTurn, Source
+from atlas.db.models import (
+    CompanionNote,
+    Conversation,
+    ConversationTurn,
+    Edge,
+    Evidence,
+    Node,
+    Source,
+    Statement,
+)
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.logging import get_logger
 from atlas.pipeline import chat
@@ -50,6 +59,29 @@ def companion_db(auth: AuthDep) -> Iterator[Session]:
 CompanionDb = Annotated[Session, Depends(companion_db)]
 
 
+class CitedOut(BaseModel):
+    """An atlas item a reply rests on, as a chip that opens its evidence."""
+
+    kind: Literal["node", "edge", "statement"]
+    id: uuid.UUID
+    label: str
+    status: str | None = None
+    # The concept to open on the map: the item itself, or the concept a quote supports.
+    node_id: uuid.UUID | None = None
+
+
+class NoteOut(BaseModel):
+    id: uuid.UUID
+    conversation_id: uuid.UUID
+    turn_id: uuid.UUID
+    # The owner's exact words the note is about, and what Ljós noted.
+    span: str
+    text: str
+    state: Literal["provisional", "linked", "dismissed"]
+    statement_id: uuid.UUID | None
+    created_at: datetime.datetime
+
+
 class TurnOut(BaseModel):
     id: uuid.UUID
     idx: int
@@ -61,6 +93,8 @@ class TurnOut(BaseModel):
     script: Literal["crisis", "crisis_followup", "distress"] | None = None
     # The turn offers the bad-day plan.
     offers_plan: bool = False
+    # What a reply rests on. Items deleted since are left out.
+    cited: list[CitedOut] = Field(default_factory=list)
 
 
 class ConversationOut(BaseModel):
@@ -106,8 +140,9 @@ class TurnEvent(BaseModel):
     state: LjosState | None = None
 
 
-def _turn(turn: ConversationTurn) -> TurnOut:
+def _turn(turn: ConversationTurn, db: Session | None = None) -> TurnOut:
     return TurnOut(
+        cited=cited_items(db, turn.cited) if db is not None and turn.cited else [],
         id=turn.id,
         idx=turn.idx,
         role=turn.role,
@@ -116,6 +151,64 @@ def _turn(turn: ConversationTurn) -> TurnOut:
         script=script_of(turn.prompt_version) if turn.role == conversations.LJOS else None,
         offers_plan=turn.offers_plan,
     )
+
+
+def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
+    """The cited items as they are now. Read through the live filter, so an item the
+    owner has deleted since is simply not shown (rule 19)."""
+    out: list[CitedOut] = []
+    for entry in cited:
+        kind, item_id = entry.get("kind"), uuid.UUID(str(entry.get("id")))
+        if kind == "node":
+            node = db.get(Node, item_id)
+            if node is not None and node.deleted_at is None and node.state == "active":
+                out.append(
+                    CitedOut(
+                        kind="node", id=node.id, label=node.name, status=node.status,
+                        node_id=node.id,
+                    )
+                )  # fmt: skip
+        elif kind == "edge":
+            edge = db.scalar(select(Edge).where(Edge.id == item_id, Edge.state == "active"))
+            if edge is not None:
+                names = dict(
+                    db.execute(
+                        select(Node.id, Node.name).where(
+                            Node.id.in_([edge.from_node_id, edge.to_node_id])
+                        )
+                    ).all()
+                )
+                if len(names) == 2:
+                    label = (
+                        f"{names[edge.from_node_id]} {edge.type.lower().replace('_', ' ')} "
+                        f"{names[edge.to_node_id]}"
+                    )
+                    out.append(
+                        CitedOut(
+                            kind="edge", id=edge.id, label=label, status=edge.status,
+                            node_id=edge.from_node_id,
+                        )
+                    )  # fmt: skip
+        elif kind == "statement":
+            statement = db.scalar(select(Statement).where(Statement.id == item_id))
+            if statement is not None:
+                node_id = db.scalar(
+                    select(Evidence.target_id)
+                    .join(Node, Node.id == Evidence.target_id)
+                    .where(
+                        Evidence.statement_id == statement.id,
+                        Evidence.target_kind == "node",
+                        Node.is_system.is_(False),
+                    )
+                    .limit(1)
+                )
+                out.append(
+                    CitedOut(
+                        kind="statement", id=statement.id, label=f"\u201c{statement.quote}\u201d",
+                        node_id=node_id,
+                    )
+                )  # fmt: skip
+    return out
 
 
 def _batch(user_id: uuid.UUID, conversation_id: uuid.UUID, delay_seconds: float) -> None:
@@ -161,7 +254,7 @@ def _detail(db: Session, conversation: Conversation) -> ConversationDetail:
     turns = conversations.turns_of(db, conversation.id)
     return ConversationDetail(
         **_summary(conversation, len(turns), _waiting(db)).model_dump(),
-        turns=[_turn(turn) for turn in turns],
+        turns=[_turn(turn, db) for turn in turns],
     )
 
 
@@ -239,19 +332,52 @@ def add_turn(
     def lines() -> Iterator[str]:
         yield line(TurnEvent(type="owner_turn", turn=owner_turn))
         for event in reply_events(auth.user_id, conversation_id, providers, settings):
-            yield line(_event(event))
+            if event.natural_break:
+                # Ljós marked a resting point: what he heard goes to the pipeline now.
+                _batch(auth.user_id, conversation_id, 0)
+            yield line(_event(auth.user_id, event))
 
     return NdjsonResponse(lines())
 
 
-def _event(event: Event) -> TurnEvent:
+def _event(user_id: uuid.UUID, event: Event) -> TurnEvent:
+    turn: TurnOut | None = None
+    if event.turn is not None:
+        if event.turn.cited:
+            with companion_session(user_id) as session:
+                turn = _turn(event.turn, session)
+        else:
+            turn = _turn(event.turn)
     return TurnEvent(
         type=event.type,
         text=event.text,
-        turn=_turn(event.turn) if event.turn is not None else None,
+        turn=turn,
         code=event.code,
         state=event.state,
     )
+
+
+@router.get("/companion/notes")
+def list_notes(db: CompanionDb) -> list[NoteOut]:
+    """What Ljós noted, newest first: nothing he keeps is hidden from the owner."""
+    rows = db.execute(
+        select(CompanionNote, ConversationTurn.text)
+        .join(ConversationTurn, ConversationTurn.id == CompanionNote.turn_id)
+        .order_by(CompanionNote.created_at.desc(), CompanionNote.id.desc())
+    ).all()
+    return [
+        NoteOut(
+            id=note.id,
+            conversation_id=note.conversation_id,
+            turn_id=note.turn_id,
+            span=said[note.quote_start : note.quote_end],
+            text=note.text,
+            state=note.state,
+            statement_id=note.statement_id,
+            created_at=note.created_at,
+        )
+        for note, said in rows
+    ]
 
 
 @router.post("/conversations/{conversation_id}/end")

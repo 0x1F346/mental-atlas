@@ -76,6 +76,8 @@ class Settings(BaseSettings):
     # The model Ljós replies with, and the most tokens one reply may take.
     companion_model: str = "claude-sonnet-5-5"
     companion_max_tokens: int = 1024
+    # The model that writes a conversation's summary at its end. Unset: `small_model`.
+    summary_model: str | None = None
     # The safety check on every owner turn. Unset, it uses `small_model`. A check that
     # takes longer than the timeout counts as failed, and a failed check is `distress`.
     safety_model: str | None = None

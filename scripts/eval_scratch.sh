@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs the extraction scorecard on the scratch database `atlas_scratch` and the bucket
+# Runs a scorecard (the extraction one unless EVAL_SCRIPT names another) on the scratch database `atlas_scratch` and the bucket
 # `atlas-scratch`, never on the development database (D-087, D-090). The database is
 # made on first use and brought up to the latest migration every time. Arguments go to
 # evals/run_eval.py.
@@ -27,4 +27,4 @@ with scratch.connect() as c:
 PY
 uv run alembic upgrade head >/dev/null
 uv run python -m atlas.cli ensure-bucket >/dev/null
-exec uv run python ../evals/run_eval.py "$@"
+exec uv run python "../evals/${EVAL_SCRIPT:-run_eval.py}" "$@"

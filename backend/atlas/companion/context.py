@@ -1,20 +1,36 @@
 """What Ljós is given for one reply (plan v2 section 8.3).
 
-For now the minimal context: the standing block, his state, and the recent turns of
-this conversation. The atlas, the profile brief and the rest arrive in M11.
+Blocks, in order: the standing prompt (cached); his state and the grounding rules; what
+the atlas holds (the profile brief); last time; what was found for this message. Every
+atlas item in them carries a handle, and the handles are the only things a reply may
+cite. The atlas blocks share one token budget; when it is short, what was found for
+the message is kept and the brief is cut first.
+
+Not built yet, because their tables are not: check-ins and what is due (M13 on), topics
+that are off limits and the curiosity queue (M12).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
+from atlas.companion.handles import EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
-from atlas.db.models import ConversationTurn
+from atlas.companion.retrieval import Quote, Retrieved
+from atlas.db.models import Conversation, ConversationTurn
 from atlas.providers.base import ChatMessage, TextBlock
 
 # The standing prompt. A stand-in until the persona file is written and reviewed (D-092).
 STANDING = "standin"
 STANDING_VERSION = 0
+GROUNDING = "grounding"
+GROUNDING_VERSION = 1
 # How many of the latest turns are sent as they were said.
 RECENT_TURNS = 30
+# Tokens, estimated at four characters each, for the atlas blocks together.
+ATLAS_BUDGET = 3000
 
 STATE_LINES = {
     "listening": "Your state now: listening. Short replies. Reflect what you heard. Ask little.",
@@ -25,13 +41,7 @@ STATE_LINES = {
         "No exclamation marks."
     ),
 }
-
-# Rules that follow from what this build can do, not from who Ljós is.
-LIMITS = (
-    "You have only this conversation in front of you. Do not say you remember anything "
-    "from before it, and make no claim about the owner beyond what they have said here. "
-    "Answer in plain text, without lists or headings."
-)
+SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
 
 
 @dataclass(frozen=True)
@@ -39,21 +49,131 @@ class Context:
     system: list[TextBlock]
     messages: list[ChatMessage]
     prompt_version: str
+    handles: Handles = field(default_factory=Handles)
 
 
-def build_context(state: str, turns: list[ConversationTurn]) -> Context:
-    """The standing block, the state, and the latest turns, oldest first.
+def _said(quote: Quote) -> str:
+    who = SPEAKERS.get(quote.speaker_role, "said")
+    return f'{who}, {quote.said_at.date().isoformat()}: "{quote.quote}"'
 
-    The turns sent always begin with one of the owner's, as the model expects.
-    """
+
+def brief_block(lines: list[BriefLine], handles: Handles, budget: int) -> str:
+    if not lines:
+        return (
+            "What the atlas holds: nothing yet. You know nothing about the owner beyond "
+            "this conversation."
+        )
+    out = ["What the atlas holds (a summary; each line is one concept):"]
+    area = None
+    for line in lines:
+        shown = f"- [{handles.handle(NODE, line.node_id, _status(line.text))}] {line.text}"
+        if estimate_tokens("\n".join([*out, shown])) > budget:
+            break
+        if line.area != area:
+            area = line.area
+            out.append(f"{AREA_NAMES.get(area, area)}:")
+        out.append(shown)
+    return "\n".join(out)
+
+
+def _status(described: str) -> str | None:
+    """The status in a brief line, which was written as "(type; status; ...)"."""
+    for status in ("hypothesis", "observed", "stated", "contested"):
+        if f"; {status};" in described:
+            return status
+    return None
+
+
+def retrieved_block(found: Retrieved, handles: Handles, budget: int) -> str:
+    if found.empty:
+        return "Found for this message: nothing in the atlas is close to it."
+    out = ["Found for this message:"]
+
+    def add(text: str) -> bool:
+        if estimate_tokens("\n".join([*out, text])) > budget:
+            return False
+        out.append(text)
+        return True
+
+    for node in found.nodes:
+        kind = f", {node.kind}" if node.kind else ""
+        head = (
+            f"- [{handles.handle(NODE, node.id, node.status)}] {node.name} "
+            f"({node.type}{kind}; {node.status})"
+        )
+        quotes = "".join(
+            f"\n    [{handles.handle(STATEMENT, q.statement_id)}] {_said(q)}"
+            + (" (implied, not said outright)" if q.basis == "implied" else "")
+            for q in found.quotes.get(node.id, [])
+        )
+        if not add(head + quotes):
+            break
+    for edge in found.edges:
+        ends = (found.names.get(edge.from_id), found.names.get(edge.to_id))
+        if None in ends:
+            continue
+        if not add(
+            f"- [{handles.handle(EDGE, edge.id, edge.status)}] {ends[0]} {edge.type} {ends[1]} "
+            f"({edge.status})"
+        ):
+            break
+    for quote in found.statements:
+        if not add(f"- [{handles.handle(STATEMENT, quote.statement_id)}] {_said(quote)}"):
+            break
+    return "\n".join(out)
+
+
+def last_time_block(session: Session, conversation_id: object) -> str | None:
+    """The summary of the conversation before this one, and what it left open."""
+    previous = session.scalars(
+        select(Conversation)
+        .where(Conversation.id != conversation_id, Conversation.summary.is_not(None))
+        .order_by(Conversation.started_at.desc())
+        .limit(1)
+    ).first()
+    if previous is None or not previous.summary:
+        return None
+    lines = [f"Last time ({previous.started_at.date().isoformat()}): {previous.summary}"]
+    threads = [str(thread) for thread in previous.open_threads or []]
+    if threads:
+        lines.append("Left open: " + "; ".join(threads))
+    return "\n".join(lines)
+
+
+def build_context(
+    state: str,
+    turns: list[ConversationTurn],
+    *,
+    session: Session | None = None,
+    conversation_id: object = None,
+    found: Retrieved | None = None,
+) -> Context:
+    """The blocks for one reply. The turns sent begin with one of the owner's, as the
+    model expects. Without a session only the standing blocks and the turns are built."""
     recent = sorted(turns, key=lambda turn: turn.idx)[-RECENT_TURNS:]
     while recent and recent[0].role != "owner":
         recent = recent[1:]
+    handles = Handles()
+    system = [
+        TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True),
+        TextBlock(f"{STATE_LINES[state]}\n\n{load_prompt(GROUNDING, GROUNDING_VERSION)}"),
+    ]
+    if session is not None:
+        # What was found for the message is sized first; the brief gets what is left.
+        retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
+        left = ATLAS_BUDGET - estimate_tokens(retrieved)
+        # The brief changes only after a commit, so it is worth caching.
+        system.append(TextBlock(brief_block(read_lines(session), handles, left), cache=True))
+        last = last_time_block(session, conversation_id)
+        if last:
+            system.append(TextBlock(last))
+        system.append(TextBlock(retrieved))
     return Context(
-        system=[
-            TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True),
-            TextBlock(f"{STATE_LINES[state]}\n\n{LIMITS}"),
-        ],
+        system=system,
         messages=[ChatMessage(turn.role, turn.text) for turn in recent],
-        prompt_version=prompt_version(STANDING, STANDING_VERSION),
+        prompt_version=(
+            f"{prompt_version(STANDING, STANDING_VERSION)}+"
+            f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
+        ),
+        handles=handles,
     )

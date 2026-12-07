@@ -1,4 +1,4 @@
-.PHONY: eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -97,6 +97,16 @@ eval-safety:
 # The same scorecard with each turn's expected class replayed. No outside call.
 eval-safety-fake:
 	cd $(BACKEND) && uv run python ../evals/run_safety.py --providers oracle
+
+# Live companion scorecard (plan v2 section 12): Ljós's replies against an invented
+# atlas, on the scratch database. Calls the paid embedder and model: ask the owner first.
+# `make eval-companion MODEL=claude-haiku-5-5` tries another model.
+eval-companion:
+	EVAL_SCRIPT=run_companion.py ./scripts/eval_scratch.sh --providers live $(if $(MODEL),--model $(MODEL),)
+
+# The same scorecard with a scripted model that cites what each case expects. No outside call.
+eval-companion-fake:
+	EVAL_SCRIPT=run_companion.py ./scripts/eval_scratch.sh --providers oracle
 
 # Local backups (M6-T2). Dumps go to a git-ignored directory; see scripts/backup.sh.
 backup:

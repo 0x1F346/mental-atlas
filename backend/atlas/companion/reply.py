@@ -6,6 +6,7 @@ the turn's text to the owner's own screen; nothing here logs content.
 """
 
 import queue
+import re
 import threading
 import time
 import uuid
@@ -13,12 +14,13 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from atlas.companion import conversations, scripts
+from atlas.companion import conversations, guard, scripts
 from atlas.companion.context import build_context
 from atlas.companion.plan import read_plan
+from atlas.companion.retrieval import Retrieved, retrieve
 from atlas.companion.safety import SafetyClass, Verdict, classify
 from atlas.companion.session import companion_session
-from atlas.db.models import ConversationTurn, ProviderCall, SafetyEvent
+from atlas.db.models import CompanionNote, ConversationTurn, ProviderCall, SafetyEvent
 from atlas.logging import get_logger
 from atlas.providers import metering
 from atlas.providers.base import (
@@ -46,6 +48,8 @@ class Event:
     code: str | None = None
     # Ljós's state after this turn, on the last event.
     state: str | None = None
+    # He marked a resting point: what he heard can be put through the pipeline now.
+    natural_break: bool = False
 
 
 def _store_uses(user_id: uuid.UUID, uses: list[metering.ProviderUse]) -> None:
@@ -103,6 +107,143 @@ def reply_events(
     threading.Thread(target=work, name="ljos-reply", daemon=True).start()
     while (event := events.get()) is not None:
         yield event
+
+
+# Said when the model's answer failed the checks twice. Fixed text, makes no claim.
+# Draft wording, not reviewed by the owner (D-095).
+SAFE_TEXT = (
+    "I started to say something about you that I could not back up, so I will not. "
+    "Tell me more in your own words."
+)
+SAFE_VERSION = "safe_v1"
+SAFE_DOSING_TEXT = (
+    "That is a question for your prescriber or pharmacist, not for me. "
+    "I can stay with how it is for you, if that helps."
+)
+SAFE_DOSING_VERSION = "safe_dosing_v1"
+ATTEMPTS = 2
+
+
+def guard_codes() -> set[str]:
+    return {
+        guard.MALFORMED, guard.EMPTY, guard.HANDLE_IN_TEXT, guard.UNKNOWN_CITATION,
+        guard.UNCITED, guard.NOT_HEDGED, guard.BAD_NOTE, guard.DIAGNOSIS, guard.DOSING,
+        CITED_ITEM_GONE,
+    }  # fmt: skip
+
+
+CITED_ITEM_GONE = "cited_item_no_longer_exists"
+
+
+def safe_reply(failure: str | None) -> tuple[str, str]:
+    if failure == guard.DOSING:
+        return SAFE_DOSING_TEXT, SAFE_DOSING_VERSION
+    return SAFE_TEXT, SAFE_VERSION
+
+
+@dataclass(frozen=True)
+class _Outcome:
+    reply: guard.Reply | None
+    owner_turn_id: uuid.UUID
+    model: str
+    prompt_version: str
+    # Why there is no reply: a provider's failure code, or the first failed check.
+    failure: str | None = None
+
+
+def _grounded_reply(
+    user_id: uuid.UUID, conversation_id: uuid.UUID, providers: Providers, settings: Settings
+) -> _Outcome:
+    """Ask for a reply and check it; ask once more with the failed checks named."""
+    with companion_session(user_id) as session:
+        conversation = conversations.get(session, conversation_id)
+        turns = conversations.turns_of(session, conversation_id)
+        owner_turn = next(turn for turn in reversed(turns) if turn.role == conversations.OWNER)
+        found: Retrieved | None = None
+        try:
+            found = retrieve(session, providers.embedder, owner_turn.text)
+        except Exception as error:
+            # Without retrieval he still has the brief; he just knows less. Kind only.
+            log.warning("companion.retrieval_failed", error=type(error).__name__)
+        context = build_context(
+            conversation.state,
+            turns,
+            session=session,
+            conversation_id=conversation_id,
+            found=found,
+        )
+        state, owner_text, owner_turn_id = conversation.state, owner_turn.text, owner_turn.id
+
+    model = settings.companion_model
+    messages = list(context.messages)
+    failure: str | None = None
+    for attempt in range(ATTEMPTS):
+        try:
+            answer = providers.conversation.complete(
+                ConversationRequest(
+                    model=model,
+                    system=context.system,
+                    messages=messages,
+                    max_tokens=settings.companion_max_tokens,
+                    purpose="reply",
+                    context={"state": state},
+                    schema=guard.REPLY_SCHEMA,
+                )
+            )
+        except ConversationFailed as error:
+            return _Outcome(None, owner_turn_id, model, context.prompt_version, error.code)
+        # The scripted fake may answer in plain words: a reply that claims and cites nothing.
+        data = answer.data or _plain(answer.text)
+        checked = guard.check(data, context.handles, owner_text)
+        if isinstance(checked, guard.Reply):
+            with companion_session(user_id) as session:
+                if guard.still_there(session, checked.cited):
+                    return _Outcome(checked, owner_turn_id, answer.model, context.prompt_version)
+            checked = [CITED_ITEM_GONE]
+        failure = checked[0]
+        log.info(
+            "companion.reply_rejected",
+            conversation_id=str(conversation_id),
+            attempt=attempt + 1,
+            codes=",".join(checked),
+        )
+        # The error goes back as the owner's side of the exchange; it is never stored.
+        messages = [
+            *context.messages,
+            ChatMessage(
+                "owner",
+                "(From the system, not the owner. Your last answer was not sent because it "
+                f"failed these checks: {', '.join(checked)}. Answer the owner's last message "
+                "again so that every check passes. If you cannot back a claim, leave it out.)",
+            ),
+        ]
+    return _Outcome(None, owner_turn_id, model, context.prompt_version, failure)
+
+
+def _plain(text: str) -> dict[str, Any]:
+    return {"text": text, "about_owner": False, "cited": [], "notes": [], "natural_break": False}
+
+
+def _store_notes(
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    turn_id: uuid.UUID,
+    notes: list[guard.Note],
+) -> None:
+    if not notes:
+        return
+    with companion_session(user_id) as session:
+        session.add_all(
+            CompanionNote(
+                user_id=user_id,
+                conversation_id=conversation_id,
+                turn_id=turn_id,
+                quote_start=note.start,
+                quote_end=note.end,
+                text=note.text,
+            )
+            for note in notes
+        )
 
 
 @dataclass(frozen=True)
@@ -210,50 +351,34 @@ def _write_reply(
         )
         emit(Event("ljos_turn", turn=turn, state=checked.state))
         return
-    with companion_session(user_id) as session:
-        conversation = conversations.get(session, conversation_id)
-        context = build_context(
-            conversation.state, conversations.turns_of(session, conversation_id)
-        )
-    request = ConversationRequest(
-        model=settings.companion_model,
-        system=context.system,
-        messages=context.messages,
-        max_tokens=settings.companion_max_tokens,
-        purpose="reply",
-        context={"state": conversation.state},
-    )
-    failure: str | None = None
-    text = ""
-    model = settings.companion_model
     with metering.collecting() as uses:
-        try:
-            stream = providers.conversation.stream(request)
-            for piece in stream:
-                text += piece
-                emit(Event("delta", text=piece))
-            if stream.reply is not None:
-                text, model = stream.reply.text, stream.reply.model
-        except ConversationFailed as error:
-            failure = error.code
+        outcome = _grounded_reply(user_id, conversation_id, providers, settings)
     _store_uses(user_id, uses)
-    if failure is None and not text.strip():
-        failure = "model_output_empty"
 
-    if failure is not None:
-        emit(Event("failed", code=failure))
-        turn = _store_reply(
-            user_id, conversation_id, FALLBACK_TEXT, prompt_version=FALLBACK_VERSION
-        )
+    failure = outcome.failure
+    if outcome.reply is None:
+        if failure in guard_codes():
+            # The model answered, twice, with something that may not be said.
+            text, version = safe_reply(failure)
+        else:
+            emit(Event("failed", code=failure))
+            text, version = FALLBACK_TEXT, FALLBACK_VERSION
+        turn = _store_reply(user_id, conversation_id, text, prompt_version=version)
     else:
+        reply = outcome.reply
+        # Checked first, shown after: the owner never sees a word that failed a check.
+        for piece in re.findall(r"\S+\s*", reply.text):
+            emit(Event("delta", text=piece))
         turn = _store_reply(
             user_id,
             conversation_id,
-            text.strip(),
-            model=model,
-            prompt_version=context.prompt_version,
+            reply.text,
+            model=outcome.model,
+            prompt_version=outcome.prompt_version,
             offers_plan=checked.offers_plan,
+            cited=[{"kind": item.kind, "id": str(item.id)} for item in reply.cited],
         )
+        _store_notes(user_id, conversation_id, outcome.owner_turn_id, reply.notes)
     log.info(
         "companion.reply",
         conversation_id=str(conversation_id),
@@ -262,4 +387,11 @@ def _write_reply(
         chars=len(turn.text),
         duration_ms=int((time.monotonic() - started) * 1000),
     )
-    emit(Event("ljos_turn", turn=turn, state=checked.state))
+    emit(
+        Event(
+            "ljos_turn",
+            turn=turn,
+            state=checked.state,
+            natural_break=bool(outcome.reply and outcome.reply.natural_break),
+        )
+    )
