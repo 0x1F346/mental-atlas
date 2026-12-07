@@ -26,7 +26,7 @@ from atlas.pipeline.windows import Window, windows
 from atlas.providers.base import TextBlock, ToolCall
 
 PROMPT = "statements"
-PROMPT_VERSION = 1
+PROMPT_VERSION = 2
 DUPLICATE_OVERLAP = 0.5
 ROLE_LABELS = {"self": "ME", "therapist": "THERAPIST", "other": "OTHER"}
 

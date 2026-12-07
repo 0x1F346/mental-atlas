@@ -86,7 +86,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "command",
-        choices=["set-password", "dev-password", "bucket-versioning", "reembed", "relayout"],
+        choices=[
+            "set-password",
+            "dev-password",
+            "bucket-versioning",
+            "ensure-bucket",
+            "reembed",
+            "relayout",
+        ],
     )
     parser.add_argument("--email", default=None)
     parser.add_argument("--dry-run", action="store_true")
@@ -98,6 +105,12 @@ def main() -> int:
         return _reembed(settings, args.dry_run)
     if args.command == "relayout":
         return _relayout(settings)
+
+    if args.command == "ensure-bucket":
+        from atlas.providers.blob_s3 import S3BlobStore
+
+        S3BlobStore(settings).ensure_bucket()
+        return 0
 
     if args.command == "bucket-versioning":
         from atlas.providers.blob_s3 import S3BlobStore

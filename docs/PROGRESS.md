@@ -3,7 +3,7 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: none in progress. M6F (T1 to T13, the fixes from the first real session, D-075) is merged into `main` (2026-12-06, on the owner's word; not pushed).
+- Current task: the unattended night of D-089. M6-T5 is done and merged (2026-12-07, D-090); M7 is next.
 - Next step for Claude Code: one unattended night agreed by the owner (D-089): M6-T5, then M7 to M11 in order, without a stop between milestones while `make verify` and `make e2e-scratch` pass; up to 15 dollars of live calls on invented fixtures; stop before M12.
 - Next step for the owner: restart `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
@@ -111,7 +111,7 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 - [x] M6-T2: Backups: a scheduled database dump and versioning on the bucket. Local scripts only; scheduling is one cron line the owner adds (D-016). Plan v2 schedules them in M28-T5.
 - [ ] M6-T3: The owner uploads one real therapy session, after M6R is built. Claude Code does not handle real data.
 - [ ] M6-T4: The owner reviews all of that session through the review window, in place of the 30-statement and 30-concept spot check, and records findings in `docs/DECISIONS.md` in general terms.
-- [ ] M6-T5: Tune prompts and thresholds against the synthetic fixtures, using the review counts by reason.
+- [x] M6-T5: Tuned against the synthetic fixtures (D-090): statements prompt v2 and concepts prompt v3; the default models met every target in three live runs of three. Not tuned against review counts: the real session is not reviewed yet (M6-T4).
 - [x] M6-T6: Adopt plan v2. Reviewed by the owner and merged.
 - [x] M6-T7: Embedding provider Voyage `voyage-4` via MongoDB (D-062); `make smoke` passed (D-063); `make reembed` done; `make eval` meets every target after two schema fixes (D-064). Reviewed and merged.
 
@@ -208,6 +208,36 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-07 (M6-T5, unattended under D-089)
+- Done: M6-T5 on `m6-t5-tuning`. Statements prompt v2 and concepts prompt v3; `make eval NOTES=1`; the judge's cost counted; `make eval` and `make eval-fake` moved to the scratch database (D-090).
+- Live runs, all on the three invented fixtures and the scratch database, judged by Sonnet 5.5. Cost is extraction plus judge, at the prices in settings.
+
+  | Run | Statements and concepts by | Prompts | Statement recall | Concept recall | Concept precision | Status accuracy | Targets | Cost |
+  |---|---|---|---|---|---|---|---|---|
+  | Baseline 1 | Sonnet 5.5 | statements v1, concepts v2 | 93.5% | 81.8% | 90.3% | 88.9% | status missed | $0.26 |
+  | Baseline 2 | Sonnet 5.5 | v1, v2 | 93.5% | 81.8% | 87.9% | 88.9% | precision and status missed | $0.21 |
+  | Baseline 3 | Sonnet 5.5 | v1, v2 | 96.8% | 81.8% | 84.8% | 88.9% | precision and status missed | $0.20 |
+  | Concepts v3, 1 | Sonnet 5.5 | v1, v3 draft | 93.5% | 81.8% | 97.0% | 100% | all met | $0.26 |
+  | Concepts v3, 2 | Sonnet 5.5 | v1, v3 draft | 90.3% | 78.8% | 90.9% | 100% | recall missed | $0.21 |
+  | Concepts v3, 3 | Sonnet 5.5 | v1, v3 draft | 90.3% | 84.8% | 93.9% | 96.4% | all met | $0.20 |
+  | One fixture, for drop codes | Sonnet 5.5 | v1, v3 draft | | | | | not a full run | $0.09 |
+  | Statements v2, 1 | Sonnet 5.5 | v2, v3 draft | 96.8% | 87.9% | 91.4% | 96.6% | all met | $0.23 |
+  | Statements v2, 2 | Sonnet 5.5 | v2, v3 draft | 100% | 87.9% | 93.9% | 96.6% | all met | $0.22 |
+  | Statements v2, 3 | Sonnet 5.5 | v2, v3 draft | 100% | 93.9% | 92.1% | 100% | all met | $0.24 |
+  | Final 1 | Sonnet 5.5 | v2, v3 | 100% | 97.0% | 94.9% | 96.9% | all met | $0.28 |
+  | Final 2 | Sonnet 5.5 | v2, v3 | 100% | 93.9% | 91.7% | 96.8% | all met | $0.23 |
+  | Final 3 | Sonnet 5.5 | v2, v3 | 100% | 90.9% | 91.2% | 96.7% | all met | $0.22 |
+  | Haiku 1 | Haiku 5.5 | v2, v3 | 100% | 90.9% | 94.3% | 96.7% | all met | $0.09 |
+  | Haiku 2 | Haiku 5.5 | v2, v3 | 100% | 97.0% | 91.9% | 96.9% | all met | $0.09 |
+  | Haiku 3 | Haiku 5.5 | v2, v3 | | | | | did not finish: embedder 503 | $0.02 |
+  | Opus 1 | Opus 5.5 | v2, v3 | | | | | did not finish: embedder 503 | not counted |
+  | Opus, one fixture, for the error code | Opus 5.5 | v2, v3 | | | | | did not finish: embedder 503 | not counted |
+
+  Counted: $3.05. Not counted: the statements calls of the two Opus attempts and of two Haiku fixtures, which ran before the embedder failed; at most about $0.30 at the prices in settings. Three small diagnostic calls (two smoke checks, one embedding request for its status code) cost under a cent. Spent of the 15 dollars so far: about $3.35.
+- Verified by: `make verify` (336 backend, 74 web tests with the M7 work in the tree) and `make e2e-scratch`; `make eval-fake` on the scratch database.
+- Not verified: Opus and Fable with the new prompts; Haiku's third run. The "draft" rows of concepts v3 differ from the final file by one line (an intention is a Goal).
+- Next: M7.
+
 ### 2026-12-06 (M6F, third part)
 - Done, on the owner's word to run the next steps and the open items: T8 (wider gaps, three bands, closer packing when crowded, D-084; `make migrate` and `make relayout` on the local database), T12 (a model per use, chosen for a run and recorded, D-085), T13 (trials, the comparison, using a trial's result, D-086), one commit each. Then `make e2e-scratch` and the scratch database for scorecards (D-087), the live check of the Jev adapter, and the live scorecards. Looking at a crowded map on the scratch stack found that the bands did not hold as sources arrived; fixed by a trade of places (D-088). `make migrate` to 0012 on the local database.
 - Live scorecards on the three invented fixtures, one run each except the default, judged by Sonnet 5.5 every time. Cost is the extraction calls only. One run on 33 expected concepts: a difference of one item is three points, so read these as a first look.
@@ -275,16 +305,10 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Unfinished: merging the branch into `main`.
 - Next: merge the branch. Then the owner's M6 steps.
 
-### 2026-11-25
-- Done: M0-T1 to M0-T5, M1-T1 to M1-T7, M2-T1 to M2-T8, M3-T1 to M3-T8, M4-T1 to M4-T5, M5-T1 to M5-T5, M6-T2, and the fixes from an independent backend review. Decisions D-001 to D-017. This was one unattended session across all milestones, which the owner authorised (D-003); the plan's one-milestone-per-session rule was not followed.
-- Verified by: `make verify` (168 backend tests, 13 web tests, lint, types, generated-file check, all passed), `make e2e` (3 passed), `make eval-fake` (every target met), `make restore-check` (passed).
-- Unfinished: M3's live scorecard, M6-T1, M6-T3, M6-T4, M6-T5. See "Needs the owner".
-- Next: the owner's steps above, then M6-T5.
-- Departures from the working rules: several tasks were committed together where they shared one module (M2-T2/3/4/6/7, M3-T3 to T8, M4-T3 to T5, M5-T1 to T5); each commit message lists its tasks.
-
 ## Known issues
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
-- The default models (Sonnet 5.5 for statements and concepts) with concepts prompt v2 missed one scorecard target by one item in each of two live runs on 2026-12-06. The Stage A gate asks for the live scorecard to meet its targets.
+- The scorecard has three small invented fixtures (33 expected concepts), and the prompts of D-090 were tuned on the same fixtures they are scored on. Meeting the targets there says little about a real session until the owner has reviewed one (M6-T4).
+- The embedding provider (Voyage through MongoDB) answered 503 from about 00:40 on 2026-12-07; a run that needs it fails at the concepts stage with `embedder_unavailable` and is retried.
 - On the map, landmarks keep their size at any zoom, so in a crowded region the larger ones overlap each other and their names at 100% and separate on zooming in. The filter panel covers the top of the map on a short window (D-088).
 - M6F-T3: dates the model worked out from the old source date (a statement's `about_from`, an event's `when`) are not shifted when the source date changes. Extract again to refresh them.
 - M6F-T10: connections are searched up to three steps and capped at 200 paths; two concepts joined only through "Me", or further apart, show as not connected.

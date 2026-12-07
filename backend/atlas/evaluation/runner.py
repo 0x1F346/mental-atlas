@@ -31,6 +31,7 @@ from atlas.pipeline import models as model_choice
 from atlas.pipeline.handlers import HANDLERS
 from atlas.pipeline.runner import drain
 from atlas.pipeline.stages import PIPELINE_VERSION
+from atlas.providers import metering
 from atlas.providers.base import Providers, TextBlock, ToolCall
 from atlas.providers.fakes import FakeBlobStore, FakeEmbedder, FakeExtractionModel, FakeTranscriber
 from atlas.providers.registry import build_providers
@@ -73,6 +74,9 @@ class EvalResult:
     model_set: dict[str, str] = field(default_factory=dict)
     cost_usd: float = 0.0
     unpriced_calls: int = 0
+    # The judge's calls, priced separately so a night's spending can be added up.
+    judge_cost_usd: float = 0.0
+    notes: list[str] = field(default_factory=list)
 
 
 def oracle_providers(fixtures: list[Fixture]) -> Providers:
@@ -161,6 +165,7 @@ def run_eval(
     prompts: set[str] = set()
     calls: list[ProviderCall] = []
     model_set = model_choice.defaults(settings).as_choice()
+    judge_uses: list[metering.ProviderUse] = []
     try:
         for fixture in fixtures:
             with Session(get_engine()) as session, session.begin():
@@ -174,26 +179,27 @@ def run_eval(
             drain(HANDLERS, providers, settings)
             with user_session(user_id) as session:
                 source = session.get(Source, source_id)
+                # A fixture that did not finish still cost what its calls cost.
+                calls += list(
+                    session.scalars(select(ProviderCall).where(ProviderCall.source_id == source_id))
+                )
                 if source is None or source.status != "ready":
+                    session.expunge_all()
                     failed.append(fixture.name)
                     continue
                 # The judge stays on the default extraction model whatever is being
                 # scored, so two model sets are judged by the same reader.
-                verdicts = (
-                    judge(
-                        session,
-                        source_id,
-                        providers,
-                        settings.extraction_model,
-                        settings.extraction_effort,
-                    )
-                    if live
-                    else None
-                )
-                calls += list(
-                    session.scalars(select(ProviderCall).where(ProviderCall.source_id == source_id))
-                )
-                session.expunge_all()
+                verdicts = None
+                if live:
+                    with metering.collecting() as uses:
+                        verdicts = judge(
+                            session,
+                            source_id,
+                            providers,
+                            settings.extraction_model,
+                            settings.extraction_effort,
+                        )
+                    judge_uses += uses
                 tally = score_fixture(session, source_id, fixture, verdicts)
                 for run in session.scalars(select(Run).where(Run.source_id == source_id)):
                     for key, value in (run.usage or {}).items():
@@ -209,6 +215,7 @@ def run_eval(
         delete_eval_users(settings)
 
     spend = costs.total(calls, settings.prices)
+    judge_spend = costs.total(judge_uses, settings.prices)
     results = total.results()
     scorecard, all_met = render(results)
     all_met = all_met and not failed
@@ -231,6 +238,7 @@ def run_eval(
             "usage": usage,
             "model_set": model_set,
             "cost_usd": round(spend.cost_usd, 4),
+            "judge_cost_usd": round(judge_spend.cost_usd, 4),
             "all_met": all_met,
         }
         with history.open("a") as handle:
@@ -245,4 +253,6 @@ def run_eval(
         model_set,
         spend.cost_usd,
         spend.unpriced_calls,
+        judge_spend.cost_usd,
+        total.notes,
     )

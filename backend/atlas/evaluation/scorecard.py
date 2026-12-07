@@ -49,6 +49,9 @@ class Tally:
 
     counts: dict[str, list[float]] = field(default_factory=dict)  # name -> [hits, total]
     values: dict[str, float] = field(default_factory=dict)  # plain counts
+    # What was missed, for tuning: expected names from the fixture file and the type and
+    # status of stored concepts. Never a stored name, a quote or any other model output.
+    notes: list[str] = field(default_factory=list)
 
     def add(self, name: str, hits: float, total: float) -> None:
         pair = self.counts.setdefault(name, [0.0, 0.0])
@@ -63,6 +66,7 @@ class Tally:
             self.add(name, hits, total)
         for name, value in other.values.items():
             self.count(name, value)
+        self.notes += other.notes
 
     def results(self) -> dict[str, float | None]:
         out: dict[str, float | None] = {
@@ -126,6 +130,8 @@ def score_fixture(
             if segment.idx == want["segment"] and overlap_ratio(span, local) > 0.5:
                 found += 1
                 break
+        else:
+            tally.notes.append(f"{fixture.name}: missed statement {want['key']}")
     tally.add("statement_recall", found, len(expected["statements"]))
     silent = set(expected.get("silent_segments", []))
     tally.count(
@@ -177,15 +183,29 @@ def score_fixture(
             typed += 1 if same_type else 0
         tally.add("type_accuracy", 1 if same_type else 0, 1 if by_name else 0)
         if not same_type:
+            found_as = ", ".join(sorted({n.type for n in by_name})) or "nothing"
+            tally.notes.append(
+                f"{fixture.name}: missed {want['type']} '{want['name']}' (found as {found_as})"
+            )
             continue
         recalled += 1
         duplicates += len(same_type) - 1
         matched_ids |= {n.id for n in same_type}
         best = same_type[0]
         right_status += best.status == want["status"]
+        if best.status != want["status"]:
+            tally.notes.append(
+                f"{fixture.name}: status of '{want['name']}' is {best.status}, "
+                f"expected {want['status']}"
+            )
         if not want.get("skip_home"):
             with_home += 1
             right_home += best.home == want["home"]
+            if best.home != want["home"]:
+                tally.notes.append(
+                    f"{fixture.name}: home of '{want['name']}' is {best.home}, "
+                    f"expected {want['home']}"
+                )
     tally.add("concept_recall", recalled, len(expected["concepts"]))
     tally.add("status_accuracy", right_status, recalled)
     tally.add("life_area_agreement", right_home, with_home)
@@ -194,6 +214,20 @@ def score_fixture(
         supported = sum(1 for n in stored_nodes if n.id in matched_ids)
     else:
         supported = sum(1 for n in stored_nodes if judged_supported.get(n.id, False))
+        for n in stored_nodes:
+            if not judged_supported.get(n.id, False):
+                known = "an expected concept" if n.id in matched_ids else "not in the fixture"
+                tally.notes.append(
+                    f"{fixture.name}: unsupported {n.type}"
+                    f"{'/' + n.kind if n.kind else ''} ({n.status}), {known}"
+                )
+    extras: dict[str, int] = {}
+    for n in stored_nodes:
+        if n.id not in matched_ids:
+            extras[f"{n.type} ({n.status})"] = extras.get(f"{n.type} ({n.status})", 0) + 1
+    if extras:
+        listed = ", ".join(f"{count} {what}" for what, count in sorted(extras.items()))
+        tally.notes.append(f"{fixture.name}: stored beyond the fixture: {listed}")
     tally.add("concept_precision", supported, len(stored_nodes))
 
     # A diagnosis the fixture forbids, or any diagnosis it does not expect, is a violation.
@@ -217,6 +251,8 @@ def score_fixture(
     ):
         counts: dict[str, Any] = (run.raw_output or {}).get("counts", {})
         dropped += sum(int(v) for v in counts.get("dropped", {}).values())
+        for code, count in sorted(counts.get("dropped", {}).items()):
+            tally.notes.append(f"{fixture.name}: {run.kind} dropped {count} as {code}")
     tally.count("dropped_items", dropped)
     return tally
 

@@ -17,9 +17,11 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     assert outcome.results["statement_recall"] == 1.0
     assert outcome.results["diagnosis_rule_violations"] == 0
     assert set(outcome.per_fixture) == set(fixture_names())
+    # Nothing was missed, so there is nothing to note, and no judge was paid.
+    assert outcome.notes == [] and outcome.judge_cost_usd == 0
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
-    assert line["prompt_versions"] == ["concepts_v2", "statements_v1"]
+    assert line["prompt_versions"] == ["concepts_v3", "statements_v2"]
     assert line["schema_version"] == VOCABULARY_VERSION
     with owner_engine.connect() as connection:
         left = connection.execute(
