@@ -36,7 +36,14 @@ ROOT = Path(__file__).resolve().parents[1] / "atlas"
 
 # Everything a companion request may write. Each later milestone that widens this
 # list does so in a migration and here, in one place.
-COMPANION_WRITES = {"conversations", "conversation_turns", "companion_state", "provider_calls"}
+COMPANION_WRITES: dict[str, set[str]] = {
+    "conversations": {"INSERT", "UPDATE"},
+    "conversation_turns": {"INSERT", "UPDATE"},
+    "companion_state": {"INSERT", "UPDATE"},
+    "provider_calls": {"INSERT", "UPDATE"},
+    # A class and a time; never changed once written.
+    "safety_events": {"INSERT"},
+}
 # Layers 2 to 4: statements; concepts and relationships with their evidence; what is
 # derived from them.
 ATLAS_TABLES = (
@@ -62,9 +69,9 @@ def test_the_companion_role_can_write_only_its_own_tables(db: Session) -> None:
                 text("SELECT has_table_privilege(:role, :table, :privilege)"),
                 {"role": COMPANION_ROLE, "table": table, "privilege": privilege},
             )
-            expected = table in COMPANION_WRITES and privilege in ("INSERT", "UPDATE")
+            expected = privilege in COMPANION_WRITES.get(table, set())
             assert allowed is expected, f"{privilege} on {table}"
-    assert set(ATLAS_TABLES) <= set(all_tables()) - COMPANION_WRITES
+    assert set(ATLAS_TABLES) <= set(all_tables()) - set(COMPANION_WRITES)
 
 
 def test_the_companion_role_has_no_way_around_its_limits(db: Session) -> None:

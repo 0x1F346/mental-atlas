@@ -206,6 +206,26 @@
         "title": "ConnectionsOut",
         "type": "object"
       },
+      "Contact": {
+        "properties": {
+          "how_to_reach": {
+            "default": "",
+            "maxLength": 300,
+            "title": "How To Reach",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 300,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "Contact",
+        "type": "object"
+      },
       "ConversationDetail": {
         "properties": {
           "ended_at": {
@@ -1498,6 +1518,52 @@
         "title": "NoticedBy",
         "type": "string"
       },
+      "PlanSections": {
+        "properties": {
+          "crisis_lines": {
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "maxItems": 20,
+            "title": "Crisis Lines",
+            "type": "array"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "maxItems": 20,
+            "title": "People",
+            "type": "array"
+          },
+          "professionals": {
+            "items": {
+              "$ref": "#/components/schemas/Contact"
+            },
+            "maxItems": 20,
+            "title": "Professionals",
+            "type": "array"
+          },
+          "what_helps": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "What Helps",
+            "type": "array"
+          },
+          "what_to_avoid": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "What To Avoid",
+            "type": "array"
+          }
+        },
+        "title": "PlanSections",
+        "type": "object"
+      },
       "PurgeOut": {
         "properties": {
           "items": {
@@ -2605,6 +2671,31 @@
           "can_commit"
         ],
         "title": "ReviewWindow",
+        "type": "object"
+      },
+      "SafetyPlanOut": {
+        "properties": {
+          "sections": {
+            "$ref": "#/components/schemas/PlanSections"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "required": [
+          "sections",
+          "updated_at"
+        ],
+        "title": "SafetyPlanOut",
         "type": "object"
       },
       "SearchHit": {
@@ -3727,6 +3818,23 @@
             ],
             "title": "Code"
           },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "listening",
+                  "curious",
+                  "playful",
+                  "quiet"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
           "text": {
             "anyOf": [
               {
@@ -3795,6 +3903,11 @@
             "title": "Idx",
             "type": "integer"
           },
+          "offers_plan": {
+            "default": false,
+            "title": "Offers Plan",
+            "type": "boolean"
+          },
           "role": {
             "enum": [
               "owner",
@@ -3802,6 +3915,22 @@
             ],
             "title": "Role",
             "type": "string"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "enum": [
+                  "crisis",
+                  "crisis_followup",
+                  "distress"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script"
           },
           "text": {
             "title": "Text",
@@ -4829,6 +4958,76 @@
         "summary": "Review Quality",
         "tags": [
           "review"
+        ]
+      }
+    },
+    "/api/v1/safety-plan": {
+      "get": {
+        "operationId": "get_safety_plan_api_v1_safety_plan_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Safety Plan",
+        "tags": [
+          "safety"
+        ]
+      },
+      "put": {
+        "operationId": "put_safety_plan_api_v1_safety_plan_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlanSections"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyPlanOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Put Safety Plan",
+        "tags": [
+          "safety"
         ]
       }
     },

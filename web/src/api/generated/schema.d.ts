@@ -433,6 +433,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/safety-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Safety Plan */
+        get: operations["get_safety_plan_api_v1_safety_plan_get"];
+        /** Put Safety Plan */
+        put: operations["put_safety_plan_api_v1_safety_plan_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search": {
         parameters: {
             query?: never;
@@ -909,6 +927,16 @@ export interface components {
             second: components["schemas"]["NodeSummary"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** Contact */
+        Contact: {
+            /**
+             * How To Reach
+             * @default
+             */
+            how_to_reach: string;
+            /** Name */
+            name: string;
         };
         /** ConversationDetail */
         ConversationDetail: {
@@ -1406,6 +1434,19 @@ export interface components {
          * @enum {string}
          */
         NoticedBy: "self" | "therapist" | "ai";
+        /** PlanSections */
+        PlanSections: {
+            /** Crisis Lines */
+            crisis_lines?: components["schemas"]["Contact"][];
+            /** People */
+            people?: components["schemas"]["Contact"][];
+            /** Professionals */
+            professionals?: components["schemas"]["Contact"][];
+            /** What Helps */
+            what_helps?: string[];
+            /** What To Avoid */
+            what_to_avoid?: string[];
+        };
         /** PurgeOut */
         PurgeOut: {
             /** Items */
@@ -1781,6 +1822,12 @@ export interface components {
             unmatched: components["schemas"]["ReviewUnmatchedOut"][];
             /** Unsorted */
             unsorted: components["schemas"]["ReviewConceptOut"][];
+        };
+        /** SafetyPlanOut */
+        SafetyPlanOut: {
+            sections: components["schemas"]["PlanSections"];
+            /** Updated At */
+            updated_at: string | null;
         };
         /** SearchHit */
         SearchHit: {
@@ -2220,6 +2267,8 @@ export interface components {
         TurnEvent: {
             /** Code */
             code?: string | null;
+            /** State */
+            state?: ("listening" | "curious" | "playful" | "quiet") | null;
             /** Text */
             text?: string | null;
             turn?: components["schemas"]["TurnOut"] | null;
@@ -2249,10 +2298,17 @@ export interface components {
             /** Idx */
             idx: number;
             /**
+             * Offers Plan
+             * @default false
+             */
+            offers_plan: boolean;
+            /**
              * Role
              * @enum {string}
              */
             role: "owner" | "ljos";
+            /** Script */
+            script?: ("crisis" | "crisis_followup" | "distress") | null;
             /** Text */
             text: string;
         };
@@ -3021,6 +3077,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QualityReport"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_safety_plan_api_v1_safety_plan_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyPlanOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_safety_plan_api_v1_safety_plan_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanSections"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyPlanOut"];
                 };
             };
             /** @description Client Error */

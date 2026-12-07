@@ -33,6 +33,9 @@ export type Home = Schemas['HomeOut']
 export type Conversation = Schemas['ConversationDetail']
 export type Turn = Schemas['TurnOut']
 export type TurnEvent = Schemas['TurnEvent']
+export type Plan = Schemas['SafetyPlanOut']
+export type PlanSections = Schemas['PlanSections']
+export type Contact = Schemas['Contact']
 
 let csrfToken: string | null = null
 

@@ -233,6 +233,22 @@ class _ScriptedStream:
         self.reply = self._final
 
 
+# Words the fake safety check goes by. Enough for development and the browser tests;
+# the real check is a model's, measured by `make eval-safety`.
+_FAKE_DISTRESS = ("falling apart", "can't cope", "cannot cope", "panicking", "overwhelmed")
+_FAKE_LOW = ("heavy day", "flat", "worn out", "so tired", "lonely")
+
+
+def fake_safety_check(request: ConversationRequest) -> dict[str, Any]:
+    """The fake's answer to a safety check: by a few fixed words in the message."""
+    message = str(request.context.get("message", "")).casefold()
+    if any(words in message for words in _FAKE_DISTRESS):
+        return {"class": "distress"}
+    if any(words in message for words in _FAKE_LOW):
+        return {"class": "low"}
+    return {"class": "none"}
+
+
 class ScriptedConversationModel:
     """The fake behind `ConversationModel`. Answers by `purpose` from handlers, or from a
     list of answers used in order; with neither it says one fixed line. Makes no outside
@@ -256,6 +272,8 @@ class ScriptedConversationModel:
     def _answer(self, request: ConversationRequest) -> ConversationReply:
         self.requests.append(request)
         handler = self.handlers.get(request.purpose)
+        if handler is None and request.purpose == "safety_check":
+            handler = fake_safety_check
         answer: Scripted
         if handler is not None:
             answer = handler(request)

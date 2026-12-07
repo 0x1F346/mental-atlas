@@ -1,4 +1,4 @@
-.PHONY: e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -87,6 +87,16 @@ relayout:
 # The same scorecard with each fixture's expected output replayed. No outside call.
 eval-fake:
 	./scripts/eval_scratch.sh --providers oracle --no-history
+
+# Live safety scorecard (plan v2 section 12): the safety check against invented turns.
+# Needs no database. Calls the paid model (cents): ask the owner first.
+# `make eval-safety MODEL=claude-sonnet-5-5` tries another model.
+eval-safety:
+	cd $(BACKEND) && uv run python ../evals/run_safety.py --providers live $(if $(MODEL),--model $(MODEL),)
+
+# The same scorecard with each turn's expected class replayed. No outside call.
+eval-safety-fake:
+	cd $(BACKEND) && uv run python ../evals/run_safety.py --providers oracle
 
 # Local backups (M6-T2). Dumps go to a git-ignored directory; see scripts/backup.sh.
 backup:

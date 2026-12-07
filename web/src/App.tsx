@@ -8,6 +8,7 @@ import { Icon } from './icons'
 import Ljos from './ljos/Ljos'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
+import PlanPage from './plan/PlanPage'
 import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
@@ -83,6 +84,9 @@ function Shell() {
               <Ljos size={40} decorative />
             </Link>
           )}
+          <Link to="/plan" className="plan-link">
+            Bad-day plan
+          </Link>
           <span className="private">
             <Icon name="lock" size={15} />
             <span className="private-text">Private to you</span>
@@ -105,6 +109,7 @@ export default function App() {
           <Route element={<Shell />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/talk/:conversationId?" element={<TalkPage />} />
+            <Route path="/plan" element={<PlanPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>
               <Route index element={<NoSourceOpen />} />

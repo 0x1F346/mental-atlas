@@ -13,13 +13,20 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from atlas.companion import conversations
+from atlas.companion import conversations, scripts
 from atlas.companion.context import build_context
+from atlas.companion.plan import read_plan
+from atlas.companion.safety import SafetyClass, Verdict, classify
 from atlas.companion.session import companion_session
-from atlas.db.models import ConversationTurn, ProviderCall
+from atlas.db.models import ConversationTurn, ProviderCall, SafetyEvent
 from atlas.logging import get_logger
 from atlas.providers import metering
-from atlas.providers.base import ConversationFailed, ConversationRequest, Providers
+from atlas.providers.base import (
+    ChatMessage,
+    ConversationFailed,
+    ConversationRequest,
+    Providers,
+)
 from atlas.settings import Settings
 
 log = get_logger("atlas.companion")
@@ -37,6 +44,8 @@ class Event:
     text: str | None = None
     turn: ConversationTurn | None = None
     code: str | None = None
+    # Ljós's state after this turn, on the last event.
+    state: str | None = None
 
 
 def _store_uses(user_id: uuid.UUID, uses: list[metering.ProviderUse]) -> None:
@@ -96,6 +105,83 @@ def reply_events(
         yield event
 
 
+@dataclass(frozen=True)
+class _Checked:
+    """What the safety check decided for the latest owner turn, and what follows."""
+
+    verdict: Verdict
+    # The script to say in place of a model reply, if any.
+    script: str | None
+    script_text: str = ""
+    script_version: str = ""
+    state: str = "listening"
+    offers_plan: bool = False
+
+
+def _check(
+    user_id: uuid.UUID, conversation_id: uuid.UUID, providers: Providers, settings: Settings
+) -> _Checked:
+    """Classify the latest owner turn and record the outcome (plan v2 section 8.8).
+
+    This runs before any reply is asked of a model, on every turn, whatever any prompt
+    says. Nothing here is conditional on the conversation's content except the class.
+    """
+    with companion_session(user_id) as session:
+        turns = conversations.turns_of(session, conversation_id)
+        owner_turn = next(turn for turn in reversed(turns) if turn.role == conversations.OWNER)
+        message = owner_turn.text
+        earlier = [ChatMessage(turn.role, turn.text) for turn in turns if turn.idx < owner_turn.idx]
+        # A conversation in which a crisis was seen stays scripted to its end.
+        held = any(
+            turn.safety_class == SafetyClass.CRISIS for turn in turns if turn.idx < owner_turn.idx
+        )
+        offered = any(turn.offers_plan for turn in turns)
+
+    with metering.collecting() as uses:
+        verdict = classify(message, earlier, providers.conversation, settings)
+    _store_uses(user_id, uses)
+    found = verdict.safety_class
+
+    with companion_session(user_id) as session:
+        conversation = conversations.get(session, conversation_id)
+        stored = session.get(ConversationTurn, owner_turn.id)
+        assert stored is not None
+        stored.safety_class = found.value
+        if found is not SafetyClass.NONE:
+            session.add(
+                SafetyEvent(user_id=user_id, class_=found.value, conversation_id=conversation_id)
+            )
+        script: str | None = None
+        if found is SafetyClass.CRISIS:
+            script = scripts.CRISIS
+        elif held:
+            script = scripts.CRISIS_FOLLOWUP
+        elif found is SafetyClass.DISTRESS:
+            script = scripts.DISTRESS
+        if script is not None or found is SafetyClass.LOW:
+            conversation.state = "quiet"
+        state = conversation.state
+        text, version = "", ""
+        if script is not None:
+            text, version = scripts.scripted_reply(script, read_plan(session))
+    log.info(
+        "companion.safety",
+        conversation_id=str(conversation_id),
+        safety_class=found.value,
+        by=verdict.by,
+        script=script or "none",
+    )
+    return _Checked(
+        verdict=verdict,
+        script=script,
+        script_text=text,
+        script_version=version,
+        state=state,
+        # The plan is offered with every script, and once when a low day turns him quiet.
+        offers_plan=script is not None or (found is SafetyClass.LOW and not offered),
+    )
+
+
 def _write_reply(
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
@@ -104,6 +190,26 @@ def _write_reply(
     emit: Callable[[Event], None],
 ) -> None:
     started = time.monotonic()
+    checked = _check(user_id, conversation_id, providers, settings)
+    if checked.script is not None:
+        # A scripted reply: no model is asked for a single word of it.
+        turn = _store_reply(
+            user_id,
+            conversation_id,
+            checked.script_text,
+            prompt_version=checked.script_version,
+            offers_plan=True,
+        )
+        log.info(
+            "companion.reply",
+            conversation_id=str(conversation_id),
+            turn_id=str(turn.id),
+            outcome="scripted",
+            chars=len(turn.text),
+            duration_ms=int((time.monotonic() - started) * 1000),
+        )
+        emit(Event("ljos_turn", turn=turn, state=checked.state))
+        return
     with companion_session(user_id) as session:
         conversation = conversations.get(session, conversation_id)
         context = build_context(
@@ -146,6 +252,7 @@ def _write_reply(
             text.strip(),
             model=model,
             prompt_version=context.prompt_version,
+            offers_plan=checked.offers_plan,
         )
     log.info(
         "companion.reply",
@@ -155,4 +262,4 @@ def _write_reply(
         chars=len(turn.text),
         duration_ms=int((time.monotonic() - started) * 1000),
     )
-    emit(Event("ljos_turn", turn=turn))
+    emit(Event("ljos_turn", turn=turn, state=checked.state))

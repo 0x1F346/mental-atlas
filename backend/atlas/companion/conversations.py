@@ -116,6 +116,7 @@ def add_turn(
     model: str | None = None,
     prompt_version: str | None = None,
     safety_class: str | None = None,
+    offers_plan: bool = False,
 ) -> ConversationTurn:
     latest = session.scalar(
         select(func.max(ConversationTurn.idx)).where(
@@ -132,6 +133,7 @@ def add_turn(
         model=model,
         prompt_version=prompt_version,
         safety_class=safety_class,
+        offers_plan=offers_plan,
     )
     session.add(turn)
     session.flush()
