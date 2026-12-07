@@ -4,6 +4,7 @@ The pipeline depends only on these protocols. Each has one real adapter and one
 fake; tests and local development without keys use the fakes.
 """
 
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Protocol
@@ -153,6 +154,77 @@ class KeepEveryTurn:
         return TurnVerdict(bridge=False, confidence=1.0)
 
 
+# --- Conversation model -----------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ChatMessage:
+    # "owner" or "ljos". The adapter maps them to the provider's own role names.
+    role: str
+    text: str
+
+
+@dataclass(frozen=True)
+class ConversationRequest:
+    """One call for the companion: a reply to stream, or a schema-constrained answer."""
+
+    model: str
+    system: list[TextBlock]
+    messages: list[ChatMessage]
+    max_tokens: int = 1024
+    # Names what the call is for, so the scripted fake can answer without parsing prompts.
+    purpose: str = "reply"
+    context: dict[str, Any] = field(default_factory=dict)
+    # A JSON schema the answer must follow. Only `complete` takes one.
+    schema: dict[str, Any] | None = None
+    # Seconds to wait for the whole answer; None leaves the adapter's default.
+    timeout: float | None = None
+
+
+@dataclass(frozen=True)
+class ConversationReply:
+    text: str
+    model: str
+    usage: dict[str, int]
+    # The parsed answer when the request carried a schema, otherwise empty.
+    data: dict[str, Any] = field(default_factory=dict)
+
+
+class ConversationFailed(Exception):
+    """The conversation model could not answer. Carries a code, never content."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+class ConversationStream(Protocol):
+    """Pieces of the reply's text as they arrive. After the last piece, `reply` holds
+    the whole answer."""
+
+    reply: ConversationReply | None
+
+    def __iter__(self) -> Iterator[str]: ...
+
+
+class ConversationModel(Protocol):
+    """The only way from the companion to a language model (companion rules)."""
+
+    def stream(self, request: ConversationRequest) -> ConversationStream: ...
+
+    def complete(self, request: ConversationRequest) -> ConversationReply: ...
+
+
+class NoConversationModel:
+    """Stands in where no conversation model was given (the pipeline's own bundles)."""
+
+    def stream(self, request: ConversationRequest) -> ConversationStream:
+        raise ConversationFailed("conversation_model_not_configured")
+
+    def complete(self, request: ConversationRequest) -> ConversationReply:
+        raise ConversationFailed("conversation_model_not_configured")
+
+
 # --- Bundle -----------------------------------------------------------------
 
 
@@ -163,3 +235,4 @@ class Providers:
     extraction: ExtractionModel
     embedder: Embedder
     turn_classifier: TurnClassifier = field(default_factory=KeepEveryTurn)
+    conversation: ConversationModel = field(default_factory=NoConversationModel)

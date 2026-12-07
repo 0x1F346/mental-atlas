@@ -6,13 +6,16 @@ Tests use them, and so does local development when ATLAS_PROVIDERS=fake.
 import hashlib
 import math
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from typing import Any
 
 from atlas.providers import metering
 from atlas.providers.base import (
     BlobInfo,
+    ConversationFailed,
+    ConversationReply,
+    ConversationRequest,
     ToolCall,
     ToolResult,
     TranscriptResult,
@@ -203,3 +206,74 @@ class FakeTurnClassifier:
             )
         )
         return TurnVerdict(bridge=bridge, confidence=0.95)
+
+
+# What the scripted model says when no script is given: one fixed, invented line.
+DEFAULT_REPLY = "I am listening. Tell me more when you are ready."
+
+# A scripted answer: the reply's text, a parsed answer for a schema call, or an error
+# to raise. A callable works it out from the request.
+Scripted = str | dict[str, Any] | ConversationFailed
+ConversationHandler = Callable[[ConversationRequest], Scripted]
+
+
+class _ScriptedStream:
+    def __init__(self, reply: ConversationReply, fail_after: int | None) -> None:
+        self._text = reply.text
+        self._final = reply
+        self._fail_after = fail_after
+        self.reply: ConversationReply | None = None
+
+    def __iter__(self) -> Iterator[str]:
+        pieces = re.findall(r"\S+\s*", self._text)
+        for index, piece in enumerate(pieces):
+            if self._fail_after is not None and index >= self._fail_after:
+                raise ConversationFailed("model_unavailable")
+            yield piece
+        self.reply = self._final
+
+
+class ScriptedConversationModel:
+    """The fake behind `ConversationModel`. Answers by `purpose` from handlers, or from a
+    list of answers used in order; with neither it says one fixed line. Makes no outside
+    call and keeps every request it was given.
+
+    `fail_after` breaks a stream after that many pieces, to exercise a reply cut short.
+    """
+
+    def __init__(
+        self,
+        handlers: dict[str, ConversationHandler] | None = None,
+        *,
+        script: list[Scripted] | None = None,
+        fail_after: int | None = None,
+    ) -> None:
+        self.handlers: dict[str, ConversationHandler] = dict(handlers or {})
+        self.script: list[Scripted] = list(script or [])
+        self.fail_after = fail_after
+        self.requests: list[ConversationRequest] = []
+
+    def _answer(self, request: ConversationRequest) -> ConversationReply:
+        self.requests.append(request)
+        handler = self.handlers.get(request.purpose)
+        answer: Scripted
+        if handler is not None:
+            answer = handler(request)
+        elif self.script:
+            answer = self.script.pop(0)
+        else:
+            answer = DEFAULT_REPLY
+        if isinstance(answer, ConversationFailed):
+            raise answer
+        size = sum(len(b.text) for b in request.system) + sum(len(m.text) for m in request.messages)
+        usage = {"input_tokens": size // 4, "output_tokens": 0}
+        metering.record_model_call("fake", request.model, request.purpose, usage)
+        if isinstance(answer, dict):
+            return ConversationReply(text="", model=request.model, usage=usage, data=answer)
+        return ConversationReply(text=answer, model=request.model, usage=usage)
+
+    def stream(self, request: ConversationRequest) -> _ScriptedStream:
+        return _ScriptedStream(self._answer(request), self.fail_after)
+
+    def complete(self, request: ConversationRequest) -> ConversationReply:
+        return self._answer(request)
