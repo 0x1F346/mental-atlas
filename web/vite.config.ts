@@ -17,5 +17,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
+    // The Ljós test reads the stylesheet's text to check that reduced motion stops him.
+    css: true,
   },
 })

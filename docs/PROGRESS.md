@@ -3,7 +3,7 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: the unattended night of D-089. M6-T5 is done and merged (2026-12-07, D-090); M7 is next.
+- Current task: the unattended night of D-089. M6-T5 (D-090) and M7 (D-091) are done and merged (2026-12-07); M8 is next.
 - Next step for Claude Code: one unattended night agreed by the owner (D-089): M6-T5, then M7 to M11 in order, without a stop between milestones while `make verify` and `make e2e-scratch` pass; up to 15 dollars of live calls on invented fixtures; stop before M12.
 - Next step for the owner: restart `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
@@ -63,7 +63,7 @@ Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the ma
 - [x] M6F Fixes from the first real session (D-075)
 
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
-- [ ] M7 The space shell and home
+- [x] M7 The space shell and home (built unattended under D-089, before the Stage A gate; for the owner's review)
 - [ ] M8 Conversation backbone
 - [ ] M9 The safety floor
 - [ ] M10 Conversation into the atlas
@@ -132,6 +132,13 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
+### M7 The space shell and home: done, merged 2026-12-07
+- [x] M7-T1: The map at `/atlas`; navigation with the three layers.
+- [x] M7-T2: The `Ljos` component with four states and reduced motion.
+- [x] M7-T3: `GET /home` and the home page.
+- [x] M7-T4: Phone-width layouts.
+- [x] M7-T5: Browser tests for the new routes.
+
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
 - [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
 - [x] M6R-T2: Migration: `deleted_at`, `deleted_reason`; `review_decisions`, `item_edits`; `review_mode` per source kind.
@@ -145,6 +152,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M7 The space shell and home (2026-12-07), branch `m7-space-shell`, merged into `main` under D-089
+- Built, in one commit because the five tasks share `App.tsx` and the stylesheet: the map at `/atlas` and home at `/`; the top bar grouped by layer (T1); the `Ljos` component, drawn in SVG from the design tokens, with four states, a glow and reduced motion (T2); `GET /home` and the home page with a fixed greeting and the capture button (T3); a two-row top bar at phone width (T4); a browser test for home and the new routes (T5). Choices in D-091.
+- Done when, each checked:
+  - `make verify` and the browser tests pass: `make verify` (336 backend, 74 web tests) and `make e2e-scratch` (8 passed). `make e2e` itself was not run: it signs in to the stack that holds the real session (D-087).
+  - Home shows Ljós at 1440 and 390 px wide: `e2e/home.spec.ts` at both widths (Ljós visible and centred, no sideways scrolling on home, atlas and sources, the corner link and Alt+L lead back), and screenshots of home and the atlas at both widths looked at by eye.
+- Component tests: each of the four states and its accessible name, the body, two ears, five-pointed star and glow, no focus, the decorative copy hidden from assistive technology, and motion per state stopped under reduced motion.
+- Not verified: a screen reader was not tried. The states other than listening have been seen only in tests, since nothing sets them until M8 and M9. How he looks is my drawing from four lines of description; it needs the owner's eye.
+- Departure: one commit for five tasks.
+
 ### M6R Review, edits and soft deletion (2026-12-05), branch `m6r-review-edits`, merged into `main`
 - Built, one commit per task: `needs_review` in the vocabulary (version 2); soft deletion on statements, nodes, edges and evidence, with `review_decisions`, `item_edits` and `user_settings`; one live-rows filter on every ORM read, with `all_rows` as the only way past it and a test listing the modules allowed to use it; the pipeline pausing at `needs_review` after matching, with commit applying the owner's decisions; decisions carried to a new proposal by fingerprint; the review queue and window; edit, delete, restore, merge and split after commit as worker jobs, re-applied by fingerprint after a reprocess; the deleted list, purge and review settings; quality counts; a browser test. Decisions D-065 to D-073.
 - Done when, each checked by a test:

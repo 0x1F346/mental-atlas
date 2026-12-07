@@ -29,6 +29,7 @@ export type DeletedItem = Schemas['DeletedItemOut']
 export type Settings = Schemas['SettingsOut']
 export type QualityReport = Schemas['QualityReport']
 export type QualityCounts = Schemas['QualityCounts']
+export type Home = Schemas['HomeOut']
 
 let csrfToken: string | null = null
 

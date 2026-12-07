@@ -2308,3 +2308,249 @@ a.quiet-link {
   display: grid;
   gap: 0.4rem;
 }
+
+/* --- Navigation layers (M7) ------------------------------------------------ */
+
+.nav-layer {
+  display: flex;
+  align-items: center;
+  gap: 0.1rem;
+  padding-left: 0.75rem;
+  margin-left: 0.5rem;
+  border-left: 1px solid var(--line-2);
+}
+
+.nav-layer:first-child {
+  border-left: 0;
+  margin-left: 0;
+  padding-left: 0;
+}
+
+.nav-layer-name {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+  padding-right: 0.25rem;
+}
+
+/* --- Ljós (M7) ------------------------------------------------------------- */
+
+.ljos {
+  display: block;
+  overflow: visible;
+}
+
+.ljos-figure,
+.ljos-eyes,
+.ljos-ears,
+.ljos-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.ljos-figure {
+  animation: ljos-breathe 6s ease-in-out infinite;
+}
+
+.ljos-eyes {
+  animation: ljos-blink 7s infinite;
+}
+
+.ljos-glow {
+  animation: ljos-glow 6s ease-in-out infinite;
+}
+
+/* Listening: a slow tilt of the head. */
+.ljos[data-state='listening'] .ljos-ears {
+  animation: ljos-tilt 9s ease-in-out infinite;
+}
+
+.ljos[data-state='curious'] .ljos-figure {
+  animation-duration: 4.5s;
+}
+
+.ljos[data-state='curious'] .ljos-ears {
+  animation: ljos-tilt 5s ease-in-out infinite;
+}
+
+.ljos[data-state='playful'] .ljos-figure {
+  animation: ljos-bob 2.8s ease-in-out infinite;
+}
+
+/* Quiet: dimmer and almost still. */
+.ljos[data-state='quiet'] {
+  opacity: 0.8;
+}
+
+.ljos[data-state='quiet'] .ljos-figure {
+  animation-duration: 10s;
+}
+
+.ljos[data-state='quiet'] .ljos-glow {
+  animation: none;
+}
+
+@keyframes ljos-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.025);
+  }
+}
+
+@keyframes ljos-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes ljos-blink {
+  0%,
+  96%,
+  100% {
+    transform: scaleY(1);
+  }
+  98% {
+    transform: scaleY(0.1);
+  }
+}
+
+@keyframes ljos-tilt {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-3deg);
+  }
+}
+
+@keyframes ljos-glow {
+  0%,
+  100% {
+    opacity: 0.85;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ljos * {
+    animation: none !important;
+  }
+}
+
+.ljos-corner {
+  display: flex;
+  border-radius: 999px;
+}
+
+.ljos-corner:hover {
+  filter: brightness(1.2);
+}
+
+/* --- Home (M7) ------------------------------------------------------------- */
+
+.home {
+  min-height: calc(100dvh - var(--topbar-h));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 2rem 1.25rem 3rem;
+  text-align: center;
+}
+
+.home-greeting {
+  font-size: 2rem;
+  margin: 0 0 1rem;
+}
+
+.home-cards {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  width: 100%;
+  max-width: 880px;
+}
+
+.home-cards li {
+  flex: 0 1 260px;
+  display: flex;
+}
+
+.home-card {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--card);
+  color: var(--text);
+  text-decoration: none;
+  text-align: left;
+}
+
+.home-card:hover {
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.home-capture {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.home-card-title {
+  font-weight: 600;
+}
+
+.home-card-detail {
+  color: var(--text-2);
+  font-size: 0.9rem;
+}
+
+@media (max-width: 760px) {
+  /* Two rows on a phone: the name and the corner, then the tools. */
+  .topbar nav {
+    gap: 0.1rem;
+    order: 3;
+    width: 100%;
+  }
+
+  .topbar nav a {
+    padding: 0.5rem 0.7rem;
+  }
+
+  .nav-layer {
+    padding-left: 0.4rem;
+    margin-left: 0.2rem;
+  }
+
+  .nav-layer-name {
+    display: none;
+  }
+
+  .home-greeting {
+    font-size: 1.6rem;
+  }
+
+  .home-cards li {
+    flex-basis: 100%;
+  }
+}
