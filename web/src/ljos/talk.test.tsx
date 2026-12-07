@@ -77,11 +77,15 @@ test('a first message starts a conversation and shows the reply as it is written
   fireEvent.keyDown(box, { key: 'Enter' })
 
   const list = screen.getByRole('list', { name: 'Conversation' })
-  await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2))
-  const [mine, his] = within(list).getAllByRole('listitem')
+  // The second item is first the reply being written; wait for its words.
+  await waitFor(() => {
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(items[1]).toHaveTextContent('I am listening.')
+  })
+  const [mine] = within(list).getAllByRole('listitem')
   expect(mine).toHaveTextContent('You')
   expect(mine).toHaveTextContent('An invented line.')
-  expect(his).toHaveTextContent('I am listening.')
   expect(box).toHaveValue('')
   expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1')
   expect(screen.getByRole('button', { name: 'End conversation' })).toBeInTheDocument()
@@ -229,4 +233,35 @@ test('with nothing waiting there is no link to the review window', async () => {
   show('/talk/c1')
   await screen.findByText('An invented line.')
   expect(screen.queryByRole('link', { name: 'See what Ljós heard' })).toBeNull()
+})
+
+test('a reply that rests on the atlas shows what it cites, each opening its evidence', async () => {
+  const cited = [
+    { kind: 'node', id: 'n1', label: 'going quiet', node_id: 'n1', status: 'stated' },
+    { kind: 'node', id: 'n2', label: 'shame', node_id: 'n2', status: 'hypothesis' },
+    { kind: 'statement', id: 's1', label: '\u201cI went quiet\u201d', node_id: null },
+  ]
+  stub({
+    'GET /conversations/c1': () =>
+      json({
+        ...OPEN,
+        turns: [turn(0, 'owner', 'An invented question.'), { ...turn(1, 'ljos', 'You went quiet.'), cited }],
+      }),
+  })
+  show('/talk/c1')
+  const list = await screen.findByRole('list', { name: 'What this rests on' })
+  const links = within(list).getAllByRole('link')
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/atlas?node=n1', '/atlas?node=n2'])
+  expect(links[1]).toHaveTextContent('shame (a guess)')
+  expect(within(list).getByText('\u201cI went quiet\u201d').tagName).toBe('SPAN')
+})
+
+test('a reply that cites nothing shows no list', async () => {
+  stub({
+    'GET /conversations/c1': () =>
+      json({ ...OPEN, turns: [turn(0, 'owner', 'A line.'), turn(1, 'ljos', 'That sounds long.')] }),
+  })
+  show('/talk/c1')
+  await screen.findByText('That sounds long.')
+  expect(screen.queryByRole('list', { name: 'What this rests on' })).toBeNull()
 })

@@ -21,7 +21,7 @@ from atlas.db import atlas_store
 from atlas.db.models import Conversation, ConversationTurn, Job, Run, Segment, Source, Speaker
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerRole
-from atlas.pipeline import queue
+from atlas.pipeline import memory, queue
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.speakers import apply_roles
 from atlas.pipeline.stages import Defer, Next, Outcome, Stage, Wait
@@ -202,6 +202,18 @@ def chat_stage(ctx: StageContext) -> Outcome:
     if any(stage in WRITING for stage in others):
         # The batch before is being written to the atlas. Let it finish first.
         return Defer(BUSY_RETRY_SECONDS)
+
+    # A conversation that has ended gets its summary, once, for the next one's context.
+    for conversation in session.scalars(
+        select(Conversation).where(
+            Conversation.source_id == source.id,
+            Conversation.ended_at.is_not(None),
+            Conversation.summary.is_(None),
+        )
+    ):
+        memory.summarise(
+            session, conversation, ctx.providers.conversation, ctx.settings, ctx.run.id
+        )
 
     added = add_segments(session, source)
     start = committed_through(session, source.id)

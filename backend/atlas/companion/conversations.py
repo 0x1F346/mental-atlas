@@ -117,6 +117,7 @@ def add_turn(
     prompt_version: str | None = None,
     safety_class: str | None = None,
     offers_plan: bool = False,
+    cited: list[dict[str, str]] | None = None,
 ) -> ConversationTurn:
     latest = session.scalar(
         select(func.max(ConversationTurn.idx)).where(
@@ -134,6 +135,7 @@ def add_turn(
         prompt_version=prompt_version,
         safety_class=safety_class,
         offers_plan=offers_plan,
+        cited=cited or [],
     )
     session.add(turn)
     session.flush()

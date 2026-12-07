@@ -55,6 +55,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companion/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notes
+         * @description What Ljós noted, newest first: nothing he keeps is hidden from the owner.
+         */
+        get: operations["list_notes_api_v1_companion_notes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/connections": {
         parameters: {
             query?: never;
@@ -859,6 +879,28 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /**
+         * CitedOut
+         * @description An atlas item a reply rests on, as a chip that opens its evidence.
+         */
+        CitedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "node" | "edge" | "statement";
+            /** Label */
+            label: string;
+            /** Node Id */
+            node_id?: string | null;
+            /** Status */
+            status?: string | null;
+        };
         /** ComparisonOut */
         ComparisonOut: {
             concepts: components["schemas"]["ConceptDiff"];
@@ -1442,6 +1484,40 @@ export interface components {
          * @enum {string}
          */
         NodeType: "person" | "group" | "situation" | "event" | "feeling" | "sensation" | "belief" | "behaviour" | "need" | "value" | "goal" | "trait" | "role" | "pattern" | "tension" | "blind_spot" | "unsorted";
+        /** NoteOut */
+        NoteOut: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Span */
+            span: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "provisional" | "linked" | "dismissed";
+            /** Statement Id */
+            statement_id: string | null;
+            /** Text */
+            text: string;
+            /**
+             * Turn Id
+             * Format: uuid
+             */
+            turn_id: string;
+        };
         /**
          * NoticedBy
          * @description Who has noticed a node or relationship. Computed from evidence, never set by hand.
@@ -2299,6 +2375,8 @@ export interface components {
         };
         /** TurnOut */
         TurnOut: {
+            /** Cited */
+            cited?: components["schemas"]["CitedOut"][];
             /**
              * Created At
              * Format: date-time
@@ -2432,6 +2510,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_notes_api_v1_companion_notes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteOut"][];
                 };
             };
             /** @description Client Error */

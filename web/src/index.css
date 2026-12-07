@@ -2830,6 +2830,42 @@ a.quiet-link {
   font-size: 0.9rem;
 }
 
+/* --- What a reply rests on (M11) ------------------------------------------ */
+
+.turn-cited {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cited-chip {
+  display: inline-block;
+  max-width: 22rem;
+  padding: 0.15rem 0.6rem;
+  border: 1px solid var(--accent-soft);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--text-2);
+  text-decoration: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+a.cited-chip:hover,
+a.cited-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.cited-guess {
+  font-style: italic;
+}
+
 /* --- What Ljós heard, waiting for review (M10) ----------------------------- */
 
 .talk-review {

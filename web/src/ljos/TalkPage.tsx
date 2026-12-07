@@ -203,6 +203,22 @@ export default function TalkPage() {
           <li key={turn.id} className={`turn turn-${turn.role}`}>
             <span className="turn-who">{turn.role === 'owner' ? 'You' : 'Ljós'}</span>
             <p>{turn.text}</p>
+            {turn.cited && turn.cited.length > 0 && (
+              <ul className="turn-cited" aria-label="What this rests on">
+                {turn.cited.map((item) => (
+                  <li key={`${item.kind}-${item.id}`}>
+                    {item.node_id ? (
+                      <Link to={`/atlas?node=${item.node_id}`} className="cited-chip">
+                        {item.label}
+                        {item.status === 'hypothesis' && <span className="cited-guess"> (a guess)</span>}
+                      </Link>
+                    ) : (
+                      <span className="cited-chip">{item.label}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
             {(turn.script === 'crisis' || turn.script === 'crisis_followup') && <PlanContacts />}
             {turn.offers_plan && turn.script !== 'crisis' && turn.script !== 'crisis_followup' && (
               <Link to="/plan" className="turn-plan">

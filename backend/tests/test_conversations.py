@@ -83,13 +83,14 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         assert [t.input_mode for t in turns] == ["typed", None, "typed", None]
         # Ljós's turns never point at a segment; his carry the model and prompt version.
         assert all(t.segment_id is None for t in turns)
-        assert turns[1].prompt_version == "standin_v0" and turns[1].model
+        assert turns[1].prompt_version == "standin_v0+grounding_v1" and turns[1].model
         assert turns[0].model is None and turns[0].prompt_version is None
         state = session.scalars(select(CompanionState)).one()
         assert str(state.last_conversation_id) == conversation["id"] and state.last_seen_at
         # Each reply's call is kept, with counts only.
         calls = session.scalars(select(ProviderCall)).all()
-        assert [c.purpose for c in calls] == ["safety_check", "reply"] * 2
+        # The check, the embedding of the message for retrieval, then the reply.
+        assert [c.purpose for c in calls] == ["safety_check", "embed", "reply"] * 2
 
 
 def test_starting_again_returns_the_open_conversation_until_it_ends(
@@ -153,21 +154,17 @@ def test_an_unknown_conversation_is_not_found(signed_in: TestClient) -> None:
     assert turn.status_code == 404
 
 
-@pytest.mark.parametrize("fail_after", [None, 2])
 def test_when_the_model_fails_the_owner_turn_is_kept_and_a_fixed_line_is_said(
-    signed_in: TestClient, providers: Providers, fail_after: int | None
+    signed_in: TestClient, providers: Providers
 ) -> None:
-    model = scripted(providers)
-    if fail_after is None:
-        model.script = [ConversationFailed("model_unavailable")]
-    else:
-        model.script = ["One two three four."]
-        model.fail_after = fail_after
+    # A reply is checked whole before any of it is shown (M11), so a failure never
+    # leaves half a reply on the screen.
+    scripted(providers).script = [ConversationFailed("model_unavailable")]
     conversation = signed_in.post(f"{API}/conversations", json={}).json()
     events = say(signed_in, conversation["id"], "An invented line.")
     kinds = [event["type"] for event in events]
     assert kinds[0] == "owner_turn" and kinds[-2:] == ["failed", "ljos_turn"]
-    assert kinds.count("delta") == (fail_after or 0)
+    assert kinds.count("delta") == 0
     assert events[-2]["code"] == "model_unavailable"
     assert events[-1]["turn"]["text"] == FALLBACK_TEXT
     turns = signed_in.get(f"{API}/conversations/{conversation['id']}").json()["turns"]
@@ -196,7 +193,7 @@ def test_the_context_keeps_the_latest_turns_and_starts_with_the_owner() -> None:
     context = build_context("quiet", turns)
     assert context.messages[0].role == "owner" and context.messages[-1].text == turns[-1].text
     assert RECENT_TURNS - 1 <= len(context.messages) <= RECENT_TURNS
-    assert "quiet" in context.system[1].text and context.prompt_version == "standin_v0"
+    assert "quiet" in context.system[1].text and context.prompt_version == "standin_v0+grounding_v1"
 
 
 def test_the_standing_prompt_leaves_its_note_for_people_out() -> None:

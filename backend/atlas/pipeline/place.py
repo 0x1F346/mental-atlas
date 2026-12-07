@@ -8,11 +8,13 @@ import uuid
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from atlas.companion import brief
 from atlas.db.models import Evidence, MapLayout, MapPosition, Statement
 from atlas.domain.generated.vocabulary import LifeArea, NodeType
 from atlas.graph.geometry import Geometry
 from atlas.graph.layout import ToPlace, band_for, place, trade_places
 from atlas.graph.store import GraphNode, load_graph
+from atlas.pipeline import memory
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import Next, Outcome
 
@@ -190,4 +192,8 @@ def place_new_concepts(session: Session, user_id: uuid.UUID) -> int:
 
 def place_stage(ctx: StageContext) -> Outcome:
     placed = place_new_concepts(ctx.session, ctx.user_id)
-    return Next(None, usage={"placed": placed})
+    # The atlas has changed: what Ljós noted is tied to what was committed, and the
+    # standing page he is given is written again (M11).
+    linked = memory.link_notes(ctx.session, ctx.source.id)
+    brief.rebuild(ctx.session, ctx.user_id, ctx.run.id)
+    return Next(None, usage={"placed": placed, "notes_linked": linked})

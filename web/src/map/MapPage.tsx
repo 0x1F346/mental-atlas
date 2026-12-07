@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 
 import { api, unwrap, type Source } from '../api/client'
 import { NODE_TYPES, type NodeType } from '../api/generated/vocabulary'
@@ -72,7 +72,9 @@ export default function MapPage() {
     times: new Set(),
     categories: new Set(),
   })
-  const [nodeId, setNodeId] = useState<string | null>(null)
+  // `?node=<id>` opens the map on that concept's evidence, as a chip under a reply does.
+  const [params] = useSearchParams()
+  const [nodeId, setNodeId] = useState<string | null>(params.get('node'))
   const [edgeId, setEdgeId] = useState<string | null>(null)
   const [node, setNode] = useState<NodeDetail | null>(null)
   const [evidence, setEvidence] = useState<Evidence | null>(null)

@@ -246,6 +246,8 @@ class Conversation(Row):
     opened_from: Mapped[str | None]
     summary: Mapped[str | None]
     summary_run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+    # What the summary left open, as short lines. Derived with the summary.
+    open_threads: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
 
 
 class ConversationTurn(Row):
@@ -279,6 +281,35 @@ class CompanionState(Row):
         _fk("conversations.id", "SET NULL")
     )
     sensitive_tiers_opened: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
+class ProfileBrief(Row):
+    """A short standing page on what the atlas holds. Derived; rebuilt by the worker
+    after a commit or an owner's edit. One row per user."""
+
+    __tablename__ = "profile_briefs"
+
+    body: Mapped[str]
+    token_count: Mapped[int]
+    built_from_commit: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+    built_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class CompanionNote(Row):
+    """Something Ljós noticed in an owner turn: an exact span of it and his short note.
+    Provisional until the pipeline's statement for the same words is committed."""
+
+    __tablename__ = "companion_notes"
+
+    conversation_id: Mapped[uuid.UUID] = mapped_column(_fk("conversations.id"))
+    turn_id: Mapped[uuid.UUID] = mapped_column(_fk("conversation_turns.id"))
+    quote_start: Mapped[int]
+    quote_end: Mapped[int]
+    text: Mapped[str]
+    state: Mapped[str] = mapped_column(default="provisional", server_default="provisional")
+    statement_id: Mapped[uuid.UUID | None] = mapped_column(_fk("statements.id", "SET NULL"))
+    played_back_at: Mapped[datetime.datetime | None]
 
 
 # --- Safety -----------------------------------------------------------------

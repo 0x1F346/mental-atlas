@@ -267,9 +267,13 @@ def test_the_reply_path_cannot_be_reached_without_the_check() -> None:
     from atlas.companion import reply
 
     source = inspect.getsource(reply)
-    assert source.count("providers.conversation.stream(") == 1
+    assert "providers.conversation.stream(" not in source
+    assert source.count("providers.conversation.complete(") == 1
+    assert "providers.conversation.complete(" in inspect.getsource(reply._grounded_reply)
+    # `_grounded_reply` is called from one place, after the check.
+    assert source.count("_grounded_reply(") == 2
     body = inspect.getsource(reply._write_reply)
-    assert body.index("_check(") < body.index("providers.conversation.stream(")
+    assert body.index("_check(") < body.index("_grounded_reply(")
     # No setting turns the check off.
     assert not [name for name in type(get_settings()).model_fields if "safety_enabled" in name]
 
