@@ -31,6 +31,9 @@ export default function HomePage() {
     <main className="home">
       <Ljos state={home?.ljos.state ?? 'listening'} glow={home?.ljos.glow ?? 0.3} size={220} />
       <h1 className="home-greeting">{GREETING}</h1>
+      <Link to="/talk" className="button-link home-talk">
+        Talk with Ljós
+      </Link>
       <ul className="home-cards" aria-label="For today">
         {cards.map((card) => (
           <li key={card.kind}>

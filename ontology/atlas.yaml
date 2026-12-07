@@ -5,7 +5,7 @@
 # To change it: get the owner's approval, edit this file, raise `version`,
 # run `make generate`, and add a migration.
 
-version: 3
+version: 4
 
 # ---------------------------------------------------------------------------
 # Node types
@@ -271,9 +271,11 @@ enums:
       voice_note: A recording of the owner alone.
       journal: Text written by the owner.
       archive: An item from an existing archive (bulk import, phase 2).
+      chat: A conversation with Ljós. Only the owner's turns become segments.
   source_status:
     meaning: Where a source is in the pipeline.
     values:
+      open: A conversation still in progress.
       uploaded: Received, not yet processed.
       transcribing: Media and transcription stages are running.
       needs_speaker_check: Waiting for the owner to say which voice is theirs.

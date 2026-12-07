@@ -1,0 +1,214 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import type { FormEvent, KeyboardEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+
+import { api, ApiFailure, unwrap, type Conversation, type Turn } from '../api/client'
+import Ljos from './Ljos'
+import { readEvents } from './stream'
+
+const FAILED = 'That did not go through. What you wrote is still in the box.'
+
+/**
+ * A conversation with Ljós, full screen (plan v2 section 10). `/talk` picks up the open
+ * conversation or waits for a first message; `/talk/:id` shows one conversation.
+ */
+export default function TalkPage() {
+  const { conversationId } = useParams()
+  const navigate = useNavigate()
+  const [conversation, setConversation] = useState<Conversation | null>(null)
+  const [turns, setTurns] = useState<Turn[]>([])
+  // Ljós's reply while it is being written. Replaced by the stored turn at the end.
+  const [writing, setWriting] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+  const loaded = useRef<string | null>(null)
+  const end = useRef<HTMLDivElement | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    async function load() {
+      try {
+        if (conversationId) {
+          if (loaded.current === conversationId) return
+          const found = unwrap(
+            await api.GET('/api/v1/conversations/{conversation_id}', {
+              params: { path: { conversation_id: conversationId } },
+            }),
+          )
+          if (cancelled) return
+          loaded.current = found.id
+          setConversation(found)
+          setTurns(found.turns)
+        } else {
+          const all = unwrap(await api.GET('/api/v1/conversations'))
+          if (cancelled) return
+          const open = all.find((row) => row.ended_at === null)
+          if (open) {
+            navigate(`/talk/${open.id}`, { replace: true })
+            return
+          }
+          loaded.current = null
+          setConversation(null)
+          setTurns([])
+        }
+        setError(null)
+      } catch (failure) {
+        if (cancelled) return
+        if (failure instanceof ApiFailure && failure.code === 'conversation_not_found') {
+          navigate('/talk', { replace: true })
+          return
+        }
+        setError('Could not load the conversation.')
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [conversationId, navigate])
+
+  useEffect(() => {
+    end.current?.scrollIntoView?.({ block: 'end' })
+  }, [turns, writing])
+
+  const send = useCallback(
+    async (text: string) => {
+      setBusy(true)
+      setError(null)
+      try {
+        let current = conversation
+        if (!current) {
+          current = unwrap(await api.POST('/api/v1/conversations', { body: { opened_from: 'talk' } }))
+          loaded.current = current.id
+          setConversation(current)
+          setTurns(current.turns)
+          navigate(`/talk/${current.id}`, { replace: true })
+        }
+        const result = await api.POST('/api/v1/conversations/{conversation_id}/turns', {
+          params: { path: { conversation_id: current.id } },
+          body: { text },
+          parseAs: 'stream',
+        })
+        if (!result.response.ok || !result.data) {
+          setError(FAILED)
+          return
+        }
+        setDraft('')
+        for await (const event of readEvents(result.data as ReadableStream<Uint8Array>)) {
+          if (event.type === 'owner_turn' && event.turn) {
+            const said = event.turn
+            setTurns((before) => [...before, said])
+            setWriting('')
+          } else if (event.type === 'delta') {
+            setWriting((before) => (before ?? '') + (event.text ?? ''))
+          } else if (event.type === 'failed') {
+            // What was written so far is not kept; the stored turn that follows is.
+            setWriting('')
+          } else if (event.type === 'ljos_turn' && event.turn) {
+            const said = event.turn
+            setTurns((before) => [...before, said])
+            setWriting(null)
+          }
+        }
+      } catch {
+        setError(FAILED)
+      } finally {
+        setWriting(null)
+        setBusy(false)
+      }
+    },
+    [conversation, navigate],
+  )
+
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    const text = draft.trim()
+    if (text && !busy) void send(text)
+  }
+
+  function onKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault()
+      const text = draft.trim()
+      if (text && !busy) void send(text)
+    }
+  }
+
+  async function endConversation() {
+    if (!conversation) return
+    try {
+      const ended = unwrap(
+        await api.POST('/api/v1/conversations/{conversation_id}/end', {
+          params: { path: { conversation_id: conversation.id } },
+        }),
+      )
+      setConversation(ended)
+    } catch {
+      setError('Could not end the conversation.')
+    }
+  }
+
+  const ended = conversation?.ended_at != null
+  return (
+    <main className="talk">
+      <header className="talk-head">
+        <Ljos state={conversation?.state ?? 'listening'} size={64} />
+        <h1>Ljós</h1>
+        {conversation && !ended && turns.length > 0 && (
+          <button type="button" className="quiet small" onClick={endConversation} disabled={busy}>
+            End conversation
+          </button>
+        )}
+      </header>
+
+      <ol className="talk-turns" aria-label="Conversation" aria-busy={loading}>
+        {turns.map((turn) => (
+          <li key={turn.id} className={`turn turn-${turn.role}`}>
+            <span className="turn-who">{turn.role === 'owner' ? 'You' : 'Ljós'}</span>
+            <p>{turn.text}</p>
+          </li>
+        ))}
+        {writing !== null && (
+          <li className="turn turn-ljos turn-writing" aria-live="polite">
+            <span className="turn-who">Ljós</span>
+            <p>{writing || '…'}</p>
+          </li>
+        )}
+      </ol>
+      <div ref={end} />
+
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+
+      {ended ? (
+        <p className="talk-ended">
+          This conversation has ended. <Link to="/talk">Start a new one</Link>
+        </p>
+      ) : (
+        <form className="talk-form" onSubmit={submit}>
+          <label htmlFor="talk-input" className="visually-hidden">
+            Write to Ljós
+          </label>
+          <textarea
+            id="talk-input"
+            rows={2}
+            value={draft}
+            placeholder="Write to Ljós"
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={onKeyDown}
+          />
+          <button type="submit" disabled={busy || !draft.trim()}>
+            Send
+          </button>
+        </form>
+      )}
+    </main>
+  )
+}

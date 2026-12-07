@@ -75,6 +75,79 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Conversations */
+        get: operations["list_conversations_api_v1_conversations_get"];
+        put?: never;
+        /**
+         * Start Conversation
+         * @description The conversation of this sitting: the open one if there is one (200), otherwise a
+         *     new one (201).
+         */
+        post: operations["start_conversation_api_v1_conversations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{conversation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Conversation */
+        get: operations["get_conversation_api_v1_conversations__conversation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{conversation_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** End Conversation */
+        post: operations["end_conversation_api_v1_conversations__conversation_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/conversations/{conversation_id}/turns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Turn */
+        post: operations["add_turn_api_v1_conversations__conversation_id__turns_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deleted": {
         parameters: {
             query?: never;
@@ -836,6 +909,59 @@ export interface components {
             second: components["schemas"]["NodeSummary"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** ConversationDetail */
+        ConversationDetail: {
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "listening" | "curious" | "playful" | "quiet";
+            /** Turn Count */
+            turn_count: number;
+            /** Turns */
+            turns: components["schemas"]["TurnOut"][];
+        };
+        /** ConversationOut */
+        ConversationOut: {
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "listening" | "curious" | "playful" | "quiet";
+            /** Turn Count */
+            turn_count: number;
+        };
+        /** ConversationStart */
+        ConversationStart: {
+            /** Opened From */
+            opened_from?: string | null;
+            /** State */
+            state?: ("listening" | "curious" | "playful" | "quiet") | null;
         };
         /** DeletedItemOut */
         DeletedItemOut: {
@@ -1775,7 +1901,7 @@ export interface components {
          * @description What sort of input a source is.
          * @enum {string}
          */
-        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive";
+        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat";
         /** SourceOut */
         SourceOut: {
             /** Audio Media Id */
@@ -1817,7 +1943,7 @@ export interface components {
          * @description Where a source is in the pipeline.
          * @enum {string}
          */
-        SourceStatus: "uploaded" | "transcribing" | "needs_speaker_check" | "extracting" | "needs_review" | "placing" | "ready" | "failed";
+        SourceStatus: "open" | "uploaded" | "transcribing" | "needs_speaker_check" | "extracting" | "needs_review" | "placing" | "ready" | "failed";
         /** SpeakerOut */
         SpeakerOut: {
             /** Confidence */
@@ -2083,6 +2209,53 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * TurnEvent
+         * @description One line of the reply stream, as JSON followed by a newline.
+         *
+         *     `owner_turn` comes first, with the stored turn. `delta` carries the next piece of
+         *     Ljós's reply. `failed` says the reply could not be written; the pieces so far are
+         *     to be discarded. `ljos_turn` comes last, with the stored turn whose text is kept.
+         */
+        TurnEvent: {
+            /** Code */
+            code?: string | null;
+            /** Text */
+            text?: string | null;
+            turn?: components["schemas"]["TurnOut"] | null;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "owner_turn" | "delta" | "failed" | "ljos_turn";
+        };
+        /** TurnIn */
+        TurnIn: {
+            /** Text */
+            text: string;
+        };
+        /** TurnOut */
+        TurnOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Idx */
+            idx: number;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "owner" | "ljos";
+            /** Text */
+            text: string;
+        };
         /** UploadTarget */
         UploadTarget: {
             /** Expires In */
@@ -2230,6 +2403,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_conversations_api_v1_conversations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_conversation_api_v1_conversations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConversationStart"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_conversation_api_v1_conversations__conversation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    end_conversation_api_v1_conversations__conversation_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_turn_api_v1_conversations__conversation_id__turns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TurnIn"];
+            };
+        };
+        responses: {
+            /** @description The owner's turn, then Ljós's reply as it is written, one event to a line. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["TurnEvent"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/x-ndjson": components["schemas"]["ErrorResponse"];
                 };
             };
         };

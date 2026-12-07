@@ -1,0 +1,162 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { afterEach, expect, test, vi } from 'vitest'
+
+import TalkPage from './TalkPage'
+
+afterEach(() => vi.unstubAllGlobals())
+
+const AT = '2026-03-02T18:00:00Z'
+const OPEN = { id: 'c1', started_at: AT, ended_at: null, state: 'listening', turn_count: 0 }
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
+}
+
+function ndjson(events: unknown[]) {
+  return new Response(events.map((event) => JSON.stringify(event) + '\n').join(''), {
+    status: 200,
+    headers: { 'content-type': 'application/x-ndjson' },
+  })
+}
+
+function turn(idx: number, role: 'owner' | 'ljos', text: string) {
+  return { id: `t${idx}`, idx, role, text, created_at: AT }
+}
+
+type Handler = (request: Request) => Response | Promise<Response>
+
+function stub(routes: Record<string, Handler>) {
+  const calls: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const key = `${request.method} ${new URL(request.url).pathname.replace('/api/v1', '')}`
+      calls.push(key)
+      const handler = routes[key]
+      if (!handler) throw new Error(`no stub for ${key}`)
+      return handler(request)
+    }),
+  )
+  return calls
+}
+
+function Where() {
+  return <output data-testid="where">{useLocation().pathname}</output>
+}
+
+function show(path: string) {
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/talk/:conversationId?" element={<TalkPage />} />
+      </Routes>
+      <Where />
+    </MemoryRouter>,
+  )
+}
+
+test('a first message starts a conversation and shows the reply as it is written', async () => {
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'POST /conversations': () => json({ ...OPEN, turns: [] }, 201),
+    'POST /conversations/c1/turns': async (request) => {
+      expect(await request.json()).toEqual({ text: 'An invented line.' })
+      return ndjson([
+        { type: 'owner_turn', turn: turn(0, 'owner', 'An invented line.') },
+        { type: 'delta', text: 'I am ' },
+        { type: 'delta', text: 'listening.' },
+        { type: 'ljos_turn', turn: turn(1, 'ljos', 'I am listening.') },
+      ])
+    },
+  })
+  show('/talk')
+  const box = await screen.findByLabelText('Write to Ljós')
+  expect(screen.queryByRole('button', { name: 'End conversation' })).toBeNull()
+  fireEvent.change(box, { target: { value: 'An invented line.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+
+  const list = screen.getByRole('list', { name: 'Conversation' })
+  await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(2))
+  const [mine, his] = within(list).getAllByRole('listitem')
+  expect(mine).toHaveTextContent('You')
+  expect(mine).toHaveTextContent('An invented line.')
+  expect(his).toHaveTextContent('I am listening.')
+  expect(box).toHaveValue('')
+  expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1')
+  expect(screen.getByRole('button', { name: 'End conversation' })).toBeInTheDocument()
+  expect(calls).toEqual(['GET /conversations', 'POST /conversations', 'POST /conversations/c1/turns'])
+})
+
+test('opening /talk picks up the conversation that is still open', async () => {
+  stub({
+    'GET /conversations': () => json([{ ...OPEN, id: 'c7', turn_count: 2 }]),
+    'GET /conversations/c7': () =>
+      json({ ...OPEN, id: 'c7', state: 'quiet', turns: [turn(0, 'owner', 'Earlier.'), turn(1, 'ljos', 'I heard you.')] }),
+  })
+  show('/talk')
+  expect(await screen.findByText('I heard you.')).toBeInTheDocument()
+  expect(screen.getByTestId('where')).toHaveTextContent('/talk/c7')
+  expect(screen.getByRole('img', { name: 'Ljós, quiet' })).toBeInTheDocument()
+})
+
+test('when the reply fails, what was written so far gives way to the stored line', async () => {
+  stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [] }),
+    'POST /conversations/c1/turns': () =>
+      ndjson([
+        { type: 'owner_turn', turn: turn(0, 'owner', 'Hello.') },
+        { type: 'delta', text: 'Half a ' },
+        { type: 'failed', code: 'model_unavailable' },
+        { type: 'ljos_turn', turn: turn(1, 'ljos', 'A fixed line.') },
+      ]),
+  })
+  show('/talk/c1')
+  fireEvent.change(await screen.findByLabelText('Write to Ljós'), { target: { value: 'Hello.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+  expect(await screen.findByText('A fixed line.')).toBeInTheDocument()
+  expect(screen.queryByText(/Half a/)).toBeNull()
+})
+
+test('a message that is refused stays in the box', async () => {
+  stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [] }),
+    'POST /conversations/c1/turns': () =>
+      json({ error: { code: 'conversation_ended', message: 'This conversation has ended.' } }, 409),
+  })
+  show('/talk/c1')
+  const box = await screen.findByLabelText('Write to Ljós')
+  fireEvent.change(box, { target: { value: 'Still here.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(await screen.findByRole('alert')).toHaveTextContent('still in the box')
+  expect(box).toHaveValue('Still here.')
+})
+
+test('shift and enter make a new line instead of sending', async () => {
+  const calls = stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [] }),
+    'POST /conversations/c1/turns': () => ndjson([]),
+  })
+  show('/talk/c1')
+  const box = await screen.findByLabelText('Write to Ljós')
+  fireEvent.change(box, { target: { value: 'One' } })
+  // The key is left to the box, which adds the line; nothing is sent.
+  expect(fireEvent.keyDown(box, { key: 'Enter', shiftKey: true })).toBe(true)
+  expect(box).toHaveValue('One')
+  expect(calls).toEqual(['GET /conversations/c1'])
+  // A plain Enter is taken over and sends.
+  expect(fireEvent.keyDown(box, { key: 'Enter' })).toBe(false)
+})
+
+test('an ended conversation is read-only and offers a new one', async () => {
+  stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [turn(0, 'owner', 'Hello.'), turn(1, 'ljos', 'Hello.')] }),
+    'POST /conversations/c1/end': () =>
+      json({ ...OPEN, ended_at: AT, turns: [turn(0, 'owner', 'Hello.'), turn(1, 'ljos', 'Hello.')] }),
+  })
+  show('/talk/c1')
+  fireEvent.click(await screen.findByRole('button', { name: 'End conversation' }))
+  expect(await screen.findByText(/This conversation has ended/)).toBeInTheDocument()
+  expect(screen.queryByLabelText('Write to Ljós')).toBeNull()
+  expect(screen.getByRole('link', { name: 'Start a new one' })).toHaveAttribute('href', '/talk')
+})

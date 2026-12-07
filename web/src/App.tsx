@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './auth'
 import HomePage from './home/HomePage'
 import { Icon } from './icons'
 import Ljos from './ljos/Ljos'
+import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
 import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
@@ -29,14 +30,14 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
   { name: 'Act', links: [] },
 ]
 
-/** Alt+L goes to Ljós from anywhere, the keyboard way to the corner link. */
+/** Alt+L opens the conversation with Ljós from anywhere, the keyboard way to the corner link. */
 function useLjosShortcut() {
   const navigate = useNavigate()
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
         event.preventDefault()
-        navigate('/')
+        navigate('/talk')
       }
     }
     window.addEventListener('keydown', onKey)
@@ -77,8 +78,8 @@ function Shell() {
           <NavLink to="/settings">Settings</NavLink>
         </nav>
         <div className="topbar-end">
-          {pathname !== '/' && (
-            <Link to="/" className="ljos-corner" aria-label="Ljós" title="Ljós (Alt+L)" aria-keyshortcuts="Alt+L">
+          {pathname !== '/' && !pathname.startsWith('/talk') && (
+            <Link to="/talk" className="ljos-corner" aria-label="Talk with Ljós" title="Talk with Ljós (Alt+L)" aria-keyshortcuts="Alt+L">
               <Ljos size={40} decorative />
             </Link>
           )}
@@ -103,6 +104,7 @@ export default function App() {
         <Routes>
           <Route element={<Shell />}>
             <Route path="/" element={<HomePage />} />
+            <Route path="/talk/:conversationId?" element={<TalkPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>
               <Route index element={<NoSourceOpen />} />

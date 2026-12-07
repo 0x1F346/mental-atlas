@@ -2554,3 +2554,124 @@ a.quiet-link {
     flex-basis: 100%;
   }
 }
+
+/* --- Conversation with Ljós (M8) ------------------------------------------- */
+
+.home-talk {
+  margin-bottom: 1rem;
+}
+
+.talk {
+  height: calc(100dvh - var(--topbar-h));
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.talk-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.talk-head h1 {
+  font-size: 1.6rem;
+  margin: 0;
+  flex: 1;
+}
+
+.talk-turns {
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem 0;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.turn {
+  max-width: 85%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.turn p {
+  margin: 0;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.turn-who {
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.turn-owner {
+  align-self: flex-end;
+  align-items: flex-end;
+}
+
+.turn-owner p {
+  background: var(--fill-2);
+}
+
+.turn-ljos p {
+  background: var(--card);
+  border: 1px solid var(--accent-soft);
+  font-family: var(--serif);
+  font-size: 1.1rem;
+}
+
+.turn-writing p {
+  color: var(--text-2);
+}
+
+.talk-form {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.talk-form textarea {
+  flex: 1;
+  resize: none;
+}
+
+.talk-ended {
+  color: var(--text-2);
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .talk {
+    /* The top bar is two rows here, so the page sizes itself and the turns scroll with it. */
+    height: auto;
+    min-height: 70dvh;
+    padding: 0.75rem 1rem 1rem;
+  }
+
+  .talk-turns {
+    overflow-y: visible;
+  }
+
+  .talk-form {
+    position: sticky;
+    bottom: 0.5rem;
+    padding: 0.5rem;
+    border-radius: var(--radius);
+    background: var(--glass);
+    backdrop-filter: blur(var(--glass-blur));
+  }
+}

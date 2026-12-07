@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-VOCABULARY_VERSION = 3
+VOCABULARY_VERSION = 4
 
 
 class NodeType(StrEnum):
@@ -122,11 +122,13 @@ class SourceKind(StrEnum):
     VOICE_NOTE = "voice_note"
     JOURNAL = "journal"
     ARCHIVE = "archive"
+    CHAT = "chat"
 
 
 class SourceStatus(StrEnum):
     """Where a source is in the pipeline."""
 
+    OPEN = "open"
     UPLOADED = "uploaded"
     TRANSCRIBING = "transcribing"
     NEEDS_SPEAKER_CHECK = "needs_speaker_check"

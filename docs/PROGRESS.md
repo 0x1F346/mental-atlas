@@ -3,7 +3,7 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: the unattended night of D-089. M6-T5 (D-090) and M7 (D-091) are done and merged (2026-12-07); M8 is next.
+- Current task: the unattended night of D-089. M6-T5 (D-090), M7 (D-091) and M8 (D-092) are done and merged (2026-12-07); M9 is next.
 - Next step for Claude Code: one unattended night agreed by the owner (D-089): M6-T5, then M7 to M11 in order, without a stop between milestones while `make verify` and `make e2e-scratch` pass; up to 15 dollars of live calls on invented fixtures; stop before M12.
 - Next step for the owner: restart `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
@@ -64,7 +64,7 @@ Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the ma
 
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M7 The space shell and home (built unattended under D-089, before the Stage A gate; for the owner's review)
-- [ ] M8 Conversation backbone
+- [x] M8 Conversation backbone (built unattended under D-089; for the owner's review, the stand-in prompt most of all, D-092)
 - [ ] M9 The safety floor
 - [ ] M10 Conversation into the atlas
 - [ ] M11 Memory and grounded replies
@@ -132,6 +132,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
+### M8 Conversation backbone: done, merged 2026-12-07
+- [x] M8-T1: Vocabulary version 4: `chat` and `open`. Migration 0013.
+- [x] M8-T2: `ConversationModel`, the Claude adapter with streaming, the scripted fake.
+- [x] M8-T3: The three tables and the routes. Migration 0014.
+- [x] M8-T4: The companion module with a minimal context (standing prompt is a stand-in, D-092).
+- [x] M8-T5: The conversation screen.
+- [x] M8-T6: The write guard, proven by tests.
+
 ### M7 The space shell and home: done, merged 2026-12-07
 - [x] M7-T1: The map at `/atlas`; navigation with the three layers.
 - [x] M7-T2: The `Ljos` component with four states and reduced motion.
@@ -152,6 +160,17 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M8 Conversation backbone (2026-12-07), branch `m8-conversation`, merged into `main` under D-089
+- Built: vocabulary version 4 with `chat` and `open` (T1, migration 0013); the `ConversationModel` interface, a Claude adapter that streams, and a scripted fake (T2); `conversations`, `conversation_turns` and `companion_state` with their policies, the five routes, and the companion role (T3, migration 0014); the companion module with a context of standing prompt, state and recent turns (T4); the conversation screen at `/talk` with streamed replies and typed input (T5); the write guard and its tests (T6). Choices in D-092.
+- Done when, each checked:
+  - A conversation with the fake model runs in the browser: `e2e/talk.spec.ts` in `make e2e-scratch` (9 passed): two messages, the scripted replies, a reload, `/talk` finding the open conversation, ending it.
+  - Turns are stored: the same browser test after a reload, and `test_a_conversation_runs_and_its_turns_are_stored`.
+  - The write-guard test passes: `tests/test_companion_guard.py`, 15 tests (D-092).
+- Verified: `make verify` (379 backend, 80 web tests). The conversation screen looked at by eye at 1440 and 390 px.
+- Not verified: no live model call was made, so the Claude conversation adapter has only met a stub of the SDK, and the stand-in prompt has never been read by a model. A screen reader was not tried on the reply as it is written.
+- For the owner: the standing prompt is a stand-in built from your own lines, not a persona (D-092). The fallback line is my wording.
+- Departures: T3 and T4 share a commit, because the routes need the reply flow.
+
 ### M7 The space shell and home (2026-12-07), branch `m7-space-shell`, merged into `main` under D-089
 - Built, in one commit because the five tasks share `App.tsx` and the stylesheet: the map at `/atlas` and home at `/`; the top bar grouped by layer (T1); the `Ljos` component, drawn in SVG from the design tokens, with four states, a glow and reduced motion (T2); `GET /home` and the home page with a fixed greeting and the capture button (T3); a two-row top bar at phone width (T4); a browser test for home and the new routes (T5). Choices in D-091.
 - Done when, each checked:
@@ -224,6 +243,12 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-07 (M7 and M8, unattended under D-089)
+- Done: M7 (one commit, D-091) and M8 (T1, T2, T3 with T4, T6, T5; D-092), each on its own branch and merged into `main` when its checks passed. Their reports are under Milestone reports.
+- Verified by: `make verify` before every commit (last: 379 backend, 80 web tests) and `make e2e-scratch` at the end of each milestone (8, then 9 passed); screenshots at 1440 and 390 px.
+- Not verified: no live call in either milestone. Run `make migrate` (0013, 0014) on the development database before `make dev`; it was not touched.
+- Next: M9.
+
 ### 2026-12-07 (M6-T5, unattended under D-089)
 - Done: M6-T5 on `m6-t5-tuning`. Statements prompt v2 and concepts prompt v3; `make eval NOTES=1`; the judge's cost counted; `make eval` and `make eval-fake` moved to the scratch database (D-090).
 - Live runs, all on the three invented fixtures and the scratch database, judged by Sonnet 5.5. Cost is extraction plus judge, at the prices in settings.
@@ -313,15 +338,9 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Unfinished: nothing in M6-T6. The owner approved D-058 (D-061).
 - Next: M6-T7.
 
-### 2026-11-26
-- Done: the design restyle in four commits on `design/living-tissue` (tokens, fonts and top bar; evidence panel; sources pages; SVG map renderer). Decisions D-023, D-024, D-025. The owner approved superseding D-018, D-019, D-021 and D-022 and answered the brief's open questions: fonts self-hosted, no "soon" labels, an icon for every type with a shared colour for the eleven minor ones, six type chips plus "More", "Inferred" kept.
-- Also fixed: jobs were queued with the host clock but claimed against the database clock, so with Docker's clock about 2 ms behind, `drain()` stopped early and 14 to 18 pipeline tests failed. `run_after` now comes from the database clock, with a regression test. This is the likely cause of the intermittent failure listed under Known issues before.
-- Corrected: PROGRESS.md did not mention D-019 to D-022, which git shows were merged on 2026-11-26; they are now superseded by D-024.
-- Verified by: `make verify` before each commit (last run: 188 backend, 18 web tests, lint, types, generated-file check), `make e2e` (5 passed) after the owner stopped a leftover worker from 2026-11-25. Screenshots in headless Chromium.
-- Unfinished: merging the branch into `main`.
-- Next: merge the branch. Then the owner's M6 steps.
-
 ## Known issues
+- The development database is at migration 0012. The night's work adds 0013 onwards; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
+- Ljós's standing prompt is a stand-in (D-092) until M12-T1. Do not use the conversation for real before that and before the safety floor's wording is reviewed (D-089).
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
 - The scorecard has three small invented fixtures (33 expected concepts), and the prompts of D-090 were tuned on the same fixtures they are scored on. Meeting the targets there says little about a real session until the owner has reviewed one (M6-T4).
 - The embedding provider (Voyage through MongoDB) answered 503 from about 00:40 on 2026-12-07; a run that needs it fails at the concepts stage with `embedder_unavailable` and is retried.

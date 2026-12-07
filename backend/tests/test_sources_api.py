@@ -119,6 +119,13 @@ def test_validation_errors_do_not_echo_pasted_text(signed_in: TestClient) -> Non
     assert "private" not in response.text
 
 
+def test_a_conversation_cannot_be_uploaded(signed_in: TestClient) -> None:
+    response = signed_in.post(f"{API}/sources", json={**ENTRY, "kind": "chat", "text": "Hello."})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "kind_not_uploadable"
+    assert signed_in.get(f"{API}/sources").json() == []
+
+
 def test_the_owner_settles_unclear_speaker_roles(
     signed_in: TestClient, providers: Providers, audio_bytes: bytes
 ) -> None:

@@ -73,6 +73,9 @@ class Settings(BaseSettings):
     extraction_fallbacks: bool = True
     # The models the server-side fallback is asked for. Only confirmed for Sonnet 5.5.
     fallback_models: list[str] = ["claude-sonnet-5-5"]
+    # The model Ljós replies with, and the most tokens one reply may take.
+    companion_model: str = "claude-sonnet-5-5"
+    companion_max_tokens: int = 1024
     transcription_model: str = "scribe_v3"
     # "direct" waits for the transcript in one request; "poll" submits and asks again later.
     transcription_mode: Literal["direct", "poll"] = "direct"
