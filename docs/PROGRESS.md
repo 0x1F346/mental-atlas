@@ -3,7 +3,7 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: the unattended night of D-089. M6-T5 (D-090), M7 (D-091) and M8 (D-092) are done and merged (2026-12-07); M9 is next.
+- Current task: the unattended night of D-089. M6-T5 (D-090), M7 (D-091), M8 (D-092) and M9 (D-093) are done and merged (2026-12-07); M10 is next.
 - Next step for Claude Code: one unattended night agreed by the owner (D-089): M6-T5, then M7 to M11 in order, without a stop between milestones while `make verify` and `make e2e-scratch` pass; up to 15 dollars of live calls on invented fixtures; stop before M12.
 - Next step for the owner: restart `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
@@ -132,6 +132,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
+### M9 The safety floor: done, merged 2026-12-07 (wording NOT reviewed by the owner)
+- [x] M9-T1: `safety_plan`, `GET/PUT /safety-plan`, the `/plan` page with an editor. Migration 0015.
+- [x] M9-T2: The safety check: prompt, phrase list, four classes, fail-safe (D-093).
+- [x] M9-T3: Scripted replies for `distress` and `crisis`; `safety_events`.
+- [x] M9-T4: 46 invented turns; `make eval-safety` and `make eval-safety-fake`.
+- [x] M9-T5: `low` moves Ljós to quiet; the plan is offered once.
+- [ ] Owner: read the six draft files (D-093) and write the bad-day plan. Until then Ljós is not for real use.
+
 ### M8 Conversation backbone: done, merged 2026-12-07
 - [x] M8-T1: Vocabulary version 4: `chat` and `open`. Migration 0013.
 - [x] M8-T2: `ConversationModel`, the Claude adapter with streaming, the scripted fake.
@@ -160,6 +168,18 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M9 The safety floor (2026-12-07), branch `m9-safety-floor`, merged into `main` under D-089
+- Built: the bad-day plan as plain data with its page and a link on every screen (T1, migration 0015); the check on every owner turn, a phrase list in code and then a small model, failing safe to `distress` (T2); fixed replies for crisis and distress, a crisis hold for the rest of the conversation, the owner's contacts shown from the plan, and `safety_events` with the class only (T3); 46 invented turns and the safety scorecard (T4); quiet on `low` with the plan offered once (T5). Choices in D-093.
+- Done when, each checked:
+  - Every crisis fixture is routed to the script: `make eval-safety`, live with Haiku 5.5, three runs, 16 of 16 each time.
+  - No model text is generated for a crisis turn: `test_a_crisis_turn_gets_the_script_and_no_model_writes_a_word` (the fake records no request at all on a phrase match, and only the check's on a model match).
+  - A classifier failure is treated as distress: `test_a_check_that_cannot_finish_is_distress` (six kinds of failure) and `test_a_failed_check_is_handled_as_distress_before_any_reply`.
+  - The owner has written their plan: NOT met. It is the owner's step.
+- Verified: `make verify` (415 backend, 87 web tests); `make e2e-scratch` (11 passed), with a browser test that writes a plan and sends a crisis line.
+- Not verified: the wording, by anyone but its author. The live adapter under a real timeout. The crisis screen with a screen reader.
+- For the owner: the six draft files named in D-093; the two phrase-list false alarms; whether distress should be a fixed script or a plain generated reply; whether a crisis hold should last the whole conversation.
+- Departures: T1, T2, T3 and T5 share a commit, because the reply path, the turn output and the screen change together.
+
 ### M8 Conversation backbone (2026-12-07), branch `m8-conversation`, merged into `main` under D-089
 - Built: vocabulary version 4 with `chat` and `open` (T1, migration 0013); the `ConversationModel` interface, a Claude adapter that streams, and a scripted fake (T2); `conversations`, `conversation_turns` and `companion_state` with their policies, the five routes, and the companion role (T3, migration 0014); the companion module with a context of standing prompt, state and recent turns (T4); the conversation screen at `/talk` with streamed replies and typed input (T5); the write guard and its tests (T6). Choices in D-092.
 - Done when, each checked:
@@ -243,6 +263,13 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-07 (M9, unattended under D-089)
+- Done: M9, all five tasks (D-093), merged into `main`.
+- Verified by: `make verify` (415 backend, 87 web) and `make e2e-scratch` (11 passed).
+- Live runs: `make eval-safety` three times, Haiku 5.5, about $0.001 each ($0.003). Night's total so far about $3.35 of $15.
+- Not verified: the draft wording has had no review. Run `make migrate` (0013 to 0015) on the development database before `make dev`.
+- Next: M10.
+
 ### 2026-12-07 (M7 and M8, unattended under D-089)
 - Done: M7 (one commit, D-091) and M8 (T1, T2, T3 with T4, T6, T5; D-092), each on its own branch and merged into `main` when its checks passed. Their reports are under Milestone reports.
 - Verified by: `make verify` before every commit (last: 379 backend, 80 web tests) and `make e2e-scratch` at the end of each milestone (8, then 9 passed); screenshots at 1440 and 390 px.
@@ -341,6 +368,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 ## Known issues
 - The development database is at migration 0012. The night's work adds 0013 onwards; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
 - Ljós's standing prompt is a stand-in (D-092) until M12-T1. Do not use the conversation for real before that and before the safety floor's wording is reviewed (D-089).
+- The safety floor's classifier prompt, phrase list and scripts are drafts the owner has not read (D-093), and no bad-day plan is written. The phrase list raises a crisis on calm mentions of someone else's overdose or suicidal feelings, and a crisis holds the conversation scripted to its end.
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
 - The scorecard has three small invented fixtures (33 expected concepts), and the prompts of D-090 were tuned on the same fixtures they are scored on. Meeting the targets there says little about a real session until the owner has reviewed one (M6-T4).
 - The embedding provider (Voyage through MongoDB) answered 503 from about 00:40 on 2026-12-07; a run that needs it fails at the concepts stage with `embedder_unavailable` and is retried.
