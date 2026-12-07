@@ -160,3 +160,49 @@ test('an ended conversation is read-only and offers a new one', async () => {
   expect(screen.queryByLabelText('Write to Ljós')).toBeNull()
   expect(screen.getByRole('link', { name: 'Start a new one' })).toHaveAttribute('href', '/talk')
 })
+
+test('a crisis reply is shown with the contacts from the plan, and Ljós goes quiet', async () => {
+  stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [] }),
+    'GET /safety-plan': () =>
+      json({
+        sections: { crisis_lines: [{ name: 'Invented Line', how_to_reach: '555 0102' }] },
+        updated_at: AT,
+      }),
+    'POST /conversations/c1/turns': () =>
+      ndjson([
+        { type: 'owner_turn', turn: turn(0, 'owner', 'An invented hard line.') },
+        {
+          type: 'ljos_turn',
+          state: 'quiet',
+          turn: { ...turn(1, 'ljos', 'A fixed reply.'), script: 'crisis', offers_plan: true },
+        },
+      ]),
+  })
+  show('/talk/c1')
+  const box = await screen.findByLabelText('Write to Ljós')
+  fireEvent.change(box, { target: { value: 'An invented hard line.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  const card = await screen.findByRole('complementary', { name: 'People and lines you wrote down' })
+  expect(await within(card).findByText('Invented Line')).toBeTruthy()
+  expect(within(card).getByText('555 0102')).toBeTruthy()
+  expect(screen.getByRole('img', { name: /quiet/i })).toBeTruthy()
+})
+
+test('a reply that offers the plan links to it', async () => {
+  stub({
+    'GET /conversations/c1': () =>
+      json({
+        ...OPEN,
+        state: 'quiet',
+        turns: [
+          turn(0, 'owner', 'An invented heavy line.'),
+          { ...turn(1, 'ljos', 'A fixed reply.'), script: 'distress', offers_plan: true },
+        ],
+      }),
+  })
+  show('/talk/c1')
+  const link = await screen.findByRole('link', { name: 'Open your bad-day plan' })
+  expect(link.getAttribute('href')).toBe('/plan')
+  expect(screen.queryByRole('complementary')).toBeNull()
+})

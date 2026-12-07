@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Conversation, type Turn } from '../api/client'
+import PlanContacts from '../plan/PlanContacts'
 import Ljos from './Ljos'
 import { readEvents } from './stream'
 
@@ -110,8 +111,11 @@ export default function TalkPage() {
             setWriting('')
           } else if (event.type === 'ljos_turn' && event.turn) {
             const said = event.turn
+            const state = event.state
             setTurns((before) => [...before, said])
             setWriting(null)
+            // A hard turn moves him to quiet; the page follows what the server decided.
+            if (state) setConversation((before) => before && { ...before, state })
           }
         }
       } catch {
@@ -170,6 +174,12 @@ export default function TalkPage() {
           <li key={turn.id} className={`turn turn-${turn.role}`}>
             <span className="turn-who">{turn.role === 'owner' ? 'You' : 'Ljós'}</span>
             <p>{turn.text}</p>
+            {(turn.script === 'crisis' || turn.script === 'crisis_followup') && <PlanContacts />}
+            {turn.offers_plan && turn.script !== 'crisis' && turn.script !== 'crisis_followup' && (
+              <Link to="/plan" className="turn-plan">
+                Open your bad-day plan
+              </Link>
+            )}
           </li>
         ))}
         {writing !== null && (

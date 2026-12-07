@@ -76,6 +76,11 @@ class Settings(BaseSettings):
     # The model Ljós replies with, and the most tokens one reply may take.
     companion_model: str = "claude-sonnet-5-5"
     companion_max_tokens: int = 1024
+    # The safety check on every owner turn. Unset, it uses `small_model`. A check that
+    # takes longer than the timeout counts as failed, and a failed check is `distress`.
+    safety_model: str | None = None
+    safety_max_tokens: int = 200
+    safety_timeout_seconds: float = 6.0
     transcription_model: str = "scribe_v3"
     # "direct" waits for the transcript in one request; "poll" submits and asks again later.
     transcription_mode: Literal["direct", "poll"] = "direct"

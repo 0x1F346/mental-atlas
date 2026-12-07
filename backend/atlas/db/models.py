@@ -260,6 +260,8 @@ class ConversationTurn(Row):
     safety_class: Mapped[str | None]
     model: Mapped[str | None]
     prompt_version: Mapped[str | None]
+    # Set on the one turn in which Ljós offers the bad-day plan after going quiet.
+    offers_plan: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
 class CompanionState(Row):
@@ -273,6 +275,28 @@ class CompanionState(Row):
         _fk("conversations.id", "SET NULL")
     )
     sensitive_tiers_opened: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
+# --- Safety -----------------------------------------------------------------
+
+
+class SafetyPlan(Row):
+    """The owner's bad-day plan: plain data they wrote when well. One row per user."""
+
+    __tablename__ = "safety_plan"
+
+    sections: Mapped[Json] = mapped_column(default=dict, server_default="{}")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class SafetyEvent(Row):
+    """That the safety check fired, and how. A class and a time, never what was said."""
+
+    __tablename__ = "safety_events"
+
+    at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    class_: Mapped[str] = mapped_column("class")
+    conversation_id: Mapped[uuid.UUID | None] = mapped_column(_fk("conversations.id", "SET NULL"))
 
 
 # --- Layer 2: statements ----------------------------------------------------

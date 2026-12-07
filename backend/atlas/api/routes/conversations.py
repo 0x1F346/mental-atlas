@@ -19,6 +19,7 @@ from atlas.api.errors import ApiError
 from atlas.companion import conversations
 from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
+from atlas.companion.scripts import script_of
 from atlas.companion.session import companion_session
 from atlas.db.models import Conversation, ConversationTurn
 from atlas.logging import get_logger
@@ -53,6 +54,11 @@ class TurnOut(BaseModel):
     role: Literal["owner", "ljos"]
     text: str
     created_at: datetime.datetime
+    # Set when the turn is one of the fixed safety scripts and not a model's words. A
+    # `crisis` or `crisis_followup` turn is shown with the owner's own contacts.
+    script: Literal["crisis", "crisis_followup", "distress"] | None = None
+    # The turn offers the bad-day plan.
+    offers_plan: bool = False
 
 
 class ConversationOut(BaseModel):
@@ -90,6 +96,8 @@ class TurnEvent(BaseModel):
     text: str | None = None
     turn: TurnOut | None = None
     code: str | None = None
+    # Ljós's state after the reply, on `ljos_turn`.
+    state: LjosState | None = None
 
 
 def _turn(turn: ConversationTurn) -> TurnOut:
@@ -99,6 +107,8 @@ def _turn(turn: ConversationTurn) -> TurnOut:
         role=turn.role,
         text=turn.text,
         created_at=turn.created_at,
+        script=script_of(turn.prompt_version) if turn.role == conversations.LJOS else None,
+        offers_plan=turn.offers_plan,
     )
 
 
@@ -201,6 +211,7 @@ def _event(event: Event) -> TurnEvent:
         text=event.text,
         turn=_turn(event.turn) if event.turn is not None else None,
         code=event.code,
+        state=event.state,
     )
 
 

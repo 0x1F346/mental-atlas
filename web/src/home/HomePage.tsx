@@ -50,6 +50,9 @@ export default function HomePage() {
           </Link>
         </li>
       </ul>
+      <Link to="/plan" className="home-plan">
+        Bad-day plan
+      </Link>
     </main>
   )
 }

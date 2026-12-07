@@ -14,7 +14,7 @@ from atlas.companion.prompts import load_prompt
 from atlas.companion.reply import FALLBACK_TEXT
 from atlas.db.models import CompanionState, Conversation, ConversationTurn, ProviderCall
 from atlas.db.session import user_session
-from atlas.providers.base import ConversationFailed, Providers
+from atlas.providers.base import ConversationFailed, ConversationRequest, Providers
 from atlas.providers.fakes import DEFAULT_REPLY, ScriptedConversationModel
 
 API = "/api/v1"
@@ -23,6 +23,11 @@ API = "/api/v1"
 def scripted(providers: Providers) -> ScriptedConversationModel:
     assert isinstance(providers.conversation, ScriptedConversationModel)
     return providers.conversation
+
+
+def replies(providers: Providers) -> list[ConversationRequest]:
+    """The requests for a reply; each is preceded by the turn's safety check."""
+    return [r for r in scripted(providers).requests if r.purpose == "reply"]
 
 
 def say(client: TestClient, conversation_id: str, words: str) -> list[dict[str, Any]]:
@@ -55,7 +60,7 @@ def test_a_conversation_runs_and_its_turns_are_stored(
     assert events[-1]["turn"] == events[-1]["turn"] | {"role": "ljos", "idx": 1}
 
     # The model was given the owner's words as the last message, and the standing block.
-    request = scripted(providers).requests[0]
+    request = replies(providers)[0]
     assert [(m.role, m.text) for m in request.messages] == [("owner", "The week was long.")]
     assert request.system[0].text == load_prompt("standin", 0) and request.system[0].cache
     assert "listening" in request.system[1].text
@@ -69,7 +74,7 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         ("ljos", DEFAULT_REPLY),
     ]
     # The second request carried the earlier turns in order.
-    assert [m.role for m in scripted(providers).requests[1].messages] == ["owner", "ljos", "owner"]
+    assert [m.role for m in replies(providers)[1].messages] == ["owner", "ljos", "owner"]
     listed = signed_in.get(f"{API}/conversations").json()
     assert [(c["id"], c["turn_count"]) for c in listed] == [(conversation["id"], 4)]
 
@@ -84,7 +89,7 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         assert str(state.last_conversation_id) == conversation["id"] and state.last_seen_at
         # Each reply's call is kept, with counts only.
         calls = session.scalars(select(ProviderCall)).all()
-        assert [c.purpose for c in calls] == ["reply", "reply"]
+        assert [c.purpose for c in calls] == ["safety_check", "reply"] * 2
 
 
 def test_starting_again_returns_the_open_conversation_until_it_ends(
