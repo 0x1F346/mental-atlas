@@ -65,9 +65,10 @@ e2e:
 e2e-scratch:
 	./scripts/e2e_scratch.sh
 
-# Live extraction scorecard. Calls the paid model: ask the owner first.
+# Live extraction scorecard, on the scratch database (D-090). Calls the paid model: ask
+# the owner first. `make eval NOTES=1` also lists what was missed.
 eval:
-	cd $(BACKEND) && uv run python ../evals/run_eval.py --providers live $(if $(MODELS),--models "$(MODELS)",)
+	./scripts/eval_scratch.sh --providers live $(if $(MODELS),--models "$(MODELS)",) $(if $(NOTES),--notes,)
 
 # One live call per provider adapter, with invented material. Costs money: ask the owner first.
 # `make smoke RECORD=1` also saves the transcription response as the recorded test fixture.
@@ -85,7 +86,7 @@ relayout:
 
 # The same scorecard with each fixture's expected output replayed. No outside call.
 eval-fake:
-	cd $(BACKEND) && uv run python ../evals/run_eval.py --providers oracle --no-history
+	./scripts/eval_scratch.sh --providers oracle --no-history
 
 # Local backups (M6-T2). Dumps go to a git-ignored directory; see scripts/backup.sh.
 backup:

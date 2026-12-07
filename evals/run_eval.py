@@ -28,6 +28,11 @@ def main() -> int:
     parser.add_argument("--fixture", action="append", help="fixture name; repeat for several")
     parser.add_argument("--no-history", action="store_true")
     parser.add_argument("--models", default="", help='such as "concepts=claude-opus-5-5"')
+    parser.add_argument(
+        "--notes",
+        action="store_true",
+        help="list what was missed: expected names from the fixtures, stored types and statuses",
+    )
     args = parser.parse_args()
     settings = get_settings()
     try:
@@ -54,9 +59,11 @@ def main() -> int:
         chosen = ", ".join(f"{k}={v}" for k, v in outcome.model_set.items())
         lower = " at least" if outcome.unpriced_calls else ""
         sys.stdout.write(
-            f"\nModels: {chosen}\nCost:{lower} ${outcome.cost_usd:.2f} "
-            "(extraction calls; the judge's calls are not counted)\n"
+            f"\nModels: {chosen}\nCost:{lower} ${outcome.cost_usd:.2f} for extraction, "
+            f"${outcome.judge_cost_usd:.2f} for the judge\n"
         )
+    if args.notes and outcome.notes:
+        sys.stdout.write("\nNotes:\n" + "\n".join(f"- {note}" for note in outcome.notes) + "\n")
     if outcome.usage:
         tokens = ", ".join(f"{k}={v}" for k, v in sorted(outcome.usage.items()))
         sys.stdout.write(f"\nTokens: {tokens}\n")
