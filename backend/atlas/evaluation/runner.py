@@ -47,7 +47,9 @@ JUDGE_PROMPT = (
     "therapist said. Decide whether the cited statements support the entry: a reader who "
     "saw only these statements would agree the entry is a fair reading of them. An entry "
     "marked as inferred needs real grounds in the statements, not certainty. Answer that it "
-    "is not supported if it adds something the statements do not say or imply."
+    "is not supported if it adds something the statements do not say or imply. The date "
+    "of the source is given: a date in the entry that follows from it and from the "
+    'statements ("on Saturday", "next month") is not an addition.'
 )
 JUDGE_TOOL: dict[str, Any] = {
     "name": "judge_support",
@@ -113,6 +115,8 @@ def judge(
         .limit(JUDGE_SAMPLE)
     ).all()
     verdicts: dict[uuid.UUID, bool] = {}
+    source = session.get(Source, source_id)
+    source_date = source.occurred_at.date().isoformat() if source is not None else None
     for node in nodes:
         cited = session.execute(
             select(Statement.speaker_role, Statement.text, Evidence.basis, Evidence.stance)
@@ -120,6 +124,7 @@ def judge(
             .where(Evidence.target_kind == "node", Evidence.target_id == node.id)
         ).all()
         entry = {
+            "source_date": source_date,
             "entry": {
                 "type": node.type,
                 "kind": node.kind,

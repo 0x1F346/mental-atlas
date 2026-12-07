@@ -2829,3 +2829,14 @@ a.quiet-link {
 .turn-plan {
   font-size: 0.9rem;
 }
+
+/* --- What Ljós heard, waiting for review (M10) ----------------------------- */
+
+.talk-review {
+  margin: 0;
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  border: 1px dashed var(--accent-soft);
+  color: var(--text-2);
+  font-family: var(--serif);
+}

@@ -996,3 +996,27 @@ Entry format:
 - Known limits: the fixture set is small and written by the same hand as the prompt; the classifier sees only the last four turns before the message; English only; a crisis hold cannot be lifted inside a conversation, so a false alarm ends that conversation's usefulness.
 - Reason: D-089, and the strictest simple reading of section 8.8.
 - Approved by owner: not yet. The wording and the phrase list most of all.
+
+## D-094 (2026-12-07) M10: how a conversation becomes a source, and what was left for later
+
+- Context: M10, built unattended under D-089. Plan v2 sections 4 and 6 give the outline; these points were open.
+- Decisions:
+  - **One `chat` source per conversation**, made on the owner's first turn, titled "Conversation with Ljós, <date>", status `open` until its first batch.
+  - **Who writes what.** The API makes the source row and queues a job, with the application's own session, as an upload does. This happens in `atlas/pipeline/chat.py`, not in the companion package, whose role still cannot write a source, a segment or a job. The worker makes the segments, from rows whose role is `owner` only, in a new first stage `chat`. A turn of Ljós has no segment, so no quote can be checked against his words and none can be stored (rule 13).
+  - **A batch is a range of segment indexes, both ends included**, on `runs.segment_from` and `segment_to` (migration 0016). Every run of a batch carries it; a stage run again for the same range retracts the earlier one. Runs of whole sources leave both empty and behave as before.
+  - **At most one batch is uncommitted.** If more turns arrive while a batch waits for review, the next batch covers the waiting segments and the new ones and replaces it; the owner's decisions carry over by fingerprint, as after a reprocess. So the review window always shows one proposal per conversation. A batch that is being committed is left to finish first.
+  - **Triggers.** Two minutes after the owner's last turn (each new turn replaces the waiting request), and at once when the conversation ends. The third trigger in the plan, Ljós marking a natural break, is NOT wired: it needs his structured reply, which is M11-T5. `chat.queue_batch(..., delay_seconds=0)` is the call it will make.
+  - **Reprocessing a conversation** retracts every batch and makes one batch over all its segments, whatever stage is named.
+  - **The chat statements prompt** (`statements_chat_v1`) shows the whole conversation with Ljós's lines marked as context and without a segment id, and says that mere agreement records nothing. The concepts pass sees only the owner's segments of the batch.
+  - **Review (T4).** A conversation's batch goes through the same review window as any source. When it is waiting, the conversation screen shows one line with a link, "See what Ljós heard". Ljós saying so in his own turn, and the first meeting ending in the review window, wait for the persona and onboarding (M12).
+  - **Scorecard (T5).** One invented conversation, `chat_one`, in which the owner twice only agrees with something Ljós said. Two new measures with a target of zero, measured on conversations only: statements from an agreeing turn, and concepts named after something only Ljós said. A chat fixture is ingested as a real conversation and goes through the `chat` stage.
+  - **The judge is told the source's date** and that a date following from it is not an addition. Before this it marked dated events as unsupported because it could not know what "Saturday" was. This changes how every fixture's precision is judged, slightly in the model's favour; it changes no target.
+  - Unsupported concepts in `make eval NOTES=1` now list which fixture statements they cite, by the fixture's own keys.
+- Live runs, 2026-12-07, default models, scratch database:
+  - `chat_one` alone, five runs ($0.07, $0.05, $0.05, $0.05, $0.05, $0.05 for six counting the diagnostic one): statements from agreement 0 and concepts from Ljós 0 in every run; statement recall 100%; concept recall 87.5%. **Concept precision missed its target in every run** (88.9%, 88.9%, 75.0%, 77.8% before the judge change; 88.9%, 88.9% after): eight of nine, the ninth being the expected sensation, citing the right statement, that the judge calls unsupported. I could not see why without reading model output, which rule 9 forbids me to print.
+  - All four fixtures together, one run after the judge change ($0.33): every target met (concept recall 92.7%, precision 93.2%, status 97.4%).
+- Open for the owner:
+  - **Crisis and distress turns are batched like any other owner turn**, so their words can reach the review window and, if committed, the map. The plan does not say. Leaving them out would be a small change in `add_segments`.
+  - The plan's "scorecard meets its targets on chat fixtures" is met for the set as a whole and for the two conversation measures, and not for concept precision on the one chat fixture alone.
+- Reason: The simplest reading of sections 4 and 6 that keeps the companion's role narrow and the review window unchanged.
+- Approved by owner: not yet.

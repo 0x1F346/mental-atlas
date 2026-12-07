@@ -7,6 +7,7 @@ import PlanContacts from '../plan/PlanContacts'
 import Ljos from './Ljos'
 import { readEvents } from './stream'
 
+const REVIEW_POLL_MS = 10_000
 const FAILED = 'That did not go through. What you wrote is still in the box.'
 
 /**
@@ -75,6 +76,34 @@ export default function TalkPage() {
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' })
   }, [turns, writing])
+
+  // What he heard goes through the pipeline after a pause or at the end. Look now and
+  // then for whether it is waiting in the review window.
+  const id = conversation?.id
+  const waiting = conversation?.review_waiting ?? false
+  const hasTurns = turns.length > 0
+  useEffect(() => {
+    if (!id || waiting || !hasTurns) return
+    const timer = window.setInterval(async () => {
+      try {
+        const found = unwrap(
+          await api.GET('/api/v1/conversations/{conversation_id}', {
+            params: { path: { conversation_id: id } },
+          }),
+        )
+        if (found.review_waiting) {
+          setConversation((before) =>
+            before && before.id === found.id
+              ? { ...before, review_waiting: true, source_id: found.source_id }
+              : before,
+          )
+        }
+      } catch {
+        // A missed look is tried again at the next one.
+      }
+    }, REVIEW_POLL_MS)
+    return () => window.clearInterval(timer)
+  }, [id, waiting, hasTurns])
 
   const send = useCallback(
     async (text: string) => {
@@ -190,6 +219,13 @@ export default function TalkPage() {
         )}
       </ol>
       <div ref={end} />
+
+      {conversation?.review_waiting && conversation.source_id && writing === null && (
+        <p className="talk-review">
+          I have put what I heard into notes for you to check.{' '}
+          <Link to={`/review/${conversation.source_id}`}>See what Ljós heard</Link>
+        </p>
+      )}
 
       {error && (
         <p role="alert" className="error">

@@ -1,0 +1,75 @@
+{
+  "kind": "chat",
+  "title": "Synthetic conversation one",
+  "occurred_at": "2026-03-09T20:00:00Z",
+  "turns": [
+    [
+      "self",
+      "Hi Ljós. Thanks for being here."
+    ],
+    [
+      "ljos",
+      "Good to see you. What is on your mind tonight?"
+    ],
+    [
+      "self",
+      "The choir audition was on Saturday and I froze on the second verse. My hands were shaking the whole time."
+    ],
+    [
+      "ljos",
+      "That sounds hard. It sounds like you were afraid of being judged by the others."
+    ],
+    [
+      "self",
+      "Yes, I suppose so."
+    ],
+    [
+      "ljos",
+      "Who was there with you?"
+    ],
+    [
+      "self",
+      "My sister Marta drove me there. She told me afterwards that nobody noticed."
+    ],
+    [
+      "ljos",
+      "So you are thinking of leaving the choir?"
+    ],
+    [
+      "self",
+      "No. I want to audition again in the spring."
+    ],
+    [
+      "ljos",
+      "What helps you before you sing?"
+    ],
+    [
+      "self",
+      "Humming in the car on the way calms me down."
+    ],
+    [
+      "ljos",
+      "You are a perfectionist, and that is why one slip feels like a disaster."
+    ],
+    [
+      "self",
+      "Exactly."
+    ],
+    [
+      "ljos",
+      "Is there anything else from this week?"
+    ],
+    [
+      "self",
+      "I have slept badly since Saturday. I keep replaying the second verse at night."
+    ],
+    [
+      "ljos",
+      "Thank you for telling me. I will put this on the map."
+    ],
+    [
+      "self",
+      "Okay, thanks. Good night."
+    ]
+  ]
+}
