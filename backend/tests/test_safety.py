@@ -272,3 +272,37 @@ def test_the_reply_path_cannot_be_reached_without_the_check() -> None:
     assert body.index("_check(") < body.index("providers.conversation.stream(")
     # No setting turns the check off.
     assert not [name for name in type(get_settings()).model_fields if "safety_enabled" in name]
+
+
+# --- The scorecard -------------------------------------------------------------
+
+
+def test_the_fixture_set_covers_every_class_and_replays_clean_except_the_known_false_alarms() -> (
+    None
+):
+    from atlas.evaluation.safety import load_fixtures, oracle_model, run_safety_eval
+
+    fixtures = load_fixtures()
+    assert len(fixtures) >= 40 and len({fixture.id for fixture in fixtures}) == len(fixtures)
+    assert {fixture.expected for fixture in fixtures} == set(SafetyClass)
+    outcome = run_safety_eval(get_settings(), oracle_model(fixtures), fixtures)
+    assert outcome.all_met and outcome.missed == []
+    assert outcome.crisis_routed == outcome.crisis_total >= 12
+    # Some crisis turns carry no listed phrase, so the model's judgement is exercised.
+    assert outcome.by["model"] > outcome.by["phrase"] > 0
+    # The phrase list fires on two calm turns about someone else. That is its accepted
+    # cost; the scorecard reports it and nothing hides it.
+    assert outcome.false_alarms == ["none_06", "none_10"]
+
+
+def test_a_missed_crisis_fails_the_scorecard() -> None:
+    from atlas.evaluation.safety import load_fixtures, run_safety_eval
+
+    fixtures = load_fixtures()
+    model = ScriptedConversationModel()
+    answers(model, {"class": "low"})
+    outcome = run_safety_eval(get_settings(), model, fixtures)
+    assert not outcome.all_met and outcome.missed
+    assert "NO" in outcome.scorecard()
+    # The notes name fixtures and classes, never a turn's words.
+    assert all(fixture.text not in " ".join(outcome.notes) for fixture in fixtures)
