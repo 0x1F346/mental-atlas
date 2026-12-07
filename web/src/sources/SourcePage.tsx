@@ -200,7 +200,7 @@ export default function SourcePage() {
 
       <div className="row source-actions">
         {source.status === 'ready' && (
-          <Link to="/" className="button-link">
+          <Link to="/atlas" className="button-link">
             Open the map
           </Link>
         )}

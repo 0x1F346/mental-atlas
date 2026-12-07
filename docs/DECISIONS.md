@@ -942,3 +942,18 @@ Entry format:
 - Limits: three small invented fixtures, 33 expected concepts, so one item is three points. The prompts were tuned on the same fixtures they are scored on. The Stage A gate still asks for the owner's review of the real session.
 - Reason: The task as D-089 set it. Prompt changes carry a new version each (pipeline rule).
 - Approved by owner: D-089 covers the task. The new prompts, the recommendation and the scorecard's move to the scratch database are for the owner's review.
+
+## D-091 (2026-12-07) M7: choices the plan left open in the shell and home
+
+- Context: M7, built unattended under D-089. Plan v2 sections 8.1, 9.1 and 10 leave these points open.
+- Decision:
+  - Navigation shows the three layers as labelled groups in the top bar: Capture (Sources, Review) and Understand (Atlas). A layer appears once it has a tool, so Act is not shown yet; this keeps the earlier choice of no "soon" labels (D-023). Settings stays outside the layers. On a phone the layer names are hidden and the divider remains.
+  - Ljós in a tool is a small link in the top bar's corner, not a floating figure, so he never covers the map's controls. He leads home; from M8 he leads to the conversation. The keyboard shortcut is Alt+L.
+  - His glow on home is the share of the owner's six life areas that hold at least one live concept, with a small floor so he is never dark. It is worked out in `GET /home` and says nothing about visits or mood (rule 17).
+  - The four states (listening, curious, playful, quiet) differ in motion and brightness only. All motion stops under `prefers-reduced-motion`, checked by a test that reads the stylesheet.
+  - `GET /home` returns Ljós's state and glow and a list of cards, empty for now. The cards for a check-in, what is due and a surfaced item arrive with M13, M20 to M21 and M17. The capture button is always the last card and leads to Sources, where a source is added today.
+  - The greeting is one fixed line, "Good to see you.", taken from `docs/LJOS.md` section 7. It is a placeholder in the web app, not persona text; the real greeting is M12-T5.
+  - The quiet link to the bad-day plan that section 9.1 asks for on home is added in M9 with the `/plan` page, so home never links to a page that does not exist.
+  - Phone widths: no new layout was needed for the atlas or sources, which were already made to work at 390 px in the restyle; the top bar now takes two rows there instead of three.
+- Reason: The simplest choices that keep later milestones possible.
+- Approved by owner: not yet. For review with M7.

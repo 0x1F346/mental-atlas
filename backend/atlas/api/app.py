@@ -3,7 +3,7 @@
 from fastapi import APIRouter, FastAPI
 
 from atlas.api.errors import ErrorResponse, install_error_handlers
-from atlas.api.routes import auth, items, review, settings, sources, trials
+from atlas.api.routes import auth, home, items, review, settings, sources, trials
 from atlas.api.routes import map as map_routes
 
 API_PREFIX = "/api/v1"
@@ -34,6 +34,7 @@ def create_app() -> FastAPI:
     app.include_router(review.router, prefix=API_PREFIX)
     app.include_router(items.router, prefix=API_PREFIX)
     app.include_router(settings.router, prefix=API_PREFIX)
+    app.include_router(home.router, prefix=API_PREFIX)
     return app
 
 

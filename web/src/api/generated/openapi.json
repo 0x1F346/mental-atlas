@@ -573,6 +573,65 @@
         "title": "EvidenceStance",
         "type": "string"
       },
+      "HomeCard": {
+        "properties": {
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detail"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "check_in",
+              "due",
+              "surfaced"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "href"
+        ],
+        "title": "HomeCard",
+        "type": "object"
+      },
+      "HomeOut": {
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/HomeCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "ljos": {
+            "$ref": "#/components/schemas/LjosOut"
+          }
+        },
+        "required": [
+          "ljos",
+          "cards"
+        ],
+        "title": "HomeOut",
+        "type": "object"
+      },
       "ItemEditIn": {
         "properties": {
           "changes": {
@@ -869,6 +928,30 @@
         ],
         "title": "LifeArea",
         "type": "string"
+      },
+      "LjosOut": {
+        "properties": {
+          "glow": {
+            "title": "Glow",
+            "type": "number"
+          },
+          "state": {
+            "enum": [
+              "listening",
+              "curious",
+              "playful",
+              "quiet"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "glow"
+        ],
+        "title": "LjosOut",
+        "type": "object"
       },
       "LoginRequest": {
         "properties": {
@@ -3829,6 +3912,37 @@
         "summary": "Health",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/api/v1/home": {
+      "get": {
+        "operationId": "get_home_api_v1_home_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Home",
+        "tags": [
+          "home"
         ]
       }
     },

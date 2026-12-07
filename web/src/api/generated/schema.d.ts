@@ -152,6 +152,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Home */
+        get: operations["get_home_api_v1_home_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -961,6 +978,26 @@ export interface components {
          * @enum {string}
          */
         EvidenceStance: "supports" | "contradicts";
+        /** HomeCard */
+        HomeCard: {
+            /** Detail */
+            detail?: string | null;
+            /** Href */
+            href: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "check_in" | "due" | "surfaced";
+            /** Title */
+            title: string;
+        };
+        /** HomeOut */
+        HomeOut: {
+            /** Cards */
+            cards: components["schemas"]["HomeCard"][];
+            ljos: components["schemas"]["LjosOut"];
+        };
         /** ItemEditIn */
         ItemEditIn: {
             /** Changes */
@@ -1078,6 +1115,16 @@ export interface components {
          * @enum {string}
          */
         LifeArea: "love" | "family" | "friendships" | "work" | "body_health" | "self";
+        /** LjosOut */
+        LjosOut: {
+            /** Glow */
+            glow: number;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "listening" | "curious" | "playful" | "quiet";
+        };
         /** LoginRequest */
         LoginRequest: {
             /** Email */
@@ -2294,6 +2341,35 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_home_api_v1_home_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeOut"];
                 };
             };
             /** @description Client Error */

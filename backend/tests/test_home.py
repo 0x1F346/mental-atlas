@@ -1,0 +1,51 @@
+"""The home document. Invented data only."""
+
+import uuid
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select, update
+
+from atlas.api.routes.home import GLOW_FLOOR
+from atlas.db.models import LifeArea, Node
+from atlas.db.session import user_session
+from atlas.evaluation.fixtures import load_fixture
+from atlas.providers.base import Providers
+from tests.test_extraction import process, use_oracle
+
+API = "/api/v1"
+
+
+def test_home_needs_a_signed_in_user(client: TestClient) -> None:
+    assert client.get(f"{API}/home").status_code == 401
+
+
+def test_with_an_empty_atlas_ljos_listens_with_a_faint_glow(signed_in: TestClient) -> None:
+    home = signed_in.get(f"{API}/home").json()
+    assert home == {"ljos": {"state": "listening", "glow": GLOW_FLOOR}, "cards": []}
+
+
+def test_the_glow_follows_the_life_areas_that_hold_a_live_concept(
+    signed_in: TestClient, account: tuple[uuid.UUID, str], providers: Providers
+) -> None:
+    user_id = account[0]
+    use_oracle(providers)
+    process(user_id, providers, load_fixture("session_one"))
+    with user_session(user_id) as session:
+        areas = len(session.scalars(select(LifeArea)).all())
+        homes = set(
+            session.scalars(
+                select(Node.life_area_id).where(
+                    Node.life_area_id.is_not(None), Node.is_system.is_(False)
+                )
+            )
+        )
+    assert 0 < len(homes) < areas
+    lit = signed_in.get(f"{API}/home").json()["ljos"]["glow"]
+    assert lit == round(GLOW_FLOOR + (1 - GLOW_FLOOR) * len(homes) / areas, 3)
+
+    # A deleted concept lights nothing (rule 19).
+    with user_session(user_id) as session:
+        session.execute(
+            update(Node).where(Node.is_system.is_(False)).values(deleted_at=Node.created_at)
+        )
+    assert signed_in.get(f"{API}/home").json()["ljos"]["glow"] == GLOW_FLOOR

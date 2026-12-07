@@ -1,8 +1,11 @@
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes } from 'react-router-dom'
+import { useEffect } from 'react'
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 
 import DeletedPage from './atlas/DeletedPage'
 import { AuthProvider, useAuth } from './auth'
+import HomePage from './home/HomePage'
 import { Icon } from './icons'
+import Ljos from './ljos/Ljos'
 import MapPage from './map/MapPage'
 import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
@@ -13,8 +16,38 @@ import SourcePage from './sources/SourcePage'
 import TrialsPage from './sources/TrialsPage'
 import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
 
+// The three layers of tools (docs/LJOS.md section 10). A layer appears once it has a tool.
+const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
+  {
+    name: 'Capture',
+    links: [
+      { to: '/sources', label: 'Sources' },
+      { to: '/review', label: 'Review' },
+    ],
+  },
+  { name: 'Understand', links: [{ to: '/atlas', label: 'Atlas' }] },
+  { name: 'Act', links: [] },
+]
+
+/** Alt+L goes to Ljós from anywhere, the keyboard way to the corner link. */
+function useLjosShortcut() {
+  const navigate = useNavigate()
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
+        event.preventDefault()
+        navigate('/')
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [navigate])
+}
+
 function Shell() {
   const { me, loading, signOut } = useAuth()
+  const { pathname } = useLocation()
+  useLjosShortcut()
   if (loading) return <main aria-busy="true" />
   if (!me) return <LoginPage />
   return (
@@ -29,14 +62,26 @@ function Shell() {
           Mental Atlas
         </Link>
         <nav aria-label="Main">
-          <NavLink to="/" end>
-            Atlas
-          </NavLink>
-          <NavLink to="/sources">Sources</NavLink>
-          <NavLink to="/review">Review</NavLink>
+          {LAYERS.filter((layer) => layer.links.length > 0).map((layer) => (
+            <div key={layer.name} className="nav-layer" role="group" aria-label={layer.name}>
+              <span className="nav-layer-name" aria-hidden="true">
+                {layer.name}
+              </span>
+              {layer.links.map((link) => (
+                <NavLink key={link.to} to={link.to}>
+                  {link.label}
+                </NavLink>
+              ))}
+            </div>
+          ))}
           <NavLink to="/settings">Settings</NavLink>
         </nav>
         <div className="topbar-end">
+          {pathname !== '/' && (
+            <Link to="/" className="ljos-corner" aria-label="Ljós" title="Ljós (Alt+L)" aria-keyshortcuts="Alt+L">
+              <Ljos size={40} decorative />
+            </Link>
+          )}
           <span className="private">
             <Icon name="lock" size={15} />
             <span className="private-text">Private to you</span>
@@ -57,7 +102,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route element={<Shell />}>
-            <Route path="/" element={<MapPage />} />
+            <Route path="/" element={<HomePage />} />
+            <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>
               <Route index element={<NoSourceOpen />} />
               <Route path=":sourceId" element={<SourcePage />} />
