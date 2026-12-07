@@ -27,6 +27,7 @@ test('home shows Ljós in the state the API gives, a greeting and the capture bu
   expect(await screen.findByRole('img', { name: 'Ljós, quiet' })).toBeInTheDocument()
   expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Good to see you.')
   expect(screen.getByRole('link', { name: /Capture something/ })).toHaveAttribute('href', '/sources')
+  expect(screen.getByRole('link', { name: 'Talk with Ljós' })).toHaveAttribute('href', '/talk')
 })
 
 test('home shows at most four cards, the capture button always among them', async () => {

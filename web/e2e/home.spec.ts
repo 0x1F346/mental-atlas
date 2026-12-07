@@ -31,8 +31,12 @@ for (const width of [1440, 390]) {
     await expect(page.locator('.map-page')).toBeVisible()
     expect(await overflows(page)).toBe(false)
 
-    // Inside a tool Ljós sits in the corner, one click from home.
-    await page.getByRole('link', { name: 'Ljós', exact: true }).click()
+    // Inside a tool Ljós sits in the corner, one click from the conversation.
+    await page.getByRole('link', { name: 'Talk with Ljós', exact: true }).click()
+    await expect(page).toHaveURL(/\/talk$/)
+    await expect(page.getByLabel('Write to Ljós')).toBeVisible()
+    expect(await overflows(page)).toBe(false)
+    await page.getByRole('link', { name: 'Mental Atlas' }).click()
     await expect(page).toHaveURL(/\/$/)
 
     // The capture button leads to where a source is added.
@@ -43,6 +47,6 @@ for (const width of [1440, 390]) {
 
     // And the keyboard reaches him too.
     await page.keyboard.press('Alt+KeyL')
-    await expect(page).toHaveURL(/\/$/)
+    await expect(page).toHaveURL(/\/talk$/)
   })
 }

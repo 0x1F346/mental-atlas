@@ -30,6 +30,9 @@ export type Settings = Schemas['SettingsOut']
 export type QualityReport = Schemas['QualityReport']
 export type QualityCounts = Schemas['QualityCounts']
 export type Home = Schemas['HomeOut']
+export type Conversation = Schemas['ConversationDetail']
+export type Turn = Schemas['TurnOut']
+export type TurnEvent = Schemas['TurnEvent']
 
 let csrfToken: string | null = null
 
