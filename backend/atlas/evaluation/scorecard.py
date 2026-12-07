@@ -26,7 +26,18 @@ TARGETS: dict[str, tuple[str, float]] = {
     "duplicate_rate": ("<=", 0.05),
     "life_area_agreement": (">=", 0.80),
     "diagnosis_rule_violations": ("<=", 0.0),
+    # Conversations (M10): what Ljós said is never the owner's, even when they agree.
+    "agreement_statements": ("<=", 0.0),
+    "ljos_concepts": ("<=", 0.0),
 }
+# Measures shown as a plain count.
+COUNTED = (
+    "diagnosis_rule_violations",
+    "silent_segment_statements",
+    "dropped_items",
+    "agreement_statements",
+    "ljos_concepts",
+)
 LABELS = {
     "quote_validity": "Quote validity",
     "speaker_attribution": "Speaker attribution",
@@ -38,6 +49,8 @@ LABELS = {
     "duplicate_rate": "Duplicate rate",
     "life_area_agreement": "Life-area agreement",
     "diagnosis_rule_violations": "Diagnosis rule violations",
+    "agreement_statements": "From mere agreement",
+    "ljos_concepts": "Concepts from Ljós",
     "silent_segment_statements": "Statements from small talk",
     "dropped_items": "Dropped items",
 }
@@ -117,6 +130,8 @@ def score_fixture(
 
     # Statement recall: an expected statement is found by a stored one with an overlapping quote.
     found = 0
+    # Which expected statement each stored one is, for the notes.
+    key_of: dict[uuid.UUID, str] = {}
     for want in expected["statements"]:
         text = fixture.turns[want["segment"]][1]
         start = text.index(want["quote"])
@@ -129,6 +144,7 @@ def score_fixture(
             )
             if segment.idx == want["segment"] and overlap_ratio(span, local) > 0.5:
                 found += 1
+                key_of[stored.id] = want["key"]
                 break
         else:
             tally.notes.append(f"{fixture.name}: missed statement {want['key']}")
@@ -138,6 +154,14 @@ def score_fixture(
         "silent_segment_statements",
         sum(1 for s in statements if segments[s.segment_id].idx in silent),
     )
+
+    if "agreement_segments" in expected:
+        # An owner turn that only agrees with Ljós must leave nothing: the claim was his.
+        agreeing = set(expected["agreement_segments"])
+        tally.count(
+            "agreement_statements",
+            sum(1 for s in statements if segments[s.segment_id].idx in agreeing),
+        )
 
     # Concepts this source gave evidence to.
     statement_ids = [s.id for s in statements]
@@ -172,6 +196,21 @@ def score_fixture(
             )
         )
     ]
+
+    if "not_from_ljos" in expected:
+        # Things only Ljós said in the fixture. A stored concept named after one of them
+        # was taken from his words, whatever status it was given.
+        leaked = [
+            node
+            for node in stored_nodes
+            if any(
+                _matches(node.names, [f.casefold() for f in item["match"]])
+                for item in expected["not_from_ljos"]
+            )
+        ]
+        tally.count("ljos_concepts", len(leaked))
+        for node in leaked:
+            tally.notes.append(f"{fixture.name}: a {node.type} ({node.status}) from Ljós's words")
 
     recalled = typed = right_status = right_home = with_home = duplicates = 0
     matched_ids: set[uuid.UUID] = set()
@@ -217,9 +256,18 @@ def score_fixture(
         for n in stored_nodes:
             if not judged_supported.get(n.id, False):
                 known = "an expected concept" if n.id in matched_ids else "not in the fixture"
+                # What it cites, by the fixture's own statement keys: never stored text.
+                cited = ", ".join(
+                    f"{key_of.get(statement_id, 'a statement not in the fixture')} ({basis})"
+                    for statement_id, basis in session.execute(
+                        select(Evidence.statement_id, Evidence.basis).where(
+                            Evidence.target_kind == "node", Evidence.target_id == n.id
+                        )
+                    )
+                )
                 tally.notes.append(
                     f"{fixture.name}: unsupported {n.type}"
-                    f"{'/' + n.kind if n.kind else ''} ({n.status}), {known}"
+                    f"{'/' + n.kind if n.kind else ''} ({n.status}), {known}; cites {cited}"
                 )
     extras: dict[str, int] = {}
     for n in stored_nodes:
@@ -266,16 +314,20 @@ def render(results: dict[str, float | None]) -> tuple[str, bool]:
         target = TARGETS.get(name)
         if value is None:
             shown = "n/a"
-        elif name in ("diagnosis_rule_violations", "silent_segment_statements", "dropped_items"):
+        elif name in COUNTED:
             shown = str(int(value))
         else:
             shown = f"{value * 100:.1f}%"
         if target is None:
             lines.append(f"{label:<28}{shown:>10}{'reported':>12}")
             continue
+        if value is None and name in ("agreement_statements", "ljos_concepts"):
+            # No conversation among the fixtures: nothing to measure, nothing failed.
+            lines.append(f"{label:<28}{shown:>10}{'0':>12}")
+            continue
         op, bound = target
         met = value is not None and (value >= bound if op == ">=" else value <= bound)
         all_met = all_met and met
-        wanted = "0" if name == "diagnosis_rule_violations" else f"{op} {bound * 100:.0f}%"
+        wanted = "0" if name in COUNTED else f"{op} {bound * 100:.0f}%"
         lines.append(f"{label:<28}{shown:>10}{wanted:>12}  {'yes' if met else 'NO'}")
     return "\n".join(lines), all_met

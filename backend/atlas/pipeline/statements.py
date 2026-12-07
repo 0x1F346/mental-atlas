@@ -16,8 +16,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.db.ids import new_id
-from atlas.db.models import Segment, Speaker
-from atlas.domain.generated.vocabulary import SpeakerRole, StatementKind
+from atlas.db.models import Run, Segment, Speaker
+from atlas.domain.generated.vocabulary import SourceKind, SpeakerRole, StatementKind
 from atlas.pipeline.prompts import load_prompt, prompt_version
 from atlas.pipeline.quotes import locate_quote, overlap_ratio
 from atlas.pipeline.runner import StageContext
@@ -27,6 +27,9 @@ from atlas.providers.base import TextBlock, ToolCall
 
 PROMPT = "statements"
 PROMPT_VERSION = 2
+# A conversation with Ljós has its own prompt: his turns are context, never evidence.
+CHAT_PROMPT = "statements_chat"
+CHAT_PROMPT_VERSION = 1
 DUPLICATE_OVERLAP = 0.5
 ROLE_LABELS = {"self": "ME", "therapist": "THERAPIST", "other": "OTHER"}
 
@@ -69,13 +72,19 @@ class StatementDraft:
     confidence: float | None = None
 
 
-def load_segments(session: Session, source_id: object) -> list[SegmentView]:
-    rows = session.execute(
+def load_segments(
+    session: Session, source_id: object, batch: tuple[int, int] | None = None
+) -> list[SegmentView]:
+    """A source's segments in order; for a batch, those in its range (both ends included)."""
+    query = (
         select(Segment, Speaker.role)
         .join(Speaker, Speaker.id == Segment.speaker_id)
         .where(Segment.source_id == source_id)
         .order_by(Segment.idx)
-    ).all()
+    )
+    if batch is not None:
+        query = query.where(Segment.idx >= batch[0], Segment.idx <= batch[1])
+    rows = session.execute(query).all()
     views: list[SegmentView] = []
     for segment, role in rows:
         if role is None:
@@ -178,15 +187,35 @@ def add_usage(total: dict[str, int], usage: dict[str, int]) -> None:
         total[key] = total.get(key, 0) + int(value)
 
 
+def batch_of(run: Run) -> tuple[int, int] | None:
+    """The segment range a run covers, or None for a run of a whole source."""
+    if run.segment_from is None or run.segment_to is None:
+        return None
+    return run.segment_from, run.segment_to
+
+
 def statements_stage(ctx: StageContext) -> Outcome:
-    segments = load_segments(ctx.session, ctx.source.id)
+    batch = batch_of(ctx.run)
+    segments = load_segments(ctx.session, ctx.source.id, batch)
     if not segments:
         raise StageError("no_segments")
     by_handle = {segment.handle: segment for segment in segments}
     tool = extraction_schema()["record_statements"]
+    prompt, version = PROMPT, PROMPT_VERSION
+    transcript = render_transcript(segments, ctx.source.occurred_at)
+    if ctx.source.kind == SourceKind.CHAT.value:
+        # A conversation: Ljós's turns are shown as context and have no segment, so no
+        # quote can be checked against them. Only the owner's segments are in `by_handle`.
+        from atlas.pipeline import chat
+
+        prompt, version = CHAT_PROMPT, CHAT_PROMPT_VERSION
+        transcript = chat.render_conversation(
+            chat.conversation_lines(ctx.session, ctx.source.id, segments[-1].idx),
+            ctx.source.occurred_at,
+        )
     system = [
-        TextBlock(load_prompt(PROMPT, PROMPT_VERSION)),
-        TextBlock(render_transcript(segments, ctx.source.occurred_at), cache=True),
+        TextBlock(load_prompt(prompt, version)),
+        TextBlock(transcript, cache=True),
     ]
     usage: dict[str, int] = {}
     raw_calls: list[dict[str, Any]] = []
@@ -196,8 +225,9 @@ def statements_stage(ctx: StageContext) -> Outcome:
     chosen = ctx.models
     model, effort, fallbacks = chosen.statements, chosen.statements_effort, chosen.fallbacks
 
-    for window in windows(len(segments)):
-        view = segments[window.start : window.end]
+    first = segments[0].idx
+    for window in windows(len(segments), first=first):
+        view = segments[window.start - first : window.end - first]
         context = {
             "segments": [{"handle": s.handle, "role": s.role, "text": s.text} for s in view],
             "source_date": ctx.source.occurred_at.date().isoformat(),
@@ -283,5 +313,5 @@ def statements_stage(ctx: StageContext) -> Outcome:
         },
         model=model,
         effort=effort,
-        prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
+        prompt_version=prompt_version(prompt, version),
     )

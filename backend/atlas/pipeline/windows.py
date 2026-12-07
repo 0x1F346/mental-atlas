@@ -17,7 +17,11 @@ class Window:
     end: int  # Last segment index, exclusive.
 
 
-def windows(count: int, size: int = WINDOW_SEGMENTS, overlap: int = WINDOW_OVERLAP) -> list[Window]:
+def windows(
+    count: int, size: int = WINDOW_SEGMENTS, overlap: int = WINDOW_OVERLAP, first: int = 0
+) -> list[Window]:
+    """Windows over `count` segments whose indexes start at `first` (a batch of a chat
+    source does not start at 0)."""
     if count <= 0:
         return []
     step = size - overlap
@@ -25,7 +29,7 @@ def windows(count: int, size: int = WINDOW_SEGMENTS, overlap: int = WINDOW_OVERL
     start = 0
     while True:
         end = min(start + size, count)
-        out.append(Window(start, end))
+        out.append(Window(first + start, first + end))
         if end >= count:
             return out
         start += step

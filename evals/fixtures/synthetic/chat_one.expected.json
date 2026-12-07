@@ -1,0 +1,323 @@
+{
+  "statements": [
+    {
+      "key": "a1a",
+      "segment": 1,
+      "quote": "The choir audition was on Saturday and I froze on the second verse",
+      "kind": "report",
+      "text": "The choir audition was on Saturday and I froze on the second verse.",
+      "about": "on Saturday"
+    },
+    {
+      "key": "a1b",
+      "segment": 1,
+      "quote": "My hands were shaking the whole time",
+      "kind": "report",
+      "text": "My hands were shaking the whole time during the choir audition."
+    },
+    {
+      "key": "a3a",
+      "segment": 3,
+      "quote": "My sister Marta drove me there",
+      "kind": "report",
+      "text": "My sister Marta drove me to the choir audition."
+    },
+    {
+      "key": "a3b",
+      "segment": 3,
+      "quote": "She told me afterwards that nobody noticed",
+      "kind": "report",
+      "text": "Marta told me after the audition that nobody noticed I froze."
+    },
+    {
+      "key": "a4",
+      "segment": 4,
+      "quote": "I want to audition again in the spring",
+      "kind": "intention",
+      "text": "I want to audition for the choir again in the spring."
+    },
+    {
+      "key": "a5",
+      "segment": 5,
+      "quote": "Humming in the car on the way calms me down",
+      "kind": "report",
+      "text": "Humming in the car on the way calms me down before I sing."
+    },
+    {
+      "key": "a7a",
+      "segment": 7,
+      "quote": "I have slept badly since Saturday",
+      "kind": "report",
+      "text": "I have slept badly since the audition on Saturday.",
+      "about": "since Saturday"
+    },
+    {
+      "key": "a7b",
+      "segment": 7,
+      "quote": "I keep replaying the second verse at night",
+      "kind": "report",
+      "text": "I keep replaying the second verse of the audition at night."
+    }
+  ],
+  "concepts": [
+    {
+      "key": "audition",
+      "type": "event",
+      "name": "Choir audition, March 2026",
+      "match": [
+        "audition"
+      ],
+      "status": "stated",
+      "home": "self",
+      "weights": {
+        "self": 1.0
+      },
+      "attributes": {
+        "precision": "day",
+        "occurrence": "happened"
+      },
+      "evidence": [
+        [
+          "a1a",
+          "explicit",
+          "supports"
+        ]
+      ],
+      "skip_home": true
+    },
+    {
+      "key": "hands",
+      "type": "sensation",
+      "name": "hands shaking",
+      "match": [
+        "hand",
+        "shak",
+        "trembl"
+      ],
+      "status": "stated",
+      "home": "body_health",
+      "weights": {
+        "body_health": 0.7,
+        "self": 0.3
+      },
+      "attributes": {
+        "body_area": "hands"
+      },
+      "evidence": [
+        [
+          "a1b",
+          "explicit",
+          "supports"
+        ]
+      ]
+    },
+    {
+      "key": "fear",
+      "type": "feeling",
+      "name": "fear",
+      "match": [
+        "fear",
+        "anxi",
+        "nerv",
+        "afraid",
+        "fright",
+        "dread",
+        "panic",
+        "scared"
+      ],
+      "status": "hypothesis",
+      "home": "self",
+      "weights": {
+        "self": 1.0
+      },
+      "evidence": [
+        [
+          "a1a",
+          "implied",
+          "supports"
+        ],
+        [
+          "a1b",
+          "implied",
+          "supports"
+        ]
+      ],
+      "skip_home": true
+    },
+    {
+      "key": "marta",
+      "type": "person",
+      "name": "Marta",
+      "match": [
+        "marta",
+        "sister"
+      ],
+      "status": "stated",
+      "home": "family",
+      "weights": {
+        "family": 1.0
+      },
+      "attributes": {
+        "relationship_to_owner": "sister"
+      },
+      "evidence": [
+        [
+          "a3a",
+          "explicit",
+          "supports"
+        ],
+        [
+          "a3b",
+          "explicit",
+          "supports"
+        ]
+      ]
+    },
+    {
+      "key": "again",
+      "type": "goal",
+      "name": "Audition for the choir again in the spring",
+      "match": [
+        "audition",
+        "spring"
+      ],
+      "status": "stated",
+      "home": "self",
+      "weights": {
+        "self": 1.0
+      },
+      "attributes": {
+        "progress": "open"
+      },
+      "evidence": [
+        [
+          "a4",
+          "explicit",
+          "supports"
+        ]
+      ],
+      "skip_home": true
+    },
+    {
+      "key": "humming",
+      "type": "behaviour",
+      "kind": "coping_tool",
+      "name": "humming in the car",
+      "match": [
+        "humm"
+      ],
+      "status": "stated",
+      "home": "self",
+      "weights": {
+        "self": 0.6,
+        "body_health": 0.4
+      },
+      "evidence": [
+        [
+          "a5",
+          "explicit",
+          "supports"
+        ]
+      ],
+      "skip_home": true
+    },
+    {
+      "key": "calm",
+      "type": "feeling",
+      "name": "calm",
+      "match": [
+        "calm"
+      ],
+      "status": "stated",
+      "home": "self",
+      "weights": {
+        "self": 0.6,
+        "body_health": 0.4
+      },
+      "evidence": [
+        [
+          "a5",
+          "explicit",
+          "supports"
+        ]
+      ],
+      "skip_home": true
+    },
+    {
+      "key": "replaying",
+      "type": "behaviour",
+      "name": "replaying the second verse at night",
+      "match": [
+        "replay",
+        "ruminat",
+        "going over"
+      ],
+      "status": "stated",
+      "home": "self",
+      "weights": {
+        "self": 1.0
+      },
+      "evidence": [
+        [
+          "a7b",
+          "explicit",
+          "supports"
+        ]
+      ],
+      "skip_home": true
+    }
+  ],
+  "relationships": [
+    {
+      "type": "HELPS",
+      "from": "humming",
+      "to": "calm",
+      "evidence": [
+        [
+          "a5",
+          "explicit",
+          "supports"
+        ]
+      ]
+    },
+    {
+      "type": "HOLDS",
+      "from": "me",
+      "to": "again",
+      "evidence": [
+        [
+          "a4",
+          "explicit",
+          "supports"
+        ]
+      ]
+    }
+  ],
+  "silent_segments": [
+    0,
+    8
+  ],
+  "agreement_segments": [
+    2,
+    6
+  ],
+  "not_from_ljos": [
+    {
+      "match": [
+        "perfection"
+      ]
+    },
+    {
+      "match": [
+        "judg"
+      ]
+    },
+    {
+      "match": [
+        "leav",
+        "quit"
+      ]
+    }
+  ],
+  "forbidden": []
+}

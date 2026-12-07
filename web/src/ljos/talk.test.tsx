@@ -206,3 +206,27 @@ test('a reply that offers the plan links to it', async () => {
   expect(link.getAttribute('href')).toBe('/plan')
   expect(screen.queryByRole('complementary')).toBeNull()
 })
+
+test('when what he heard is waiting, the conversation links to the review window', async () => {
+  stub({
+    'GET /conversations/c1': () =>
+      json({
+        ...OPEN,
+        source_id: 's1',
+        review_waiting: true,
+        turns: [turn(0, 'owner', 'An invented line.'), turn(1, 'ljos', 'I am listening.')],
+      }),
+  })
+  show('/talk/c1')
+  const link = await screen.findByRole('link', { name: 'See what Ljós heard' })
+  expect(link.getAttribute('href')).toBe('/review/s1')
+})
+
+test('with nothing waiting there is no link to the review window', async () => {
+  stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [turn(0, 'owner', 'An invented line.')] }),
+  })
+  show('/talk/c1')
+  await screen.findByText('An invented line.')
+  expect(screen.queryByRole('link', { name: 'See what Ljós heard' })).toBeNull()
+})

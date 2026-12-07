@@ -44,6 +44,7 @@ from atlas.pipeline.runner import StageContext
 from atlas.pipeline.segments import quote_time
 from atlas.pipeline.sources import is_test_data
 from atlas.pipeline.stages import Next, Outcome, Stage
+from atlas.pipeline.statements import batch_of
 from atlas.providers.base import Embedder
 from atlas.review.edits import kept_drafts, reapply
 from atlas.review.items import apply_rulings
@@ -155,8 +156,9 @@ def proposal_runs(session: Session, source: Source) -> tuple[Run, Run, list[dict
         run = latest_run(session, source.id, Stage.IMPORT)
         assert run.raw_output is not None
         return run, run, kept_drafts(session, run.id, run.raw_output["statements"])
-    statements_run = latest_run(session, source.id, Stage.STATEMENTS)
+    # For a chat source these are the runs of its newest batch.
     concepts_run = latest_run(session, source.id, Stage.CONCEPTS)
+    statements_run = latest_run(session, source.id, Stage.STATEMENTS, batch_of(concepts_run))
     assert statements_run.raw_output is not None and concepts_run.raw_output is not None
     drafts = kept_drafts(session, statements_run.id, statements_run.raw_output["statements"])
     return statements_run, concepts_run, drafts

@@ -80,8 +80,13 @@ def test_expected_output_is_stored_exactly(
     assert status_of(db, source_id) == "ready"
 
     results = score_fixture(db, source_id, fixture).results()
+    zero = ("duplicate_rate", "diagnosis_rule_violations", "agreement_statements", "ljos_concepts")
     for measure in TARGETS:
-        wanted = 0.0 if measure in ("duplicate_rate", "diagnosis_rule_violations") else 1.0
+        if measure in ("agreement_statements", "ljos_concepts") and fixture.kind != "chat":
+            # Measured on conversations only.
+            assert measure not in results
+            continue
+        wanted = 0.0 if measure in zero else 1.0
         assert results[measure] == wanted, (measure, results[measure])
     assert results["dropped_items"] == 0 and results["silent_segment_statements"] == 0
     table, all_met = render(results)

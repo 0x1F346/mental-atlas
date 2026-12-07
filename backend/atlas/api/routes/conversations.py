@@ -21,8 +21,10 @@ from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
 from atlas.companion.scripts import script_of
 from atlas.companion.session import companion_session
-from atlas.db.models import Conversation, ConversationTurn
+from atlas.db.models import Conversation, ConversationTurn, Source
+from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.logging import get_logger
+from atlas.pipeline import chat
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
 
@@ -67,6 +69,10 @@ class ConversationOut(BaseModel):
     ended_at: datetime.datetime | None
     state: LjosState
     turn_count: int
+    # The conversation's source, once the owner has said something.
+    source_id: uuid.UUID | None = None
+    # What Ljós heard is waiting for the owner in the review window.
+    review_waiting: bool = False
 
 
 class ConversationDetail(ConversationOut):
@@ -112,8 +118,37 @@ def _turn(turn: ConversationTurn) -> TurnOut:
     )
 
 
-def _summary(conversation: Conversation, turn_count: int) -> ConversationOut:
+def _batch(user_id: uuid.UUID, conversation_id: uuid.UUID, delay_seconds: float) -> None:
+    """Ask for the conversation's new turns to be put through the pipeline. A failure
+    here never fails the conversation: the turns are stored and the next request, or a
+    reprocess, picks them up."""
+    try:
+        chat.request_batch(user_id, conversation_id, delay_seconds=delay_seconds)
+    except Exception as error:
+        log.error(
+            "conversation.batch_not_queued",
+            conversation_id=str(conversation_id),
+            error=type(error).__name__,
+        )
+
+
+def _waiting(db: Session) -> set[uuid.UUID]:
+    return set(
+        db.scalars(
+            select(Source.id).where(
+                Source.kind == SourceKind.CHAT.value,
+                Source.status == SourceStatus.NEEDS_REVIEW.value,
+            )
+        )
+    )
+
+
+def _summary(
+    conversation: Conversation, turn_count: int, waiting: set[uuid.UUID]
+) -> ConversationOut:
     return ConversationOut(
+        source_id=conversation.source_id,
+        review_waiting=conversation.source_id in waiting,
         id=conversation.id,
         started_at=conversation.started_at,
         ended_at=conversation.ended_at,
@@ -125,7 +160,8 @@ def _summary(conversation: Conversation, turn_count: int) -> ConversationOut:
 def _detail(db: Session, conversation: Conversation) -> ConversationDetail:
     turns = conversations.turns_of(db, conversation.id)
     return ConversationDetail(
-        **_summary(conversation, len(turns)).model_dump(), turns=[_turn(turn) for turn in turns]
+        **_summary(conversation, len(turns), _waiting(db)).model_dump(),
+        turns=[_turn(turn) for turn in turns],
     )
 
 
@@ -158,7 +194,8 @@ def list_conversations(db: CompanionDb) -> list[ConversationOut]:
         ).all()
     )
     rows = db.scalars(select(Conversation).order_by(Conversation.started_at.desc())).all()
-    return [_summary(row, counts.get(row.id, 0)) for row in rows]
+    waiting = _waiting(db)
+    return [_summary(row, counts.get(row.id, 0), waiting) for row in rows]
 
 
 @router.get("/conversations/{conversation_id}")
@@ -193,6 +230,8 @@ def add_turn(
             owner_turn = _turn(conversations.add_owner_turn(session, conversation_id, body.text))
     except ConversationError as error:
         raise _refuse(error) from error
+    # Batched once the conversation has been quiet for two minutes (plan v2 section 4).
+    _batch(auth.user_id, conversation_id, chat.PAUSE_SECONDS)
 
     def line(event: TurnEvent) -> str:
         return event.model_dump_json(exclude_none=True) + "\n"
@@ -216,10 +255,16 @@ def _event(event: Event) -> TurnEvent:
 
 
 @router.post("/conversations/{conversation_id}/end")
-def end_conversation(conversation_id: uuid.UUID, db: CompanionDb) -> ConversationDetail:
+def end_conversation(
+    conversation_id: uuid.UUID, auth: AuthDep, db: CompanionDb
+) -> ConversationDetail:
     try:
         conversation = conversations.end(db, conversations.get(db, conversation_id))
     except ConversationError as error:
         raise _refuse(error) from error
     log.info("conversation.ended", conversation_id=str(conversation_id))
-    return _detail(db, conversation)
+    detail = _detail(db, conversation)
+    # The end of a conversation batches what is left of it at once.
+    db.commit()
+    _batch(auth.user_id, conversation_id, 0)
+    return detail

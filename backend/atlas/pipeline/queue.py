@@ -42,6 +42,17 @@ def enqueue(
     return job
 
 
+# A batch of a chat source: the segment range its runs cover (M10).
+SEGMENT_FROM = "segment_from"
+SEGMENT_TO = "segment_to"
+
+
+def batch_payload(segment_from: int | None, segment_to: int | None) -> dict[str, Any] | None:
+    if segment_from is None or segment_to is None:
+        return None
+    return {SEGMENT_FROM: segment_from, SEGMENT_TO: segment_to}
+
+
 ITEM_STAGE = "item"
 # The item job that follows a change to a source's date.
 REDATE = "redate"

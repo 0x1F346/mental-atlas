@@ -99,6 +99,8 @@ def _begin(claimed: ClaimedJob) -> tuple[Stage, uuid.UUID, uuid.UUID] | None:
                 pipeline_version=PIPELINE_VERSION,
                 schema_version=VOCABULARY_VERSION,
                 trial_id=uuid.UUID(trial_id) if trial_id else None,
+                segment_from=job.payload.get(queue.SEGMENT_FROM),
+                segment_to=job.payload.get(queue.SEGMENT_TO),
             )
             session.add(run)
             session.flush()
@@ -124,16 +126,17 @@ def _run(session: Session, run_id: uuid.UUID) -> Run | None:
     return session.scalars(with_trials(select(Run).where(Run.id == run_id))).first()
 
 
-def _retract_previous(
-    session: Session, source_id: uuid.UUID, stage: Stage, keep: uuid.UUID
-) -> None:
-    """Running a stage again first retracts the earlier run for the same key."""
+def _retract_previous(session: Session, source_id: uuid.UUID, stage: Stage, keep: Run) -> None:
+    """Running a stage again first retracts the earlier run for the same key: source,
+    stage, pipeline version and, for a batch, its segment range."""
     previous = session.scalars(
         select(Run.id).where(
             Run.source_id == source_id,
             Run.kind == stage.value,
             Run.pipeline_version == PIPELINE_VERSION,
-            Run.id != keep,
+            Run.segment_from.is_not_distinct_from(keep.segment_from),
+            Run.segment_to.is_not_distinct_from(keep.segment_to),
+            Run.id != keep.id,
             Run.status != "retracted",
         )
     ).all()
@@ -188,7 +191,14 @@ def _finish(ctx: StageContext, stage: Stage, outcome: Outcome) -> None:
     if outcome.stage is None:
         ctx.source.status = SourceStatus.READY.value
     else:
-        queue.enqueue(ctx.session, ctx.user_id, ctx.source.id, outcome.stage)
+        # A batch's next stage works on the same range of segments.
+        queue.enqueue(
+            ctx.session,
+            ctx.user_id,
+            ctx.source.id,
+            outcome.stage,
+            payload=queue.batch_payload(ctx.run.segment_from, ctx.run.segment_to),
+        )
         ctx.source.status = STATUS_DURING[outcome.stage].value
 
 
@@ -393,7 +403,7 @@ def _run_stage(
                 return
             trial = session.get(Trial, run.trial_id) if run.trial_id else None
             if trial is None:
-                _retract_previous(session, source_id, stage, keep=run_id)
+                _retract_previous(session, source_id, stage, keep=run)
             ctx = StageContext(
                 session,
                 claimed.user_id,

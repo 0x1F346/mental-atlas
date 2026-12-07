@@ -245,6 +245,23 @@
             "title": "Id",
             "type": "string"
           },
+          "review_waiting": {
+            "default": false,
+            "title": "Review Waiting",
+            "type": "boolean"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
           "started_at": {
             "format": "date-time",
             "title": "Started At",
@@ -301,6 +318,23 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "review_waiting": {
+            "default": false,
+            "title": "Review Waiting",
+            "type": "boolean"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
           },
           "started_at": {
             "format": "date-time",
@@ -3326,6 +3360,7 @@
       },
       "Stage": {
         "enum": [
+          "chat",
           "media",
           "transcribe",
           "clean_turns",

@@ -3,7 +3,7 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: the unattended night of D-089. M6-T5 (D-090), M7 (D-091), M8 (D-092) and M9 (D-093) are done and merged (2026-12-07); M10 is next.
+- Current task: the unattended night of D-089. M6-T5 (D-090), M7 (D-091), M8 (D-092), M9 (D-093) and M10 (D-094) are done and merged (2026-12-07); M11 is next.
 - Next step for Claude Code: one unattended night agreed by the owner (D-089): M6-T5, then M7 to M11 in order, without a stop between milestones while `make verify` and `make e2e-scratch` pass; up to 15 dollars of live calls on invented fixtures; stop before M12.
 - Next step for the owner: restart `make dev`; the owner compares models on the real session with trials, uses one result and reviews it (M6-T4); then M6-T5.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
@@ -132,6 +132,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
+### M10 Conversation into the atlas: done, merged 2026-12-07
+- [x] M10-T1: `segment_from` and `segment_to` on `runs` (migration 0016); owner turns become segments on the `chat` source.
+- [x] M10-T2: Batches on a two-minute pause and at the end; reprocessing retracts all batches. The natural-break trigger waits for M11-T5 (D-094).
+- [x] M10-T3: `statements_chat_v1`.
+- [x] M10-T4: Batches in the review window, with a link from the conversation. Ljós announcing it himself waits for M12 (D-094).
+- [x] M10-T5: The `chat_one` fixture and two conversation measures in the scorecard.
+- [x] M10-T6: No statement quotes a turn of Ljós.
+
 ### M9 The safety floor: done, merged 2026-12-07 (wording NOT reviewed by the owner)
 - [x] M9-T1: `safety_plan`, `GET/PUT /safety-plan`, the `/plan` page with an editor. Migration 0015.
 - [x] M9-T2: The safety check: prompt, phrase list, four classes, fail-safe (D-093).
@@ -168,6 +176,17 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M10 Conversation into the atlas (2026-12-07), branch `m10-conversation-atlas`, merged into `main` under D-089
+- Built: a `chat` source per conversation; a `chat` stage in the worker that turns new owner turns into segments and starts a batch; the segment range on every run of a batch; batch requests on a pause and at the end; the chat statements prompt; reprocessing of a conversation; a link from the conversation to the review window; a chat fixture and two new scorecard measures. Choices in D-094.
+- Done when, each checked:
+  - A fixture conversation reaches the map through the real pipeline: `test_a_conversation_reaches_the_map_through_the_pipeline_after_review`, `make eval-fake` with `chat_one`, and `e2e/chat_atlas.spec.ts` on the scratch stack.
+  - The scorecard meets its targets on chat fixtures: met for the four fixtures together (one live run) and for the two conversation measures (zero in all seven live runs). NOT met for concept precision on `chat_one` alone: one concept of nine short in every run (D-094).
+  - Processing a conversation twice leaves identical row counts: `test_processing_a_conversation_twice_leaves_identical_row_counts` (twice over, with the same quotes and names).
+- Verified: `make verify` (424 backend, 89 web tests); `make e2e-scratch` (12 passed).
+- Not verified: the two-minute pause in real time (tests move the clock on the job). Two workers at once on one conversation. A long conversation of more than one window of 20 owner turns.
+- For the owner: whether crisis and distress turns should reach the atlas at all (D-094); the judge change; the natural-break trigger and Ljós's own announcement, which wait for M11 and M12.
+- Departures: T1, T2, T3 and T6 share a commit; T4 and T5 share the second.
+
 ### M9 The safety floor (2026-12-07), branch `m9-safety-floor`, merged into `main` under D-089
 - Built: the bad-day plan as plain data with its page and a link on every screen (T1, migration 0015); the check on every owner turn, a phrase list in code and then a small model, failing safe to `distress` (T2); fixed replies for crisis and distress, a crisis hold for the rest of the conversation, the owner's contacts shown from the plan, and `safety_events` with the class only (T3); 46 invented turns and the safety scorecard (T4); quiet on `low` with the plan offered once (T5). Choices in D-093.
 - Done when, each checked:
@@ -263,6 +282,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-07 (M10, unattended under D-089)
+- Done: M10 (D-094), merged into `main`.
+- Verified by: `make verify` (424 backend, 89 web) and `make e2e-scratch` (12 passed).
+- Live runs on the scratch database: `chat_one` six times (about $0.32 in all) and the four fixtures once ($0.33). The embedding provider answered again. Night's total so far about $4.00 of $15.
+- Mistake: one `alembic upgrade head` ran against the default database (see Known issues, first entry).
+- Not verified: see the M10 report.
+- Next: M11.
+
 ### 2026-12-07 (M9, unattended under D-089)
 - Done: M9, all five tasks (D-093), merged into `main`.
 - Verified by: `make verify` (415 backend, 87 web) and `make e2e-scratch` (11 passed).
@@ -356,22 +383,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Unfinished: nothing in M6-T7. The owner should set `ATLAS_TRANSCRIPTION_ZERO_RETENTION=false` in the local env file.
 - Next: M6R-T1.
 
-### 2026-12-05
-- Done: M6-T6, adopting plan v2. Committed `docs/plan/IMPLEMENTATION_PLAN_V2.md` and `docs/LJOS.md` as the owner saved them. `CLAUDE.md` updated per plan v2 section 14 (description, both plans, `docs/LJOS.md`, rules 12 to 20, reworded rules 3 and 4, new scorecard commands, new "ask the owner" items, new Scope section). New rule files `.claude/rules/companion.md`, `signals.md`, `analysis.md`. Decisions D-026 to D-058. This file: stages, milestones, Gates block, M6-T6 and M6-T7, the revised M6-T3 to T5, M6R's tasks.
-- Corrected: this file said the design branch `design/living-tissue` was not merged. Git shows it merged into `main` as `3d3f739` on 2026-11-26.
-- Also fixed, in its own commit: `web/src/App.test.tsx` "shows the app when signed in" failed in about 3 of 5 runs. Its fetch stub answered every route with the user object, so the map page sometimes received a map without `landmarks` and crashed before the nav link was found. The stub now answers each route with its own shape; 10 of 10 runs passed.
-- Verified by: `make verify` passed (lint, types, 188 backend tests, 18 web tests, generated-file check). `CLAUDE.md` is 86 lines (limit 200). No application code changed.
-- After review: the owner approved the six vocabulary additions (D-059) and left the plan's formatting to Claude Code; its headings and one table row were repaired (D-060). Merged `m6-t6-plan-v2` into `main` at the owner's request.
-- Unfinished: nothing in M6-T6. The owner approved D-058 (D-061).
-- Next: M6-T7.
-
 ## Known issues
+- **Claude Code's mistake, 2026-12-07, during M10:** `uv run alembic upgrade head` was run in `backend/` without the scratch database's addresses, so it ran against the database the settings name, by default the development database that holds the real session. The command printed nothing and Claude Code was not allowed to look at that database to confirm. Assume it applied migrations 0013 to 0016 there. They only add: two vocabulary values, the conversation and safety tables, a database role, two columns on `runs`. No row was read, changed or deleted, and nothing was undone afterwards, so as not to touch it a second time. Migration 0016 is therefore frozen as written, though M10 was not merged at that moment. For the owner: check with `cd backend && uv run alembic current`; a database backup from before is the way back if wanted.
 - The development database is at migration 0012. The night's work adds 0013 onwards; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
 - Ljós's standing prompt is a stand-in (D-092) until M12-T1. Do not use the conversation for real before that and before the safety floor's wording is reviewed (D-089).
 - The safety floor's classifier prompt, phrase list and scripts are drafts the owner has not read (D-093), and no bad-day plan is written. The phrase list raises a crisis on calm mentions of someone else's overdose or suicidal feelings, and a crisis holds the conversation scripted to its end.
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
 - The scorecard has three small invented fixtures (33 expected concepts), and the prompts of D-090 were tuned on the same fixtures they are scored on. Meeting the targets there says little about a real session until the owner has reviewed one (M6-T4).
-- The embedding provider (Voyage through MongoDB) answered 503 from about 00:40 on 2026-12-07; a run that needs it fails at the concepts stage with `embedder_unavailable` and is retried.
+- The embedding provider (Voyage through MongoDB) answered 503 from about 00:40 on 2026-12-07 and was answering again later the same night. A run that needs it while it is down fails at the concepts stage with `embedder_unavailable` and is retried.
+- `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed once in four full runs on 2026-12-07 (one landmark at another position) and passed alone four times of four. No layout code changed that night. Not understood.
 - On the map, landmarks keep their size at any zoom, so in a crowded region the larger ones overlap each other and their names at 100% and separate on zooming in. The filter panel covers the top of the map on a short window (D-088).
 - M6F-T3: dates the model worked out from the old source date (a statement's `about_from`, an event's `when`) are not shifted when the source date changes. Extract again to refresh them.
 - M6F-T10: connections are searched up to three steps and capped at 200 paths; two concepts joined only through "Me", or further apart, show as not connected.

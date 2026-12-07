@@ -17,7 +17,9 @@ AREAS = ("love", "family", "friendships", "work", "body_health", "self")
 
 
 def oracle_handlers(fixtures: list[Fixture]) -> dict[str, Handler]:
-    by_first_text = {fixture.turns[0][1]: fixture for fixture in fixtures}
+    # A conversation's first owner turn can be a greeting any fixture might share, so a
+    # fixture is known by its longest turn.
+    by_first_text = {max((t for _, t in fixture.turns), key=len): fixture for fixture in fixtures}
 
     def fixture_for_segments(request: ToolCall) -> Fixture:
         # The cached transcript block names every segment; find the fixture it came from.
