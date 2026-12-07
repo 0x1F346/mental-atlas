@@ -1775,7 +1775,7 @@ export interface components {
          * @description What sort of input a source is.
          * @enum {string}
          */
-        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive";
+        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat";
         /** SourceOut */
         SourceOut: {
             /** Audio Media Id */
@@ -1817,7 +1817,7 @@ export interface components {
          * @description Where a source is in the pipeline.
          * @enum {string}
          */
-        SourceStatus: "uploaded" | "transcribing" | "needs_speaker_check" | "extracting" | "needs_review" | "placing" | "ready" | "failed";
+        SourceStatus: "open" | "uploaded" | "transcribing" | "needs_speaker_check" | "extracting" | "needs_review" | "placing" | "ready" | "failed";
         /** SpeakerOut */
         SpeakerOut: {
             /** Confidence */

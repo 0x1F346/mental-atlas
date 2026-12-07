@@ -62,6 +62,7 @@ const PATHS = {
   supports: <path d="M5 12.5l4.5 4.5L19 7.5" />,
   contradicts: <path d="M5 9h14M5 15h14M15 5L9 19" />,
   waveform: <path d="M4 10v4M8 6v12M12 9v6M16 4v16M20 10v4" />,
+  talk: <path d="M4 5.5h16v10.5H10l-4.5 3.5V16H4z" />,
   mic: (
     <>
       <rect x="9" y="3" width="6" height="11" rx="3" />

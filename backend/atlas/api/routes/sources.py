@@ -302,6 +302,9 @@ def model_choices(settings: SettingsDep) -> ModelChoices:
 def create_source(
     body: SourceCreate, auth: AuthDep, db: DbDep, providers: ProvidersDep, settings: SettingsDep
 ) -> SourceCreated:
+    if body.kind is SourceKind.CHAT:
+        # A conversation is made by talking with Ljós, never by an upload.
+        raise ApiError(422, "kind_not_uploadable", "A conversation cannot be uploaded.")
     names = [name.strip() for name in body.expected_names if name.strip()]
     if body.test_data is not None:
         try:

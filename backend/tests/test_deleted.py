@@ -112,7 +112,7 @@ def test_purge_removes_deleted_rows_for_good_and_keeps_the_log(
 def test_review_mode_per_source_kind(signed_in: TestClient) -> None:
     # The test account was made with review off (conftest); a new kind setting replaces it.
     modes = signed_in.get(f"{API}/settings").json()["review_modes"]
-    assert set(modes) == {"therapy_session", "voice_note", "journal", "archive"}
+    assert set(modes) == {"therapy_session", "voice_note", "journal", "archive", "chat"}
     changed = signed_in.put(f"{API}/settings", json={"review_modes": {"journal": "always"}})
     assert changed.json()["review_modes"]["journal"] == "always"
     assert signed_in.get(f"{API}/settings").json()["review_modes"]["journal"] == "always"

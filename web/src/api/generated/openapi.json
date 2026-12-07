@@ -2787,7 +2787,8 @@
           "therapy_session",
           "voice_note",
           "journal",
-          "archive"
+          "archive",
+          "chat"
         ],
         "title": "SourceKind",
         "type": "string"
@@ -2903,6 +2904,7 @@
       "SourceStatus": {
         "description": "Where a source is in the pipeline.",
         "enum": [
+          "open",
           "uploaded",
           "transcribing",
           "needs_speaker_check",

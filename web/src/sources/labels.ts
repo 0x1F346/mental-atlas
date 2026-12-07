@@ -2,6 +2,7 @@ import type { Source } from '../api/client'
 import type { IconName } from '../icons'
 
 export const STATUS_LABELS: Record<Source['status'], string> = {
+  open: 'Conversation in progress',
   uploaded: 'Waiting for the file',
   transcribing: 'Transcribing',
   needs_speaker_check: 'Needs you: which voice is yours?',
@@ -17,6 +18,7 @@ export const KIND_LABELS: Record<Source['kind'], string> = {
   voice_note: 'Voice note',
   journal: 'Journal entry',
   archive: 'Archive item',
+  chat: 'Conversation with Ljós',
 }
 
 export const KIND_ICONS: Record<Source['kind'], IconName> = {
@@ -24,6 +26,7 @@ export const KIND_ICONS: Record<Source['kind'], IconName> = {
   voice_note: 'mic',
   journal: 'page',
   archive: 'page',
+  chat: 'talk',
 }
 
 export const STAGE_LABELS: Record<string, string> = {
@@ -43,6 +46,7 @@ export const STAGE_LABELS: Record<string, string> = {
 export function isSettled(status: Source['status']): boolean {
   return (
     status === 'ready' ||
+    status === 'open' ||
     status === 'failed' ||
     status === 'needs_speaker_check' ||
     status === 'needs_review'
