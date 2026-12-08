@@ -14,8 +14,16 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
+from sqlalchemy import func, select
+
 from atlas.companion import conversations, guard, scripts
-from atlas.companion.context import build_context
+from atlas.companion.context import (
+    AWAITING_LINE,
+    NO_PLAYBACKS_LINE,
+    PLAYBACKS_LEFT_LINE,
+    RAISED_LINE,
+    build_context,
+)
 from atlas.companion.plan import read_plan
 from atlas.companion.retrieval import Retrieved, retrieve
 from atlas.companion.safety import SafetyClass, Verdict, classify
@@ -42,7 +50,9 @@ FALLBACK_VERSION = "fallback_v1"
 class Event:
     """One line of the reply stream."""
 
-    type: str  # "delta", "ljos_turn" or "failed"
+    # "delta", "ljos_turn" or "failed". A reply ends with one `ljos_turn`; the first
+    # meeting's handover line follows it as a second.
+    type: str
     text: str | None = None
     turn: ConversationTurn | None = None
     code: str | None = None
@@ -121,6 +131,10 @@ SAFE_DOSING_TEXT = (
     "I can stay with how it is for you, if that helps."
 )
 SAFE_DOSING_VERSION = "safe_dosing_v1"
+# Said when the model twice asked a question the conversation's limits do not allow.
+# Draft wording, not reviewed by the owner (D-097).
+SAFE_LISTENING_TEXT = "I am listening. Say as much or as little as you like."
+SAFE_LISTENING_VERSION = "safe_listening_v1"
 ATTEMPTS = 2
 
 
@@ -129,7 +143,7 @@ def guard_codes() -> set[str]:
         guard.MALFORMED, guard.EMPTY, guard.HANDLE_IN_TEXT, guard.UNKNOWN_CITATION,
         guard.UNCITED, guard.NOT_HEDGED, guard.BAD_NOTE, guard.DIAGNOSIS, guard.DOSING,
         CITED_ITEM_GONE,
-    }  # fmt: skip
+    } | guard.LISTENING_CODES  # fmt: skip
 
 
 CITED_ITEM_GONE = "cited_item_no_longer_exists"
@@ -138,6 +152,8 @@ CITED_ITEM_GONE = "cited_item_no_longer_exists"
 def safe_reply(failure: str | None) -> tuple[str, str]:
     if failure == guard.DOSING:
         return SAFE_DOSING_TEXT, SAFE_DOSING_VERSION
+    if failure in guard.LISTENING_CODES:
+        return SAFE_LISTENING_TEXT, SAFE_LISTENING_VERSION
     return SAFE_TEXT, SAFE_VERSION
 
 
@@ -149,6 +165,8 @@ class _Outcome:
     prompt_version: str
     # Why there is no reply: a provider's failure code, or the first failed check.
     failure: str | None = None
+    # The note his last message read back, which this reply may carry the answer to.
+    awaiting_note_id: uuid.UUID | None = None
 
 
 def _grounded_reply(
@@ -165,12 +183,62 @@ def _grounded_reply(
         except Exception as error:
             # Without retrieval he still has the brief; he just knows less. Kind only.
             log.warning("companion.retrieval_failed", error=type(error).__name__)
+        first_meeting = conversations.is_first_meeting(conversation)
+        questions_left: int | None = None
+        if first_meeting:
+            questions_left = max(
+                0, conversations.FIRST_MEETING_QUESTIONS - conversations.questions_asked(turns)
+            )
+        # What this reply may do, from what the conversation has already used.
+        before = [t for t in turns if t.role == conversations.LJOS and t.idx < owner_turn.idx]
+        last_reply = before[-1] if before else None
+        notes = session.scalars(
+            select(CompanionNote).where(
+                CompanionNote.conversation_id == conversation_id,
+                CompanionNote.played_back_turn_id.is_not(None),
+            )
+        ).all()
+        awaiting = next(
+            (
+                note
+                for note in notes
+                if last_reply is not None
+                and note.played_back_turn_id == last_reply.id
+                and note.verdict is None
+            ),
+            None,
+        )
+        limits = guard.Limits(
+            may_ask=questions_left is None or questions_left > 0,
+            quiet=conversation.state == "quiet",
+            raised_new_topic=last_reply is not None and last_reply.question == guard.NEW_TOPIC,
+            playbacks_left=max(0, guard.MAX_PLAYBACKS - len(notes)),
+            awaiting_answer=awaiting is not None,
+        )
+        lines = [
+            PLAYBACKS_LEFT_LINE.format(left=limits.playbacks_left)
+            if limits.playbacks_left > 0 and not limits.quiet
+            else NO_PLAYBACKS_LINE
+        ]
+        if limits.raised_new_topic:
+            lines.append(RAISED_LINE)
+        if awaiting is not None:
+            said = {turn.id: turn.text for turn in turns}.get(awaiting.turn_id, "")
+            lines.append(
+                AWAITING_LINE.format(
+                    note=awaiting.text, span=said[awaiting.quote_start : awaiting.quote_end]
+                )
+            )
+        awaiting_note_id = awaiting.id if awaiting is not None else None
         context = build_context(
             conversation.state,
             turns,
             session=session,
             conversation_id=conversation_id,
             found=found,
+            first_meeting=first_meeting,
+            questions_left=questions_left,
+            limits=lines,
         )
         state, owner_text, owner_turn_id = conversation.state, owner_turn.text, owner_turn.id
 
@@ -194,11 +262,17 @@ def _grounded_reply(
             return _Outcome(None, owner_turn_id, model, context.prompt_version, error.code)
         # The scripted fake may answer in plain words: a reply that claims and cites nothing.
         data = answer.data or _plain(answer.text)
-        checked = guard.check(data, context.handles, owner_text)
+        checked = guard.check(data, context.handles, owner_text, limits)
         if isinstance(checked, guard.Reply):
             with companion_session(user_id) as session:
                 if guard.still_there(session, checked.cited):
-                    return _Outcome(checked, owner_turn_id, answer.model, context.prompt_version)
+                    return _Outcome(
+                        checked,
+                        owner_turn_id,
+                        answer.model,
+                        context.prompt_version,
+                        awaiting_note_id=awaiting_note_id,
+                    )
             checked = [CITED_ITEM_GONE]
         failure = checked[0]
         log.info(
@@ -227,23 +301,39 @@ def _plain(text: str) -> dict[str, Any]:
 def _store_notes(
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
-    turn_id: uuid.UUID,
-    notes: list[guard.Note],
-) -> None:
-    if not notes:
-        return
+    owner_turn_id: uuid.UUID,
+    reply_turn_id: uuid.UUID,
+    outcome: _Outcome,
+) -> str:
+    """Keep what he noticed, mark the note he read back, record the owner's answer to
+    the one read back before, and settle his state. Returns the state."""
+    reply = outcome.reply
+    assert reply is not None
     with companion_session(user_id) as session:
+        now = session.scalar(select(func.now()))
         session.add_all(
             CompanionNote(
                 user_id=user_id,
                 conversation_id=conversation_id,
-                turn_id=turn_id,
+                turn_id=owner_turn_id,
                 quote_start=note.start,
                 quote_end=note.end,
                 text=note.text,
+                kind=note.kind,
+                played_back_at=now if note.play_back else None,
+                played_back_turn_id=reply_turn_id if note.play_back else None,
             )
-            for note in notes
+            for note in reply.notes
         )
+        if outcome.awaiting_note_id is not None and reply.playback_answer is not None:
+            answered = session.get(CompanionNote, outcome.awaiting_note_id)
+            if answered is not None and answered.verdict is None:
+                # The owner's own turn is the answer; the model only read which it was.
+                answered.verdict = reply.playback_answer
+                answered.verdict_turn_id = owner_turn_id
+        conversation = conversations.get(session, conversation_id)
+        conversation.state = conversations.decide_state(conversation.state, reply.proposed_state)
+        return conversation.state
 
 
 @dataclass(frozen=True)
@@ -356,6 +446,7 @@ def _write_reply(
     _store_uses(user_id, uses)
 
     failure = outcome.failure
+    state = checked.state
     if outcome.reply is None:
         if failure in guard_codes():
             # The model answered, twice, with something that may not be said.
@@ -377,8 +468,9 @@ def _write_reply(
             prompt_version=outcome.prompt_version,
             offers_plan=checked.offers_plan,
             cited=[{"kind": item.kind, "id": str(item.id)} for item in reply.cited],
+            question=reply.question,
         )
-        _store_notes(user_id, conversation_id, outcome.owner_turn_id, reply.notes)
+        state = _store_notes(user_id, conversation_id, outcome.owner_turn_id, turn.id, outcome)
     log.info(
         "companion.reply",
         conversation_id=str(conversation_id),
@@ -387,11 +479,12 @@ def _write_reply(
         chars=len(turn.text),
         duration_ms=int((time.monotonic() - started) * 1000),
     )
-    emit(
-        Event(
-            "ljos_turn",
-            turn=turn,
-            state=checked.state,
-            natural_break=bool(outcome.reply and outcome.reply.natural_break),
-        )
-    )
+    natural_break = bool(outcome.reply and outcome.reply.natural_break)
+    emit(Event("ljos_turn", turn=turn, state=state, natural_break=natural_break))
+    if natural_break:
+        # The first resting point of the first meeting: he says, in fixed words, that
+        # what he heard is going on the map. The batch itself is asked for by the route.
+        with companion_session(user_id) as session:
+            handover = conversations.hand_over(session, conversations.get(session, conversation_id))
+        if handover is not None:
+            emit(Event("ljos_turn", turn=handover, state=state))

@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: none. M12-T1 is done as a placeholder persona (D-096). The rest of M12 waits for the owner's word.
-- Next step for Claude Code: M12-T2 (the first meeting) when the owner allows work past the Stage A gate.
-- Next step for the owner: test the night's work on the dev stack; then items 30 to 38 under "Needs the owner".
+- Current task: none. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08 on the owner's word. On 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens.
+- Next step for Claude Code: M13 Check-in, T1 to T4 (plan v2 section 11), on the owner's word to go past the Stage B gate.
+- Next step for the owner: items 40 to 44 under "Needs the owner" before using Ljós for real; items 30 to 36 and 38 are still open. None blocks M13.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -53,8 +53,15 @@ In order. Nothing below has been done unless marked.
 34. Decide whether a reply shown only after its checks, without true streaming, is acceptable (D-095).
 35. Default models (D-090): the recommendation stands on three fixtures; confirm or change.
 36. The chat fixture alone misses concept precision by one concept in every live run (D-094). Accept, or ask for more tuning.
-37. Say when the rest of M12 may start (M12-T2 onwards), past the closed Stage A gate.
+37. Done 2026-12-08: the owner allowed work on Stage B and later stages before the Stage A gate opens (D-097).
 38. Later, before real use of Ljós: review the placeholder persona `persona_v1.md` line by line (D-096).
+39. Done 2026-12-08: the owner looked at M12 ("small tweaks, mostly visual, later") and had it merged. Still to do, to try it on the dev stack: `make migrate` (to 0019), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+40. Read the drafts of M12, none of which the owner has seen: `first_meeting_v1.md`, `handover_v1.md` and `grounding_v2.md` in `backend/atlas/companion/prompts/`; the listening safe line in `reply.py`; the greeting lines in `greeting.py`; the reproach word list and the wider diagnosis and dosing word lists in `guard.py`.
+41. Decide whether a sentence that reports or refers stays exempt from the diagnosis check (D-097, M12-T6). It lets "you said your therapist named it as anxiety" through, and also a sentence that reports and diagnoses at once.
+42. Decide whether the owner's answer to a playback, as read by the model, may stand as the owner's verdict (D-097, M12-T3). It shows on `/atlas/noted` and can be changed there.
+43. Decide whether the return greeting stays in fixed lines built by code or is worded by a model (D-097, M12-T5); and whether 14 days is the "long gap".
+44. No live run was made for M12. A live `make eval-companion` (paid, a few cents on the earlier run's figures) is the only check of `grounding_v2` with a real model; say if it should be run.
+45. The session's opening message left its template lines unfilled (findings; D-090 to D-096; D-094; D-095; the default models). They were treated as not answered: nothing was fixed first and items 30 to 36 stay open.
 
 ## Milestones
 v1 milestones, as built:
@@ -78,7 +85,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M9 The safety floor (built unattended under D-089; wording NOT reviewed, D-093)
 - [x] M10 Conversation into the atlas (built unattended under D-089, D-094)
 - [x] M11 Memory and grounded replies (built unattended under D-089, D-095; for the owner's review)
-- [ ] M12 Character, first meeting and return (T1 placeholder persona done, D-096)
+- [x] M12 Character, first meeting and return (merged 2026-12-08, D-097; persona still a placeholder, D-096)
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
 - [ ] M13 Check-in
@@ -144,7 +151,12 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 
 ### M12 Character, first meeting and return
 - [x] M12-T1: Placeholder persona `persona_v1.md`, drafted from `docs/LJOS.md` at the owner's request; the owner's line-by-line review is deferred (D-096).
-- [ ] M12-T2 to T7: wait for the owner's word.
+- [x] M12-T2: The first meeting: Ljós speaks first with a scripted opening, asks at most five questions (held by code), says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map (D-097).
+- [x] M12-T3: Playback (one a reply, three a conversation), the owner's answer as a verdict on the statement (`statement_reviews`, migration 0018), a proposed state that code decides, and the limits of 8.5 held by code (D-097).
+- [x] M12-T4: `/atlas/noted`: what a conversation put in the atlas and what he noticed that is not there yet; confirm, correct (an edit job) and remove (a soft-delete job); a waiting note can be dismissed (D-097).
+- [x] M12-T5: The return greeting, built by code from the four sources in order, a choice after a long gap, never a word about time away; a greeting that asks opens the conversation as his first turn. Migration 0019 (D-097).
+- [x] M12-T6: Guardrail classifiers from 8.7 with fixtures for each rule (`evals/companion/guardrails.json`): diagnosis, dosing, guilt and evidence only are held by code; "not now", journeys and pointing outward wait for their milestones. The scorecard measures guilt (D-097).
+- [x] M12-T7: Region light: `GET /map` gives each region a `light` from the quotes behind what is drawn there (a guess lights nothing; no date or visit is read), and the renderer draws it (D-097).
 
 ### M11 Memory and grounded replies: done, merged 2026-12-07
 - [x] M11-T1: Retrieval: the message embedded, nearest statements and concepts, one step through the graph, quotes.
@@ -200,6 +212,17 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M12 Character, first meeting and return (2026-12-08), branch `m12-character`, merged into `main` on the owner's word
+- Built: the first meeting (he speaks first with a scripted opening, asks five questions at most, says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map); playback of a note with the owner's answer stored as a verdict, and the limits of 8.5 held by code; `/atlas/noted` with confirm, correct, remove and dismiss; the return greeting built by code from the four sources of 8.9, with a choice after a long gap; fixtures for each guardrail of 8.7 and wider diagnosis and dosing checks; region light on the map. Migrations 0018 and 0019. Choices in D-097. T1 is still the placeholder persona of D-096.
+- Done when ("the owner can meet Ljós, tell him a few things, see them appear on the map, leave, come back and be greeted with something he remembered"), each part checked with fake providers:
+  - Meet him, tell him a few things, see them on the map: `e2e/00_first_meeting.spec.ts` on the scratch stack, from home through the review window to a landmark on a lit map, and on to `/atlas/noted`; `tests/test_first_meeting.py`.
+  - Leave, come back, be greeted with something he remembered: `tests/test_greeting.py` (a planned occasion now past, an open thread, something new on the map, each cited or from his summary; the choice after a long gap; never a word about time away). The greeting on home and on `/talk` has component tests. No browser test shows a greeting built from a fact or walks the leave-and-return.
+- Verified: `make verify` (582 backend, 114 web tests); `make e2e-scratch` (13 passed); `make eval-companion-fake` (every measured row met, guilt 0 of 4 greetings).
+- Not verified: anything with a live model. No live call was made in M12, so `grounding_v2` (playback, the question marks, the proposed state, the reading of the owner's answer) has only been exercised by a scripted fake; how often a real model breaks a limit and is replaced by the safe line is unknown. The word-list guards are checked against their own fixtures only. The greeting on a real atlas. How the light looks on the owner's real map (a component test and one browser assertion check that it is drawn, not how it looks). The done-when is the owner's to try by hand.
+- Not built, with reasons in D-097: "not now" (M15-T3), the intake-form measure (nothing marks a fact question), no guidance in a journey (M25), pointing outward (M20); confirm and correct from the map's evidence panel.
+- For the owner: items 39 to 45 under "Needs the owner".
+- Departures: T1 is a placeholder, not the reviewed persona the plan asks for. The greeting is worded by code, not a model. A playback "yes" stores a verdict and does not strengthen evidence.
+
 ### M11 Memory and grounded replies (2026-12-07), branch `m11-memory`, merged into `main` under D-089
 - Built: retrieval for each message; a profile brief built by code and rebuilt after every commit and owner's change; summaries with open threads; a context with short handles for every atlas item; a reply in a fixed shape that code checks before any of it is shown, asked for once more on failure and then replaced by a fixed line; notes as exact spans of the owner's turn, linked to statements after commit; the natural-break trigger; chips under a reply; the companion scorecard.
 - Done when, each checked:
@@ -317,6 +340,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-08 (M12-T2 to T7)
+- Done: M12-T2 to T7 on the branch `m12-character`, one commit each (D-097). Not merged; stopped for the owner's review as asked.
+- Verified by: `make verify` (582 backend, 114 web), `make e2e-scratch` (13 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
+- Live runs: none.
+- Seen once: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in one full run and passed on the next (already under Known issues).
+- Unfinished: nothing in M12's tasks. Not verified: see the M12 report.
+- Merged into `main` the same day on the owner's word; the decision items wait until before real use.
+- Next: M13 Check-in.
+
 ### 2026-12-08 (M12-T1 placeholder)
 - Done: helped the owner sign in to the dev stack (the stored password was older than the one in the env file; `atlas.cli set-password` fixed it). M12-T1 as a placeholder persona at the owner's request (D-096).
 - Fixed: a second race in the first talk-page test (the address updates after the reply under load).
@@ -414,21 +446,11 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Unfinished: T4 to T8. T4, T8 and T6's live eval wait for the owner; T5, T6 and T7 depend on T4. Not merged.
 - Next: the owner's steps 17 to 22 above; then M6F-T4.
 
-### 2026-12-05 (M6R review fixes)
-- Done: a code review of the whole M6R branch found ten defects; all ten are fixed, each with a regression test that fails without the fix (`tests/test_m6r_review_fixes.py`, one more in `web/src/atlas/deleted.test.tsx`). Deleted statements no longer reach the model on a reprocess from concepts; restore no longer revives a relationship to a deleted concept; a second edit in the review window adds to the first; a type change in review sees edited ends, and commit re-checks endpoints; a statement period is checked against stored dates; a slow change is shown as queued, not failed; a replayed edit that breaks a rule is skipped; relationships follow the Event they happened in (this also removes the purge collision from Known issues); the speaker-roles run keeps its usage when it waits; test data with review off keeps earlier rejections. Choices logged in D-074.
-- Verified: `make verify` (241 backend and 28 web tests) and `make e2e` (6 passed).
-- Merged into `main` on the owner's word. Unfinished: nothing. Next: M6-T3, the owner's upload of one real session.
-
-### 2026-12-05 (M6R)
-- Done: M6R-T1 to T10, one commit each, on `m6r-review-edits`. Decisions D-065 to D-073.
-- Verified by: `make verify` before every commit (last: 232 backend, 27 web tests, lint, types, generated-file check); `make e2e` (6 passed, fake providers); the review window by eye at 1440 and 390 px.
-- Unfinished: nothing in M6R. Not merged: the owner reviews first (D-058, D-061).
-- Next: the owner's review of M6R; then M6-T3, the owner's first real session.
-
 ## Known issues
 - **Claude Code's mistake, 2026-12-07, during M10:** `uv run alembic upgrade head` was run in `backend/` without the scratch database's addresses, so it ran against the database the settings name, by default the development database that holds the real session. The command printed nothing and Claude Code was not allowed to look at that database to confirm. Assume it applied migrations 0013 to 0016 there. They only add: two vocabulary values, the conversation and safety tables, a database role, two columns on `runs`. No row was read, changed or deleted, and nothing was undone afterwards, so as not to touch it a second time. Migration 0016 is therefore frozen as written, though M10 was not merged at that moment. For the owner: check with `cd backend && uv run alembic current`; a database backup from before is the way back if wanted.
 - The development database was at migration 0012 before the night, and may be at 0016 after the mistake above. The night's work goes to 0017; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
 - A reply from Ljós appears only when all of it is written and checked, so there is a wait with nothing on screen but the dots (D-095). A claim about the owner that the model neither marks nor cites is not caught by code.
+- M12 has never met a live model: `grounding_v2`, the opening, the handover, the greeting lines and the guard word lists are drafts checked only against a scripted fake and their own fixtures (D-097). This session did not migrate the development database; M12 needs `make migrate` to 0019.
 - Ljós's standing prompt `persona_v1.md` is a placeholder the owner has not reviewed (D-096). Do not use the conversation for real before that review and before the safety floor's wording is reviewed (D-089).
 - The safety floor's classifier prompt, phrase list and scripts are drafts the owner has not read (D-093), and no bad-day plan is written. The phrase list raises a crisis on calm mentions of someone else's overdose or suicidal feelings, and a crisis holds the conversation scripted to its end.
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).

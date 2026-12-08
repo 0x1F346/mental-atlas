@@ -13,7 +13,8 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from atlas.api.deps import DbDep
-from atlas.db.models import LifeArea, Node
+from atlas.api.routes.conversations import GreetingOut, greeting_out
+from atlas.db.models import CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
 
 router = APIRouter(tags=["home"])
@@ -27,6 +28,8 @@ class LjosOut(BaseModel):
     state: LjosState
     # 0 to 1: how much of the atlas is lit.
     glow: float
+    # False until the owner has met him: home then offers the first meeting.
+    met: bool = True
 
 
 class HomeCard(BaseModel):
@@ -39,6 +42,8 @@ class HomeCard(BaseModel):
 
 class HomeOut(BaseModel):
     ljos: LjosOut
+    # The return greeting; none until the owner has met him.
+    greeting: GreetingOut | None = None
     # At most three; the capture button is the fourth and is always there.
     cards: list[HomeCard]
 
@@ -63,4 +68,10 @@ def lit_share(db: DbDep) -> float:
 @router.get("/home")
 def get_home(db: DbDep) -> HomeOut:
     glow = GLOW_FLOOR + (1 - GLOW_FLOOR) * lit_share(db)
-    return HomeOut(ljos=LjosOut(state="listening", glow=round(glow, 3)), cards=[])
+    stage = db.scalar(select(CompanionState.onboarding_stage))
+    met = stage not in (None, "new")
+    return HomeOut(
+        ljos=LjosOut(state="listening", glow=round(glow, 3), met=met),
+        greeting=greeting_out(db) if stage == "met" else None,
+        cards=[],
+    )

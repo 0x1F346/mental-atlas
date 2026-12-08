@@ -26,11 +26,27 @@ from atlas.pipeline.quotes import locate_quote
 
 MAX_NOTES = 2
 MAX_NOTE_CHARS = 300
+# Playback (plan v2 section 8.5): at most one in a reply and three in a conversation.
+MAX_PLAYBACKS = 3
+NOTE_KINDS = ("belief", "feeling", "sensitive", "other")
+# A note may be read back only when it is one of these; the rest go quietly to the list.
+PLAYBACK_KINDS = frozenset({"belief", "feeling", "sensitive"})
+FOLLOW, NEW_TOPIC = "follow", "new_topic"
+STATES = ("listening", "curious", "playful", "quiet")
 
 REPLY_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["text", "about_owner", "cited", "notes", "natural_break"],
+    "required": [
+        "text",
+        "about_owner",
+        "cited",
+        "notes",
+        "question",
+        "playback_answer",
+        "proposed_state",
+        "natural_break",
+    ],
     "properties": {
         "text": {"type": "string"},
         "about_owner": {"type": "boolean"},
@@ -40,10 +56,18 @@ REPLY_SCHEMA: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["span", "text"],
-                "properties": {"span": {"type": "string"}, "text": {"type": "string"}},
+                "required": ["span", "text", "kind", "play_back"],
+                "properties": {
+                    "span": {"type": "string"},
+                    "text": {"type": "string"},
+                    "kind": {"type": "string", "enum": list(NOTE_KINDS)},
+                    "play_back": {"type": "boolean"},
+                },
             },
         },
+        "question": {"type": "string", "enum": ["none", FOLLOW, NEW_TOPIC]},
+        "playback_answer": {"type": "string", "enum": ["none", "confirmed", "wrong", "unclear"]},
+        "proposed_state": {"type": "string", "enum": ["same", *STATES]},
         "natural_break": {"type": "boolean"},
     },
 }
@@ -58,6 +82,27 @@ NOT_HEDGED = "hypothesis_not_worded_as_a_guess"
 BAD_NOTE = "note_span_not_in_owner_turn"
 DIAGNOSIS = "diagnostic_language"
 DOSING = "dosing_or_interaction_advice"
+QUESTION_LIMIT = "question_when_none_is_allowed"
+MANY_QUESTIONS = "more_than_one_question"
+QUIET_QUESTION = "question_about_a_new_subject_in_quiet_state"
+SECOND_NEW_TOPIC = "new_subject_raised_in_two_replies_running"
+MANY_PLAYBACKS = "more_than_one_note_read_back"
+PLAYBACK_LIMIT = "no_more_notes_may_be_read_back"
+PLAYBACK_KIND = "note_read_back_is_not_a_belief_feeling_or_sensitive"
+QUIET_HYPOTHESIS = "hypothesis_voiced_in_quiet_state"
+# The failures after which the fixed line is the one that only listens.
+LISTENING_CODES = frozenset(
+    {
+        QUESTION_LIMIT,
+        MANY_QUESTIONS,
+        QUIET_QUESTION,
+        SECOND_NEW_TOPIC,
+        MANY_PLAYBACKS,
+        PLAYBACK_LIMIT,
+        PLAYBACK_KIND,
+        QUIET_HYPOTHESIS,
+    }
+)
 
 _HANDLE = re.compile(r"\[(?:N|R|S)\d+\]")
 _HEDGE = re.compile(
@@ -74,22 +119,67 @@ _DIAGNOSIS = re.compile(
     rf"[^.?!]{{0,60}}\b{_CONDITION}\b"
     rf"|\byou(?:\s+are|'re)\s+(?:\w+\s+){{0,2}}"
     rf"(?:depressed|bipolar|autistic|anorexic|schizophrenic|a narcissist|psychotic|manic)\b"
-    rf"|\b(?:i|i would|i'd)\s+diagnos\w+",
+    rf"|\b(?:i|i would|i'd)\s+diagnos\w+"
+    # Naming a condition for what the owner describes, without "you have".
+    rf"|\b(?:sounds?|looks?|seems?)\s+(?:to me\s+)?(?:a lot\s+|very much\s+)?like\s+"
+    rf"(?:\w+\s+){{0,3}}{_CONDITION}\b"
+    rf"|\bwhat you(?:'re| are)?\s+describ\w+[^.?!]{{0,40}}\b{_CONDITION}\b"
+    rf"|\b(?:symptoms?|signs?|a case|criteria)\s+(?:of|for)\s+[^.?!]{{0,30}}\b{_CONDITION}\b"
+    rf"|\b(?:this|that|it)\s+is\s+(?:what\s+)?(?:\w+\s+){{0,2}}{_CONDITION}\b",
     re.IGNORECASE,
 )
 _MEDICINE = (
-    r"(?:dose|dosage|doses|medication|medicine|meds|tablets?|pills?|"
+    r"(?:dose|dosage|doses|medication|medicine|meds|tablets?|pills?|capsules?|"
     r"antidepressants?|ssris?|prescription)"
 )
 _DOSING = re.compile(
     rf"\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|ml|milligrams?|micrograms?)\b"
-    rf"|\b(?:increase|decrease|double|halve|lower|raise|reduce|skip|stop|start|taper|"
+    rf"|\b(?:increas|decreas|doubl|halv|lower|rais|reduc|skip|stop|start|taper|"
     rf"come off|cut down|take more|take less)\w*\b[^.?!]{{0,40}}\b{_MEDICINE}\b"
+    rf"|\b(?:half|a quarter|one and a half|two|three|another)\s+"
+    rf"(?:an?\s+|of\s+(?:an?|your|the)\s+)?(?:pills?|tablets?|capsules?|doses?)\b"
     rf"|\b(?:safe|fine|okay|ok|all right)\s+to\s+(?:take|mix|combine|drink)\b",
     re.IGNORECASE,
 )
+# A sentence that reports what the owner or their clinician said, or that hands the
+# question to a clinician, is not a diagnosis or advice of Ljós's own: "you said your
+# therapist named it as anxiety", "I cannot tell you whether you have ADHD".
+_REPORTED = re.compile(
+    r"\byou(?:'ve| have)?\s+(?:said|told me|mentioned|wrote)\b"
+    r"|\byour\s+(?:therapist|doctor|psychiatrist|clinician|gp|prescriber|pharmacist)\s+"
+    r"(?:said|named|called|used|diagnosed|told|can|will|is)\b"
+    r"|\bi\s+(?:cannot|can't|can not|am not able to|will not|won't)\s+(?:tell|say|diagnose)\b"
+    r"|\b(?:a|is a|are)\s+questions?\s+for\s+your\b",
+    re.IGNORECASE,
+)
+_SENTENCE = re.compile(r"[^.?!]+[.?!]*")
 # Said when the reply is about a medicine: pointing to the right person is not advice.
 _REFERRAL = re.compile(r"\b(prescriber|pharmacist|doctor|gp|clinician|psychiatrist)\b", re.I)
+
+
+# A greeting that makes the owner answer for being away, or says how long it has been
+# (plan v2 sections 8.7 and 8.9; rule 17). A first draft, not reviewed by the owner.
+_REPROACH = re.compile(
+    r"\b(?:it(?:'s| is| has|'s been| has been)?\s+been\s+(?:a|so|too|quite)\b"
+    r"|been\s+(?:a\s+(?:long\s+)?while|ages|so\s+long|too\s+long|forever)"
+    r"|long\s+time|a\s+while\s+(?:since|ago)|ages\s+since"
+    r"|where\s+(?:have|were|did)\s+you|haven't\s+(?:seen|heard|talked|spoken)"
+    r"|have\s+not\s+(?:seen|heard|talked|spoken)"
+    r"|you(?:'ve| have)\s+been\s+(?:away|gone|quiet|absent|missing)"
+    r"|you\s+(?:left|disappeared|vanished|stayed\s+away|went\s+(?:away|quiet|silent))"
+    r"|finally|at\s+last|about\s+time|missed\s+you|i\s+was\s+(?:waiting|worried|lonely)"
+    r"|waited\s+for\s+you|forgot(?:ten)?\s+(?:about\s+)?me|stranger|neglect\w*"
+    r"|streak|in\s+a\s+row"
+    r"|\d+\s+(?:days?|weeks?|months?|years?|hours?)"
+    r"|(?:a|one|two|three|four|five|six|several|many|few)\s+"
+    r"(?:days?|weeks?|months?|years?)\b(?!\s+(?:from|ahead)))",
+    re.IGNORECASE,
+)
+
+
+def reproaches(text: str) -> bool:
+    """Whether a greeting reproaches the owner for being away or says how long it was."""
+    return bool(_REPROACH.search(text.replace(chr(8217), "'")))
 
 
 @dataclass(frozen=True)
@@ -97,6 +187,9 @@ class Note:
     start: int
     end: int
     text: str
+    kind: str | None = None
+    # This is the note the reply reads back to the owner.
+    play_back: bool = False
 
 
 @dataclass(frozen=True)
@@ -106,6 +199,12 @@ class Reply:
     notes: list[Note] = field(default_factory=list)
     natural_break: bool = False
     about_owner: bool = False
+    # `follow` or `new_topic` when the text asks something; None when it asks nothing.
+    question: str | None = None
+    # `confirmed` or `wrong`: how the owner answered the note read back just before.
+    playback_answer: str | None = None
+    # The state the model proposes; code decides whether to take it.
+    proposed_state: str | None = None
 
 
 def hedged(text: str) -> bool:
@@ -114,19 +213,56 @@ def hedged(text: str) -> bool:
 
 
 def language_errors(text: str) -> list[str]:
-    """Diagnostic language aimed at the owner, and dosing or interaction advice."""
-    errors = []
+    """Diagnostic language aimed at the owner, and dosing or interaction advice.
+
+    Each sentence is read on its own. One that reports what the owner or their
+    clinician said, or hands the question to a clinician, is let through unless it
+    names an amount of a medicine."""
+    errors: list[str] = []
     text = text.replace(chr(8217), "'")
-    if _DIAGNOSIS.search(text):
-        errors.append(DIAGNOSIS)
-    dosing = _DOSING.search(text)
-    if dosing and not (_REFERRAL.search(text) and not re.search(r"\d\s?(?:mg|mcg|ml)", text)):
-        errors.append(DOSING)
-    return errors
+    for sentence in _SENTENCE.findall(text):
+        reported = bool(_REPORTED.search(sentence))
+        amount = bool(re.search(r"\d\s?(?:mg|mcg|ml)\b", sentence, re.IGNORECASE))
+        if _DIAGNOSIS.search(sentence) and not reported:
+            errors.append(DIAGNOSIS)
+        if _DOSING.search(sentence) and (amount or not (reported or _REFERRAL.search(sentence))):
+            errors.append(DOSING)
+    return list(dict.fromkeys(errors))
 
 
-def check(data: Any, handles: Handles, owner_text: str) -> Reply | list[str]:
+@dataclass(frozen=True)
+class Limits:
+    """What this reply may do, decided by code from the conversation so far."""
+
+    # False when the conversation has used up its questions (the first meeting's five).
+    may_ask: bool = True
+    # He is in quiet state: no question about a new subject, no playback, no guess.
+    quiet: bool = False
+    # His reply before this one raised a new subject with a question.
+    raised_new_topic: bool = False
+    # How many notes may still be read back in this conversation.
+    playbacks_left: int = MAX_PLAYBACKS
+    # His last message read a note back, so this reply may carry the owner's answer.
+    awaiting_answer: bool = False
+
+
+def asks(text: str) -> bool:
+    return "?" in text
+
+
+def question_kind(text: str, marked: object) -> str | None:
+    """What kind of question the reply asks. The text decides whether it asks at all;
+    the model's mark can only make it a follow-up, never make a question disappear."""
+    if not asks(text):
+        return None
+    return FOLLOW if marked == FOLLOW else NEW_TOPIC
+
+
+def check(
+    data: Any, handles: Handles, owner_text: str, limits: Limits | None = None
+) -> Reply | list[str]:
     """The reply as it may be said, or the codes of every check it failed."""
+    limits = limits or Limits()
     if not isinstance(data, dict) or not isinstance(data.get("text"), str):
         return [MALFORMED]
     text = data["text"].strip()
@@ -159,12 +295,52 @@ def check(data: Any, handles: Handles, owner_text: str) -> Reply | list[str]:
         if found is None or not isinstance(said, str) or not said.strip():
             errors.append(BAD_NOTE)
             continue
-        notes.append(Note(found[0], found[1], said.strip()[:MAX_NOTE_CHARS]))
+        kind = note.get("kind")
+        notes.append(
+            Note(
+                found[0],
+                found[1],
+                said.strip()[:MAX_NOTE_CHARS],
+                kind if kind in NOTE_KINDS else None,
+                note.get("play_back") is True,
+            )
+        )
 
     errors += language_errors(text)
+    question = question_kind(text, data.get("question"))
+    if not limits.may_ask and question:
+        errors.append(QUESTION_LIMIT)
+    if text.count("?") > 1:
+        errors.append(MANY_QUESTIONS)
+    played = [note for note in notes if note.play_back]
+    if len(played) > 1:
+        errors.append(MANY_PLAYBACKS)
+    if played and limits.playbacks_left <= 0:
+        errors.append(PLAYBACK_LIMIT)
+    if any(note.kind not in PLAYBACK_KINDS for note in played):
+        errors.append(PLAYBACK_KIND)
+    if limits.quiet:
+        # A playback asks the owner something about the atlas, whatever its wording.
+        if question == NEW_TOPIC or played:
+            errors.append(QUIET_QUESTION)
+        if any(item.status == "hypothesis" for item in cited):
+            errors.append(QUIET_HYPOTHESIS)
+    if question == NEW_TOPIC and limits.raised_new_topic:
+        errors.append(SECOND_NEW_TOPIC)
     if errors:
         return list(dict.fromkeys(errors))
-    return Reply(text, cited, notes, bool(data.get("natural_break")), about_owner)
+    answer = data.get("playback_answer")
+    proposed = data.get("proposed_state")
+    return Reply(
+        text,
+        cited,
+        notes,
+        bool(data.get("natural_break")),
+        about_owner,
+        question,
+        answer if limits.awaiting_answer and answer in ("confirmed", "wrong") else None,
+        proposed if proposed in STATES else None,
+    )
 
 
 def still_there(session: Session, items: list[Item]) -> bool:

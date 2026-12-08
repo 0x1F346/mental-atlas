@@ -85,7 +85,7 @@ class ItemEditOut(BaseModel):
     reapplied: bool
 
 
-def _queue(db: Session, auth_user: uuid.UUID, request: Request) -> JobOut:
+def queue_change(db: Session, auth_user: uuid.UUID, request: Request) -> JobOut:
     """Check the change by running it and rolling it back, then queue it for the worker."""
     try:
         with db.begin_nested() as savepoint:
@@ -108,7 +108,7 @@ def edit_item(
 ) -> JobOut:
     """Change an item's fields. A node's old name stays as another name."""
     request = Request(Action.EDIT, TARGETS[kind], item_id, body.changes, body.reason, body.confirm)
-    return _queue(db, auth.user_id, request)
+    return queue_change(db, auth.user_id, request)
 
 
 @router.delete("/{kind}/{item_id}", status_code=202)
@@ -120,20 +120,22 @@ def delete_item(
     reason: Reason | None = None,
 ) -> JobOut:
     """Soft-delete an item and what depends on it. It can be restored."""
-    return _queue(db, auth.user_id, Request(Action.DELETE, TARGETS[kind], item_id, reason=reason))
+    return queue_change(
+        db, auth.user_id, Request(Action.DELETE, TARGETS[kind], item_id, reason=reason)
+    )
 
 
 @router.post("/{kind}/{item_id}/restore", status_code=202)
 def restore_item(kind: ItemPath, item_id: uuid.UUID, db: DbDep, auth: AuthDep) -> JobOut:
     """Bring back a deleted item and exactly what its delete took with it."""
-    return _queue(db, auth.user_id, Request(Action.RESTORE, TARGETS[kind], item_id))
+    return queue_change(db, auth.user_id, Request(Action.RESTORE, TARGETS[kind], item_id))
 
 
 @router.post("/nodes/{node_id}/merge", status_code=202)
 def merge_node(node_id: uuid.UUID, body: MergeIn, db: DbDep, auth: AuthDep) -> JobOut:
     """Fold this concept into another of the same type."""
     request = Request(Action.MERGE, Target.NODE, node_id, reason=body.reason, into=body.into)
-    return _queue(db, auth.user_id, request)
+    return queue_change(db, auth.user_id, request)
 
 
 @router.post("/nodes/{node_id}/split", status_code=202)
@@ -147,7 +149,7 @@ def split_node(node_id: uuid.UUID, body: SplitIn, db: DbDep, auth: AuthDep) -> J
         body.reason,
         statement_ids=body.statement_ids,
     )
-    return _queue(db, auth.user_id, request)
+    return queue_change(db, auth.user_id, request)
 
 
 @router.get("/jobs/{job_id}")

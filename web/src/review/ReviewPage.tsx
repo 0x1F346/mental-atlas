@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import {
   api,
@@ -40,6 +40,7 @@ const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' 
 export default function ReviewPage() {
   const { sourceId = '' } = useParams()
   const navigate = useNavigate()
+  const then = useSearchParams()[0].get('then')
   const [doc, setDoc] = useState<ReviewWindow | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -83,7 +84,8 @@ export default function ReviewPage() {
     setError(null)
     try {
       unwrap(await api.POST('/api/v1/sources/{source_id}/review/commit', { params: { path } }))
-      navigate(`/sources/${sourceId}`)
+      // From the first meeting the way leads on to the map, which waits for the commit.
+      navigate(then === 'atlas' ? `/atlas?arriving=${sourceId}` : `/sources/${sourceId}`)
     } catch (failure) {
       setError(failure instanceof ApiFailure ? failure.message : 'Could not commit.')
       setBusy(false)

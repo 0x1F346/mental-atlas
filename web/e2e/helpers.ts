@@ -49,3 +49,27 @@ export async function signIn(page: Page) {
   await page.getByRole('button', { name: 'Sign in' }).click()
   await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible()
 }
+
+/**
+ * Make sure the seed user has met Ljós, so a test about an ordinary conversation does not
+ * begin with his introduction. Does nothing when they have met. The first meeting itself
+ * is tested in `00_first_meeting.spec.ts`, which runs first on a fresh stack.
+ */
+export async function meetLjos(request: APIRequestContext) {
+  const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
+  expect(login.ok()).toBeTruthy()
+  const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
+  const companion = (await (await request.get('/api/v1/companion')).json()) as { onboarding_stage: string }
+  if (companion.onboarding_stage === 'new') {
+    const started = await request.post('/api/v1/conversations', { data: { opening: 'first_meeting' }, headers })
+    expect(started.ok()).toBeTruthy()
+    const { id } = (await started.json()) as { id: string }
+    const said = await request.post(`/api/v1/conversations/${id}/turns`, {
+      data: { text: 'An invented hello.' },
+      headers,
+    })
+    expect(said.ok()).toBeTruthy()
+    expect((await request.post(`/api/v1/conversations/${id}/end`, { headers })).ok()).toBeTruthy()
+  }
+  await request.post('/api/v1/auth/logout', { headers })
+}

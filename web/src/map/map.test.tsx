@@ -54,8 +54,8 @@ const MAP: MapDocument = {
   layout_version: 1,
   size: 1000,
   regions: [
-    { key: 'work', name: 'Work', anchor: [300, 700], polygon: [[200, 600], [400, 600], [400, 800], [200, 800]] },
-    { key: 'self', name: 'Self', anchor: [500, 500], polygon: [[450, 450], [550, 450], [550, 550], [450, 550]] },
+    { key: 'work', name: 'Work', anchor: [300, 700], polygon: [[200, 600], [400, 600], [400, 800], [200, 800]], light: 0.5 },
+    { key: 'self', name: 'Self', anchor: [500, 500], polygon: [[450, 450], [550, 450], [550, 550], [450, 550]], light: 0 },
   ],
   landmarks: [
     landmark('dread', { evidence_count: 4 }),
@@ -109,6 +109,20 @@ test('regions are drawn from the stored polygons, with their names', () => {
   const work = map.querySelector('.region[data-area="work"]')
   expect(work?.querySelector('.memb')?.getAttribute('d')).toMatch(/^M/)
   expect(work?.querySelector('.memb2')?.getAttribute('d')).toMatch(/^M/)
+})
+
+test('a region is as bright as the atlas knows it, and one with nothing known is dark', () => {
+  renderMap()
+  const map = mapGroup()
+  const work = map.querySelector<SVGGElement>('.region[data-area="work"]')
+  const self = map.querySelector<SVGGElement>('.region[data-area="self"]')
+  expect(work).toHaveAttribute('data-light', 'lit')
+  expect(work?.style.getPropertyValue('--light')).toBe('0.5')
+  expect(self).toHaveAttribute('data-light', 'dark')
+  expect(self?.style.getPropertyValue('--light')).toBe('0')
+  // A dark region keeps its name: unexplored, not hidden.
+  expect(within(map).getByText('Self')).toHaveClass('region-name', 'dark')
+  expect(within(map).getByText('Work')).not.toHaveClass('dark')
 })
 
 test('landmarks are selected by click, and a click on the background clears the selection', () => {
@@ -515,5 +529,39 @@ test('a quote can be removed on its own', async () => {
   await vi.waitFor(() => expect(handlers.onApplied).toHaveBeenCalledWith(false), { timeout: 2000 })
   expect(nth(calls, 0).method).toBe('DELETE')
   expect(nth(calls, 0).url).toMatch(/\/api\/v1\/evidence\/\d$/)
+  vi.unstubAllGlobals()
+})
+
+test('arriving from a commit, the map waits for the worker and then loads again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  let status = 'processing'
+  let maps = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      let body: unknown = []
+      if (path === '/map') {
+        maps += 1
+        body = { ...MAP, landmarks: status === 'ready' ? [landmark('a')] : [] }
+      } else if (path === '/sources/s1') body = { id: 's1', status }
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  render(
+    <MemoryRouter initialEntries={['/atlas?arriving=s1']}>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('status')).toHaveTextContent('Ljós is putting what you told him on the map.')
+  expect(screen.queryByText(/Nothing on the map yet/)).toBeNull()
+  await vi.advanceTimersByTimeAsync(2_100)
+  expect(screen.getByRole('status')).toBeInTheDocument()
+  expect(maps).toBe(1)
+  status = 'ready'
+  await vi.advanceTimersByTimeAsync(2_100)
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+  await waitFor(() => expect(maps).toBe(2))
+  vi.useRealTimers()
   vi.unstubAllGlobals()
 })

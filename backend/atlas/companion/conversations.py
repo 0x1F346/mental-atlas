@@ -6,10 +6,22 @@ import uuid
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.companion.prompts import load_prompt, prompt_version
 from atlas.db.models import CompanionState, Conversation, ConversationTurn
 
 OWNER = "owner"
 LJOS = "ljos"
+# The first meeting (plan v2 section 8.5): `new` until Ljós has introduced himself,
+# `meeting` while that first conversation runs, `met` once he has said he is putting
+# what he heard on the map.
+NEW, MEETING, MET = "new", "meeting", "met"
+FIRST_MEETING = "first_meeting"
+SCRIPT_VERSION = 1
+OPENING_VERSION = prompt_version(FIRST_MEETING, SCRIPT_VERSION)
+HANDOVER = "handover"
+HANDOVER_VERSION = prompt_version(HANDOVER, SCRIPT_VERSION)
+# He asks no more than this many questions in the first sitting.
+FIRST_MEETING_QUESTIONS = 5
 STATES = ("listening", "curious", "playful", "quiet")
 # A conversation left open this long is a past sitting: the next start ends it and
 # begins a new one.
@@ -74,11 +86,83 @@ def end(session: Session, conversation: Conversation) -> Conversation:
     return conversation
 
 
+def decide_state(current: str, proposed: str | None) -> str:
+    """Ljós's state after a reply that proposed one (plan v2 section 8.6): the model
+    proposes and code decides. He can always go quiet. Nothing a model proposes brings
+    him out of quiet; the owner does that, or a new conversation."""
+    if proposed is None or proposed not in STATES:
+        return current
+    if proposed == "quiet" or current != "quiet":
+        return proposed
+    return current
+
+
+def is_first_meeting(conversation: Conversation) -> bool:
+    return conversation.opened_from == FIRST_MEETING
+
+
+def questions_asked(turns: list[ConversationTurn]) -> int:
+    """How many of Ljós's own replies in these turns asked something. His scripts are
+    fixed text and do not count."""
+    return sum(
+        1 for turn in turns if turn.role == LJOS and turn.model is not None and "?" in turn.text
+    )
+
+
+def hand_over(session: Session, conversation: Conversation) -> ConversationTurn | None:
+    """In the first meeting, once: Ljós says he is putting what he heard on the map
+    (plan v2 section 8.5, step 4), and the meeting is over. None when it does not apply."""
+    if not is_first_meeting(conversation):
+        return None
+    marker = companion_state(session, conversation.user_id)
+    if marker.onboarding_stage != MEETING:
+        return None
+    turns = turns_of(session, conversation.id)
+    if not any(turn.role == OWNER for turn in turns):
+        return None
+    if any(turn.safety_class in ("crisis", "distress") for turn in turns):
+        # A hard conversation is not the moment to talk about the map. The meeting is
+        # over all the same; what was said still goes through review like any other.
+        marker.onboarding_stage = MET
+        session.flush()
+        return None
+    marker.onboarding_stage = MET
+    return add_turn(
+        session,
+        conversation,
+        LJOS,
+        load_prompt(HANDOVER, SCRIPT_VERSION),
+        prompt_version=HANDOVER_VERSION,
+    )
+
+
+def finish(session: Session, conversation: Conversation) -> ConversationTurn | None:
+    """End a conversation. A first meeting in which the owner said something ends with
+    the handover; one in which they said nothing leaves Ljós still to be met."""
+    if conversation.ended_at is not None:
+        return None
+    handover = hand_over(session, conversation)
+    if is_first_meeting(conversation):
+        marker = companion_state(session, conversation.user_id)
+        if marker.onboarding_stage == MEETING:
+            marker.onboarding_stage = NEW
+    end(session, conversation)
+    return handover
+
+
 def start(
-    session: Session, user_id: uuid.UUID, *, state: str | None, opened_from: str | None
+    session: Session,
+    user_id: uuid.UUID,
+    *,
+    state: str | None,
+    opened_from: str | None,
+    opening: str | None = None,
 ) -> tuple[Conversation, bool]:
     """The open conversation of this sitting, or a new one. Returns it and whether it is
-    new. An open conversation from an earlier sitting is ended first."""
+    new. An open conversation from an earlier sitting is ended first.
+
+    With `opening` set to the first meeting, and only if the owner has not met Ljós, a
+    new conversation begins with his scripted introduction."""
     now = _now(session)
     open_ones = session.scalars(
         select(Conversation)
@@ -90,16 +174,30 @@ def start(
         if current is None and now - last_spoken_at(session, conversation) < SITTING_GAP:
             current = conversation
         else:
-            end(session, conversation)
+            finish(session, conversation)
     created = current is None
+    marker = companion_state(session, user_id)
     if current is None:
-        current = Conversation(user_id=user_id, state=state or "listening", opened_from=opened_from)
+        meets = opening == FIRST_MEETING and marker.onboarding_stage == NEW
+        current = Conversation(
+            user_id=user_id,
+            state=state or "listening",
+            opened_from=FIRST_MEETING if meets else opened_from,
+        )
         session.add(current)
         session.flush()
+        if meets:
+            add_turn(
+                session,
+                current,
+                LJOS,
+                load_prompt(FIRST_MEETING, SCRIPT_VERSION),
+                prompt_version=OPENING_VERSION,
+            )
+            marker.onboarding_stage = MEETING
     elif state is not None:
         # The owner can always pick his state by hand.
         current.state = state
-    marker = companion_state(session, user_id)
     marker.last_seen_at = now
     marker.last_conversation_id = current.id
     session.flush()
@@ -118,6 +216,7 @@ def add_turn(
     safety_class: str | None = None,
     offers_plan: bool = False,
     cited: list[dict[str, str]] | None = None,
+    question: str | None = None,
 ) -> ConversationTurn:
     latest = session.scalar(
         select(func.max(ConversationTurn.idx)).where(
@@ -136,6 +235,7 @@ def add_turn(
         safety_class=safety_class,
         offers_plan=offers_plan,
         cited=cited or [],
+        question=question,
     )
     session.add(turn)
     session.flush()

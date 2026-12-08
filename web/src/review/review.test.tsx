@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import type { ReviewConcept, ReviewWindow } from '../api/client'
@@ -86,12 +86,19 @@ function stub(responses: (request: Request) => unknown) {
   return calls
 }
 
-function renderPage() {
+function Where() {
+  const { pathname, search } = useLocation()
+  return <output data-testid="where">{pathname + search}</output>
+}
+
+function renderPage(path = '/review/src') {
   render(
-    <MemoryRouter initialEntries={['/review/src']}>
+    <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route path="/review/:sourceId" element={<ReviewPage />} />
+        <Route path="*" element={null} />
       </Routes>
+      <Where />
     </MemoryRouter>,
   )
 }
@@ -191,4 +198,24 @@ test('a new person asks who they are, and the answer is saved as an edit', async
       attributes: { relationship_to_owner: 'father', vital_status: 'living', time_status: 'current' },
     },
   })
+})
+
+const DECIDED = { verdict: 'approved' as const, reason: null, edited: null, as_new: false, carried: false, decided_at: '2026-12-05T10:00:00Z' }
+
+function decidedDoc() {
+  return windowDoc({ decided: 2, can_commit: true, concepts: windowDoc().concepts.map((c) => ({ ...c, decision: DECIDED })) })
+}
+
+test('after a commit the review leads to the source, or on to the map from the first meeting', async () => {
+  stub(decidedDoc)
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Commit to the atlas' }))
+  expect(await screen.findByText('/sources/src')).toBeInTheDocument()
+})
+
+test('from the first meeting a commit leads on to the map, which waits for it', async () => {
+  stub(decidedDoc)
+  renderPage('/review/src?then=atlas')
+  fireEvent.click(await screen.findByRole('button', { name: 'Commit to the atlas' }))
+  expect(await screen.findByText('/atlas?arriving=src')).toBeInTheDocument()
 })

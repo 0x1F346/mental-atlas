@@ -6,11 +6,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
+from atlas.companion.conversations import companion_state
 from atlas.db.models import Evidence, MapPosition, MediaFile, NodeAlias, Segment, Source, Statement
 from atlas.db.seed import LIFE_AREA_NAMES
 from atlas.domain import rules
@@ -27,6 +28,7 @@ from atlas.domain.generated.vocabulary import (
 )
 from atlas.domain.labels import labels_of
 from atlas.graph.geometry import SIZE, WEDGES
+from atlas.graph.light import region_light
 from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
 from atlas.pipeline.place import current_layout, sources_by_node
 
@@ -46,6 +48,9 @@ class Region(BaseModel):
     # Points are [x, y] pairs in map units.
     anchor: list[float]
     polygon: list[list[float]]
+    # 0 (nothing known here) to 1, from the number of quotes behind what is drawn here.
+    # Never from dates or visits, and never from what the quotes say.
+    light: float = 0.0
 
 
 class Echo(BaseModel):
@@ -213,15 +218,8 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
     """Regions as polygons and landmarks as points. Unsorted items are kept off the map."""
     layout, _ = current_layout(db, auth.user_id)
     shapes = layout.parameters["regions"]
-    regions = [
-        Region(
-            key=area,
-            name=LIFE_AREA_NAMES[area],
-            anchor=shapes[area.value]["anchor"],
-            polygon=shapes[area.value]["polygon"],
-        )
-        for area in (*WEDGES, LifeArea.SELF)
-    ]
+    # The greeting's "new since you last looked" is counted from here. Never shown.
+    companion_state(db, auth.user_id).map_seen_at = db.scalar(select(func.now()))
     positions: dict[uuid.UUID, tuple[float, float]] = {}
     echoes: dict[uuid.UUID, list[Echo]] = {}
     for row in db.scalars(
@@ -237,10 +235,15 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
             )
     sources = sources_by_node(db)
     landmarks = []
+    quotes: dict[LifeArea, int] = {}
     for node in graph.nodes():
         if node.id not in positions:
             continue
         summary = _summary(node)
+        if not summary.is_hypothesis:
+            drawn_in = {_home(node), *(echo.area for echo in echoes.get(node.id, []))}
+            for area in drawn_in:
+                quotes[area] = quotes.get(area, 0) + node.evidence_count
         landmarks.append(
             Landmark(
                 **summary.model_dump(),
@@ -256,6 +259,16 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 echoes=echoes.get(node.id, []),
             )
         )
+    regions = [
+        Region(
+            key=area,
+            name=LIFE_AREA_NAMES[area],
+            anchor=shapes[area.value]["anchor"],
+            polygon=shapes[area.value]["polygon"],
+            light=region_light(quotes.get(area, 0)),
+        )
+        for area in (*WEDGES, LifeArea.SELF)
+    ]
     return MapDocument(
         layout_version=layout.version, size=SIZE, regions=regions, landmarks=landmarks
     )

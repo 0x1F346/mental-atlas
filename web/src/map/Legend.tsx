@@ -1,4 +1,4 @@
-/** What the landmark outlines, sizes and fading mean. */
+/** What the landmark outlines, sizes and fading mean, and what a region's light means. */
 export default function Legend() {
   return (
     <div className="legend glass" role="note" aria-label="Legend">
@@ -28,6 +28,13 @@ export default function Legend() {
           <span className="legend-dot faded" />
         </span>
         Fades when unmentioned
+      </span>
+      <span className="legend-item">
+        <span className="legend-pair" aria-hidden="true">
+          <span className="legend-light dark" />
+          <span className="legend-light" />
+        </span>
+        Brighter where more is known
       </span>
     </div>
   )

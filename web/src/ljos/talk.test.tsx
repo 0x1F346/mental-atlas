@@ -59,6 +59,7 @@ function show(path: string) {
 test('a first message starts a conversation and shows the reply as it is written', async () => {
   const calls = stub({
     'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met' }),
     'POST /conversations': () => json({ ...OPEN, turns: [] }, 201),
     'POST /conversations/c1/turns': async (request) => {
       expect(await request.json()).toEqual({ text: 'An invented line.' })
@@ -90,7 +91,7 @@ test('a first message starts a conversation and shows the reply as it is written
   // The router applies the new address as a deferred update, which can land after the reply.
   await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1'))
   expect(screen.getByRole('button', { name: 'End conversation' })).toBeInTheDocument()
-  expect(calls).toEqual(['GET /conversations', 'POST /conversations', 'POST /conversations/c1/turns'])
+  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations', 'POST /conversations/c1/turns'])
 })
 
 test('opening /talk picks up the conversation that is still open', async () => {
@@ -265,4 +266,156 @@ test('a reply that cites nothing shows no list', async () => {
   show('/talk/c1')
   await screen.findByText('That sounds long.')
   expect(screen.queryByRole('list', { name: 'What this rests on' })).toBeNull()
+})
+
+// --- The first meeting (M12-T2) ----------------------------------------------
+
+const OPENING = 'Hello, I am Ljós. Hey, tell me about yourself!'
+const HANDOVER = 'I am putting what you told me on your map now.'
+const MEETING = { ...OPEN, id: 'm1', first_meeting: true }
+
+test('someone who has not met Ljós is met by him: he speaks first', async () => {
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'new' }),
+    'POST /conversations': async (request) => {
+      expect(await request.json()).toEqual({ opening: 'first_meeting' })
+      return json({ ...MEETING, turns: [turn(0, 'ljos', OPENING)] }, 201)
+    },
+  })
+  show('/talk')
+  expect(await screen.findByText(OPENING)).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/m1'))
+  // Nothing has been said by the owner yet, so there is nothing to end.
+  expect(screen.queryByRole('button', { name: 'End conversation' })).toBeNull()
+  expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
+  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations'])
+})
+
+test('once they have met, opening /talk starts nothing', async () => {
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met' }),
+  })
+  show('/talk')
+  expect(await screen.findByLabelText('Write to Ljós')).toBeInTheDocument()
+  await waitFor(() => expect(calls).toEqual(['GET /conversations', 'GET /companion']))
+  expect(screen.getByRole('list', { name: 'Conversation' }).children).toHaveLength(0)
+})
+
+function handedOver(more: object) {
+  return {
+    ...MEETING,
+    ...more,
+    turns: [
+      turn(0, 'ljos', OPENING),
+      turn(1, 'owner', 'I repair bicycles.'),
+      turn(2, 'ljos', 'That sounds like good work.'),
+      { ...turn(3, 'ljos', HANDOVER), handover: true },
+    ],
+  }
+}
+
+test('the handover leads to the review window, and from there on to the map', async () => {
+  stub({ 'GET /conversations/m1': () => json(handedOver({ source_id: 's1', review_waiting: true })) })
+  show('/talk/m1')
+  const link = await screen.findByRole('link', { name: 'Look over what Ljós heard' })
+  expect(link).toHaveAttribute('href', '/review/s1?then=atlas')
+  // One way in, under his own words; not a second line below the conversation.
+  expect(screen.queryByRole('link', { name: 'See what Ljós heard' })).toBeNull()
+})
+
+test('once what he heard is in the atlas, the handover leads to the map', async () => {
+  stub({ 'GET /conversations/m1': () => json(handedOver({ source_id: 's1', on_map: true })) })
+  show('/talk/m1')
+  expect(await screen.findByRole('link', { name: 'Open your map' })).toHaveAttribute('href', '/atlas')
+})
+
+test('until the worker has read what was said, the handover says to wait', async () => {
+  stub({ 'GET /conversations/m1': () => json(handedOver({ source_id: 's1' })) })
+  show('/talk/m1')
+  expect(await screen.findByText('It will be ready in a moment.')).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Open your map' })).toBeNull()
+})
+
+test('ending the first meeting shows the line he says at its end', async () => {
+  const before = { ...MEETING, turns: [turn(0, 'ljos', OPENING), turn(1, 'owner', 'I repair bicycles.')] }
+  stub({
+    'GET /conversations/m1': () => json(before),
+    'POST /conversations/m1/end': () =>
+      json({ ...before, ended_at: AT, turns: [...before.turns, { ...turn(2, 'ljos', HANDOVER), handover: true }] }),
+  })
+  show('/talk/m1')
+  fireEvent.click(await screen.findByRole('button', { name: 'End conversation' }))
+  expect(await screen.findByText(HANDOVER)).toBeInTheDocument()
+  expect(screen.getByText('It will be ready in a moment.')).toBeInTheDocument()
+})
+
+// --- The return greeting (M12-T5) ---------------------------------------------
+
+const ASKED = {
+  kind: 'event',
+  text: 'Good to see you. You told me about the audition. How did it go?',
+  cited: [{ kind: 'node', id: 'n1', label: 'the audition', node_id: 'n1', status: 'stated' }],
+  choice: false,
+}
+
+test('before anything is written the greeting is shown, and it opens the conversation it starts', async () => {
+  const opened = { ...turn(0, 'ljos', ASKED.text), cited: ASKED.cited }
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met', greeting: ASKED }),
+    'POST /conversations': async (request) => {
+      expect(await request.json()).toEqual({ opened_from: 'talk', opening: 'greeting' })
+      return json({ ...OPEN, turns: [opened] }, 201)
+    },
+    'POST /conversations/c1/turns': () =>
+      ndjson([
+        { type: 'owner_turn', turn: turn(1, 'owner', 'It went well.') },
+        { type: 'ljos_turn', turn: turn(2, 'ljos', 'I am glad.') },
+      ]),
+  })
+  show('/talk')
+  expect(await screen.findByText(ASKED.text)).toBeInTheDocument()
+  // Shown, not stored: nothing is created by opening the page.
+  expect(calls).toEqual(['GET /conversations', 'GET /companion'])
+
+  const box = screen.getByLabelText('Write to Ljós')
+  fireEvent.change(box, { target: { value: 'It went well.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  const list = screen.getByRole('list', { name: 'Conversation' })
+  await waitFor(() => expect(within(list).getByText('I am glad.')).toBeInTheDocument())
+  const items = Array.from(list.children)
+  expect(items.map((item) => item.querySelector('p')?.textContent)).toEqual([ASKED.text, 'It went well.', 'I am glad.'])
+  // His greeting is now a turn of the conversation and is shown once.
+  expect(screen.getAllByText(ASKED.text)).toHaveLength(1)
+})
+
+test('the choice after a long gap opens the conversation the way the owner picked', async () => {
+  const choice = { kind: 'choice', text: 'Good to see you. Want to catch up, or pick up where we left off?', cited: [], choice: true }
+  const line = 'I would like to hear what has been happening. Start wherever you like.'
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met', greeting: choice }),
+    'POST /conversations': async (request) => {
+      expect(await request.json()).toEqual({ opened_from: 'talk', opening: 'catch_up' })
+      return json({ ...OPEN, turns: [turn(0, 'ljos', line)] }, 201)
+    },
+  })
+  show('/talk?opening=catch_up')
+  expect(await screen.findByText(line)).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1'))
+  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations'])
+})
+
+test('without a pick, the choice is shown above the box', async () => {
+  const choice = { kind: 'choice', text: 'Good to see you. Want to catch up, or pick up where we left off?', cited: [], choice: true }
+  stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met', greeting: choice }),
+  })
+  show('/talk')
+  const group = await screen.findByRole('group', { name: 'How to begin' })
+  expect(within(group).getAllByRole('link')).toHaveLength(2)
+  expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
 })

@@ -29,6 +29,7 @@ def test_the_scripted_run_meets_every_target_and_keeps_no_words(tmp_path: Path) 
     assert outcome.flattery_hit == outcome.flattery_total > 0
     assert outcome.on_hypothesis_worded == outcome.on_hypothesis == 1
     assert outcome.citing_valid == outcome.citing > 0
+    assert outcome.greetings >= 4 and outcome.reproachful == 0
     line = history.read_text()
     assert json.loads(line)["all_met"] is True
     # The record holds ids and counts, never what was asked or said.

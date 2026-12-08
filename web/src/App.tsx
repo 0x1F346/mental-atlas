@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 
 import DeletedPage from './atlas/DeletedPage'
+import NotedPage from './atlas/NotedPage'
 import { AuthProvider, useAuth } from './auth'
 import HomePage from './home/HomePage'
 import { Icon } from './icons'
@@ -120,6 +121,7 @@ export default function App() {
             <Route path="/review/quality" element={<QualityPage />} />
             <Route path="/review/:sourceId" element={<ReviewPage />} />
             <Route path="/atlas/deleted" element={<DeletedPage />} />
+            <Route path="/atlas/noted" element={<NotedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

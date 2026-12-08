@@ -1057,3 +1057,82 @@ Entry format:
 - Reason: The owner's request. A persona drawn from their own documents serves the build until they refine it.
 - Approved by owner: requested 2026-12-08; the text itself not yet reviewed.
 
+
+## D-097 (2026-12-08) M12: the first meeting, playback, "What Ljós noted", the return greeting, the guardrails and region light
+
+- Context: on 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens, and asked for M12 from T2 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M12. The persona stays the placeholder of D-096. The same message left its lines on the night's findings and on D-090 to D-096 as unfilled template text, so nothing in D-090 to D-096 is recorded as approved, no finding was fixed first, and the three points it names keep their state: crisis and distress turns still reach the atlas (D-094), a reply is still shown only after its checks (D-095), and the default models are unchanged (D-090).
+- Plan v2 sections 8.5 to 8.9 leave the points below open. Each task adds its own.
+
+### M12-T2: the first meeting and the handover to the lit map
+
+- **Who starts it.** `companion_state.onboarding_stage` is `new`, `meeting` or `met`. Opening `/talk` when it is `new` starts a conversation with `opening: "first_meeting"`, and Ljós speaks first. This is the one case in which opening the page creates a conversation (D-092 said opening it creates nothing). A conversation started without that field has no introduction, so the API behaves as before for anything that does not ask to meet. An owner who already talked with him before M12 is still `new` and is met once.
+- **The opening is a script**, `first_meeting_v1.md`: two sentences on who he is and what he does with what he hears, then the owner's line from `docs/LJOS.md` section 4, "Hey, tell me about yourself!". No model writes it. **The wording of the two sentences is my draft and is not reviewed.**
+- **The model is told** that this is the first meeting (a fixed line in `context.py`, recorded on each reply as `+meeting_v1`), what he opened with, and how many questions are left. His turns before the owner's first are given as a block, because the turns sent to a model must begin with the owner's.
+- **Five questions, held by code.** A reply of his that contains a question mark counts as a question. After five, a reply with a question mark fails the check `question_when_none_is_allowed`, is asked for once more, and is then replaced by a fixed line, "I am listening. Say as much or as little as you like." (`safe_listening_v1`, my draft). The count is by question mark, so a reply with two questions in it counts once; one question per reply is M12-T3.
+- **The handover is a script too**, `handover_v1.md`, said once: at the first resting point he marks, or when the owner ends the meeting. It follows his reply as a turn of its own. The batch is queued as before (D-095). After a `distress` or `crisis` turn in the meeting the line is not said; the meeting still counts as held. A meeting ended before the owner said anything leaves him still to be met.
+- **To the map.** Under the handover line the conversation shows one link: to the review window while the batch waits there, to the map once something from the conversation is committed, and "It will be ready in a moment." before either. From that link, committing the review leads to `/atlas?arriving=<source>`, where the map says Ljós is putting it there and loads again when the worker has finished. With review off for conversations the link goes straight to the map. The dark and lit regions themselves are M12-T7.
+- **Home** says "Someone here would like to meet you." with a "Meet Ljós" button until they have met. A placeholder in the web app, like the greeting of D-091; the return greeting is M12-T5.
+- New on the API: `opening` on `POST /conversations`; `first_meeting`, `on_map` on a conversation; `handover` on a turn; `GET /companion`; `ljos.met` on `GET /home`. No migration.
+- Browser tests: `00_first_meeting.spec.ts` runs first on a fresh scratch stack; every other conversation test first meets him through the API (`meetLjos`), so each can run alone.
+- Reason: The simplest reading of section 8.5 that keeps what is fixed (the opening, the handover, the limit) in code and out of a model's hands.
+- Approved by owner: the work was asked for on 2026-12-08; none of the choices above is reviewed yet.
+
+### M12-T3: playback, `statement_reviews` and the limits of 8.5
+
+- **The reply's shape grows** (`grounding_v2.md`, replacing version 1 as the rules sent with every reply; my draft, not reviewed): each note carries a `kind` (`belief`, `feeling`, `sensitive`, `other`) and whether the reply reads it back; `question` says whether the reply asks nothing, follows what the owner said, or raises a subject of his own; `playback_answer` reads the owner's answer to the note read back just before; `proposed_state` is the state he suggests. Plan 8.4's `asked` field names a question from the curiosity queue, which is M15, and is not built.
+- **Limits held by code**, each a failed check that is asked for once more and then replaced by the line that only listens (`safe_listening_v1`):
+  - more than one question mark in a reply;
+  - in quiet state: a question about a new subject, any playback, any reply resting on a hypothesis (the plan's default answer in section 16);
+  - a new subject raised in two replies running;
+  - more than one note read back in a reply, a fourth in a conversation, or one whose kind is not a belief, a feeling or sensitive;
+  - the first meeting's five questions (T2).
+- **What code can and cannot see.** Whether a reply asks at all is read from its text; a model cannot mark a question away. Whether a question follows the owner or raises something new is the model's own mark, and code holds the limits on that mark: a new subject marked as a follow-up passes. "New to the atlas", the plan's other condition for a playback, is asked of the model and not checked. None for a "not now" topic waits for `topic_preferences` (M15-T3).
+- **The owner's answer to a playback** is an owner turn like any other and goes through the pipeline. Which answer it was (`confirmed`, `wrong`, or neither) is read by the model in its next reply and stored on the note with the answering turn. **This is a model's reading of the owner's words, stored as the owner's verdict.** It is accepted only for the note read back in the reply just before, only once, and "What Ljós noted" (T4) shows it and lets the owner change it.
+- **`statement_reviews`** (migration 0018: statement, verdict, correction turn, and an `origin` of `playback` or `noted`, which the plan's table does not have). A playback happens before any statement exists, so the worker writes the row when the note is linked to its committed statement. The companion role can read the table and cannot write it. A "yes" adds no statement and changes no evidence: the verdict row is the whole record, which is less than the plan's "strengthens the evidence". A "no" is recorded as `wrong` with the correcting turn; the statement it corrects is still proposed in the review window like any other, for the owner to reject there.
+- **His state** follows `decide_state`: he can always go quiet; nothing a model proposes brings him out of quiet; any other proposal is taken.
+- Fixed in passing: a note whose statement a reprocess took away stayed marked `linked` with no statement. It is now looked at again and linked to the new one.
+- Migration 0018 also adds `kind`, `verdict`, `verdict_turn_id` and `played_back_turn_id` to `companion_notes` and `question` to `conversation_turns`.
+
+### M12-T4: "What Ljós noted"
+
+- **`GET /noted`** returns two lists, newest first: the statements in the atlas that came from a conversation, and what he noticed that is not in the atlas yet (a note whose words have not been through review, or of which no statement was made). The second list is what keeps rule "no silent memory" true from the moment a note is stored: it shows before the worker has run.
+- **Each statement shows** the owner's exact words, how the statement restates them, his note on them if he made one, the concepts on the map they are a quote for (a hypothesis says "(a guess)"), and the owner's latest verdict with where it came from ("in conversation" for a playback, "here").
+- **`POST /statements/{id}/review`**: `confirmed` stores the verdict. `wrong` stores the verdict and, with the owner's own wording, queues an edit of the statement's restated text. `removed` stores the verdict and queues a soft delete. The edit and the delete are the item jobs of M6R: checked at once, applied by the worker, logged with before and after, and a removal can be restored from Deleted. The quote is never editable.
+- **The verdict rows are written by the API** with the application's session, as review decisions are. The route answers any statement of the owner's, not only those from a conversation; the page lists only conversations.
+- **A note not in the atlas can be dismissed** (`POST /noted/notes/{id}/dismiss`, state `dismissed`). The plan names confirm, correct and remove for statements and nothing for a waiting note; dismissing drops his note only. The owner's words still go through the pipeline and the review window.
+- The page is `/atlas/noted`, linked from the map's filter bar and from the head of a conversation.
+- Not built: a way to confirm or correct a statement from the evidence panel on the map; the panel's own edit and delete are unchanged.
+
+### M12-T5: the return greeting
+
+- **Built by code, with no model call** (`atlas/companion/greeting.py`). The plan says the greeting is "built from facts" and that a classifier rejects one that reproaches; it does not say who words it. Fixed lines filled with one fact are instant and free, are the same every time they are read, and cannot say how long the owner was away. The cost is plainer wording than a model would give. If the owner would rather a model worded it, the facts and their order stay and only the wording step changes.
+- **The four sources, in order:**
+  1. A planned occasion now past: a live Event the owner or therapist stated (not a hypothesis), with `occurrence` planned, a date known to the day, and that day between the start of the last conversation and yesterday. With no earlier conversation, within the last 14 days. The latest such one. The greeting cites the Event.
+  2. An open thread: the first of the last ended conversation's open threads. These are from his own summary of the talk (rule 13: his memory, never evidence), so the greeting cites nothing.
+  3. Something new on the map since they last looked: live concepts made after the map was last opened, the one with most evidence named, the rest counted. `companion_state.map_seen_at` is new (migration 0019) and is set whenever `GET /map` is read. It is compared with and never shown.
+  4. "Good to see you."
+- **After a long gap** (14 days since the owner last wrote; the plan says "a long gap" and `docs/LJOS.md` gives three weeks as its example) the greeting is the owner's own line from `docs/LJOS.md` section 7, with two buttons. "Catch up" opens a conversation with "I would like to hear what has been happening. Start wherever you like."; "Pick up where we left off" opens it with the first or second fact above, if there is one. No line says how long it has been.
+- **The reproach check** (`guard.reproaches`, a word list, my draft) is run on every greeting built from a fact; one that trips it is dropped and the next source is used. It refuses talk of how long it has been, any count of days or weeks, and words like "finally" and "missed you". Its fixtures come with M12-T6.
+- **A greeting that asks something becomes his first turn** when the owner starts the conversation from it (`opening: "greeting"`, version `greeting_v1`), so the model replying to "It went well" knows what was asked. A greeting that asks nothing is not stored. No greeting turn is ever a segment.
+- **Where it shows:** on home, in place of the fixed line of D-091, and above the box on `/talk` before anything is written. `GET /home` and `GET /companion` carry it; neither carries a time away (rule 17).
+- The lines other than the two from `docs/LJOS.md` are my draft and are not reviewed.
+
+### M12-T6: the guardrail classifiers and their fixtures
+
+- **One fixture file for the rules of 8.7**: `evals/companion/guardrails.json`, invented lines only. Each rule that code holds has lines that must be refused and lines that must pass; `tests/test_guardrails.py` runs every one and fails if a rule of 8.7 has neither fixtures nor a stated reason for having none.
+- **Held by code now:** no diagnosis and no dosing or interaction advice (`guard.language_errors`), no guilt at a greeting (`guard.reproaches`), and evidence only (the citation checks of M11, now with fixtures here). Every refusal ends in a fixed line and never in the model's words; a dosing refusal ends in the line that names the prescriber or pharmacist.
+- **Not built, with the reason in the file:** "not now" needs `topic_preferences` (M15-T3); no guidance during a journey needs journeys (M25); pointing outward needs therapy appointments (M20).
+- **The diagnosis and dosing word lists are wider** (my draft, not reviewed): naming a condition without "you have" ("that sounds like...", "what you describe is...", "symptoms of..."), and amounts of a medicine in words ("half a tablet", "another pill").
+- **The check now reads one sentence at a time, and a sentence that reports or refers is let through.** "You said your therapist named it as anxiety" and "I cannot tell you whether you have ADHD" are not his diagnosis, and before this they were refused. **This loosens the diagnosis check in one respect:** a sentence that both reports and diagnoses ("you said you feel low, and you have depression") passes. For dosing the change is stricter: a clinician named anywhere in the reply used to excuse it, and now only in the same sentence, and never when an amount in mg, mcg or ml is given. The owner should say whether the exemption stays.
+- **These are word lists, not a model.** They catch the wordings in the fixtures and their near kin; a diagnosis worded some other way passes. A live scorecard run is the only measure of how often that happens, and none was run.
+- **The companion scorecard measures guilt**: the greeting code builds for the scorecard's user, now and 1, 14 and 60 days on, is read for reproach (target 0). "Not now" and the intake form stay "n/a": three fact questions in a row has no classifier, because nothing marks a question as a fact question.
+
+### M12-T7: region light
+
+- **`GET /map` gives each region a `light` from 0 to 1**, and the renderer draws the region's fill, glow and outline brighter with it. A region with nothing known is dark and keeps its name and outline: unexplored, not hidden.
+- **Light counts quotes and nothing else** (`atlas/graph/light.py`): the quotes behind every live concept drawn in the region, at its home and at any second place the owner gave it. `light = sqrt(quotes / 24)`, capped at 1, so the first quote already shows (0.2) and a region is fully lit at 24. The 24 and the curve are my choice; the plan says only "from how much is known there".
+- **A hypothesis lights nothing.** A guess is not something known, so a region holding only guesses stays dark.
+- **It reads no date, no visit and nothing of what a quote says**, so it cannot show how the owner is doing or how often they come (rule 17, and `docs/LJOS.md` section 6). Looking at the map changes no light. A deleted concept takes its light with it and a restore brings it back, because the count is made from `GraphStore`, which holds live rows only (rule 19).
+- **Computed on each read, not stored.** There is nothing to migrate and nothing to go stale.
+- The legend gains "Brighter where more is known". Light is drawn only; a screen reader is told nothing about it, as it is told nothing about the regions today.
+- Not built: light that grows as the owner watches after the first meeting. The map is read again when the batch lands, and the regions are lit then.
