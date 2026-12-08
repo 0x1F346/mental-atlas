@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in (Stage C).
-- Current task: none. M13 Check-in (T1 to T4, D-098) is built on the branch `m13-check-in`, one commit per task, and is NOT merged: stopped for the owner's review as asked. On 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08.
-- Next step for Claude Code: after the owner's review and merge of M13, M14 Journal, T1 to T5 (plan v2 section 11).
-- Next step for the owner: review M13 (items 46 to 50 under "Needs the owner") and say whether to merge. Items 40 to 44 before using Ljós for real; items 30 to 36 and 38 are still open.
+- Current task: none. M13 Check-in (T1 to T4, D-098) was merged into `main` on 2026-12-08 on the owner's word. On 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08.
+- Next step for Claude Code: M14 Journal, T1 to T5 (plan v2 section 11), on the owner's word.
+- Next step for the owner: `make migrate` (to 0020) and restart `make dev` to try M13; items 48 to 50 under "Needs the owner" are open and do not block M14. Items 40 to 44 before using Ljós for real; items 30 to 36 and 38 are still open.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -62,7 +62,7 @@ In order. Nothing below has been done unless marked.
 43. Decide whether the return greeting stays in fixed lines built by code or is worded by a model (D-097, M12-T5); and whether 14 days is the "long gap".
 44. No live run was made for M12. A live `make eval-companion` (paid, a few cents on the earlier run's figures) is the only check of `grounding_v2` with a real model; say if it should be run.
 45. The session's opening message left its template lines unfilled (findings; D-090 to D-096; D-094; D-095; the default models). They were treated as not answered: nothing was fixed first and items 30 to 36 stay open.
-46. Review M13 on the branch `m13-check-in` (report below, choices in D-098) and say whether to merge. To try it on the dev stack after a merge: `make migrate` (to 0020), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+46. Done 2026-12-08: the owner had M13 merged. Still to do, to try it on the dev stack: `make migrate` (to 0020), then restart `make dev`. Claude Code did not touch the development database or the running stack.
 47. Done 2026-12-08: the owner settled two points of M13-T4 before it was built: only the numbers of a check-in go to Ljós's model (never tags or the note), and a low check-in is mood 1 or 2 (D-098).
 48. Read the drafts of M13, none of which the owner has seen: the heading of the "Now" block (`NOW_HEAD` in `backend/atlas/companion/context.py`), the words for each step of the scales and the card "How are you today?" (D-098).
 49. Decide on the choices of D-098 that the plan left open, most of all: 12 hours as how long a low check-in holds him quiet; that a check-in cannot be changed or deleted yet; that Ljós does not open the check-in himself in conversation.
@@ -93,7 +93,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M12 Character, first meeting and return (merged 2026-12-08, D-097; persona still a placeholder, D-096)
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
-- [x] M13 Check-in (built 2026-12-08 on `m13-check-in`, D-098; NOT merged, for the owner's review)
+- [x] M13 Check-in (merged 2026-12-08, D-098)
 - [ ] M14 Journal
 - [ ] M15 Curiosity
 
@@ -225,7 +225,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
-### M13 Check-in (2026-12-08), branch `m13-check-in`, NOT merged: for the owner's review
+### M13 Check-in (2026-12-08), branch `m13-check-in`, merged into `main` on the owner's word
 - Built, one commit per task: vocabulary version 5 with the source kind `check_in`, the `check_ins` table (migration 0020) and `POST`/`GET /check-ins`, a note becoming a source that goes through the pipeline and the review window (T1); the check-in form on `/check-in`, the home card for today and a "Check in" button in a conversation (T2); charts through one `TimeChart` component with `d3-scale` and `d3-shape`, and mood and energy over 14, 30 or 90 days with a table of every value (T3); the last three check-ins in Ljós's "Now" block as numbers only, a check-in as something a reply can cite, and the low check-in rule (T4). Choices in D-098.
 - Done when ("a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas"), each part checked with fake providers:
   - Under 30 seconds at phone width: `e2e/checkin.spec.ts` at 390 px, from the home card through mood, energy, sleep, a tag and a note to "Saved." It is a script, which is faster than a thumb; what it shows is that the whole check-in is a handful of steps (two taps and a save without the optional part) and that nothing scrolls sideways. The form was looked at by eye at 390 px. Nobody has timed it by hand.
@@ -371,7 +371,8 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen once: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in one full run and passed alone and in every later run (already under Known issues).
 - Carried in: `docs/DECISIONS.md` had one blank line removed before the session began, not by Claude Code; it went in with the T1 commit.
 - Unfinished: nothing in M13's tasks. Not verified: see the M13 report.
-- Next: the owner's review of M13; then M14 Journal.
+- Merged into `main` the same day on the owner's word; items 48 to 50 stay open.
+- Next: M14 Journal.
 
 ### 2026-12-08 (M12-T2 to T7)
 - Done: M12-T2 to T7 on the branch `m12-character`, one commit each (D-097). Not merged; stopped for the owner's review as asked.
@@ -473,7 +474,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: the owner's steps 17, 18 and 20 to 22 above; then M6F-T8.
 
 ## Known issues
-- M13 is on the branch `m13-check-in` and not merged. It needs `make migrate` to 0020 on the development database, which this session did not touch.
+- M13 needs `make migrate` to 0020 on the development database, which this session did not touch.
 - A check-in cannot be changed or deleted (D-098). A mistaken low one holds Ljós quiet for up to 12 hours, or until a later check-in that is not low; the owner can pick his state by hand when starting a conversation.
 - The "Now" block's instruction to say only what a check-in's numbers say is a draft and is not checked by code or by any live run (D-098).
 - The check-in's "today" is the browser's day. Without a browser (the API alone) it is the server's day in UTC.
