@@ -72,6 +72,33 @@ def start(
     return entry
 
 
+# The kinds of source an entry may point at from the start, by how it came in.
+ATTACHABLE: dict[str, frozenset[str]] = {
+    SPOKEN: frozenset({SourceKind.VOICE_NOTE.value}),
+}
+
+
+def attach(session: Session, user_id: uuid.UUID, *, way: str, source: Source) -> JournalEntry:
+    """An entry for something that is already a source: a recording made in the browser
+    goes through the voice note path, and the journal only keeps its place in the list."""
+    if source.kind not in ATTACHABLE.get(way, frozenset()):
+        raise JournalError("source_not_a_journal_entry", "That source is not a journal entry.")
+    taken = session.scalar(select(JournalEntry.id).where(JournalEntry.source_id == source.id))
+    if taken is not None:
+        raise JournalError("entry_exists", "That source is already in the journal.", 409)
+    entry = JournalEntry(
+        user_id=user_id,
+        way=way,
+        source_id=source.id,
+        occurred_at=source.occurred_at,
+        finished_at=func.now(),
+    )
+    session.add(entry)
+    session.flush()
+    session.refresh(entry)
+    return entry
+
+
 def save(
     session: Session,
     entry: JournalEntry,

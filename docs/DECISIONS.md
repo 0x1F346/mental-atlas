@@ -1221,3 +1221,13 @@ Entry format:
 - **Every line is put through the reproach check** of 8.7 before it is used, like a greeting.
 - **The lines are my draft and are not reviewed**: the thread line and the three fixed lines in `backend/atlas/journal/prompt.py`.
 - Not built: a prompt worded by a model; choosing among several prompts; "not now" for a prompt (M15-T3). The owner can simply not press it.
+
+### M14-T3: recording in the browser
+
+- **"Speak" on `/journal` records with the browser's own recorder** (`MediaRecorder`), in the first format it supports of WebM with Opus, MP4 and WebM. No dependency is added.
+- **Nothing leaves the device until the owner keeps it.** After Stop the take is played back with "Keep it", "Record again" and "Discard". Leaving the page lets the microphone go and drops a take that was not kept.
+- **Keeping it uses the existing voice note path unchanged**: `POST /sources` with kind `voice_note`, the signed link to object storage, `complete`, then the same media, transcription, cleanup and extraction stages and the review window as an uploaded voice note. Its source is titled "Spoken journal entry" and dated now.
+- **The journal gets an entry that points at that source** (`POST /journal` with `way: spoken` and the source's id). The source must be the owner's, of kind `voice_note`, and not already in the journal. Such an entry is sent from the start: there is nothing to edit, finish or discard in the journal, and its words are read on the source's page.
+- **The upload steps are one function now** (`web/src/sources/upload.ts`), used by the Sources upload card and the recorder.
+- **A browser that cannot record says so** and offers no button; a refused microphone says so.
+- Not built: pausing a recording; a level meter; recording while offline and sending later (M30-T2); a limit on length.

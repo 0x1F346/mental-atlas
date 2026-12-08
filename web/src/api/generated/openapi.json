@@ -834,6 +834,18 @@
             ],
             "title": "Occurred At"
           },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
           "title": {
             "anyOf": [
               {
@@ -850,7 +862,8 @@
             "default": "written",
             "enum": [
               "written",
-              "guided"
+              "guided",
+              "spoken"
             ],
             "title": "Way",
             "type": "string"

@@ -8,10 +8,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
 
 from atlas.companion import guard
 from atlas.companion.session import companion_session
-from atlas.db.models import Job, JournalEntry, MediaFile, Node, Statement
+from atlas.db.models import Job, JournalEntry, MediaFile, Node, Source, Statement
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.journal import prompt as journal_prompt
@@ -23,6 +24,18 @@ from tests.test_greeting import met, model_of, talked
 from tests.test_ingestion import JOURNAL
 
 API = "/api/v1"
+
+
+def add_source(session: Session, user_id: uuid.UUID, kind: str) -> uuid.UUID:
+    source = Source(
+        user_id=user_id,
+        kind=kind,
+        title="Invented",
+        occurred_at=datetime.datetime(2026, 3, 2, tzinfo=datetime.UTC),
+    )
+    session.add(source)
+    session.flush()
+    return source.id
 
 
 def start(client: TestClient, **body: object) -> dict[str, object]:
@@ -317,3 +330,96 @@ def test_the_prompt_is_kept_beside_the_entry_and_never_becomes_a_segment(
     assert isinstance(providers.extraction, FakeExtractionModel)
     for call in providers.extraction.calls:
         assert all(prompt not in block.text for block in [*call.system, *call.user])
+
+
+# --- M14-T3: the spoken entry ------------------------------------------------
+
+
+def record_voice_note(
+    client: TestClient,
+    providers: Providers,
+    user_id: uuid.UUID,
+    audio: bytes,
+    content_type: str = "audio/webm",
+) -> str:
+    """What the browser does with a recording: the voice note path, start to finish."""
+    created = client.post(
+        f"{API}/sources",
+        json={
+            "kind": "voice_note",
+            "title": "Spoken entry",
+            "occurred_at": "2026-03-02T18:00:00Z",
+            "content_type": f"{content_type};codecs=opus",
+        },
+    )
+    assert created.status_code == 201, created.json()
+    source_id = str(created.json()["source"]["id"])
+    assert created.json()["upload"]["headers"] == {"Content-Type": content_type}
+    with user_session(user_id) as session:
+        key = session.scalars(
+            select(MediaFile.storage_key).where(MediaFile.source_id == uuid.UUID(source_id))
+        ).one()
+    providers.blobs.put(key, audio, content_type)
+    assert client.post(f"{API}/sources/{source_id}/complete").status_code == 200
+    return source_id
+
+
+def test_a_recording_goes_through_the_voice_note_path_and_is_in_the_journal(
+    signed_in: TestClient,
+    providers: Providers,
+    account: tuple[uuid.UUID, str],
+    audio_bytes: bytes,
+) -> None:
+    source_id = record_voice_note(signed_in, providers, account[0], audio_bytes)
+    entry = start(signed_in, way="spoken", source_id=source_id)
+    assert entry["way"] == "spoken" and entry["source_id"] == source_id
+    assert entry["finished_at"] and entry["body"] == "" and entry["source_kind"] == "voice_note"
+    assert str(entry["occurred_at"]).startswith("2026-03-02T18:00:00")
+    run_pipeline(providers)
+
+    listed = signed_in.get(f"{API}/journal").json()["entries"]
+    assert [row["source_status"] for row in listed] == ["ready"]
+    source = signed_in.get(f"{API}/sources/{source_id}").json()
+    assert source["kind"] == "voice_note" and source["duration_ms"]
+    assert [stage["stage"] for stage in source["stages"]][:2] == ["media", "transcribe"]
+    with user_session(account[0]) as session:
+        assert session.scalar(select(func.count()).select_from(Statement))
+        assert session.scalar(select(func.count()).select_from(Node).where(~Node.is_system))
+    # It is sent already: there is nothing to edit, finish or discard here.
+    url = f"{API}/journal/{entry['id']}"
+    assert signed_in.put(url, json={"body": "x"}).status_code == 409
+    assert signed_in.post(f"{url}/finish").status_code == 409
+    assert signed_in.delete(url).status_code == 409
+
+
+def test_a_spoken_entry_needs_a_voice_note_of_ones_own_and_only_once(
+    signed_in: TestClient,
+    providers: Providers,
+    account: tuple[uuid.UUID, str],
+    other_user_id: uuid.UUID,
+    audio_bytes: bytes,
+) -> None:
+    def refused(body: dict[str, object]) -> tuple[int, str]:
+        response = signed_in.post(f"{API}/journal", json=body)
+        return response.status_code, response.json()["error"]["code"]
+
+    assert refused({"way": "spoken"}) == (422, "invalid_request")
+    assert refused({"way": "written", "source_id": str(uuid.uuid4())}) == (422, "invalid_request")
+    assert refused({"way": "spoken", "source_id": str(uuid.uuid4())}) == (404, "source_not_found")
+    with user_session(other_user_id) as session:
+        theirs = add_source(session, other_user_id, "voice_note")
+    assert refused({"way": "spoken", "source_id": str(theirs)}) == (404, "source_not_found")
+    pasted = signed_in.post(
+        f"{API}/sources",
+        json={
+            "kind": "journal",
+            "title": "Pasted",
+            "occurred_at": "2026-03-02T18:00:00Z",
+            "text": "Hi.",
+        },
+    ).json()["source"]["id"]
+    assert refused({"way": "spoken", "source_id": pasted}) == (422, "source_not_a_journal_entry")
+    source_id = record_voice_note(signed_in, providers, account[0], audio_bytes)
+    start(signed_in, way="spoken", source_id=source_id)
+    assert refused({"way": "spoken", "source_id": source_id}) == (409, "entry_exists")
+    assert len(signed_in.get(f"{API}/journal").json()["entries"]) == 1

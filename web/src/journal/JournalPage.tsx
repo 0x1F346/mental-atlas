@@ -6,6 +6,7 @@ import { Icon } from '../icons'
 import Ljos from '../ljos/Ljos'
 import { formatDate } from '../sources/labels'
 import { entryState, isResting, WAY_ICONS, WAY_LABELS } from './labels'
+import Recorder from './Recorder'
 
 /** The journal: ways to add an entry, and every entry, newest first (plan v2 section 9.3). */
 export default function JournalPage() {
@@ -57,12 +58,13 @@ export default function JournalPage() {
     <main className="journal-page">
       <header>
         <h1>Journal</h1>
-        <p className="lede">Write, and it is kept as you go. When you are done, it is read for the atlas.</p>
+        <p className="lede">Write or speak. What you write is kept as you go; when you are done, it is read for the atlas.</p>
       </header>
       <div className="journal-ways">
         <button type="button" onClick={() => write()} disabled={busy}>
           Write
         </button>
+        <Recorder onKept={(entryId) => navigate(`/journal/${entryId}`)} />
       </div>
       {prompt && (
         <section className="journal-prompt" aria-label="A prompt from Ljós">

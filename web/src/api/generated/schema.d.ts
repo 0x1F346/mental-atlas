@@ -1332,6 +1332,8 @@ export interface components {
             body: string;
             /** Occurred At */
             occurred_at?: string | null;
+            /** Source Id */
+            source_id?: string | null;
             /** Title */
             title?: string | null;
             /**
@@ -1339,7 +1341,7 @@ export interface components {
              * @default written
              * @enum {string}
              */
-            way: "written" | "guided";
+            way: "written" | "guided" | "spoken";
         };
         /** EntryOut */
         EntryOut: {

@@ -11,7 +11,7 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep
@@ -35,11 +35,20 @@ Title = Annotated[str, Field(max_length=MAX_TITLE_CHARS)]
 class EntryCreate(BaseModel):
     # `guided` starts from the one prompt Ljós offers now (GET /journal). The server
     # works the prompt out itself; none is taken from the request.
-    way: Literal["written", "guided"] = "written"
+    # `spoken` is a recording that is already a `voice_note` source (POST /sources).
+    way: Literal["written", "guided", "spoken"] = "written"
     body: str = ""
     title: Title | None = None
     # The day the entry is about; left out, it is now.
     occurred_at: datetime.datetime | None = None
+    # For `spoken`: the source the recording became.
+    source_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def source_only_when_spoken(self) -> "EntryCreate":
+        if (self.source_id is not None) != (self.way in entries.ATTACHABLE):
+            raise ValueError("give source_id with a spoken entry, and only then")
+        return self
 
 
 class EntrySave(BaseModel):
@@ -125,15 +134,21 @@ def start_entry(body: EntryCreate, auth: AuthDep, db: DbDep) -> EntryOut:
     if body.way == entries.GUIDED and offered is None:
         raise ApiError(409, "no_prompt", "There is no prompt to write from just now.")
     try:
-        entry = entries.start(
-            db,
-            auth.user_id,
-            way=body.way,
-            body=body.body,
-            title=body.title,
-            occurred_at=body.occurred_at,
-            prompt=offered,
-        )
+        if body.source_id is not None:
+            source = db.get(Source, body.source_id)
+            if source is None:
+                raise ApiError(404, "source_not_found", "No such source.")
+            entry = entries.attach(db, auth.user_id, way=body.way, source=source)
+        else:
+            entry = entries.start(
+                db,
+                auth.user_id,
+                way=body.way,
+                body=body.body,
+                title=body.title,
+                occurred_at=body.occurred_at,
+                prompt=offered,
+            )
     except JournalError as error:
         raise _refused(error) from error
     log.info("journal.started", entry_id=str(entry.id), way=entry.way)
