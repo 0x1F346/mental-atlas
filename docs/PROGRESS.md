@@ -3,7 +3,7 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M12, on the branch `m12-character`. On 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens (D-097). T2 is done; T3 is next.
+- Current task: M12, on the branch `m12-character`. On 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens (D-097). T2 and T3 are done; T4 is next.
 - Next step for Claude Code: M12-T3 to T7, one commit each, then stop for the owner's review at the end of M12.
 - Next step for the owner: test the night's work on the dev stack; then items 30 to 38 under "Needs the owner".
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
@@ -145,7 +145,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 ### M12 Character, first meeting and return
 - [x] M12-T1: Placeholder persona `persona_v1.md`, drafted from `docs/LJOS.md` at the owner's request; the owner's line-by-line review is deferred (D-096).
 - [x] M12-T2: The first meeting: Ljós speaks first with a scripted opening, asks at most five questions (held by code), says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map (D-097).
-- [ ] M12-T3: Playback, `statement_reviews`, and the limits in 8.5.
+- [x] M12-T3: Playback (one a reply, three a conversation), the owner's answer as a verdict on the statement (`statement_reviews`, migration 0018), a proposed state that code decides, and the limits of 8.5 held by code (D-097).
 - [ ] M12-T4: `/atlas/noted` with confirm, correct and remove.
 - [ ] M12-T5: The return greeting from the four sources in 8.9.
 - [ ] M12-T6: Guardrail classifiers from 8.7 with fixtures for each rule.

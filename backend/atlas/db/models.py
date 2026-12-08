@@ -268,6 +268,9 @@ class ConversationTurn(Row):
     prompt_version: Mapped[str | None]
     # Set on the one turn in which Ljós offers the bad-day plan after going quiet.
     offers_plan: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # On a turn of Ljós that asks something: `follow` for a question about what the
+    # owner just said, `new_topic` for one he raises himself.
+    question: Mapped[str | None]
 
 
 class CompanionState(Row):
@@ -310,6 +313,31 @@ class CompanionNote(Row):
     state: Mapped[str] = mapped_column(default="provisional", server_default="provisional")
     statement_id: Mapped[uuid.UUID | None] = mapped_column(_fk("statements.id", "SET NULL"))
     played_back_at: Mapped[datetime.datetime | None]
+    # What kind of thing was noticed: a belief, a feeling, something sensitive, or other.
+    kind: Mapped[str | None]
+    # The turn of Ljós that read the note back to the owner, if one did.
+    played_back_turn_id: Mapped[uuid.UUID | None] = mapped_column(
+        _fk("conversation_turns.id", "SET NULL")
+    )
+    # What the owner answered when the note was read back, and the turn that answered.
+    verdict: Mapped[str | None]
+    verdict_turn_id: Mapped[uuid.UUID | None] = mapped_column(
+        _fk("conversation_turns.id", "SET NULL")
+    )
+
+
+class StatementReview(Row):
+    """The owner's verdict on one statement: from a playback in conversation, or from
+    "What Ljós noted". `removed` goes with a soft delete of the statement."""
+
+    __tablename__ = "statement_reviews"
+
+    statement_id: Mapped[uuid.UUID] = mapped_column(_fk("statements.id"))
+    verdict: Mapped[str]
+    correction_turn_id: Mapped[uuid.UUID | None] = mapped_column(
+        _fk("conversation_turns.id", "SET NULL")
+    )
+    origin: Mapped[str]
 
 
 # --- Safety -----------------------------------------------------------------

@@ -10,6 +10,7 @@ Not built yet, because their tables are not: check-ins and what is due (M13 on),
 that are off limits and the curiosity queue (M12).
 """
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import select
@@ -26,7 +27,7 @@ from atlas.providers.base import ChatMessage, TextBlock
 STANDING = "persona"
 STANDING_VERSION = 1
 GROUNDING = "grounding"
-GROUNDING_VERSION = 1
+GROUNDING_VERSION = 2
 # How many of the latest turns are sent as they were said.
 RECENT_TURNS = 30
 # Tokens, estimated at four characters each, for the atlas blocks together.
@@ -55,6 +56,19 @@ QUESTIONS_LEFT_LINE = "You may ask at most {left} more question(s) in this meeti
 NO_QUESTIONS_LINE = (
     "You have asked all the questions this meeting allows. Ask nothing more: no "
     "question mark in your reply. Reflect what you heard and leave room."
+)
+PLAYBACKS_LEFT_LINE = "You may read back at most {left} more note(s) in this conversation."
+NO_PLAYBACKS_LINE = (
+    "You have read back all the notes this conversation allows. Read none back: set "
+    "`play_back` to false on every note."
+)
+AWAITING_LINE = (
+    'Your last message read this note back to the owner: "{note}", about their words '
+    '"{span}". Their latest message is their answer. Set `playback_answer`.'
+)
+RAISED_LINE = (
+    "Your last reply raised a new subject with a question. Do not raise another in this "
+    "one; follow what the owner says, or ask nothing."
 )
 OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
@@ -165,13 +179,14 @@ def build_context(
     found: Retrieved | None = None,
     first_meeting: bool = False,
     questions_left: int | None = None,
+    limits: Sequence[str] = (),
 ) -> Context:
     """The blocks for one reply. The turns sent begin with one of the owner's, as the
     model expects; what Ljós said before the owner's first turn is given as a block.
     Without a session only the standing blocks and the turns are built.
 
     `questions_left` is how many more questions this conversation allows him, when it
-    has a limit."""
+    has a limit. `limits` are further lines on what this one reply may do."""
     ordered = sorted(turns, key=lambda turn: turn.idx)
     opened = []
     for turn in ordered:
@@ -191,6 +206,7 @@ def build_context(
             if questions_left > 0
             else NO_QUESTIONS_LINE
         )
+    rules.extend(limits)
     if opened:
         rules.append(f"{OPENED_LINE}\n" + "\n".join(opened))
     system = [

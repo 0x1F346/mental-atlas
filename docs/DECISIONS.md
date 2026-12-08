@@ -1076,3 +1076,19 @@ Entry format:
 - Browser tests: `00_first_meeting.spec.ts` runs first on a fresh scratch stack; every other conversation test first meets him through the API (`meetLjos`), so each can run alone.
 - Reason: The simplest reading of section 8.5 that keeps what is fixed (the opening, the handover, the limit) in code and out of a model's hands.
 - Approved by owner: the work was asked for on 2026-12-08; none of the choices above is reviewed yet.
+
+### M12-T3: playback, `statement_reviews` and the limits of 8.5
+
+- **The reply's shape grows** (`grounding_v2.md`, replacing version 1 as the rules sent with every reply; my draft, not reviewed): each note carries a `kind` (`belief`, `feeling`, `sensitive`, `other`) and whether the reply reads it back; `question` says whether the reply asks nothing, follows what the owner said, or raises a subject of his own; `playback_answer` reads the owner's answer to the note read back just before; `proposed_state` is the state he suggests. Plan 8.4's `asked` field names a question from the curiosity queue, which is M15, and is not built.
+- **Limits held by code**, each a failed check that is asked for once more and then replaced by the line that only listens (`safe_listening_v1`):
+  - more than one question mark in a reply;
+  - in quiet state: a question about a new subject, any playback, any reply resting on a hypothesis (the plan's default answer in section 16);
+  - a new subject raised in two replies running;
+  - more than one note read back in a reply, a fourth in a conversation, or one whose kind is not a belief, a feeling or sensitive;
+  - the first meeting's five questions (T2).
+- **What code can and cannot see.** Whether a reply asks at all is read from its text; a model cannot mark a question away. Whether a question follows the owner or raises something new is the model's own mark, and code holds the limits on that mark: a new subject marked as a follow-up passes. "New to the atlas", the plan's other condition for a playback, is asked of the model and not checked. None for a "not now" topic waits for `topic_preferences` (M15-T3).
+- **The owner's answer to a playback** is an owner turn like any other and goes through the pipeline. Which answer it was (`confirmed`, `wrong`, or neither) is read by the model in its next reply and stored on the note with the answering turn. **This is a model's reading of the owner's words, stored as the owner's verdict.** It is accepted only for the note read back in the reply just before, only once, and "What Ljós noted" (T4) shows it and lets the owner change it.
+- **`statement_reviews`** (migration 0018: statement, verdict, correction turn, and an `origin` of `playback` or `noted`, which the plan's table does not have). A playback happens before any statement exists, so the worker writes the row when the note is linked to its committed statement. The companion role can read the table and cannot write it. A "yes" adds no statement and changes no evidence: the verdict row is the whole record, which is less than the plan's "strengthens the evidence". A "no" is recorded as `wrong` with the correcting turn; the statement it corrects is still proposed in the review window like any other, for the owner to reject there.
+- **His state** follows `decide_state`: he can always go quiet; nothing a model proposes brings him out of quiet; any other proposal is taken.
+- Fixed in passing: a note whose statement a reprocess took away stayed marked `linked` with no statement. It is now looked at again and linked to the new one.
+- Migration 0018 also adds `kind`, `verdict`, `verdict_turn_id` and `played_back_turn_id` to `companion_notes` and `question` to `conversation_turns`.

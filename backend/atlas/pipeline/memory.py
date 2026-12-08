@@ -1,5 +1,6 @@
-"""What the worker does for the companion's memory (M11): ties his notes to committed
-statements, and writes a conversation's summary when it has ended.
+"""What the worker does for the companion's memory (M11, M12): ties his notes to
+committed statements, carries the owner's answer to a playback onto the statement as
+their verdict, and writes a conversation's summary when it has ended.
 
 The companion's own requests never do this; they cannot write the atlas or a run.
 """
@@ -7,7 +8,7 @@ The companion's own requests never do this; they cannot write the atlas or a run
 import uuid
 from typing import Any
 
-from sqlalchemy import select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.orm import Session
 
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -17,6 +18,7 @@ from atlas.db.models import (
     ConversationTurn,
     Segment,
     Statement,
+    StatementReview,
 )
 from atlas.logging import get_logger
 from atlas.pipeline.quotes import overlap_ratio
@@ -49,7 +51,14 @@ def link_notes(session: Session, source_id: uuid.UUID) -> int:
         select(CompanionNote, Segment)
         .join(ConversationTurn, ConversationTurn.id == CompanionNote.turn_id)
         .join(Segment, Segment.id == ConversationTurn.segment_id)
-        .where(Segment.source_id == source_id, CompanionNote.state == "provisional")
+        .where(
+            Segment.source_id == source_id,
+            # A note whose statement a reprocess took away is looked at again.
+            or_(
+                CompanionNote.state == "provisional",
+                and_(CompanionNote.state == "linked", CompanionNote.statement_id.is_(None)),
+            ),
+        )
     ).all()
     linked = 0
     for note, segment in rows:
@@ -64,9 +73,23 @@ def link_notes(session: Session, source_id: uuid.UUID) -> int:
             score = overlap_ratio((note.quote_start, note.quote_end), local)
             if score >= SAME_WORDS and (best is None or score > best[0]):
                 best = (score, statement.id)
-        if best is not None:
-            note.state, note.statement_id = "linked", best[1]
-            linked += 1
+        if best is None:
+            note.state = "provisional"
+            continue
+        note.state, note.statement_id = "linked", best[1]
+        linked += 1
+        if note.verdict is not None:
+            # The owner answered when the note was read back. That answer is their
+            # verdict on the statement the pipeline made of the same words.
+            session.add(
+                StatementReview(
+                    user_id=note.user_id,
+                    statement_id=best[1],
+                    verdict=note.verdict,
+                    correction_turn_id=note.verdict_turn_id if note.verdict == "wrong" else None,
+                    origin="playback",
+                )
+            )
     session.flush()
     return linked
 

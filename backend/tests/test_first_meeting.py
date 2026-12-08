@@ -102,14 +102,16 @@ def test_the_model_is_told_what_he_opened_with_and_that_this_is_the_first_meetin
         said = session.scalars(
             select(ConversationTurn).where(ConversationTurn.role == "ljos")
         ).all()
-        assert said[-1].prompt_version == "persona_v1+grounding_v1+meeting_v1"
+        assert said[-1].prompt_version == "persona_v1+grounding_v2+meeting_v1"
 
 
 def test_he_asks_no_more_than_five_questions_in_the_first_sitting(
     signed_in: TestClient, providers: Providers
 ) -> None:
     conversation = meet(signed_in)
-    model_of(providers).handlers["reply"] = lambda request: answer("And what else is there?")
+    model_of(providers).handlers["reply"] = lambda request: answer(
+        "And what else is there?", question="follow"
+    )
     for index in range(conversations.FIRST_MEETING_QUESTIONS):
         events = say(signed_in, conversation["id"], f"An invented thing, number {index}.")
         assert events[-1]["turn"]["text"] == "And what else is there?"
@@ -135,7 +137,9 @@ def test_the_limit_on_questions_belongs_to_the_first_meeting_only(
     signed_in: TestClient, providers: Providers
 ) -> None:
     conversation = signed_in.post(f"{API}/conversations", json={}).json()
-    model_of(providers).handlers["reply"] = lambda request: answer("And what else is there?")
+    model_of(providers).handlers["reply"] = lambda request: answer(
+        "And what else is there?", question="follow"
+    )
     for index in range(conversations.FIRST_MEETING_QUESTIONS + 2):
         events = say(signed_in, conversation["id"], f"An invented thing, number {index}.")
         assert events[-1]["turn"]["text"] == "And what else is there?"

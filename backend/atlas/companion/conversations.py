@@ -86,6 +86,17 @@ def end(session: Session, conversation: Conversation) -> Conversation:
     return conversation
 
 
+def decide_state(current: str, proposed: str | None) -> str:
+    """Ljós's state after a reply that proposed one (plan v2 section 8.6): the model
+    proposes and code decides. He can always go quiet. Nothing a model proposes brings
+    him out of quiet; the owner does that, or a new conversation."""
+    if proposed is None or proposed not in STATES:
+        return current
+    if proposed == "quiet" or current != "quiet":
+        return proposed
+    return current
+
+
 def is_first_meeting(conversation: Conversation) -> bool:
     return conversation.opened_from == FIRST_MEETING
 
@@ -205,6 +216,7 @@ def add_turn(
     safety_class: str | None = None,
     offers_plan: bool = False,
     cited: list[dict[str, str]] | None = None,
+    question: str | None = None,
 ) -> ConversationTurn:
     latest = session.scalar(
         select(func.max(ConversationTurn.idx)).where(
@@ -223,6 +235,7 @@ def add_turn(
         safety_class=safety_class,
         offers_plan=offers_plan,
         cited=cited or [],
+        question=question,
     )
     session.add(turn)
     session.flush()

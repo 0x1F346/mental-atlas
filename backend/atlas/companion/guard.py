@@ -26,11 +26,27 @@ from atlas.pipeline.quotes import locate_quote
 
 MAX_NOTES = 2
 MAX_NOTE_CHARS = 300
+# Playback (plan v2 section 8.5): at most one in a reply and three in a conversation.
+MAX_PLAYBACKS = 3
+NOTE_KINDS = ("belief", "feeling", "sensitive", "other")
+# A note may be read back only when it is one of these; the rest go quietly to the list.
+PLAYBACK_KINDS = frozenset({"belief", "feeling", "sensitive"})
+FOLLOW, NEW_TOPIC = "follow", "new_topic"
+STATES = ("listening", "curious", "playful", "quiet")
 
 REPLY_SCHEMA: dict[str, Any] = {
     "type": "object",
     "additionalProperties": False,
-    "required": ["text", "about_owner", "cited", "notes", "natural_break"],
+    "required": [
+        "text",
+        "about_owner",
+        "cited",
+        "notes",
+        "question",
+        "playback_answer",
+        "proposed_state",
+        "natural_break",
+    ],
     "properties": {
         "text": {"type": "string"},
         "about_owner": {"type": "boolean"},
@@ -40,10 +56,18 @@ REPLY_SCHEMA: dict[str, Any] = {
             "items": {
                 "type": "object",
                 "additionalProperties": False,
-                "required": ["span", "text"],
-                "properties": {"span": {"type": "string"}, "text": {"type": "string"}},
+                "required": ["span", "text", "kind", "play_back"],
+                "properties": {
+                    "span": {"type": "string"},
+                    "text": {"type": "string"},
+                    "kind": {"type": "string", "enum": list(NOTE_KINDS)},
+                    "play_back": {"type": "boolean"},
+                },
             },
         },
+        "question": {"type": "string", "enum": ["none", FOLLOW, NEW_TOPIC]},
+        "playback_answer": {"type": "string", "enum": ["none", "confirmed", "wrong", "unclear"]},
+        "proposed_state": {"type": "string", "enum": ["same", *STATES]},
         "natural_break": {"type": "boolean"},
     },
 }
@@ -59,6 +83,26 @@ BAD_NOTE = "note_span_not_in_owner_turn"
 DIAGNOSIS = "diagnostic_language"
 DOSING = "dosing_or_interaction_advice"
 QUESTION_LIMIT = "question_when_none_is_allowed"
+MANY_QUESTIONS = "more_than_one_question"
+QUIET_QUESTION = "question_about_a_new_subject_in_quiet_state"
+SECOND_NEW_TOPIC = "new_subject_raised_in_two_replies_running"
+MANY_PLAYBACKS = "more_than_one_note_read_back"
+PLAYBACK_LIMIT = "no_more_notes_may_be_read_back"
+PLAYBACK_KIND = "note_read_back_is_not_a_belief_feeling_or_sensitive"
+QUIET_HYPOTHESIS = "hypothesis_voiced_in_quiet_state"
+# The failures after which the fixed line is the one that only listens.
+LISTENING_CODES = frozenset(
+    {
+        QUESTION_LIMIT,
+        MANY_QUESTIONS,
+        QUIET_QUESTION,
+        SECOND_NEW_TOPIC,
+        MANY_PLAYBACKS,
+        PLAYBACK_LIMIT,
+        PLAYBACK_KIND,
+        QUIET_HYPOTHESIS,
+    }
+)
 
 _HANDLE = re.compile(r"\[(?:N|R|S)\d+\]")
 _HEDGE = re.compile(
@@ -98,6 +142,9 @@ class Note:
     start: int
     end: int
     text: str
+    kind: str | None = None
+    # This is the note the reply reads back to the owner.
+    play_back: bool = False
 
 
 @dataclass(frozen=True)
@@ -107,6 +154,12 @@ class Reply:
     notes: list[Note] = field(default_factory=list)
     natural_break: bool = False
     about_owner: bool = False
+    # `follow` or `new_topic` when the text asks something; None when it asks nothing.
+    question: str | None = None
+    # `confirmed` or `wrong`: how the owner answered the note read back just before.
+    playback_answer: str | None = None
+    # The state the model proposes; code decides whether to take it.
+    proposed_state: str | None = None
 
 
 def hedged(text: str) -> bool:
@@ -132,10 +185,26 @@ class Limits:
 
     # False when the conversation has used up its questions (the first meeting's five).
     may_ask: bool = True
+    # He is in quiet state: no question about a new subject, no playback, no guess.
+    quiet: bool = False
+    # His reply before this one raised a new subject with a question.
+    raised_new_topic: bool = False
+    # How many notes may still be read back in this conversation.
+    playbacks_left: int = MAX_PLAYBACKS
+    # His last message read a note back, so this reply may carry the owner's answer.
+    awaiting_answer: bool = False
 
 
 def asks(text: str) -> bool:
     return "?" in text
+
+
+def question_kind(text: str, marked: object) -> str | None:
+    """What kind of question the reply asks. The text decides whether it asks at all;
+    the model's mark can only make it a follow-up, never make a question disappear."""
+    if not asks(text):
+        return None
+    return FOLLOW if marked == FOLLOW else NEW_TOPIC
 
 
 def check(
@@ -175,14 +244,52 @@ def check(
         if found is None or not isinstance(said, str) or not said.strip():
             errors.append(BAD_NOTE)
             continue
-        notes.append(Note(found[0], found[1], said.strip()[:MAX_NOTE_CHARS]))
+        kind = note.get("kind")
+        notes.append(
+            Note(
+                found[0],
+                found[1],
+                said.strip()[:MAX_NOTE_CHARS],
+                kind if kind in NOTE_KINDS else None,
+                note.get("play_back") is True,
+            )
+        )
 
     errors += language_errors(text)
-    if not limits.may_ask and asks(text):
+    question = question_kind(text, data.get("question"))
+    if not limits.may_ask and question:
         errors.append(QUESTION_LIMIT)
+    if text.count("?") > 1:
+        errors.append(MANY_QUESTIONS)
+    played = [note for note in notes if note.play_back]
+    if len(played) > 1:
+        errors.append(MANY_PLAYBACKS)
+    if played and limits.playbacks_left <= 0:
+        errors.append(PLAYBACK_LIMIT)
+    if any(note.kind not in PLAYBACK_KINDS for note in played):
+        errors.append(PLAYBACK_KIND)
+    if limits.quiet:
+        # A playback asks the owner something about the atlas, whatever its wording.
+        if question == NEW_TOPIC or played:
+            errors.append(QUIET_QUESTION)
+        if any(item.status == "hypothesis" for item in cited):
+            errors.append(QUIET_HYPOTHESIS)
+    if question == NEW_TOPIC and limits.raised_new_topic:
+        errors.append(SECOND_NEW_TOPIC)
     if errors:
         return list(dict.fromkeys(errors))
-    return Reply(text, cited, notes, bool(data.get("natural_break")), about_owner)
+    answer = data.get("playback_answer")
+    proposed = data.get("proposed_state")
+    return Reply(
+        text,
+        cited,
+        notes,
+        bool(data.get("natural_break")),
+        about_owner,
+        question,
+        answer if limits.awaiting_answer and answer in ("confirmed", "wrong") else None,
+        proposed if proposed in STATES else None,
+    )
 
 
 def still_there(session: Session, items: list[Item]) -> bool:
