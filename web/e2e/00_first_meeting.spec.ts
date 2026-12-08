@@ -48,6 +48,14 @@ test('meeting Ljós: he speaks first, hears a few things, and they appear on the
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await expect(map.getByRole('button', { name: /^Feeling: dread/ })).toBeVisible({ timeout: 60_000 })
 
+  // What he noted is there to see, in the owner's exact words, and can be confirmed.
+  await page.getByRole('link', { name: 'What Ljós noted' }).click()
+  await expect(page).toHaveURL(/\/atlas\/noted$/)
+  const noted = page.getByRole('region', { name: 'In your atlas' })
+  await expect(noted).toContainText('I felt dread before the review at work')
+  await noted.getByRole('button', { name: 'That is right' }).first().click()
+  await expect(noted).toContainText('You said this is right, here')
+
   // Having met, home offers a conversation and no second introduction.
   await page.getByRole('link', { name: 'Mental Atlas' }).click()
   await expect(page.getByRole('link', { name: 'Talk with Ljós' }).first()).toBeVisible()

@@ -2881,3 +2881,47 @@ a.cited-chip:focus-visible {
   color: var(--text-2);
   font-family: var(--serif);
 }
+
+/* --- What Ljós noted (M12-T4) ---------------------------------------------- */
+
+.noted-page section {
+  margin-top: 2rem;
+}
+
+.noted-item {
+  align-items: flex-start;
+}
+
+.noted-item > div:first-child {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.noted-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.noted-correct {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+
+.noted-correct textarea {
+  width: 100%;
+}
+
+.talk-noted {
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+@media (max-width: 640px) {
+  .noted-item {
+    flex-direction: column;
+  }
+}

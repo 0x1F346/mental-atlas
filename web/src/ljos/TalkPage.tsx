@@ -215,6 +215,9 @@ export default function TalkPage() {
       <header className="talk-head">
         <Ljos state={conversation?.state ?? 'listening'} size={64} />
         <h1>Ljós</h1>
+        <Link to="/atlas/noted" className="talk-noted">
+          What Ljós noted
+        </Link>
         {conversation && !ended && hasTurns && (
           <button type="button" className="quiet small" onClick={endConversation} disabled={busy}>
             End conversation

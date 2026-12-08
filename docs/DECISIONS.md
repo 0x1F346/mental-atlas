@@ -1092,3 +1092,13 @@ Entry format:
 - **His state** follows `decide_state`: he can always go quiet; nothing a model proposes brings him out of quiet; any other proposal is taken.
 - Fixed in passing: a note whose statement a reprocess took away stayed marked `linked` with no statement. It is now looked at again and linked to the new one.
 - Migration 0018 also adds `kind`, `verdict`, `verdict_turn_id` and `played_back_turn_id` to `companion_notes` and `question` to `conversation_turns`.
+
+### M12-T4: "What Ljós noted"
+
+- **`GET /noted`** returns two lists, newest first: the statements in the atlas that came from a conversation, and what he noticed that is not in the atlas yet (a note whose words have not been through review, or of which no statement was made). The second list is what keeps rule "no silent memory" true from the moment a note is stored: it shows before the worker has run.
+- **Each statement shows** the owner's exact words, how the statement restates them, his note on them if he made one, the concepts on the map they are a quote for (a hypothesis says "(a guess)"), and the owner's latest verdict with where it came from ("in conversation" for a playback, "here").
+- **`POST /statements/{id}/review`**: `confirmed` stores the verdict. `wrong` stores the verdict and, with the owner's own wording, queues an edit of the statement's restated text. `removed` stores the verdict and queues a soft delete. The edit and the delete are the item jobs of M6R: checked at once, applied by the worker, logged with before and after, and a removal can be restored from Deleted. The quote is never editable.
+- **The verdict rows are written by the API** with the application's session, as review decisions are. The route answers any statement of the owner's, not only those from a conversation; the page lists only conversations.
+- **A note not in the atlas can be dismissed** (`POST /noted/notes/{id}/dismiss`, state `dismissed`). The plan names confirm, correct and remove for statements and nothing for a waiting note; dismissing drops his note only. The owner's words still go through the pipeline and the review window.
+- The page is `/atlas/noted`, linked from the map's filter bar and from the head of a conversation.
+- Not built: a way to confirm or correct a statement from the evidence panel on the map; the panel's own edit and delete are unchanged.

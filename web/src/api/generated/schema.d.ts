@@ -430,6 +430,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/noted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Noted */
+        get: operations["get_noted_api_v1_noted_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/noted/notes/{note_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss Note
+         * @description Drop something Ljós noticed that is not in the atlas. The owner's own words are
+         *     untouched; if a statement is made of them later, it goes through review as usual.
+         */
+        post: operations["dismiss_note_api_v1_noted_notes__note_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review": {
         parameters: {
             query?: never;
@@ -760,6 +798,27 @@ export interface paths {
         put?: never;
         /** Estimate Trial */
         post: operations["estimate_trial_api_v1_sources__source_id__trials_estimate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/statements/{statement_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Review Statement
+         * @description The owner's verdict on one statement: confirmed, wrong (with their own wording,
+         *     if they give one) or removed. A removal is a soft delete and can be restored.
+         */
+        post: operations["review_statement_api_v1_statements__statement_id__review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1573,6 +1632,92 @@ export interface components {
              */
             turn_id: string;
         };
+        /** NotedConcept */
+        NotedConcept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Name */
+            name: string;
+        };
+        /**
+         * NotedNote
+         * @description Something Ljós noticed that is not in the atlas: the words have not been through
+         *     review yet, or no statement was made of them.
+         */
+        NotedNote: {
+            /**
+             * Conversation Id
+             * Format: uuid
+             */
+            conversation_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Played Back */
+            played_back: boolean;
+            /** Span */
+            span: string;
+            /** Text */
+            text: string;
+            /** Verdict */
+            verdict: ("confirmed" | "wrong") | null;
+        };
+        /** NotedOut */
+        NotedOut: {
+            /** Notes */
+            notes: components["schemas"]["NotedNote"][];
+            /** Statements */
+            statements: components["schemas"]["NotedStatement"][];
+        };
+        /**
+         * NotedStatement
+         * @description One thing from a conversation that is in the atlas.
+         */
+        NotedStatement: {
+            /** Concepts */
+            concepts: components["schemas"]["NotedConcept"][];
+            /** Conversation Id */
+            conversation_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Quote */
+            quote: string;
+            /**
+             * Said At
+             * Format: date-time
+             */
+            said_at: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Text */
+            text: string;
+            /** Verdict */
+            verdict: ("confirmed" | "wrong") | null;
+            /** Verdict At */
+            verdict_at: string | null;
+            /** Verdict Origin */
+            verdict_origin: ("playback" | "noted") | null;
+        };
         /**
          * NoticedBy
          * @description Who has noticed a node or relationship. Computed from evidence, never set by hand.
@@ -2276,6 +2421,25 @@ export interface components {
             quote: string | null;
             /** Text */
             text: string | null;
+        };
+        /** StatementReviewIn */
+        StatementReviewIn: {
+            /** Text */
+            text?: string | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "wrong" | "removed";
+        };
+        /** StatementReviewOut */
+        StatementReviewOut: {
+            job: components["schemas"]["JobOut"] | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "confirmed" | "wrong" | "removed";
         };
         /**
          * Status
@@ -3242,6 +3406,64 @@ export interface operations {
             };
         };
     };
+    get_noted_api_v1_noted_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotedOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dismiss_note_api_v1_noted_notes__note_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     review_queue_api_v1_review_get: {
         parameters: {
             query?: never;
@@ -3965,6 +4187,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EstimateOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    review_statement_api_v1_statements__statement_id__review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StatementReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementReviewOut"];
                 };
             };
             /** @description Client Error */

@@ -1716,6 +1716,227 @@
         "title": "NoteOut",
         "type": "object"
       },
+      "NotedConcept": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_hypothesis"
+        ],
+        "title": "NotedConcept",
+        "type": "object"
+      },
+      "NotedNote": {
+        "description": "Something Lj\u00f3s noticed that is not in the atlas: the words have not been through\nreview yet, or no statement was made of them.",
+        "properties": {
+          "conversation_id": {
+            "format": "uuid",
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "played_back": {
+            "title": "Played Back",
+            "type": "boolean"
+          },
+          "span": {
+            "title": "Span",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "confirmed",
+                  "wrong"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "span",
+          "text",
+          "created_at",
+          "played_back",
+          "verdict"
+        ],
+        "title": "NotedNote",
+        "type": "object"
+      },
+      "NotedOut": {
+        "properties": {
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/NotedNote"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "statements": {
+            "items": {
+              "$ref": "#/components/schemas/NotedStatement"
+            },
+            "title": "Statements",
+            "type": "array"
+          }
+        },
+        "required": [
+          "statements",
+          "notes"
+        ],
+        "title": "NotedOut",
+        "type": "object"
+      },
+      "NotedStatement": {
+        "description": "One thing from a conversation that is in the atlas.",
+        "properties": {
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/NotedConcept"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "conversation_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conversation Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "said_at": {
+            "format": "date-time",
+            "title": "Said At",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "enum": [
+                  "confirmed",
+                  "wrong"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
+          },
+          "verdict_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict At"
+          },
+          "verdict_origin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "playback",
+                  "noted"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict Origin"
+          }
+        },
+        "required": [
+          "id",
+          "quote",
+          "text",
+          "said_at",
+          "source_id",
+          "conversation_id",
+          "concepts",
+          "note",
+          "verdict",
+          "verdict_origin",
+          "verdict_at"
+        ],
+        "title": "NotedStatement",
+        "type": "object"
+      },
       "NoticedBy": {
         "description": "Who has noticed a node or relationship. Computed from evidence, never set by hand.",
         "enum": [
@@ -3716,6 +3937,65 @@
         "title": "StatementOut",
         "type": "object"
       },
+      "StatementReviewIn": {
+        "properties": {
+          "text": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "verdict": {
+            "enum": [
+              "confirmed",
+              "wrong",
+              "removed"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict"
+        ],
+        "title": "StatementReviewIn",
+        "type": "object"
+      },
+      "StatementReviewOut": {
+        "properties": {
+          "job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "enum": [
+              "confirmed",
+              "wrong",
+              "removed"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "verdict",
+          "job"
+        ],
+        "title": "StatementReviewOut",
+        "type": "object"
+      },
       "Status": {
         "description": "How well established a node or relationship is. Computed from evidence, never set by hand.",
         "enum": [
@@ -5181,6 +5461,74 @@
         ]
       }
     },
+    "/api/v1/noted": {
+      "get": {
+        "operationId": "get_noted_api_v1_noted_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Noted",
+        "tags": [
+          "noted"
+        ]
+      }
+    },
+    "/api/v1/noted/notes/{note_id}/dismiss": {
+      "post": {
+        "description": "Drop something Lj\u00f3s noticed that is not in the atlas. The owner's own words are\nuntouched; if a statement is made of them later, it goes through review as usual.",
+        "operationId": "dismiss_note_api_v1_noted_notes__note_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Dismiss Note",
+        "tags": [
+          "noted"
+        ]
+      }
+    },
     "/api/v1/review": {
       "get": {
         "description": "Sources waiting for the owner's review, oldest first.",
@@ -6187,6 +6535,60 @@
         "summary": "Estimate Trial",
         "tags": [
           "trials"
+        ]
+      }
+    },
+    "/api/v1/statements/{statement_id}/review": {
+      "post": {
+        "description": "The owner's verdict on one statement: confirmed, wrong (with their own wording,\nif they give one) or removed. A removal is a soft delete and can be restored.",
+        "operationId": "review_statement_api_v1_statements__statement_id__review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "statement_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Statement Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StatementReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatementReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Review Statement",
+        "tags": [
+          "noted"
         ]
       }
     },
