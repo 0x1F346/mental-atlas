@@ -87,7 +87,8 @@ test('a first message starts a conversation and shows the reply as it is written
   expect(mine).toHaveTextContent('You')
   expect(mine).toHaveTextContent('An invented line.')
   expect(box).toHaveValue('')
-  expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1')
+  // The router applies the new address as a deferred update, which can land after the reply.
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1'))
   expect(screen.getByRole('button', { name: 'End conversation' })).toBeInTheDocument()
   expect(calls).toEqual(['GET /conversations', 'POST /conversations', 'POST /conversations/c1/turns'])
 })
