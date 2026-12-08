@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: none. M12 is built on the branch `m12-character` (T2 to T7, D-097), NOT merged, and waits for the owner's review. On 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens.
-- Next step for Claude Code: after the owner's review of M12, its fixes if any and the merge. Then the Stage B gate (two weeks of using Ljós) stands before M13 unless the owner says otherwise.
-- Next step for the owner: review M12 (items 39 to 44 under "Needs the owner"); the earlier items 30 to 36 and 38 are still open.
+- Current task: none. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08 on the owner's word. On 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens.
+- Next step for Claude Code: M13 Check-in, T1 to T4 (plan v2 section 11), on the owner's word to go past the Stage B gate.
+- Next step for the owner: items 40 to 44 under "Needs the owner" before using Ljós for real; items 30 to 36 and 38 are still open. None blocks M13.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -55,7 +55,7 @@ In order. Nothing below has been done unless marked.
 36. The chat fixture alone misses concept precision by one concept in every live run (D-094). Accept, or ask for more tuning.
 37. Done 2026-12-08: the owner allowed work on Stage B and later stages before the Stage A gate opens (D-097).
 38. Later, before real use of Ljós: review the placeholder persona `persona_v1.md` line by line (D-096).
-39. Review M12 on the branch `m12-character` (report below, D-097) and say whether it may be merged. To try it on the dev stack: `make migrate` (to 0019), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+39. Done 2026-12-08: the owner looked at M12 ("small tweaks, mostly visual, later") and had it merged. Still to do, to try it on the dev stack: `make migrate` (to 0019), then restart `make dev`. Claude Code did not touch the development database or the running stack.
 40. Read the drafts of M12, none of which the owner has seen: `first_meeting_v1.md`, `handover_v1.md` and `grounding_v2.md` in `backend/atlas/companion/prompts/`; the listening safe line in `reply.py`; the greeting lines in `greeting.py`; the reproach word list and the wider diagnosis and dosing word lists in `guard.py`.
 41. Decide whether a sentence that reports or refers stays exempt from the diagnosis check (D-097, M12-T6). It lets "you said your therapist named it as anxiety" through, and also a sentence that reports and diagnoses at once.
 42. Decide whether the owner's answer to a playback, as read by the model, may stand as the owner's verdict (D-097, M12-T3). It shows on `/atlas/noted` and can be changed there.
@@ -85,7 +85,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M9 The safety floor (built unattended under D-089; wording NOT reviewed, D-093)
 - [x] M10 Conversation into the atlas (built unattended under D-089, D-094)
 - [x] M11 Memory and grounded replies (built unattended under D-089, D-095; for the owner's review)
-- [x] M12 Character, first meeting and return (built on the branch `m12-character`, not merged; persona still a placeholder, D-096; for the owner's review, D-097)
+- [x] M12 Character, first meeting and return (merged 2026-12-08, D-097; persona still a placeholder, D-096)
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
 - [ ] M13 Check-in
@@ -212,7 +212,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
-### M12 Character, first meeting and return (2026-12-08), branch `m12-character`, NOT merged
+### M12 Character, first meeting and return (2026-12-08), branch `m12-character`, merged into `main` on the owner's word
 - Built: the first meeting (he speaks first with a scripted opening, asks five questions at most, says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map); playback of a note with the owner's answer stored as a verdict, and the limits of 8.5 held by code; `/atlas/noted` with confirm, correct, remove and dismiss; the return greeting built by code from the four sources of 8.9, with a choice after a long gap; fixtures for each guardrail of 8.7 and wider diagnosis and dosing checks; region light on the map. Migrations 0018 and 0019. Choices in D-097. T1 is still the placeholder persona of D-096.
 - Done when ("the owner can meet Ljós, tell him a few things, see them appear on the map, leave, come back and be greeted with something he remembered"), each part checked with fake providers:
   - Meet him, tell him a few things, see them on the map: `e2e/00_first_meeting.spec.ts` on the scratch stack, from home through the review window to a landmark on a lit map, and on to `/atlas/noted`; `tests/test_first_meeting.py`.
@@ -346,7 +346,8 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Live runs: none.
 - Seen once: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in one full run and passed on the next (already under Known issues).
 - Unfinished: nothing in M12's tasks. Not verified: see the M12 report.
-- Next: the owner's review of M12; then the merge.
+- Merged into `main` the same day on the owner's word; the decision items wait until before real use.
+- Next: M13 Check-in.
 
 ### 2026-12-08 (M12-T1 placeholder)
 - Done: helped the owner sign in to the dev stack (the stored password was older than the one in the env file; `atlas.cli set-password` fixed it). M12-T1 as a placeholder persona at the owner's request (D-096).
