@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import EntryPage from './EntryPage'
-import PagePicker from './PagePicker'
+import JournalPage from './JournalPage'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -61,35 +61,40 @@ function stubNetwork(entry: () => object, failUpload = false) {
   return calls
 }
 
-function choose(file: File) {
-  fireEvent.change(screen.getByLabelText('A picture of a page'), { target: { files: [file] } })
+function renderJournal() {
+  render(
+    <MemoryRouter initialEntries={['/journal']}>
+      <Routes>
+        <Route path="/journal" element={<JournalPage />} />
+        <Route path="/journal/:entryId" element={<p>The entry page</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
 }
 
+const made = (calls: Call[]) => calls.filter((call) => call.method !== 'GET').map((call) => `${call.method} ${call.url}`)
 const photo = () => new File(['an invented picture'], 'page.jpg', { type: 'image/jpeg' })
 
 test('a chosen picture is sent to storage and then to be read', async () => {
-  const calls = stubNetwork(() => ({ ...PAGE, page_status: 'reading' }))
-  const onSent = vi.fn()
-  render(<PagePicker onSent={onSent} />)
-  choose(photo())
-  await waitFor(() => expect(onSent).toHaveBeenCalledWith('e9'))
-  expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
-    'POST /journal',
-    'PUT https://storage.invalid/put',
-    'POST /journal/e9/read',
-  ])
-  expect(calls[0]?.body).toEqual({ way: 'page', body: '', content_type: 'image/jpeg' })
-  expect(calls[1]?.body).toBeInstanceOf(Blob)
+  const calls = stubNetwork(() => ({ entries: [], prompt: null }))
+  renderJournal()
+  fireEvent.change(screen.getByLabelText('A picture of a page'), { target: { files: [photo()] } })
+  expect(await screen.findByText('The entry page')).toBeInTheDocument()
+  expect(made(calls)).toEqual(['POST /journal', 'PUT https://storage.invalid/put', 'POST /journal/e9/read'])
+  expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
+    way: 'page',
+    body: '',
+    content_type: 'image/jpeg',
+  })
+  expect(calls.find((call) => call.method === 'PUT')?.body).toBeInstanceOf(Blob)
 })
 
 test('a picture that does not arrive leaves no draft behind', async () => {
-  const calls = stubNetwork(() => PAGE, true)
-  const onSent = vi.fn()
-  render(<PagePicker onSent={onSent} />)
-  choose(photo())
-  expect(await screen.findByRole('alert')).toHaveTextContent('The page could not be sent.')
-  expect(calls.at(-1)).toMatchObject({ method: 'DELETE', url: '/journal/e9' })
-  expect(onSent).not.toHaveBeenCalled()
+  const calls = stubNetwork(() => ({ entries: [], prompt: null }), true)
+  renderJournal()
+  fireEvent.change(screen.getByLabelText('A picture of a page'), { target: { files: [photo()] } })
+  expect(await screen.findByRole('alert')).toHaveTextContent('That could not be added.')
+  expect(made(calls).at(-1)).toBe('DELETE /journal/e9')
   expect(screen.getByRole('button', { name: 'Photograph a page' })).toBeEnabled()
 })
 

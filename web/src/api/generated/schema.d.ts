@@ -1363,7 +1363,7 @@ export interface components {
              * @default written
              * @enum {string}
              */
-            way: "written" | "guided" | "spoken" | "page";
+            way: "written" | "guided" | "spoken" | "page" | "file";
         };
         /** EntryOut */
         EntryOut: {

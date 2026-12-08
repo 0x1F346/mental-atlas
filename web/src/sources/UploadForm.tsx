@@ -8,6 +8,7 @@ import { KIND_LABELS } from './labels'
 import ModelPicker from './ModelPicker'
 import type { ModelChoice } from './models'
 import { uploadSource } from './upload'
+import { useFileDrop } from './useFileDrop'
 
 type Kind = Source['kind']
 const FILE_KINDS: Kind[] = ['therapy_session', 'voice_note']
@@ -38,6 +39,28 @@ export default function UploadForm() {
     setKind(MODE_KINDS[next])
     setError(null)
   }
+
+  /** A dropped file fills in the form; the owner still looks it over and presses Add. */
+  async function dropped(chosen: File) {
+    setError(null)
+    const named = chosen.name.replace(/\.[^.]+$/, '').slice(0, 200)
+    if (chosen.type.startsWith('audio/') || chosen.type.startsWith('video/')) {
+      if (mode !== 'file') chooseMode('file')
+      setFile(chosen)
+    } else if (chosen.type.startsWith('text/') || /\.(txt|md)$/i.test(chosen.name)) {
+      chooseMode('text')
+      setText(await chosen.text())
+    } else if (chosen.type.startsWith('image/')) {
+      setError(new Error('A picture of a page goes in the Journal, where it is read and you check the text.'))
+      return
+    } else {
+      setError(new Error('That kind of file cannot be added. Use a recording or a text file.'))
+      return
+    }
+    setTitle((current) => current || named)
+  }
+
+  const drop = useFileDrop((chosen) => void dropped(chosen), busy)
 
   async function readJsonFile(chosen: File | null) {
     if (chosen) setTestData(await chosen.text())
@@ -90,13 +113,24 @@ export default function UploadForm() {
   }
 
   return (
-    <form onSubmit={submit} className="stack upload-card" aria-label="Add a source">
+    <form
+      onSubmit={submit}
+      className={`stack upload-card drop-zone${drop.over ? ' drop-zone-over' : ''}`}
+      aria-label="Add a source"
+      {...drop.handlers}
+    >
+      {drop.over && (
+        <p className="drop-zone-note" aria-hidden="true">
+          Drop it to add it here
+        </p>
+      )}
       <div className="upload-head">
         <span className="upload-mark">
           <Icon name="upload" size={18} />
         </span>
         <h2>Add a recording, voice note or journal page</h2>
       </div>
+      <p className="muted upload-drop-hint">Drop a recording or a text file here, or fill it in below.</p>
       <div className="segmented" role="radiogroup" aria-label="Input">
         <label className="inline">
           <input type="radio" checked={mode === 'file'} onChange={() => chooseMode('file')} />
@@ -168,9 +202,14 @@ export default function UploadForm() {
               type="file"
               accept="audio/*,video/*"
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-              required
+              required={!file}
             />
           </label>
+          {file && (
+            <p className="muted upload-chosen" role="status">
+              To be added: {file.name}
+            </p>
+          )}
           <label>
             Names to expect (optional, comma-separated)
             <input value={names} onChange={(e) => setNames(e.target.value)} />

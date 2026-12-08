@@ -3,6 +3,8 @@ owner, and only then sent to the atlas. Invented data only; no live call."""
 
 import base64
 import dataclasses
+import subprocess
+import sys
 import uuid
 from typing import Any
 
@@ -302,3 +304,13 @@ def test_an_image_the_provider_would_refuse_is_never_sent() -> None:
     assert raised.value.code == "image_too_large"
     assert client.calls == []
     assert pages.MAX_PAGE_BYTES * 4 / 3 < MAX_ENCODED_BYTES
+
+
+@pytest.mark.parametrize("module", ["atlas.worker", "atlas.api.app", "atlas.journal.pages"])
+def test_each_entry_point_imports_on_its_own(module: str) -> None:
+    """The worker and the API start in their own processes, each importing in its own
+    order; a circular import shows only there."""
+    done = subprocess.run(
+        [sys.executable, "-c", f"import {module}"], capture_output=True, text=True, check=False
+    )
+    assert done.returncode == 0, done.stderr[-400:]

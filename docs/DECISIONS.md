@@ -1245,3 +1245,16 @@ Entry format:
 - **What is accepted**: JPEG, PNG, WebP and GIF, up to 7 MB (the provider's limit is 10 MB once encoded). The browser first redraws a picture to at most 2,576 pixels on its long edge, which is as much as the reader uses, and so also turns a phone's own format into JPEG where the browser can. One page per entry.
 - **Routes added**: `POST /journal` takes `way: page` with a `content_type` and returns an upload target; `POST /journal/{id}/read` queues the reading, and tries a failed one again.
 - Not built: several pages in one entry; turning or cropping the picture; reading a PDF; showing which words the owner changed.
+
+### M14-T5: dropping a file
+
+- **A file can be dropped on the Sources upload card and anywhere on `/journal`.** This closes the gap D-025 left ("the upload card does not accept dropped files"). One hook, `web/src/sources/useFileDrop.ts`, does both. Dropping is a shortcut and never the only way: each place keeps a button or a file field that does the same. One file at a time; of several dropped together the first is taken.
+- **On the Sources card a drop fills in the form and sends nothing.** A recording becomes the chosen file, a text file fills the Text field, and the file's name becomes the title if none was given. The owner still chooses the kind and presses Add. A picture is refused there with a line pointing at the Journal, since only the journal has the check-the-text step.
+- **On `/journal` a drop is the plan's fourth way in** (9.3, "Upload: text, audio, or a photographed page"), also reachable through the new "Add a file" button:
+  - a picture goes the photographed-page way of T4;
+  - a recording goes through the voice note path as in T3, titled with the file's name, and the journal gets an entry of way `file` that points at it;
+  - a text file (`.txt`, `.md`, or any `text/` type) is read in the browser and becomes a draft of way `file` with the file's words and its name as the title. The owner looks it over and presses Done, as with a written entry. Nothing is sent to the atlas by the drop itself.
+- **A recording added to the journal is dated now**, as one made in the browser is; the owner can change the date on the source's page. A file's own date is not trusted.
+- **`POST /journal` takes `way: file`** with either a `source_id` (a `voice_note` source) or a body. An entry for a source takes no text of its own.
+- **Found by the browser tests and fixed here**: T4 made the worker fail to start through a circular import (the worker's runner imported the journal, which imports the pipeline). The unit tests did not see it, because they import in another order. The runner now imports the journal where it uses it, and a test imports the worker, the API and the journal each in a fresh interpreter.
+- Not built: several files in one drop; a progress bar; dropping a PDF or a word-processor file; dropping on the entry editor to add to a draft.

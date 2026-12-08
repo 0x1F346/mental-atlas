@@ -75,6 +75,8 @@ def start(
 # The kinds of source an entry may point at from the start, by how it came in.
 ATTACHABLE: dict[str, frozenset[str]] = {
     SPOKEN: frozenset({SourceKind.VOICE_NOTE.value}),
+    # A recording added as a file. A text file comes in as a draft instead.
+    FILE: frozenset({SourceKind.VOICE_NOTE.value}),
 }
 
 

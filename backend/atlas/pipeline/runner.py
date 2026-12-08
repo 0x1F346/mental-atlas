@@ -22,11 +22,10 @@ from atlas.db.models import Job, ProviderCall, Run, Source, Trial
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
-from atlas.journal import pages
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
-from atlas.pipeline.queue import ITEM_STAGE, REDATE, ClaimedJob
+from atlas.pipeline.queue import ITEM_STAGE, READ_PAGE, REDATE, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
@@ -322,7 +321,7 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
     """An owner's change to one item: applied, logged and recomputed in one transaction."""
     started = _now()
     with metering.collecting() as uses:
-        if _action(claimed) == pages.READ_PAGE:
+        if _action(claimed) == READ_PAGE:
             _run_page_job(claimed, providers, settings, started)
         else:
             _run_item_job(claimed, providers, settings, started)
@@ -341,6 +340,9 @@ def _run_page_job(
 ) -> None:
     """Read a photographed journal page into its draft. It touches no atlas row, so the
     page Ljós is given is not written again."""
+    # Imported here: the journal builds on the pipeline, which this module is part of.
+    from atlas.journal import pages
+
     entry_id: uuid.UUID | None = None
     try:
         with user_session(claimed.user_id) as session:

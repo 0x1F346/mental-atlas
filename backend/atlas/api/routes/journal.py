@@ -40,20 +40,26 @@ class EntryCreate(BaseModel):
     # `spoken` is a recording that is already a `voice_note` source (POST /sources).
     # `page` is a photograph of a handwritten page: give its `content_type`, send the
     # image to the returned upload target, then ask for it to be read.
-    way: Literal["written", "guided", "spoken", "page"] = "written"
+    # `file` is a file the owner added: a recording, with the `source_id` of the
+    # `voice_note` source it became, or a text file's words as `body`, to check and send.
+    way: Literal["written", "guided", "spoken", "page", "file"] = "written"
     body: str = ""
     title: Title | None = None
     # The day the entry is about; left out, it is now.
     occurred_at: datetime.datetime | None = None
-    # For `spoken`: the source the recording became.
+    # For `spoken`, and for a recording added as a `file`: the source it became.
     source_id: uuid.UUID | None = None
     # For `page`: the image's type.
     content_type: str | None = None
 
     @model_validator(mode="after")
     def source_only_when_spoken(self) -> "EntryCreate":
-        if (self.source_id is not None) != (self.way in entries.ATTACHABLE):
-            raise ValueError("give source_id with a spoken entry, and only then")
+        if self.source_id is None and self.way == entries.SPOKEN:
+            raise ValueError("give source_id with a spoken entry")
+        if self.source_id is not None and self.way not in entries.ATTACHABLE:
+            raise ValueError("source_id goes only with a spoken entry or an added recording")
+        if self.source_id is not None and (self.body or self.title):
+            raise ValueError("an entry for a source takes no text of its own")
         if (self.content_type is not None) != (self.way == entries.PAGE):
             raise ValueError("give content_type with a page, and only then")
         return self

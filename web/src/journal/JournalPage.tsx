@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { api, unwrap, type JournalEntrySummary, type JournalPrompt } from '../api/client'
+import { api, ApiFailure, unwrap, type JournalEntrySummary, type JournalPrompt } from '../api/client'
 import { Icon } from '../icons'
 import Ljos from '../ljos/Ljos'
 import { formatDate } from '../sources/labels'
+import { useFileDrop } from '../sources/useFileDrop'
 import { entryState, isResting, WAY_ICONS, WAY_LABELS } from './labels'
-import PagePicker from './PagePicker'
+import FilePicker from './FilePicker'
+import { ACCEPTED, addFile, FileRefused } from './files'
 import Recorder from './Recorder'
 
 /** The journal: ways to add an entry, and every entry, newest first (plan v2 section 9.3). */
@@ -53,21 +55,50 @@ export default function JournalPage() {
     }
   }
 
+  async function add(file: File) {
+    setBusy(true)
+    setError(null)
+    try {
+      navigate(`/journal/${await addFile(file)}`)
+    } catch (failure) {
+      // Only words written for the owner are shown; anything else gets a plain line.
+      const known = failure instanceof FileRefused || failure instanceof ApiFailure
+      setError(known ? failure.message : 'That could not be added. Try again in a moment.')
+      setBusy(false)
+    }
+  }
+
+  const drop = useFileDrop(add, busy)
   const drafts = entries?.filter((entry) => !entry.source_id) ?? []
   const sent = entries?.filter((entry) => entry.source_id) ?? []
   return (
-    <main className="journal-page">
+    <main className={`journal-page drop-zone${drop.over ? ' drop-zone-over' : ''}`} {...drop.handlers}>
+      {drop.over && (
+        <p className="drop-zone-note" aria-hidden="true">
+          Drop it to add it to the journal
+        </p>
+      )}
       <header>
         <h1>Journal</h1>
-        <p className="lede">Write, speak, or photograph a page you wrote by hand. What you write is kept as you go; when you are done, it is read for the atlas.</p>
+        <p className="lede">Write, speak, photograph a page you wrote by hand, or add a file. What you write is kept as you go; when you are done, it is read for the atlas.</p>
       </header>
       <div className="journal-ways">
         <button type="button" onClick={() => write()} disabled={busy}>
           Write
         </button>
         <Recorder onKept={(entryId) => navigate(`/journal/${entryId}`)} />
-        <PagePicker onSent={(entryId) => navigate(`/journal/${entryId}`)} />
+        <FilePicker
+          label="Photograph a page"
+          fieldLabel="A picture of a page"
+          accept="image/*"
+          disabled={busy}
+          onFile={add}
+        />
+        <FilePicker label="Add a file" fieldLabel="A file to add" accept={ACCEPTED} disabled={busy} onFile={add} />
       </div>
+      <p className="journal-hint journal-drop-hint">
+        {busy ? 'Working…' : 'A text file, a recording or a picture of a page can also be dropped anywhere here.'}
+      </p>
       {prompt && (
         <section className="journal-prompt" aria-label="A prompt from Ljós">
           <Ljos size={56} decorative />

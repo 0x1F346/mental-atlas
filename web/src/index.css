@@ -3194,7 +3194,8 @@ a.cited-chip:focus-visible {
 .journal-page-image img {
   display: block;
   max-width: 100%;
-  max-height: 70vh;
+  /* Low enough that the text below it is in view on a phone while it is checked. */
+  max-height: 50vh;
   border: 1px solid var(--line-2);
   border-radius: var(--radius);
 }
@@ -3202,6 +3203,40 @@ a.cited-chip:focus-visible {
 .journal-check {
   margin: 0;
   color: var(--text-2);
+}
+
+.journal-drop-hint {
+  margin: -0.75rem 0 1.5rem;
+}
+
+/* --- Dropping a file (M14-T5) --------------------------------------------- */
+
+.drop-zone {
+  position: relative;
+}
+
+.drop-zone-over {
+  outline: 2px dashed var(--accent-line);
+  outline-offset: 6px;
+  border-radius: var(--radius);
+}
+
+.drop-zone-note {
+  position: absolute;
+  inset: 0 0 auto 0;
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius);
+  background: var(--card);
+  border: 1px solid var(--line-2);
+  text-align: center;
+  pointer-events: none;
+}
+
+.upload-drop-hint,
+.upload-chosen {
+  margin: 0;
+  font-size: 0.9rem;
 }
 
 /* --- Check-in (plan v2 section 9.2) --------------------------------------- */

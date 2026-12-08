@@ -56,6 +56,8 @@ def batch_payload(segment_from: int | None, segment_to: int | None) -> dict[str,
 ITEM_STAGE = "item"
 # The item job that follows a change to a source's date.
 REDATE = "redate"
+# An item job that reads a photographed journal page into its draft (atlas.journal.pages).
+READ_PAGE = "read_page"
 
 
 def enqueue_item(session: Session, user_id: uuid.UUID, payload: dict[str, Any]) -> Job:

@@ -423,3 +423,40 @@ def test_a_spoken_entry_needs_a_voice_note_of_ones_own_and_only_once(
     start(signed_in, way="spoken", source_id=source_id)
     assert refused({"way": "spoken", "source_id": source_id}) == (409, "entry_exists")
     assert len(signed_in.get(f"{API}/journal").json()["entries"]) == 1
+
+
+def test_a_recording_added_as_a_file_is_in_the_journal(
+    signed_in: TestClient,
+    providers: Providers,
+    account: tuple[uuid.UUID, str],
+    audio_bytes: bytes,
+) -> None:
+    source_id = record_voice_note(signed_in, providers, account[0], audio_bytes, "audio/mp4")
+    entry = start(signed_in, way="file", source_id=source_id)
+    assert entry["way"] == "file" and entry["source_kind"] == "voice_note"
+    assert entry["finished_at"] and entry["body"] == ""
+    refused = signed_in.post(
+        f"{API}/journal", json={"way": "file", "source_id": source_id, "body": "Invented."}
+    )
+    assert refused.status_code == 422
+    assert signed_in.post(f"{API}/journal", json={"way": "spoken"}).status_code == 422
+    assert (
+        signed_in.post(
+            f"{API}/journal", json={"way": "written", "source_id": source_id}
+        ).status_code
+        == 422
+    )
+
+
+def test_a_text_file_comes_in_as_a_draft_to_check_and_send(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    entry = start(signed_in, way="file", body=JOURNAL, title="An invented file")
+    assert entry["way"] == "file" and entry["source_id"] is None and entry["body"] == JOURNAL
+    done = signed_in.post(f"{API}/journal/{entry['id']}/finish")
+    assert done.status_code == 200 and done.json()["source_kind"] == "journal"
+    run_pipeline(providers)
+    listed = signed_in.get(f"{API}/journal").json()["entries"]
+    assert listed[0]["way"] == "file" and listed[0]["source_status"] == "ready"
+    source = signed_in.get(f"{API}/sources/{done.json()['source_id']}").json()
+    assert source["title"] == "An invented file"

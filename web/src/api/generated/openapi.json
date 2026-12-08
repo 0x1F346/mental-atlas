@@ -875,7 +875,8 @@
               "written",
               "guided",
               "spoken",
-              "page"
+              "page",
+              "file"
             ],
             "title": "Way",
             "type": "string"

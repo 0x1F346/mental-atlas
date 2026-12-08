@@ -27,7 +27,7 @@ from atlas.providers.base import (
 )
 from atlas.settings import Settings
 
-READ_PAGE = "read_page"
+READ_PAGE = queue.READ_PAGE
 PROMPT, PROMPT_VERSION = "read_page", 1
 WAITING, READING, READ, FAILED = "waiting", "reading", "read", "failed"
 # What an image reader accepts (checked 2026-12-08).
