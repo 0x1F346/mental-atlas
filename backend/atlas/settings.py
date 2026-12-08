@@ -83,6 +83,9 @@ class Settings(BaseSettings):
     safety_model: str | None = None
     safety_max_tokens: int = 200
     safety_timeout_seconds: float = 6.0
+    # The model that reads a photographed journal page. Unset: `extraction_model`.
+    image_reader_model: str | None = None
+    image_reader_max_tokens: int = 8000
     transcription_model: str = "scribe_v3"
     # "direct" waits for the transcript in one request; "poll" submits and asks again later.
     transcription_mode: Literal["direct", "poll"] = "direct"

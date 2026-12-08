@@ -2,10 +2,10 @@
 
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
-- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in (Stage C).
-- Current task: none. M13 Check-in (T1 to T4, D-098) was merged into `main` on 2026-12-08 on the owner's word. On 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08.
-- Next step for Claude Code: M14 Journal, T1 to T5 (plan v2 section 11), on the owner's word.
-- Next step for the owner: `make migrate` (to 0020) and restart `make dev` to try M13; items 48 to 50 under "Needs the owner" are open and do not block M14. Items 40 to 44 before using Ljós for real; items 30 to 36 and 38 are still open.
+- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in and M14 Journal (Stage C).
+- Current task: none. M14 Journal (T1 to T5, D-099) was merged into `main` on 2026-12-08 on the owner's word. M13 Check-in (D-098) and M12 (D-097) were merged into `main` on 2026-12-08.
+- Next step for Claude Code: M15 Curiosity (plan v2 section 11), on the owner's word.
+- Next step for the owner: `make migrate` (to 0023) and restart `make dev` to try M14; items 53 to 55 under "Needs the owner" are open and do not block M15. Items 40 to 44 and 48 to 50 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -67,6 +67,11 @@ In order. Nothing below has been done unless marked.
 48. Read the drafts of M13, none of which the owner has seen: the heading of the "Now" block (`NOW_HEAD` in `backend/atlas/companion/context.py`), the words for each step of the scales and the card "How are you today?" (D-098).
 49. Decide on the choices of D-098 that the plan left open, most of all: 12 hours as how long a low check-in holds him quiet; that a check-in cannot be changed or deleted yet; that Ljós does not open the check-in himself in conversation.
 50. No live run was made for M13. Whether a real model keeps to "say only what the numbers say" about a check-in is unknown; a live `make eval-companion` has no case for it yet. Say if a case and a run are wanted.
+51. Done 2026-12-08: the owner had M14 merged. Still to do, to try it on the dev stack: `make migrate` (to 0023), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+52. Done 2026-12-08 by Claude Code on the owner's word: the page reader's live smoke check passed (Sonnet 5.5 answered `[no text]` for a blank image; 366 tokens). Real handwriting is still unread. Was: The page reader has never met a live model. Its one live check is `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only "page reader"` (paid, well under a cent: one blank image). It shows only that the adapter works. How well it reads real handwriting is unknown until the owner photographs a page; say if the smoke check should be run.
+53. Read the drafts of M14, none of which the owner has seen: the reader's prompt `backend/atlas/pipeline/prompts/read_page_v1.md`; the guided prompt lines in `backend/atlas/journal/prompt.py`; the words on `/journal`, the recorder and the check-the-text step (D-099).
+54. A photographed page is sent to Anthropic as an image, under the same key and retention terms as extraction (item 11). The image is kept in object storage with the entry until its source is deleted. Say if either should be otherwise.
+55. Decide on the choices of D-099 the plan left open, most of all: a finished entry cannot be changed in the journal (delete its source and write again); the guided prompt is fixed lines and the last open thread, built by code, until the curiosity queue of M15; one page per entry.
 
 ## Milestones
 v1 milestones, as built:
@@ -94,7 +99,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
 - [x] M13 Check-in (merged 2026-12-08, D-098)
-- [ ] M14 Journal
+- [x] M14 Journal (merged 2026-12-08, D-099)
 - [ ] M15 Curiosity
 
 Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
@@ -153,6 +158,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M14 Journal (branch `m14-journal`, D-099)
+- [x] M14-T1: `/journal` with freeform entries that save as they are written, and the list; `journal_entries` (migration 0021); Done makes a `journal` source.
+- [x] M14-T2: A guided entry from the one prompt Ljós offers, built by code; the prompt is stored beside the entry and outside the segments (migration 0022).
+- [x] M14-T3: Recording in the browser, kept through the voice note path, with a spoken entry in the journal.
+- [x] M14-T4: `ImageReader` interface, Claude adapter and fake; a photographed page is read by the worker and checked by the owner before it is sent (migration 0023). No live call made.
+- [x] M14-T5: A file can be dropped on the Sources upload card (closing D-025's gap) and on `/journal`: a picture, a recording or a text file.
+
+Done when each of the four ways in produces a source that reaches the map.
 
 ### M13 Check-in (branch `m13-check-in`, D-098)
 - [x] M13-T1: Vocabulary version 5 with `check_in`; `check_ins` (migration 0020) and `POST`/`GET /check-ins`; a note becomes a `check_in` source and goes through the pipeline and the review window.
@@ -225,6 +239,20 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M14 Journal (2026-12-08), branch `m14-journal`, merged into `main` on the owner's word
+- Built, one commit per task: `/journal` with a plain editor that saves 0.8 seconds after the last keystroke, drafts apart from sent entries, and Done making a `journal` source (T1); one prompt from Ljós, built by code from the last open thread or three fixed lines, shown beside the entry and kept out of its text (T2); a recorder in the browser whose take stays on the device until kept, then goes through the voice note path (T3); the `ImageReader` interface with a Claude adapter and a fake, a worker job that reads a photographed page into a draft, and the editor showing the picture above the text to be checked (T4); dropping a file on the Sources card and on the journal, plus an "Add a file" button (T5). Choices in D-099.
+- Done when ("each of the four ways in produces a source that reaches the map"), each checked in a browser on the scratch stack with fake providers (`e2e/journal.spec.ts`, review switched off so the map is reached directly):
+  - Freeform: written at 390 px, left and found again as a draft, Done, a landmark on the map.
+  - Guided: written from his prompt; the source holds the owner's four paragraphs and not his line; on the map.
+  - Spoken: recorded with the browser's invented microphone, kept, transcribed by the fake, on the map.
+  - Upload: a picture read by the fake reader, one word corrected by the "owner", the corrected text in the source, on the map; a dropped text file as a draft, Done, on the map. A dropped recording is covered by component and API tests, not in the browser.
+  - With review on (the default), each of these waits in the review window first: `test_with_review_on_a_finished_entry_waits_for_the_owner`.
+- Verified: `make verify` before every commit (last: 668 backend, 158 web tests); `make e2e-scratch` (22 passed). The editor and the check-the-text step looked at by eye at 390 px from the tests' screenshots.
+- Not verified: anything with a live model. The page reader has only met a stub client and the fake; no real handwriting has been read, and `make smoke` was not run. Recording on a real microphone, in Safari or on a phone (only Chromium's invented microphone). A real photograph: the test picture is one pixel, so the downsizing in the browser and the layout with a tall picture are untested in a browser. A screen reader. The dev stack: nothing was run on it.
+- Not built, with reasons in D-099: prompts from the curiosity queue (M15); editing a finished entry; several pages in one entry; pausing a recording; recording offline (M30-T2); several files in one drop.
+- For the owner: items 51 to 55 under "Needs the owner".
+- Departures: routes under `/journal` and a backend package `atlas/journal/` that the plan does not list. A table `journal_entries` for drafts, where the plan names only sources. A fifth way value, `file`, beside written, guided, spoken and page, for what is added as a file. The image reader's raw reading is kept in the entry's row, not in object storage.
+- A defect made and caught inside the milestone: T4's commit left the worker unable to start (a circular import). The unit tests passed; the browser tests of T5 caught it, and T5's commit fixes it and adds a test that imports each entry point in a fresh interpreter. Between those two commits the branch does not run.
 ### M13 Check-in (2026-12-08), branch `m13-check-in`, merged into `main` on the owner's word
 - Built, one commit per task: vocabulary version 5 with the source kind `check_in`, the `check_ins` table (migration 0020) and `POST`/`GET /check-ins`, a note becoming a source that goes through the pipeline and the review window (T1); the check-in form on `/check-in`, the home card for today and a "Check in" button in a conversation (T2); charts through one `TimeChart` component with `d3-scale` and `d3-shape`, and mood and energy over 14, 30 or 90 days with a table of every value (T3); the last three check-ins in Ljós's "Now" block as numbers only, a check-in as something a reply can cite, and the low check-in rule (T4). Choices in D-098.
 - Done when ("a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas"), each part checked with fake providers:
@@ -364,6 +392,16 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-08 (M14 Journal)
+- Done: M14-T1 to T5 on the branch `m14-journal`, one commit each (D-099). Not merged; stopped for the owner's review as asked.
+- Verified by: `make verify` before every commit (last: 668 backend, 158 web), `make e2e-scratch` (22 passed). Scratch databases only; the development database and the running dev stack were not touched.
+- Live runs: one, after the owner's word at the end: the page reader's smoke check (a blank image; the adapter works and the reader answered `[no text]`; 366 tokens). Nothing else.
+- Mistakes: T4 was committed with a circular import that stops the worker (found and fixed in T5; see the M14 report). During T2 a second test run was started while `make verify` was running and spoiled it, since both use the `atlas_test` database; the run was repeated clean before the commit. One `make verify` hung for four hours while the session was paused and was stopped and run again.
+- Seen: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in two full runs in a row and once in three shorter runs, then passed (Known issues, now with a likely cause). `checkin.spec.ts` "a check-in from the conversation" failed once in a full browser run on a radio that did not take the click, and passed alone twice and in the next full run.
+- Unfinished: nothing in M14's tasks. Not verified: see the M14 report.
+- Merged into `main` the same day on the owner's word; items 53 to 55 stay open.
+- Next: M15 Curiosity.
+
 ### 2026-12-08 (M13 Check-in)
 - Done: M13-T1 to T4 on the branch `m13-check-in`, one commit each (D-098). Not merged; stopped for the owner's review as asked. Before T4 the owner settled what of a check-in is sent to the model and what counts as low.
 - Verified by: `make verify` before every commit (last: 623 backend, 127 web), `make e2e-scratch` (16 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
@@ -466,14 +504,13 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Unfinished: nothing in M6F. Merged into `main` on the owner's word the same day; D-083 to D-088 are still for the owner's review.
 - Next: the owner's steps 24 to 28 above; then M6-T4 and M6-T5.
 
-### 2026-12-06 (M6F, second part)
-- Done: the owner approved vocabulary version 3 and named a point on the map a "rune" (D-078). T4 (vocabulary version 3, labels only the owner sets, D-079), T5 (set, show and filter by labels, D-080), T6 (who a person is, the "Who is this?" card, concepts prompt v2, D-081), T7 (one concept in several life areas, D-082), one commit each. `docs/plan/IDEAS.md` started: the tree view, constellations, ages and chapters.
-- Verified by: `make verify` before every commit (last: 289 backend, 54 web tests, lint, types, generated-file check); `make eval-fake` after prompt v2.
-- Not verified: nothing was looked at in a browser, `make e2e` was not run, and concepts prompt v2 has not met a live model.
-- Unfinished: T8 (wider gaps, radial bands, one re-placement) and the live `make eval`, both waiting for the owner. The screens still say "concept"; renaming them to "rune" is not scheduled.
-- Next: the owner's steps 17, 18 and 20 to 22 above; then M6F-T8.
-
 ## Known issues
+- M14 needs `make migrate` to 0023 on the development database, which this session did not touch.
+- The page reader has never read a real page: its one live call was a blank image (D-099). Its prompt is a draft. What it returns is always shown to the owner to check, and nothing is sent to the atlas before that.
+- A finished journal entry cannot be changed in the journal; deleting its source deletes the entry, and for a photographed page the picture as well (D-099).
+- A draft's picture that was sent to storage but never asked to be read (the browser closed in between) stays as a draft marked "The picture did not arrive" until the owner discards it.
+- At the commit of M14-T4 (`0a637ce`) the worker does not start; M14-T5 fixes it. Do not run the stack from that one commit.
+- `checkin.spec.ts` "a check-in from the conversation" failed once in a full browser run on 2026-12-08 (a radio did not take the click) and passed in every other run. Not looked into.
 - M13 needs `make migrate` to 0020 on the development database, which this session did not touch.
 - A check-in cannot be changed or deleted (D-098). A mistaken low one holds Ljós quiet for up to 12 hours, or until a later check-in that is not low; the owner can pick his state by hand when starting a conversation.
 - The "Now" block's instruction to say only what a check-in's numbers say is a draft and is not checked by code or by any live run (D-098).
@@ -488,7 +525,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
 - The scorecard has three small invented fixtures (33 expected concepts), and the prompts of D-090 were tuned on the same fixtures they are scored on. Meeting the targets there says little about a real session until the owner has reviewed one (M6-T4).
 - The embedding provider (Voyage through MongoDB) answered 503 from about 00:40 on 2026-12-07 and was answering again later the same night. A run that needs it while it is down fails at the concepts stage with `embedder_unavailable` and is retried.
-- `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed once in four full runs on 2026-12-07 (one landmark at another position) and passed alone four times of four. No layout code changed that night. Not understood.
+- `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` fails now and then (once in four full runs on 2026-12-07; three times in six runs on 2026-12-08) with one landmark at another position, and passes alone. Likely cause, not confirmed: the layout is seeded per user and each test run makes a new user, and when a concept changes band it may trade places with one whose band did not change (D-088), which the test does not allow for. So the test, not the map, is probably what is wrong; nothing was changed. It makes `make verify` fail about one run in three or four.
 - On the map, landmarks keep their size at any zoom, so in a crowded region the larger ones overlap each other and their names at 100% and separate on zooming in. The filter panel covers the top of the map on a short window (D-088).
 - M6F-T3: dates the model worked out from the old source date (a statement's `about_from`, an event's `when`) are not shifted when the source date changes. Extract again to refresh them.
 - M6F-T10: connections are searched up to three steps and capped at 200 paths; two concepts joined only through "Me", or further apart, show as not connected.

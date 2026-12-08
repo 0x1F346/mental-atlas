@@ -1,7 +1,8 @@
 """Live smoke tests, one per provider adapter. Run by hand with `make smoke`.
 
 These make real, paid calls using invented material only: a one-line prompt, the
-synthetic two-voice recording and one invented sentence. Ask the owner first.
+synthetic two-voice recording, one invented sentence and a blank image. Ask the owner
+first.
 
     python -m atlas.smoke                 run every adapter that is configured
     python -m atlas.smoke --only typesafe run one adapter's check
@@ -11,12 +12,23 @@ synthetic two-voice recording and one invented sentence. Ask the owner first.
 
 import argparse
 import json
+import struct
 import sys
+import zlib
 from collections.abc import Callable
 
+from atlas.journal import pages
+from atlas.pipeline.prompts import load_prompt
 from atlas.pipeline.stages import StageError
+from atlas.providers.anthropic_image import AnthropicImageReader
 from atlas.providers.anthropic_model import AnthropicExtractionModel
-from atlas.providers.base import TextBlock, ToolCall, TurnInContext
+from atlas.providers.base import (
+    ImageReadFailed,
+    ImageReadRequest,
+    TextBlock,
+    ToolCall,
+    TurnInContext,
+)
 from atlas.providers.elevenlabs import ElevenLabsTranscriber
 from atlas.providers.embeddings_http import HttpEmbedder
 from atlas.providers.typesafe import TypeSafeTurnClassifier
@@ -48,6 +60,39 @@ def claude(settings: Settings, model: str) -> str:
         )
     )
     return f"model={result.model} ok={result.data.get('ok')} tokens={sum(result.usage.values())}"
+
+
+def blank_page(side: int = 64) -> bytes:
+    """A white square as a PNG: a page with nothing written on it."""
+
+    def chunk(kind: bytes, data: bytes) -> bytes:
+        body = kind + data
+        return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body))
+
+    rows = (b"\x00" + b"\xff" * side) * side
+    return (
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 0, 0, 0, 0))
+        + chunk(b"IDAT", zlib.compress(rows))
+        + chunk(b"IEND", b"")
+    )
+
+
+def image_reader(settings: Settings) -> str:
+    """Sends a blank page: the adapter works when the reader says there is no text."""
+    key = settings.anthropic_api_key
+    adapter = AnthropicImageReader(key.get_secret_value() if key else None)
+    result = adapter.read(
+        ImageReadRequest(
+            model=settings.image_reader_model or settings.extraction_model,
+            system=load_prompt(pages.PROMPT, pages.PROMPT_VERSION),
+            image=blank_page(),
+            media_type="image/png",
+            max_tokens=settings.image_reader_max_tokens,
+        )
+    )
+    blank = result.text.strip() == pages.NO_TEXT
+    return f"model={result.model} said_no_text={blank} tokens={sum(result.usage.values())}"
 
 
 def elevenlabs(settings: Settings, record: bool) -> str:
@@ -123,6 +168,7 @@ def main() -> int:
     checks: list[tuple[str, Callable[[], str]]] = [
         ("claude extraction", lambda: claude(settings, settings.extraction_model)),
         ("claude small", lambda: claude(settings, settings.small_model)),
+        ("claude page reader", lambda: image_reader(settings)),
         ("elevenlabs", lambda: elevenlabs(settings, args.record)),
         ("embeddings", lambda: embeddings(settings)),
         ("typesafe turns", lambda: typesafe(settings)),
@@ -133,7 +179,7 @@ def main() -> int:
             continue
         try:
             outcome = check()
-        except StageError as error:
+        except (StageError, ImageReadFailed) as error:
             outcome, failed = f"FAILED: {error.code}", True
         sys.stdout.write(f"{name:<20}{outcome}\n")
     return 1 if failed else 0

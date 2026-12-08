@@ -33,6 +33,7 @@ from atlas.providers.fakes import (  # noqa: E402
     FakeBlobStore,
     FakeEmbedder,
     FakeExtractionModel,
+    FakeImageReader,
     FakeTranscriber,
     FakeTurnClassifier,
     ScriptedConversationModel,
@@ -119,6 +120,7 @@ def providers() -> Iterator[Providers]:
         embedder=FakeEmbedder(),
         turn_classifier=FakeTurnClassifier(),
         conversation=ScriptedConversationModel(),
+        image_reader=FakeImageReader(),
     )
     set_providers(bundle)
     yield bundle

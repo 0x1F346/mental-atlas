@@ -314,6 +314,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Entries */
+        get: operations["list_entries_api_v1_journal_get"];
+        put?: never;
+        /** Start Entry */
+        post: operations["start_entry_api_v1_journal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Entry */
+        get: operations["get_entry_api_v1_journal__entry_id__get"];
+        /**
+         * Save Entry
+         * @description Autosave. Never logged: a save says nothing but that the owner is writing.
+         */
+        put: operations["save_entry_api_v1_journal__entry_id__put"];
+        post?: never;
+        /** Discard Entry */
+        delete: operations["discard_entry_api_v1_journal__entry_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/{entry_id}/finish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Entry
+         * @description Send the entry to the atlas: it becomes a source and is queued.
+         */
+        post: operations["finish_entry_api_v1_journal__entry_id__finish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journal/{entry_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Page
+         * @description The page's image has arrived: have it read. Also tries a failed reading again.
+         */
+        post: operations["read_page_api_v1_journal__entry_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/map": {
         parameters: {
             query?: never;
@@ -1263,6 +1343,179 @@ export interface components {
             /** Y */
             y: number;
         };
+        /** EntryCreate */
+        EntryCreate: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Content Type */
+            content_type?: string | null;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Way
+             * @default written
+             * @enum {string}
+             */
+            way: "written" | "guided" | "spoken" | "page" | "file";
+        };
+        /** EntryOut */
+        EntryOut: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Excerpt */
+            excerpt: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Page Error */
+            page_error: string | null;
+            /** Page Status */
+            page_status: ("waiting" | "reading" | "read" | "failed") | null;
+            /** Page Url */
+            page_url: string | null;
+            /** Prompt */
+            prompt: string | null;
+            /** Source Id */
+            source_id: string | null;
+            source_kind: components["schemas"]["SourceKind"] | null;
+            source_status: components["schemas"]["SourceStatus"] | null;
+            /** Title */
+            title: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "written" | "guided" | "spoken" | "page" | "file";
+        };
+        /**
+         * EntrySave
+         * @description The draft as it now stands. Anything left out stays as it was.
+         */
+        EntrySave: {
+            /** Body */
+            body?: string | null;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** EntryStarted */
+        EntryStarted: {
+            /** Body */
+            body: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Excerpt */
+            excerpt: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Page Error */
+            page_error: string | null;
+            /** Page Status */
+            page_status: ("waiting" | "reading" | "read" | "failed") | null;
+            /** Page Url */
+            page_url: string | null;
+            /** Prompt */
+            prompt: string | null;
+            /** Source Id */
+            source_id: string | null;
+            source_kind: components["schemas"]["SourceKind"] | null;
+            source_status: components["schemas"]["SourceStatus"] | null;
+            /** Title */
+            title: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            upload: components["schemas"]["UploadTarget"] | null;
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "written" | "guided" | "spoken" | "page" | "file";
+        };
+        /** EntrySummary */
+        EntrySummary: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Excerpt */
+            excerpt: string;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Page Status */
+            page_status: ("waiting" | "reading" | "read" | "failed") | null;
+            /** Prompt */
+            prompt: string | null;
+            /** Source Id */
+            source_id: string | null;
+            source_kind: components["schemas"]["SourceKind"] | null;
+            source_status: components["schemas"]["SourceStatus"] | null;
+            /** Title */
+            title: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Way
+             * @enum {string}
+             */
+            way: "written" | "guided" | "spoken" | "page" | "file";
+        };
         /** ErrorBody */
         ErrorBody: {
             /** Code */
@@ -1472,6 +1725,12 @@ export interface components {
              * @enum {string}
              */
             status: "queued" | "running" | "succeeded" | "failed";
+        };
+        /** JournalList */
+        JournalList: {
+            /** Entries */
+            entries: components["schemas"]["EntrySummary"][];
+            prompt: components["schemas"]["PromptOut"] | null;
         };
         /** Landmark */
         Landmark: {
@@ -1828,6 +2087,16 @@ export interface components {
             what_helps?: string[];
             /** What To Avoid */
             what_to_avoid?: string[];
+        };
+        /** PromptOut */
+        PromptOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thread" | "open";
+            /** Text */
+            text: string;
         };
         /** PurgeOut */
         PurgeOut: {
@@ -3337,6 +3606,225 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_entries_api_v1_journal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JournalList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_entry_api_v1_journal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryStarted"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_entry_api_v1_journal__entry_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    save_entry_api_v1_journal__entry_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntrySave"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    discard_entry_api_v1_journal__entry_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finish_entry_api_v1_journal__entry_id__finish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_page_api_v1_journal__entry_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryOut"];
                 };
             };
             /** @description Client Error */

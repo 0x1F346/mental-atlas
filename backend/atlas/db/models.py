@@ -386,6 +386,36 @@ class CheckIn(Row):
     note_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
 
 
+class JournalEntry(Row):
+    """One journal entry (plan v2 section 9.3): a draft while it is being written, and
+    afterwards the record of how it came in. Its text reaches the atlas only as a source,
+    once the owner says it is done; `source_id` then points at that source."""
+
+    __tablename__ = "journal_entries"
+
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    occurred_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    # How it came in: written, guided, spoken, page or file.
+    way: Mapped[str]
+    title: Mapped[str | None]
+    body: Mapped[str] = mapped_column(default="", server_default="")
+    # The line Ljós offered for a guided entry. Shown beside the entry, never part of it.
+    prompt: Mapped[str | None]
+    prompt_version: Mapped[str | None]
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
+    finished_at: Mapped[datetime.datetime | None]
+    # A photographed page: where its image is kept, and how its reading stands
+    # (waiting for the image, reading, read or failed). `read_text` is the reading as
+    # it came; `body` is that text as the owner corrected it.
+    page_key: Mapped[str | None]
+    page_mime: Mapped[str | None]
+    read_status: Mapped[str | None]
+    read_error: Mapped[str | None]
+    read_text: Mapped[str | None]
+    read_model: Mapped[str | None]
+    read_prompt_version: Mapped[str | None]
+
+
 # --- Layer 2: statements ----------------------------------------------------
 
 

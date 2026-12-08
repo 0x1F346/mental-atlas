@@ -5,6 +5,7 @@ from atlas.providers.fakes import (
     FakeBlobStore,
     FakeEmbedder,
     FakeExtractionModel,
+    FakeImageReader,
     FakeTranscriber,
     FakeTurnClassifier,
     ScriptedConversationModel,
@@ -37,6 +38,7 @@ def build_providers(settings: Settings) -> Providers:
         embedder=FakeEmbedder(),
         turn_classifier=FakeTurnClassifier(),
         conversation=ScriptedConversationModel(),
+        image_reader=FakeImageReader(),
     )
 
 

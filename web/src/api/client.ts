@@ -41,6 +41,9 @@ export type PlanSections = Schemas['PlanSections']
 export type Contact = Schemas['Contact']
 export type CheckIn = Schemas['CheckInOut']
 export type CheckInList = Schemas['CheckInList']
+export type JournalEntry = Schemas['EntryOut']
+export type JournalEntrySummary = Schemas['EntrySummary']
+export type JournalPrompt = Schemas['PromptOut']
 
 let csrfToken: string | null = null
 

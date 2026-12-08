@@ -25,7 +25,7 @@ from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
-from atlas.pipeline.queue import ITEM_STAGE, REDATE, ClaimedJob
+from atlas.pipeline.queue import ITEM_STAGE, READ_PAGE, REDATE, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
@@ -37,7 +37,7 @@ from atlas.pipeline.stages import (
     Wait,
 )
 from atlas.providers import metering
-from atlas.providers.base import Providers
+from atlas.providers.base import ImageReadFailed, Providers
 from atlas.providers.metering import ProviderUse
 from atlas.review import edits
 from atlas.review.validate import EditRefused
@@ -321,8 +321,52 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
     """An owner's change to one item: applied, logged and recomputed in one transaction."""
     started = _now()
     with metering.collecting() as uses:
-        _run_item_job(claimed, providers, settings, started)
+        if _action(claimed) == READ_PAGE:
+            _run_page_job(claimed, providers, settings, started)
+        else:
+            _run_item_job(claimed, providers, settings, started)
     _store_uses(claimed.user_id, None, None, uses)
+
+
+def _action(claimed: ClaimedJob) -> str | None:
+    with user_session(claimed.user_id) as session:
+        payload = session.scalar(select(Job.payload).where(Job.id == claimed.job_id)) or {}
+    action = payload.get("action")
+    return str(action) if action is not None else None
+
+
+def _run_page_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> None:
+    """Read a photographed journal page into its draft. It touches no atlas row, so the
+    page Ljós is given is not written again."""
+    # Imported here: the journal builds on the pipeline, which this module is part of.
+    from atlas.journal import pages
+
+    entry_id: uuid.UUID | None = None
+    try:
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id, with_for_update=True)
+            if job is None or job.status != "running":
+                return
+            entry_id = uuid.UUID(job.payload["entry_id"])
+            pages.read(session, entry_id, providers.blobs, providers.image_reader, settings)
+            job.status = "succeeded"
+            job.error = None
+            job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, ImageReadFailed):
+            code, retryable = error.code, error.retryable
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        if not again and entry_id is not None:
+            with user_session(claimed.user_id) as session:
+                pages.failed(session, entry_id, code)
+        log.error("page.failed", job_id=claimed.job_id, code=code, error=error, will_retry=again)
+        return
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info("page.finished", job_id=claimed.job_id, entry_id=entry_id, duration_ms=elapsed_ms)
 
 
 def _run_item_job(

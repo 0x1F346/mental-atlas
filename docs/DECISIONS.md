@@ -1190,3 +1190,72 @@ Entry format:
 - **The owner can still pick his state by hand** when starting a conversation, and that wins. Nothing a model proposes brings him out of quiet (`decide_state`, unchanged).
 - **No safety script or threshold was changed.** The safety check of M9 runs as before on every turn; a low check-in is not a crisis or distress class and uses no script. The model still writes the reply, in quiet state.
 - Not built: what is due today, planned events in the next week and time away in the "Now" block (they come with their own tools; time away is never sent, D-097); a check-in opened by Ljós himself.
+
+## D-099 (2026-12-08) M14: the journal, its four ways in, and reading a photographed page
+
+- Context: on 2026-12-08 the owner asked for M14 T1 to T5 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M14. Stage C was already allowed before the Stage B gate (D-098). Items 40 to 44 and 48 to 50 stay open and were not waited for.
+- Plan v2 sections 7, 9.3 and 10 give the journal two screen routes and no API routes, no table and no word on where a draft lives. The choices below fill that. Each task adds its own.
+- Approved by owner: the milestone and its tasks, 2026-12-08; the choices below are for review at the end of M14.
+
+### M14-T1: `/journal`, the freeform entry, autosave and the list
+
+- **A draft lives in a new table, `journal_entries`** (migration 0021, with its row-level security policy). Autosave needs somewhere to keep words before the owner is done, and Postgres is the only source of truth (rule 1). The other way, a source in a new "draft" status, would have changed the vocabulary and put unfinished text one step from the pipeline.
+- **"Done" is the line.** Until the owner presses Done a draft is only their text: no model reads it, nothing is queued and no provider is asked. Done makes the text a source of kind `journal`, which takes the same stages, the default models and the review window as a pasted journal entry (rule 18). The entry keeps a pointer to its source.
+- **A finished entry cannot be changed in the journal.** What the atlas holds was drawn from exactly that text. Changing it means deleting the source and writing again. Deleting the source takes the entry with it; a draft can be discarded, with a second press.
+- **Every way in writes one row here**, with how it came in (`written`, `guided`, `spoken`, `page`, `file`), so the journal's list is one query. A journal text pasted on the Sources page is a source and is not in the journal's list.
+- **The same words twice are two entries**, as with check-in notes (D-098): a finished entry is stored without the hash the duplicate check uses.
+- **The day an entry is about** is now unless the owner changes it in the editor; it becomes the source's date. The title is optional; without one the source is titled "Journal entry".
+- **Autosave** saves 0.8 seconds after the last keystroke, one save at a time, tries again 5 seconds after a failure and says so, and saves on the way out of the page. Done saves first and refuses to send an entry whose last words did not reach the server. A save is never logged.
+- **The companion role is granted nothing on `journal_entries`.** A journal entry reaches Ljós only through the atlas, after the owner's review (rules 12 and 18).
+- **Routes added** (the plan's table has none for the journal): `POST /journal`, `GET /journal`, `GET`/`PUT`/`DELETE /journal/{id}`, `POST /journal/{id}/finish`. They are registered ahead of the item routes, whose `/{kind}/{id}` paths would otherwise claim them.
+- **Nothing on the page counts entries or days** (rule 17). A day without an entry is simply absent.
+- New package `backend/atlas/journal/`. The plan's layout names `web/src/journal/` and no backend package.
+
+### M14-T2: the guided entry and its one prompt
+
+- **The prompt is built by code and asks no model**, as the return greeting is (D-097). Its sources, in order: something the last ended conversation left open, in the words of his own summary ("Last time we left something open: … Where does it stand now?"); otherwise one of three fixed lines. Plan 9.3 names the curiosity queue as the other source; that is M15 and joins then.
+- **One prompt is offered at a time**, on `/journal` beside Ljós, with "Write from this". A line an entry was already written from is not offered again while another is free; when all three fixed lines are used, the one used longest ago comes round.
+- **Nothing is offered before the first meeting.** He does not speak on the journal page before he has introduced himself.
+- **The prompt is stored outside the segments**: in `journal_entries.prompt` with its version (migration 0022), never in the entry's text. Done sends only the owner's writing, so his line is in no source, no segment, no statement and no model request (rule 13). A test checks each.
+- **The server works the prompt out itself.** A prompt sent by the client is ignored, so the stored line is always one he would have offered.
+- **Every line is put through the reproach check** of 8.7 before it is used, like a greeting.
+- **The lines are my draft and are not reviewed**: the thread line and the three fixed lines in `backend/atlas/journal/prompt.py`.
+- Not built: a prompt worded by a model; choosing among several prompts; "not now" for a prompt (M15-T3). The owner can simply not press it.
+
+### M14-T3: recording in the browser
+
+- **"Speak" on `/journal` records with the browser's own recorder** (`MediaRecorder`), in the first format it supports of WebM with Opus, MP4 and WebM. No dependency is added.
+- **Nothing leaves the device until the owner keeps it.** After Stop the take is played back with "Keep it", "Record again" and "Discard". Leaving the page lets the microphone go and drops a take that was not kept.
+- **Keeping it uses the existing voice note path unchanged**: `POST /sources` with kind `voice_note`, the signed link to object storage, `complete`, then the same media, transcription, cleanup and extraction stages and the review window as an uploaded voice note. Its source is titled "Spoken journal entry" and dated now.
+- **The journal gets an entry that points at that source** (`POST /journal` with `way: spoken` and the source's id). The source must be the owner's, of kind `voice_note`, and not already in the journal. Such an entry is sent from the start: there is nothing to edit, finish or discard in the journal, and its words are read on the source's page.
+- **The upload steps are one function now** (`web/src/sources/upload.ts`), used by the Sources upload card and the recorder.
+- **A browser that cannot record says so** and offers no button; a refused microphone says so.
+- Not built: pausing a recording; a level meter; recording while offline and sending later (M30-T2); a limit on length.
+
+### M14-T4: the photographed page, `ImageReader`, and checking the text
+
+- **`ImageReader` is a new provider interface** (`providers/base.py`): one image and a prompt in, text out. The Claude adapter (`providers/anthropic_image.py`, checked against the vision documentation on 2026-12-08) sends the image as a base64 block ahead of the question, streamed; the fake returns the same invented lines for any image. It is in the provider bundle beside the others, and `make smoke` has a check for it that sends a blank image. **No live call was made**; the smoke check has not been run.
+- **The model is `ATLAS_IMAGE_READER_MODEL`**, unset by default, which follows `ATLAS_EXTRACTION_MODEL`. No fallback model is asked for: a page that is declined stays unread.
+- **The reader only copies out.** Its prompt is the versioned file `read_page_v1.md`: the words as written, nothing corrected, tidied or described, `[?]` for a word it cannot make out, `[no text]` for a page with nothing to read. It is not Ljós and has none of his context. The prompt is my draft and is not reviewed.
+- **Nothing from a page reaches the atlas before the owner has checked it.** "Photograph a page" on `/journal` starts a draft, sends the image straight to object storage, and queues the reading. The reading becomes the draft's text; the editor shows it under the picture with a line asking the owner to check it. Only Done makes the journal source, from the text as the owner left it, and from there it is a journal entry like any other, with the review window.
+- **The reading is kept as it came** in `journal_entries.read_text`, with the model and prompt version, apart from `body`, which the owner corrects. The pipeline rule keeps raw provider responses in object storage; this one is a short text and sits in the row it belongs to.
+- **Reading is a worker job, not a request**: an item job with the action `read_page`, so it is retried when the provider is busy and its cost is recorded like every other call (it belongs to no source yet, as an item job's cost does not). It does not rebuild Ljós's brief: no atlas row changes.
+- **A page that cannot be read says so**, by code: unreadable, declined, cut off, or the provider failing after its retries. The owner can try again or type it; text the owner typed is never replaced by a later reading. While a page is being read, the entry cannot be sent.
+- **The image belongs to the entry, then to the source.** A draft's image is deleted with the draft. On Done it is recorded as a media file of the source with the new role `page` (migration 0023 widens the role check), so deleting the source deletes it. The finished entry shows it.
+- **What is accepted**: JPEG, PNG, WebP and GIF, up to 7 MB (the provider's limit is 10 MB once encoded). The browser first redraws a picture to at most 2,576 pixels on its long edge, which is as much as the reader uses, and so also turns a phone's own format into JPEG where the browser can. One page per entry.
+- **Routes added**: `POST /journal` takes `way: page` with a `content_type` and returns an upload target; `POST /journal/{id}/read` queues the reading, and tries a failed one again.
+- Not built: several pages in one entry; turning or cropping the picture; reading a PDF; showing which words the owner changed.
+- Added 2026-12-08, after the owner's word: the smoke check was run once and passed. `claude-sonnet-5-5` took the blank image and answered `[no text]`, as the prompt asks. That shows the adapter and the request shape work; it says nothing about handwriting.
+
+### M14-T5: dropping a file
+
+- **A file can be dropped on the Sources upload card and anywhere on `/journal`.** This closes the gap D-025 left ("the upload card does not accept dropped files"). One hook, `web/src/sources/useFileDrop.ts`, does both. Dropping is a shortcut and never the only way: each place keeps a button or a file field that does the same. One file at a time; of several dropped together the first is taken.
+- **On the Sources card a drop fills in the form and sends nothing.** A recording becomes the chosen file, a text file fills the Text field, and the file's name becomes the title if none was given. The owner still chooses the kind and presses Add. A picture is refused there with a line pointing at the Journal, since only the journal has the check-the-text step.
+- **On `/journal` a drop is the plan's fourth way in** (9.3, "Upload: text, audio, or a photographed page"), also reachable through the new "Add a file" button:
+  - a picture goes the photographed-page way of T4;
+  - a recording goes through the voice note path as in T3, titled with the file's name, and the journal gets an entry of way `file` that points at it;
+  - a text file (`.txt`, `.md`, or any `text/` type) is read in the browser and becomes a draft of way `file` with the file's words and its name as the title. The owner looks it over and presses Done, as with a written entry. Nothing is sent to the atlas by the drop itself.
+- **A recording added to the journal is dated now**, as one made in the browser is; the owner can change the date on the source's page. A file's own date is not trusted.
+- **`POST /journal` takes `way: file`** with either a `source_id` (a `voice_note` source) or a body. An entry for a source takes no text of its own.
+- **Found by the browser tests and fixed here**: T4 made the worker fail to start through a circular import (the worker's runner imported the journal, which imports the pipeline). The unit tests did not see it, because they import in another order. The runner now imports the journal where it uses it, and a test imports the worker, the API and the journal each in a fresh interpreter.
+- Not built: several files in one drop; a progress bar; dropping a PDF or a word-processor file; dropping on the entry editor to add to a draft.
