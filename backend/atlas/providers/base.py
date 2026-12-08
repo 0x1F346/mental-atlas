@@ -225,6 +225,50 @@ class NoConversationModel:
         raise ConversationFailed("conversation_model_not_configured")
 
 
+# --- Image reader -----------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class ImageReadRequest:
+    """One photographed page to be read into text."""
+
+    model: str
+    # The instructions for reading: a versioned prompt file's text.
+    system: str
+    image: bytes
+    media_type: str
+    max_tokens: int = 8000
+    purpose: str = "read_page"
+
+
+@dataclass(frozen=True)
+class ImageReading:
+    text: str
+    model: str
+    usage: dict[str, int]
+
+
+class ImageReadFailed(Exception):
+    """The page could not be read. Carries a code, never content."""
+
+    def __init__(self, code: str, *, retryable: bool = False) -> None:
+        super().__init__(code)
+        self.code, self.retryable = code, retryable
+
+
+class ImageReader(Protocol):
+    """The only way from a photographed page to its text (plan v2 section 9.3)."""
+
+    def read(self, request: ImageReadRequest) -> ImageReading: ...
+
+
+class NoImageReader:
+    """Stands in where no image reader was given."""
+
+    def read(self, request: ImageReadRequest) -> ImageReading:
+        raise ImageReadFailed("image_reader_not_configured")
+
+
 # --- Bundle -----------------------------------------------------------------
 
 
@@ -236,3 +280,4 @@ class Providers:
     embedder: Embedder
     turn_classifier: TurnClassifier = field(default_factory=KeepEveryTurn)
     conversation: ConversationModel = field(default_factory=NoConversationModel)
+    image_reader: ImageReader = field(default_factory=NoImageReader)

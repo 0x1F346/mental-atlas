@@ -16,6 +16,9 @@ from atlas.providers.base import (
     ConversationFailed,
     ConversationReply,
     ConversationRequest,
+    ImageReadFailed,
+    ImageReading,
+    ImageReadRequest,
     ToolCall,
     ToolResult,
     TranscriptResult,
@@ -303,3 +306,31 @@ class ScriptedConversationModel:
 
     def complete(self, request: ConversationRequest) -> ConversationReply:
         return self._answer(request)
+
+
+# What the fake reader finds on every page: invented, and in words the fake
+# extraction knows, so a read page can be followed all the way to the map.
+DEFAULT_PAGE_TEXT = (
+    "I felt a lot of dread before the review with Dana on Monday.\n"
+    "I want to stop avoiding her and just answer."
+)
+
+
+class FakeImageReader:
+    """Reads the same invented lines from any image. `fail` makes every read fail."""
+
+    def __init__(self, text: str = DEFAULT_PAGE_TEXT, fail: ImageReadFailed | None = None) -> None:
+        self.text = text
+        self.fail = fail
+        self.requests: list[ImageReadRequest] = []
+
+    def read(self, request: ImageReadRequest) -> ImageReading:
+        self.requests.append(request)
+        if self.fail is not None:
+            raise self.fail
+        usage = {
+            "input_tokens": len(request.image) // 750 + 1,
+            "output_tokens": len(self.text) // 4,
+        }
+        metering.record_model_call("fake", request.model, request.purpose, usage)
+        return ImageReading(text=self.text, model=request.model, usage=usage)

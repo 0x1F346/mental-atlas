@@ -20,6 +20,7 @@ export default function EntryPage() {
   const { entryId = '' } = useParams()
   const [entry, setEntry] = useState<JournalEntry | null>(null)
   const [missing, setMissing] = useState(false)
+  const reading = entry?.page_status === 'reading'
 
   useEffect(() => {
     let cancelled = false
@@ -40,8 +41,9 @@ export default function EntryPage() {
       cancelled = true
       clearTimeout(timer)
     }
-    // Loaded again when the entry is sent, to follow its source.
-  }, [entryId, entry?.source_id])
+    // Loaded again when the entry is sent, to follow its source, and when a page is
+    // sent to be read, to follow the reading.
+  }, [entryId, entry?.source_id, reading])
 
   if (missing) {
     return (
@@ -59,7 +61,13 @@ export default function EntryPage() {
       <p className="journal-back">
         <Link to="/journal">Journal</Link>
       </p>
-      {entry.source_id ? <Finished entry={entry} /> : <Editor key={entry.id} entry={entry} onChange={setEntry} />}
+      {entry.source_id ? (
+        <Finished entry={entry} />
+      ) : entry.page_status === 'waiting' || entry.page_status === 'reading' ? (
+        <PagePending entry={entry} />
+      ) : (
+        <Editor key={entry.id} entry={entry} onChange={setEntry} />
+      )}
     </main>
   )
 }
@@ -72,6 +80,19 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
   const [busy, setBusy] = useState(false)
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const unread = entry.page_status === 'failed'
+
+  async function readAgain() {
+    setBusy(true)
+    setError(null)
+    try {
+      if (!(await flush())) throw new Error('unsaved')
+      onChange(unwrap(await api.POST('/api/v1/journal/{entry_id}/read', { params: { path: { entry_id: entry.id } } })))
+    } catch {
+      setError('The page could not be sent to be read again.')
+      setBusy(false)
+    }
+  }
 
   const save = useCallback(
     async (draft: Draft) => {
@@ -147,6 +168,21 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
         </label>
       </div>
       {entry.prompt && <AskedBy prompt={entry.prompt} />}
+      {entry.page_url && <PageImage url={entry.page_url} />}
+      {entry.page_status === 'read' && (
+        <p className="journal-check">
+          This is what was read from your page. Check it against the picture and correct anything that is wrong
+          before you send it. A word that could not be made out is marked [?].
+        </p>
+      )}
+      {unread && (
+        <p className="journal-check" role="status">
+          The page could not be read. You can type it here, or{' '}
+          <button type="button" className="quiet small" onClick={readAgain} disabled={busy}>
+            try reading it again
+          </button>
+        </p>
+      )}
       <label className="journal-body">
         <span className="visually-hidden">Your entry</span>
         <textarea
@@ -214,7 +250,54 @@ function Finished({ entry }: { entry: JournalEntry }) {
       </p>
       {entry.prompt && <AskedBy prompt={entry.prompt} />}
       {entry.body && <div className="journal-entry-body">{entry.body}</div>}
+      {entry.page_url && <PageImage url={entry.page_url} />}
     </article>
+  )
+}
+
+/** A photographed page while its image is on its way or being read. */
+function PagePending({ entry }: { entry: JournalEntry }) {
+  const navigate = useNavigate()
+  const [error, setError] = useState<string | null>(null)
+
+  async function discard() {
+    try {
+      unwrap(await api.DELETE('/api/v1/journal/{entry_id}', { params: { path: { entry_id: entry.id } } }))
+      navigate('/journal')
+    } catch {
+      setError('The page could not be discarded.')
+    }
+  }
+
+  return (
+    <section className="journal-pending" aria-label="Photographed page">
+      {entry.page_url && <PageImage url={entry.page_url} />}
+      <p role="status">
+        {entry.page_status === 'reading'
+          ? 'Reading the page… You will check the text before anything is sent.'
+          : 'The picture did not arrive. Discard this and try again.'}
+      </p>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      <div className="journal-actions">
+        <button type="button" className="quiet" onClick={discard}>
+          Discard
+        </button>
+      </div>
+    </section>
+  )
+}
+
+/** The owner's own page. Its link is short-lived, so the first one is kept while the page is open. */
+function PageImage({ url }: { url: string }) {
+  const [kept] = useState(url)
+  return (
+    <figure className="journal-page-image">
+      <img src={kept} alt="The page you photographed" />
+    </figure>
   )
 }
 

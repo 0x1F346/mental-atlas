@@ -404,6 +404,16 @@ class JournalEntry(Row):
     prompt_version: Mapped[str | None]
     source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
     finished_at: Mapped[datetime.datetime | None]
+    # A photographed page: where its image is kept, and how its reading stands
+    # (waiting for the image, reading, read or failed). `read_text` is the reading as
+    # it came; `body` is that text as the owner corrected it.
+    page_key: Mapped[str | None]
+    page_mime: Mapped[str | None]
+    read_status: Mapped[str | None]
+    read_error: Mapped[str | None]
+    read_text: Mapped[str | None]
+    read_model: Mapped[str | None]
+    read_prompt_version: Mapped[str | None]
 
 
 # --- Layer 2: statements ----------------------------------------------------

@@ -822,6 +822,17 @@
             "title": "Body",
             "type": "string"
           },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type"
+          },
           "occurred_at": {
             "anyOf": [
               {
@@ -863,7 +874,8 @@
             "enum": [
               "written",
               "guided",
-              "spoken"
+              "spoken",
+              "page"
             ],
             "title": "Way",
             "type": "string"
@@ -908,6 +920,45 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "page_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Error"
+          },
+          "page_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "waiting",
+                  "reading",
+                  "read",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Status"
+          },
+          "page_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Url"
           },
           "prompt": {
             "anyOf": [
@@ -993,7 +1044,10 @@
           "source_status",
           "excerpt",
           "prompt",
-          "body"
+          "page_status",
+          "body",
+          "page_url",
+          "page_error"
         ],
         "title": "EntryOut",
         "type": "object"
@@ -1040,6 +1094,185 @@
         "title": "EntrySave",
         "type": "object"
       },
+      "EntryStarted": {
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "page_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Error"
+          },
+          "page_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "waiting",
+                  "reading",
+                  "read",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Status"
+          },
+          "page_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Url"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
+          "source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Id"
+          },
+          "source_kind": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceKind"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_status": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceStatus"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UploadTarget"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "way": {
+            "enum": [
+              "written",
+              "guided",
+              "spoken",
+              "page",
+              "file"
+            ],
+            "title": "Way",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "way",
+          "title",
+          "occurred_at",
+          "created_at",
+          "updated_at",
+          "finished_at",
+          "source_id",
+          "source_kind",
+          "source_status",
+          "excerpt",
+          "prompt",
+          "page_status",
+          "body",
+          "page_url",
+          "page_error",
+          "upload"
+        ],
+        "title": "EntryStarted",
+        "type": "object"
+      },
       "EntrySummary": {
         "properties": {
           "created_at": {
@@ -1072,6 +1305,23 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "page_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "waiting",
+                  "reading",
+                  "read",
+                  "failed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page Status"
           },
           "prompt": {
             "anyOf": [
@@ -1156,7 +1406,8 @@
           "source_kind",
           "source_status",
           "excerpt",
-          "prompt"
+          "prompt",
+          "page_status"
         ],
         "title": "EntrySummary",
         "type": "object"
@@ -5997,7 +6248,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EntryOut"
+                  "$ref": "#/components/schemas/EntryStarted"
                 }
               }
             },
@@ -6188,6 +6439,50 @@
           }
         },
         "summary": "Finish Entry",
+        "tags": [
+          "journal"
+        ]
+      }
+    },
+    "/api/v1/journal/{entry_id}/read": {
+      "post": {
+        "description": "The page's image has arrived: have it read. Also tries a failed reading again.",
+        "operationId": "read_page_api_v1_journal__entry_id__read_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "entry_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Entry Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Read Page",
         "tags": [
           "journal"
         ]

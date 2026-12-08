@@ -126,6 +126,8 @@ def finish(session: Session, entry: JournalEntry, blobs: BlobStore) -> Source:
     """The owner is done: the text becomes a `journal` source and is queued."""
     if entry.finished_at is not None or entry.source_id is not None:
         raise JournalError("entry_finished", "This entry is already in the atlas.", 409)
+    if entry.read_status == "reading":
+        raise JournalError("page_being_read", "The page is still being read.", 409)
     text = entry.body.strip()
     if not text:
         raise JournalError("entry_empty", "There is nothing written yet.")
@@ -148,14 +150,17 @@ def finish(session: Session, entry: JournalEntry, blobs: BlobStore) -> Source:
     return source
 
 
-def discard(session: Session, entry: JournalEntry) -> None:
-    """Throw a draft away. An entry that is in the atlas goes only with its source."""
+def discard(session: Session, entry: JournalEntry) -> str | None:
+    """Throw a draft away. An entry that is in the atlas goes only with its source.
+    Returns the storage key of the draft's page image, for the caller to delete."""
     if entry.source_id is not None:
         raise JournalError(
             "entry_finished", "This entry is in the atlas. Delete its source instead.", 409
         )
+    key = entry.page_key
     session.delete(entry)
     session.flush()
+    return key
 
 
 def listing(session: Session, limit: int = 200) -> list[tuple[JournalEntry, Source | None]]:

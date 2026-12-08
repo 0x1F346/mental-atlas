@@ -22,7 +22,7 @@ export function entryState(entry: JournalEntrySummary): string {
   switch (entry.source_status) {
     case null:
     case undefined:
-      return 'Draft'
+      return entry.page_status === 'reading' ? 'Reading the page' : 'Draft'
     case 'uploaded':
       return 'Waiting for the file'
     case 'needs_speaker_check':
