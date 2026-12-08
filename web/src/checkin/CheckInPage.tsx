@@ -3,10 +3,13 @@ import { Link } from 'react-router-dom'
 
 import type { CheckIn } from '../api/client'
 import CheckInForm from './CheckInForm'
+import MoodChart from './MoodChart'
 
 /** The check-in on its own page, reached from home. */
 export default function CheckInPage() {
   const [saved, setSaved] = useState<CheckIn | null>(null)
+  // Counts saves on this page, only so the chart reads again after one.
+  const [saves, setSaves] = useState(0)
   return (
     <main className="checkin-page">
       <h1>How are you today?</h1>
@@ -27,8 +30,14 @@ export default function CheckInPage() {
           </p>
         </div>
       ) : (
-        <CheckInForm onSaved={setSaved} />
+        <CheckInForm
+          onSaved={(checkIn) => {
+            setSaved(checkIn)
+            setSaves((before) => before + 1)
+          }}
+        />
       )}
+      <MoodChart refresh={saves} />
     </main>
   )
 }

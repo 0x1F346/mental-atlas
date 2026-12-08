@@ -27,6 +27,10 @@
   --pollen-text: #f6dfa6;
   --coral: #ffb3a1;
 
+  /* Chart series, in fixed order. Existing colours under a second name (D-098). */
+  --chart-1: var(--accent);
+  --chart-2: var(--speaker-other);
+
   --speaker-self: #f2c36b;
   --speaker-therapist: #6fd6e8;
   --speaker-other: #b9a2ff;
@@ -3140,4 +3144,162 @@ a.cited-chip:focus-visible {
   margin: 0;
   color: var(--text-2);
   text-align: center;
+}
+
+/* --- Charts (web/src/charts) ---------------------------------------------- */
+
+.chart {
+  width: 100%;
+}
+
+.chart-plot {
+  position: relative;
+}
+
+.chart svg {
+  display: block;
+  touch-action: pan-y;
+}
+
+.chart svg:focus-visible {
+  outline-offset: 0;
+  border-radius: var(--radius-sm);
+}
+
+.chart-legend {
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  display: flex;
+  gap: 1.1rem;
+  color: var(--text-2);
+  font-size: 0.85rem;
+}
+
+.chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.chart-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+
+.chart-cross {
+  stroke: var(--line-2);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--text-3);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chart-line {
+  fill: none;
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.chart-mark {
+  stroke: var(--ground);
+  stroke-width: 2;
+}
+
+.chart-readout {
+  /* Room for two lines on a phone, kept whether or not a moment is picked. */
+  min-height: 2.7rem;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: flex-start;
+  gap: 0.15rem 0.9rem;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.chart-readout-when {
+  color: var(--text-3);
+}
+
+.chart-readout-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+}
+
+.chart-readout-row strong {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.mood-chart {
+  margin-top: 2.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.mood-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
+}
+
+.mood-chart-head h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.mood-chart-periods {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.mood-chart-periods button.chip {
+  min-height: 32px;
+  font-size: 0.8rem;
+}
+
+.mood-chart-periods button.chip.chosen {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.mood-chart-table {
+  margin-top: 0.75rem;
+}
+
+.mood-chart-table summary {
+  color: var(--link);
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.mood-chart-table table {
+  width: 100%;
+  margin-top: 0.6rem;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.mood-chart-table th,
+.mood-chart-table td {
+  padding: 0.35rem 0.5rem 0.35rem 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  font-weight: 400;
+}
+
+.mood-chart-table thead th {
+  color: var(--text-3);
 }

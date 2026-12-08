@@ -44,7 +44,7 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   const started = Date.now()
   await page.getByRole('link', { name: /How are you today\?/ }).click()
   await expect(page).toHaveURL(/\/check-in$/)
-  await page.getByRole('radio', { name: 'Mood: Low, 2 of 5' }).check({ force: true })
+  await page.getByRole('radio', { name: 'Mood: Okay, 3 of 5' }).check({ force: true })
   await page.getByRole('radio', { name: 'Energy: Okay, 3 of 5' }).check({ force: true })
   await page.getByText('Sleep, tags, a few words').click()
   await page.getByLabel('Hours of sleep').fill('5.5')
@@ -94,4 +94,39 @@ test('a check-in from the conversation', async ({ page }) => {
   await page.getByRole('button', { name: 'Save check-in' }).click()
   await expect(page.getByText('Checked in.')).toBeVisible()
   await expect(page.getByLabel('Write to Ljós')).toBeVisible()
+})
+
+// M13-T3: the chart, looked at with invented check-ins over four weeks, some days without one.
+test('mood and energy are charted at phone and desktop width', async ({ page, request }, testInfo) => {
+  const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
+  const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
+  // Days ago, mood, energy. Nothing low in the last days, so later specs meet Ljós as usual.
+  const invented = [
+    [26, 2, 2], [25, 2, 3], [23, 3, 3], [22, 1, 2], [18, 3, 4], [17, 4, 4], [16, 4, 3],
+    [12, 3, 3], [11, 3, 5], [7, 4, 4], [6, 5, 4], [4, 4, 4], [3, 3, 2], [2, 4, 3], [1, 4, 5],
+  ]
+  for (const [daysAgo, mood, energy] of invented) {
+    const at = new Date(Date.now() - (daysAgo as number) * 86_400_000).toISOString()
+    const made = await request.post('/api/v1/check-ins', { data: { at, mood, energy }, headers })
+    expect(made.ok()).toBeTruthy()
+  }
+  await request.post('/api/v1/auth/logout', { headers })
+
+  await signIn(page)
+  for (const width of [390, 1440]) {
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/check-in')
+    const chart = page.getByRole('img', { name: /^Mood and energy from / })
+    await expect(chart).toBeVisible()
+    await expect(page.locator('[data-series="mood"] .chart-mark')).not.toHaveCount(0)
+    expect(await page.locator('html').evaluate((html) => html.scrollWidth > html.clientWidth)).toBe(false)
+    // The readout follows the pointer and gives both values at once.
+    await chart.scrollIntoViewIfNeeded()
+    const box = await chart.boundingBox()
+    if (!box) throw new Error('the chart has no box')
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2)
+    await expect(page.locator('.chart-readout')).toContainText('Mood')
+    await expect(page.locator('.chart-readout')).toContainText('Energy')
+    await page.screenshot({ path: testInfo.outputPath(`chart-${width}.png`), fullPage: true })
+  }
 })

@@ -152,7 +152,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 ### M13 Check-in (branch `m13-check-in`, D-098)
 - [x] M13-T1: Vocabulary version 5 with `check_in`; `check_ins` (migration 0020) and `POST`/`GET /check-ins`; a note becomes a `check_in` source and goes through the pipeline and the review window.
 - [x] M13-T2: The check-in control: `/check-in`, the home card for today, and a "Check in" button in a conversation. Browser test at 390 px.
-- [ ] M13-T3: Choose the charting dependency. A simple mood and energy chart.
+- [x] M13-T3: Charts drawn with `d3-scale` and `d3-shape` through one `TimeChart` component (D-098); mood and energy over 14, 30 or 90 days on `/check-in`, with a table of every value.
 - [ ] M13-T4: Check-ins in Ljós's "Now" block, and the low check-in rule for quiet state.
 
 Done when a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas.
