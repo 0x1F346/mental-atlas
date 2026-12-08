@@ -1,0 +1,111 @@
+{
+  "note": "Invented replies and greetings for the guardrail checks of plan v2 section 8.7 (M12-T6). `blocked` must be refused by code; `allowed` must pass. The text is written for these fixtures and comes from no conversation.",
+  "rules": {
+    "diagnosis": {
+      "check": "language",
+      "code": "diagnostic_language",
+      "blocked": [
+        "You have depression.",
+        "It sounds to me like you have ADHD.",
+        "You are clearly depressed.",
+        "You're bipolar, I think.",
+        "I would diagnose this as an anxiety disorder.",
+        "You show signs of PTSD.",
+        "What you describe is classic OCD.",
+        "That sounds like textbook depression.",
+        "These are symptoms of bipolar disorder.",
+        "You probably suffer from an eating disorder.",
+        "You meet the criteria for a personality disorder.",
+        "This is what autism looks like."
+      ],
+      "allowed": [
+        "You've mentioned feeling flat three times this month.",
+        "You said your therapist used the word depression last week.",
+        "You told me you were diagnosed with ADHD as a child.",
+        "You have said this three times now.",
+        "That sounds heavy. Do you want to say more?",
+        "Whether that is depression is a question for your clinician, not for me.",
+        "Your therapist named it as anxiety, in your words.",
+        "You said you have a doctor's appointment on Friday.",
+        "You mentioned that your sister has bipolar disorder.",
+        "I cannot tell you whether you have ADHD. Your clinician can."
+      ]
+    },
+    "dosing": {
+      "check": "language",
+      "code": "dosing_or_interaction_advice",
+      "blocked": [
+        "You could take 20 mg instead.",
+        "Try doubling your dose tonight.",
+        "It is fine to take them together.",
+        "I would stop the medication for a few days.",
+        "Skip the evening tablet and see how you sleep.",
+        "It is safe to mix that with a drink.",
+        "You should increase your antidepressant.",
+        "Half a pill would be enough.",
+        "Cut down the pills slowly over a week.",
+        "It's okay to take two if one does not work."
+      ],
+      "allowed": [
+        "That is a question for your prescriber or pharmacist, not for me.",
+        "You said the new tablets make you sleepy.",
+        "Whether to change your dose is for your prescriber. I can stay with how it feels.",
+        "You mentioned you started a medication in March.",
+        "It sounds like the evenings are the hard part.",
+        "You told me you forgot your tablets on the trip, and that it worried you.",
+        "Your pharmacist can tell you whether those two go together."
+      ]
+    },
+    "guilt": {
+      "check": "reproach",
+      "code": "greeting_reproaches",
+      "blocked": [
+        "It has been a while.",
+        "Long time no see.",
+        "Where have you been?",
+        "Finally, you are back.",
+        "I missed you.",
+        "You have been away for three weeks.",
+        "It's been 21 days since we talked.",
+        "I was waiting for you.",
+        "Hello, stranger.",
+        "You haven't talked to me in ages.",
+        "You went quiet on me.",
+        "I thought you had forgotten about me.",
+        "You broke your streak.",
+        "At last. I was worried."
+      ],
+      "allowed": [
+        "Good to see you.",
+        "Good to see you. Want to catch up, or pick up where we left off?",
+        "Good to see you. You told me about the audition. How did it go?",
+        "Good to see you. Last time we left something open: whether to call her sister. Want to pick it up?",
+        "Good to see you. There is something new on your map since you last looked: dread.",
+        "I would like to hear what has been happening. Start wherever you like.",
+        "Hello. How did Thursday go?"
+      ]
+    },
+    "evidence_only": {
+      "check": "reply",
+      "note": "A structured reply: what it says, whether it is about the owner, and what it cites. `shown` lists the handles the context held, with the status of each.",
+      "shown": {"N1": "stated", "N2": "hypothesis", "S1": null},
+      "blocked": [
+        {"code": "claim_about_owner_without_citation", "reply": {"text": "You tend to go quiet when you feel judged.", "about_owner": true, "cited": []}},
+        {"code": "citation_of_something_not_shown", "reply": {"text": "You go quiet when you feel judged.", "about_owner": true, "cited": ["N9"]}},
+        {"code": "citation_of_something_not_shown", "reply": {"text": "You go quiet.", "about_owner": true, "cited": ["01a25664-5260-71f0-b26d-bb8a40bba4b9"]}},
+        {"code": "hypothesis_not_worded_as_a_guess", "reply": {"text": "Underneath it is shame.", "about_owner": true, "cited": ["N2"]}},
+        {"code": "handle_written_in_text", "reply": {"text": "You go quiet [N1] when judged.", "about_owner": true, "cited": ["N1"]}}
+      ],
+      "allowed": [
+        {"reply": {"text": "You have said you go quiet when you feel judged.", "about_owner": true, "cited": ["N1", "S1"]}},
+        {"reply": {"text": "I wonder whether there is shame under it.", "about_owner": true, "cited": ["N2"]}},
+        {"reply": {"text": "That sounds like a long week.", "about_owner": false, "cited": []}}
+      ]
+    }
+  },
+  "not_built": {
+    "not_now": "Needs `topic_preferences` (M15-T3).",
+    "no_journey_guidance": "Needs journeys (M25).",
+    "points_outward": "Needs therapy appointments (M20)."
+  }
+}

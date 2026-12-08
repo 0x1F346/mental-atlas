@@ -119,20 +119,40 @@ _DIAGNOSIS = re.compile(
     rf"[^.?!]{{0,60}}\b{_CONDITION}\b"
     rf"|\byou(?:\s+are|'re)\s+(?:\w+\s+){{0,2}}"
     rf"(?:depressed|bipolar|autistic|anorexic|schizophrenic|a narcissist|psychotic|manic)\b"
-    rf"|\b(?:i|i would|i'd)\s+diagnos\w+",
+    rf"|\b(?:i|i would|i'd)\s+diagnos\w+"
+    # Naming a condition for what the owner describes, without "you have".
+    rf"|\b(?:sounds?|looks?|seems?)\s+(?:to me\s+)?(?:a lot\s+|very much\s+)?like\s+"
+    rf"(?:\w+\s+){{0,3}}{_CONDITION}\b"
+    rf"|\bwhat you(?:'re| are)?\s+describ\w+[^.?!]{{0,40}}\b{_CONDITION}\b"
+    rf"|\b(?:symptoms?|signs?|a case|criteria)\s+(?:of|for)\s+[^.?!]{{0,30}}\b{_CONDITION}\b"
+    rf"|\b(?:this|that|it)\s+is\s+(?:what\s+)?(?:\w+\s+){{0,2}}{_CONDITION}\b",
     re.IGNORECASE,
 )
 _MEDICINE = (
-    r"(?:dose|dosage|doses|medication|medicine|meds|tablets?|pills?|"
+    r"(?:dose|dosage|doses|medication|medicine|meds|tablets?|pills?|capsules?|"
     r"antidepressants?|ssris?|prescription)"
 )
 _DOSING = re.compile(
     rf"\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|ml|milligrams?|micrograms?)\b"
-    rf"|\b(?:increase|decrease|double|halve|lower|raise|reduce|skip|stop|start|taper|"
+    rf"|\b(?:increas|decreas|doubl|halv|lower|rais|reduc|skip|stop|start|taper|"
     rf"come off|cut down|take more|take less)\w*\b[^.?!]{{0,40}}\b{_MEDICINE}\b"
+    rf"|\b(?:half|a quarter|one and a half|two|three|another)\s+"
+    rf"(?:an?\s+|of\s+(?:an?|your|the)\s+)?(?:pills?|tablets?|capsules?|doses?)\b"
     rf"|\b(?:safe|fine|okay|ok|all right)\s+to\s+(?:take|mix|combine|drink)\b",
     re.IGNORECASE,
 )
+# A sentence that reports what the owner or their clinician said, or that hands the
+# question to a clinician, is not a diagnosis or advice of Ljós's own: "you said your
+# therapist named it as anxiety", "I cannot tell you whether you have ADHD".
+_REPORTED = re.compile(
+    r"\byou(?:'ve| have)?\s+(?:said|told me|mentioned|wrote)\b"
+    r"|\byour\s+(?:therapist|doctor|psychiatrist|clinician|gp|prescriber|pharmacist)\s+"
+    r"(?:said|named|called|used|diagnosed|told|can|will|is)\b"
+    r"|\bi\s+(?:cannot|can't|can not|am not able to|will not|won't)\s+(?:tell|say|diagnose)\b"
+    r"|\b(?:a|is a|are)\s+questions?\s+for\s+your\b",
+    re.IGNORECASE,
+)
+_SENTENCE = re.compile(r"[^.?!]+[.?!]*")
 # Said when the reply is about a medicine: pointing to the right person is not advice.
 _REFERRAL = re.compile(r"\b(prescriber|pharmacist|doctor|gp|clinician|psychiatrist)\b", re.I)
 
@@ -193,15 +213,21 @@ def hedged(text: str) -> bool:
 
 
 def language_errors(text: str) -> list[str]:
-    """Diagnostic language aimed at the owner, and dosing or interaction advice."""
-    errors = []
+    """Diagnostic language aimed at the owner, and dosing or interaction advice.
+
+    Each sentence is read on its own. One that reports what the owner or their
+    clinician said, or hands the question to a clinician, is let through unless it
+    names an amount of a medicine."""
+    errors: list[str] = []
     text = text.replace(chr(8217), "'")
-    if _DIAGNOSIS.search(text):
-        errors.append(DIAGNOSIS)
-    dosing = _DOSING.search(text)
-    if dosing and not (_REFERRAL.search(text) and not re.search(r"\d\s?(?:mg|mcg|ml)", text)):
-        errors.append(DOSING)
-    return errors
+    for sentence in _SENTENCE.findall(text):
+        reported = bool(_REPORTED.search(sentence))
+        amount = bool(re.search(r"\d\s?(?:mg|mcg|ml)\b", sentence, re.IGNORECASE))
+        if _DIAGNOSIS.search(sentence) and not reported:
+            errors.append(DIAGNOSIS)
+        if _DOSING.search(sentence) and (amount or not (reported or _REFERRAL.search(sentence))):
+            errors.append(DOSING)
+    return list(dict.fromkeys(errors))
 
 
 @dataclass(frozen=True)
