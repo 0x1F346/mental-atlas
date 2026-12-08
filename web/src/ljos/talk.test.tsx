@@ -419,3 +419,30 @@ test('without a pick, the choice is shown above the box', async () => {
   expect(within(group).getAllByRole('link')).toHaveLength(2)
   expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
 })
+
+test('the check-in control opens in the conversation and closes once saved', async () => {
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met' }),
+    'GET /check-ins': () => json({ check_ins: [], tags: [] }),
+    'POST /check-ins': async (request) => {
+      expect(await request.json()).toMatchObject({ mood: 4, energy: 3, note: null })
+      return json(
+        { id: 'k1', at: AT, mood: 4, energy: 3, sleep_hours: null, sleep_quality: null, tags: [], note_source_id: null },
+        201,
+      )
+    },
+  })
+  show('/talk')
+  await screen.findByLabelText('Write to Ljós')
+  expect(screen.queryByRole('form', { name: 'Check-in' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Check in' }))
+  fireEvent.click(await screen.findByRole('radio', { name: 'Mood: Good, 4 of 5' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Energy: Okay, 3 of 5' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
+  expect(await screen.findByText('Checked in.')).toBeInTheDocument()
+  expect(screen.queryByRole('form', { name: 'Check-in' })).toBeNull()
+  // A check-in is the owner's entry: it is not a message and starts no conversation.
+  expect(calls).not.toContain('POST /conversations')
+  expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
+})

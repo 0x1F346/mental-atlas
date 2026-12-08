@@ -4,6 +4,7 @@ import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocat
 import DeletedPage from './atlas/DeletedPage'
 import NotedPage from './atlas/NotedPage'
 import { AuthProvider, useAuth } from './auth'
+import CheckInPage from './checkin/CheckInPage'
 import HomePage from './home/HomePage'
 import { Icon } from './icons'
 import Ljos from './ljos/Ljos'
@@ -24,6 +25,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
   {
     name: 'Capture',
     links: [
+      { to: '/check-in', label: 'Check-in' },
       { to: '/sources', label: 'Sources' },
       { to: '/review', label: 'Review' },
     ],
@@ -110,6 +112,7 @@ export default function App() {
           <Route element={<Shell />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/talk/:conversationId?" element={<TalkPage />} />
+            <Route path="/check-in" element={<CheckInPage />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

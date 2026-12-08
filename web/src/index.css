@@ -2968,3 +2968,176 @@ a.cited-chip:focus-visible {
   gap: 0.6rem;
   justify-content: center;
 }
+
+/* --- Check-in (plan v2 section 9.2) --------------------------------------- */
+
+.checkin-page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.checkin-page h1 {
+  margin: 0 0 1.25rem;
+}
+
+.checkin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.checkin-scale {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+
+.checkin-scale legend {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  margin-bottom: 0.5rem;
+  color: var(--text);
+  font-weight: 600;
+}
+
+.checkin-chosen {
+  color: var(--text-2);
+  font-weight: 400;
+}
+
+.checkin-steps {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 0.5rem;
+}
+
+.checkin-step {
+  /* A thumb-sized target on a phone. */
+  min-height: 52px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--fill-1);
+  color: var(--text);
+  font-size: 1.1rem;
+  cursor: pointer;
+}
+
+.checkin-step:hover {
+  background: var(--fill-2);
+}
+
+.checkin-step.chosen {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 600;
+}
+
+.checkin-step:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.checkin-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.3rem;
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+.checkin-more summary {
+  color: var(--link);
+  cursor: pointer;
+}
+
+.checkin-more-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+  margin-top: 1rem;
+}
+
+.checkin-hours input {
+  max-width: 8rem;
+}
+
+.checkin-tags {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.checkin-tags ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.checkin-tags button.chip.chosen {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.checkin-tag-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.checkin-tag-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.checkin-tag-row button {
+  align-self: center;
+}
+
+.checkin-hint {
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+.checkin-form > button[type='submit'] {
+  align-self: stretch;
+  min-height: 48px;
+}
+
+.checkin-saved p {
+  margin: 0 0 0.75rem;
+}
+
+.checkin-next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+}
+
+.talk-checkin {
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 1rem 1.1rem 1.1rem;
+}
+
+.talk-checkin h2 {
+  margin: 0 0 0.9rem;
+  font-size: 1.25rem;
+}
+
+.talk-checked-in {
+  margin: 0;
+  color: var(--text-2);
+  text-align: center;
+}

@@ -5452,6 +5452,25 @@
     "/api/v1/home": {
       "get": {
         "operationId": "get_home_api_v1_home_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day Start"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

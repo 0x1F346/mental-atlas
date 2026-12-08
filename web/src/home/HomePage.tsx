@@ -16,8 +16,11 @@ export default function HomePage() {
 
   useEffect(() => {
     let cancelled = false
+    // When this device's day began, so "today's check-in" means the owner's today.
+    const dayStart = new Date()
+    dayStart.setHours(0, 0, 0, 0)
     api
-      .GET('/api/v1/home')
+      .GET('/api/v1/home', { params: { query: { day_start: dayStart.toISOString() } } })
       .then((result) => {
         if (!cancelled) setHome(unwrap(result))
       })

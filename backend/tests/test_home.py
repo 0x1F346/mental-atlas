@@ -1,11 +1,12 @@
 """The home document. Invented data only."""
 
+import datetime
 import uuid
 
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 
-from atlas.api.routes.home import GLOW_FLOOR
+from atlas.api.routes.home import CHECK_IN_CARD, GLOW_FLOOR
 from atlas.db.models import LifeArea, Node
 from atlas.db.session import user_session
 from atlas.evaluation.fixtures import load_fixture
@@ -26,8 +27,29 @@ def test_with_an_empty_atlas_ljos_listens_with_a_faint_glow(signed_in: TestClien
         "ljos": {"state": "listening", "glow": GLOW_FLOOR, "met": False},
         # No greeting before they have met; he introduces himself (M12-T5).
         "greeting": None,
-        "cards": [],
+        # Nothing checked in today, so the one card offers it (M13-T2).
+        "cards": [CHECK_IN_CARD.model_dump()],
     }
+
+
+def test_the_check_in_card_goes_once_there_is_a_check_in_today(signed_in: TestClient) -> None:
+    now = datetime.datetime.now(datetime.UTC)
+    yesterday = (now - datetime.timedelta(days=1)).isoformat()
+    signed_in.post(f"{API}/check-ins", json={"mood": 3, "energy": 3, "at": yesterday})
+    # The browser says when its day began: yesterday's check-in is not today's.
+    day = {"day_start": (now - datetime.timedelta(hours=1)).isoformat()}
+    assert [card["kind"] for card in signed_in.get(f"{API}/home", params=day).json()["cards"]] == [
+        "check_in"
+    ]
+    signed_in.post(f"{API}/check-ins", json={"mood": 3, "energy": 3})
+    assert signed_in.get(f"{API}/home", params=day).json()["cards"] == []
+    assert signed_in.get(f"{API}/home").json()["cards"] == []
+
+
+def test_the_check_in_card_says_nothing_of_other_days() -> None:
+    words = f"{CHECK_IN_CARD.title} {CHECK_IN_CARD.detail}".lower()
+    assert not any(word in words for word in ("yesterday", "missed", "streak", "again", "since"))
+    assert not any(char.isdigit() for char in words)
 
 
 def test_the_glow_follows_the_life_areas_that_hold_a_live_concept(

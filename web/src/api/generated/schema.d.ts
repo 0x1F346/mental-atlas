@@ -3287,7 +3287,9 @@ export interface operations {
     };
     get_home_api_v1_home_get: {
         parameters: {
-            query?: never;
+            query?: {
+                day_start?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

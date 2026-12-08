@@ -1155,3 +1155,11 @@ Entry format:
 - **The companion role can read `check_ins` and cannot write them** (rule 15). The API writes the row with the application's session; no provider but the file store is touched.
 - **Not built:** changing or deleting a check-in. The plan gives `POST` and `GET` only. A mistaken check-in stays until a later milestone adds an edit.
 - New package `backend/atlas/signals/`, as the plan's layout names it.
+
+### M13-T2: the check-in control on home and in conversation
+
+- **One form, used in three places** (`web/src/checkin/CheckInForm.tsx`): its own page at `/check-in`, the home card that leads there, and a "Check in" button at the head of a conversation that opens it in place. The plan's route table has no check-in route; `/check-in` is added, with a link under Capture so the page can be reached on a day that already has a check-in.
+- **Two taps and a save.** Mood and energy are five large buttons each. Sleep, tags and the note sit behind "Sleep, tags, a few words", closed until wanted. The words for each step ("Very low" to "Very good", "Drained" to "Full") are my wording.
+- **The home card** "How are you today?" is the first of home's cards while there is no check-in today, and is gone once there is one. "Today" is the owner's: the browser sends when its day began (`GET /home?day_start=`); without it the day is the server's, in UTC. The card says nothing about other days and counts nothing (rule 17).
+- **In a conversation the control is the owner's to open.** A check-in made there is an entry, not a message: it adds no turn and starts no conversation, and the page says "Checked in." Ljós does not ask "How are you today?" and open the control himself; that would need the reply's shape and `grounding_v2` to change, and is left for the owner to ask for.
+- **A model never fills the form.** The control posts to `POST /check-ins` as the owner, outside the companion path (rule 15).

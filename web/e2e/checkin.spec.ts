@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { expect, test, type APIRequestContext } from '@playwright/test'
+
+import { EMAIL, meetLjos, PASSWORD, signIn, waitForApi } from './helpers.ts'
+
+const here = path.dirname(fileURLToPath(import.meta.url))
+const fixture = JSON.parse(
+  readFileSync(path.resolve(here, '../../evals/fixtures/synthetic/journal_one.transcript.json'), 'utf8'),
+) as { paragraphs: string[] }
+const NOTE = fixture.paragraphs.slice(0, 2).join(' ')
+
+/** Retract the sources that check-in notes became, so later specs meet the atlas they expect. */
+async function removeCheckInNotes(request: APIRequestContext) {
+  const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
+  expect(login.ok()).toBeTruthy()
+  const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
+  const sources = (await (await request.get('/api/v1/sources')).json()) as { id: string; kind: string }[]
+  for (const source of sources.filter((row) => row.kind === 'check_in')) {
+    await request.delete(`/api/v1/sources/${source.id}`, { headers })
+  }
+  await request.post('/api/v1/auth/logout', { headers })
+}
+
+test.beforeAll(async ({ request }) => {
+  await waitForApi(request)
+  await meetLjos(request)
+})
+
+test.afterEach(async ({ request }) => {
+  await removeCheckInNotes(request)
+})
+
+// M13's done-when: a check-in takes under 30 seconds on a phone-width screen and its note
+// reaches the atlas. Review is on for check-in notes, so the note reaches it through the
+// review window.
+test('a check-in on a phone, and its note on the map after review', async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+
+  // From home, by the card.
+  const started = Date.now()
+  await page.getByRole('link', { name: /How are you today\?/ }).click()
+  await expect(page).toHaveURL(/\/check-in$/)
+  await page.getByRole('radio', { name: 'Mood: Low, 2 of 5' }).check({ force: true })
+  await page.getByRole('radio', { name: 'Energy: Okay, 3 of 5' }).check({ force: true })
+  await page.getByText('Sleep, tags, a few words').click()
+  await page.getByLabel('Hours of sleep').fill('5.5')
+  await page.getByLabel('Tags').fill('offsite')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.getByLabel(/A few words/).fill(NOTE)
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth > html.clientWidth)).toBe(false)
+  await page.screenshot({ path: testInfo.outputPath('check-in-390.png'), fullPage: true })
+  await page.getByRole('button', { name: 'Save check-in' }).click()
+  await expect(page.getByRole('status')).toContainText('Saved.')
+  // A script is faster than a thumb; this only holds the flow to a handful of steps.
+  expect(Date.now() - started).toBeLessThan(30_000)
+
+  // Home no longer offers today's check-in.
+  await page.getByRole('link', { name: 'Home', exact: true }).click()
+  await expect(page.getByRole('link', { name: /Capture something/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: /How are you today\?/ })).toHaveCount(0)
+
+  // The note waits in review; nothing of it is in the atlas until the owner commits.
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/sources')
+  await page.getByRole('link', { name: /Check-in note/ }).click()
+  await expect(page.getByTestId('source-status')).toHaveText('Needs you: review what was found', {
+    timeout: 60_000,
+  })
+  await page.getByRole('link', { name: 'Review', exact: true }).click()
+  await page.getByRole('link', { name: /Check-in note/ }).click()
+  await page.getByRole('button', { name: 'Approve all remaining' }).click()
+  await page.getByRole('button', { name: 'Commit to the atlas' }).click()
+  await page.goto('/sources')
+  await page.getByRole('link', { name: /Check-in note/ }).click()
+  await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
+  await page.getByRole('link', { name: 'Atlas', exact: true }).click()
+  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: 'Check-in note' })
+  await expect(map.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(1)
+})
+
+test('a check-in from the conversation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signIn(page)
+  await page.goto('/talk')
+  await page.getByRole('button', { name: 'Check in' }).click()
+  await page.getByRole('radio', { name: 'Mood: Good, 4 of 5' }).check({ force: true })
+  await page.getByRole('radio', { name: 'Energy: Good, 4 of 5' }).check({ force: true })
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth > html.clientWidth)).toBe(false)
+  await page.getByRole('button', { name: 'Save check-in' }).click()
+  await expect(page.getByText('Checked in.')).toBeVisible()
+  await expect(page.getByLabel('Write to Ljós')).toBeVisible()
+})

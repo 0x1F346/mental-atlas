@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Conversation, type Greeting, type Turn } from '../api/client'
+import CheckInForm from '../checkin/CheckInForm'
 import PlanContacts from '../plan/PlanContacts'
 import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
@@ -23,6 +24,9 @@ export default function TalkPage() {
   // Ljós's reply while it is being written. Replaced by the stored turn at the end.
   const [writing, setWriting] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+  // The check-in control, opened in place; and whether one was just saved.
+  const [checkingIn, setCheckingIn] = useState(false)
+  const [checkedIn, setCheckedIn] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -241,6 +245,19 @@ export default function TalkPage() {
         <Link to="/atlas/noted" className="talk-noted">
           What Ljós noted
         </Link>
+        {!ended && (
+          <button
+            type="button"
+            className="quiet small"
+            aria-expanded={checkingIn}
+            onClick={() => {
+              setCheckedIn(false)
+              setCheckingIn((open) => !open)
+            }}
+          >
+            Check in
+          </button>
+        )}
         {conversation && !ended && hasTurns && (
           <button type="button" className="quiet small" onClick={endConversation} disabled={busy}>
             End conversation
@@ -304,6 +321,23 @@ export default function TalkPage() {
         <p className="talk-review">
           I have put what I heard into notes for you to check.{' '}
           <Link to={`/review/${conversation.source_id}`}>See what Ljós heard</Link>
+        </p>
+      )}
+
+      {checkingIn && !ended && (
+        <section className="talk-checkin" aria-label="How are you today?">
+          <h2>How are you today?</h2>
+          <CheckInForm
+            onSaved={() => {
+              setCheckingIn(false)
+              setCheckedIn(true)
+            }}
+          />
+        </section>
+      )}
+      {checkedIn && (
+        <p className="talk-checked-in" role="status">
+          Checked in.
         </p>
       )}
 
