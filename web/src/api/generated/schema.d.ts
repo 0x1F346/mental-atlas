@@ -1337,9 +1337,9 @@ export interface components {
             /**
              * Way
              * @default written
-             * @constant
+             * @enum {string}
              */
-            way: "written";
+            way: "written" | "guided";
         };
         /** EntryOut */
         EntryOut: {
@@ -1364,6 +1364,8 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /** Prompt */
+            prompt: string | null;
             /** Source Id */
             source_id: string | null;
             source_kind: components["schemas"]["SourceKind"] | null;
@@ -1414,6 +1416,8 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /** Prompt */
+            prompt: string | null;
             /** Source Id */
             source_id: string | null;
             source_kind: components["schemas"]["SourceKind"] | null;
@@ -1645,6 +1649,7 @@ export interface components {
         JournalList: {
             /** Entries */
             entries: components["schemas"]["EntrySummary"][];
+            prompt: components["schemas"]["PromptOut"] | null;
         };
         /** Landmark */
         Landmark: {
@@ -2001,6 +2006,16 @@ export interface components {
             what_helps?: string[];
             /** What To Avoid */
             what_to_avoid?: string[];
+        };
+        /** PromptOut */
+        PromptOut: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "thread" | "open";
+            /** Text */
+            text: string;
         };
         /** PurgeOut */
         PurgeOut: {

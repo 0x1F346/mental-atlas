@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import { api, unwrap, type JournalEntrySummary } from '../api/client'
+import { api, unwrap, type JournalEntrySummary, type JournalPrompt } from '../api/client'
 import { Icon } from '../icons'
+import Ljos from '../ljos/Ljos'
 import { formatDate } from '../sources/labels'
 import { entryState, isResting, WAY_ICONS, WAY_LABELS } from './labels'
 
@@ -10,6 +11,7 @@ import { entryState, isResting, WAY_ICONS, WAY_LABELS } from './labels'
 export default function JournalPage() {
   const navigate = useNavigate()
   const [entries, setEntries] = useState<JournalEntrySummary[] | null>(null)
+  const [prompt, setPrompt] = useState<JournalPrompt | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -19,9 +21,11 @@ export default function JournalPage() {
     let cancelled = false
     async function load() {
       try {
-        const listed = unwrap(await api.GET('/api/v1/journal')).entries
+        const journal = unwrap(await api.GET('/api/v1/journal'))
+        const listed = journal.entries
         if (cancelled) return
         setEntries(listed)
+        setPrompt(journal.prompt ?? null)
         setError(null)
         if (listed.some((entry) => !isResting(entry))) timer = setTimeout(load, 2000)
       } catch {
@@ -35,11 +39,11 @@ export default function JournalPage() {
     }
   }, [])
 
-  async function write() {
+  async function write(way: 'written' | 'guided' = 'written') {
     setBusy(true)
     setError(null)
     try {
-      const entry = unwrap(await api.POST('/api/v1/journal', { body: { way: 'written', body: '' } }))
+      const entry = unwrap(await api.POST('/api/v1/journal', { body: { way, body: '' } }))
       navigate(`/journal/${entry.id}`)
     } catch {
       setError('A new entry could not be started.')
@@ -56,10 +60,22 @@ export default function JournalPage() {
         <p className="lede">Write, and it is kept as you go. When you are done, it is read for the atlas.</p>
       </header>
       <div className="journal-ways">
-        <button type="button" onClick={write} disabled={busy}>
+        <button type="button" onClick={() => write()} disabled={busy}>
           Write
         </button>
       </div>
+      {prompt && (
+        <section className="journal-prompt" aria-label="A prompt from Ljós">
+          <Ljos size={56} decorative />
+          <div>
+            <p className="eyebrow">Ljós asks</p>
+            <p className="journal-prompt-text">{prompt.text}</p>
+            <button type="button" className="quiet" onClick={() => write('guided')} disabled={busy}>
+              Write from this
+            </button>
+          </div>
+        </section>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}

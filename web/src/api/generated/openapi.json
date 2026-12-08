@@ -847,8 +847,11 @@
             "title": "Title"
           },
           "way": {
-            "const": "written",
             "default": "written",
+            "enum": [
+              "written",
+              "guided"
+            ],
             "title": "Way",
             "type": "string"
           }
@@ -892,6 +895,17 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
           },
           "source_id": {
             "anyOf": [
@@ -965,6 +979,7 @@
           "source_kind",
           "source_status",
           "excerpt",
+          "prompt",
           "body"
         ],
         "title": "EntryOut",
@@ -1045,6 +1060,17 @@
             "title": "Occurred At",
             "type": "string"
           },
+          "prompt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prompt"
+          },
           "source_id": {
             "anyOf": [
               {
@@ -1116,7 +1142,8 @@
           "source_id",
           "source_kind",
           "source_status",
-          "excerpt"
+          "excerpt",
+          "prompt"
         ],
         "title": "EntrySummary",
         "type": "object"
@@ -1650,10 +1677,21 @@
             },
             "title": "Entries",
             "type": "array"
+          },
+          "prompt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PromptOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
-          "entries"
+          "entries",
+          "prompt"
         ],
         "title": "JournalList",
         "type": "object"
@@ -2566,6 +2604,28 @@
           }
         },
         "title": "PlanSections",
+        "type": "object"
+      },
+      "PromptOut": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "thread",
+              "open"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "PromptOut",
         "type": "object"
       },
       "PurgeOut": {

@@ -1210,3 +1210,14 @@ Entry format:
 - **Routes added** (the plan's table has none for the journal): `POST /journal`, `GET /journal`, `GET`/`PUT`/`DELETE /journal/{id}`, `POST /journal/{id}/finish`. They are registered ahead of the item routes, whose `/{kind}/{id}` paths would otherwise claim them.
 - **Nothing on the page counts entries or days** (rule 17). A day without an entry is simply absent.
 - New package `backend/atlas/journal/`. The plan's layout names `web/src/journal/` and no backend package.
+
+### M14-T2: the guided entry and its one prompt
+
+- **The prompt is built by code and asks no model**, as the return greeting is (D-097). Its sources, in order: something the last ended conversation left open, in the words of his own summary ("Last time we left something open: … Where does it stand now?"); otherwise one of three fixed lines. Plan 9.3 names the curiosity queue as the other source; that is M15 and joins then.
+- **One prompt is offered at a time**, on `/journal` beside Ljós, with "Write from this". A line an entry was already written from is not offered again while another is free; when all three fixed lines are used, the one used longest ago comes round.
+- **Nothing is offered before the first meeting.** He does not speak on the journal page before he has introduced himself.
+- **The prompt is stored outside the segments**: in `journal_entries.prompt` with its version (migration 0022), never in the entry's text. Done sends only the owner's writing, so his line is in no source, no segment, no statement and no model request (rule 13). A test checks each.
+- **The server works the prompt out itself.** A prompt sent by the client is ignored, so the stored line is always one he would have offered.
+- **Every line is put through the reproach check** of 8.7 before it is used, like a greeting.
+- **The lines are my draft and are not reviewed**: the thread line and the three fixed lines in `backend/atlas/journal/prompt.py`.
+- Not built: a prompt worded by a model; choosing among several prompts; "not now" for a prompt (M15-T3). The owner can simply not press it.

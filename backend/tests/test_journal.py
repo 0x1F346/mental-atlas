@@ -9,14 +9,17 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
 
+from atlas.companion import guard
 from atlas.companion.session import companion_session
-from atlas.db.models import Job, JournalEntry, Node, Statement
+from atlas.db.models import Job, JournalEntry, MediaFile, Node, Statement
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import SourceKind
+from atlas.journal import prompt as journal_prompt
 from atlas.providers.base import Providers
 from atlas.providers.fakes import FakeExtractionModel, ScriptedConversationModel
 from atlas.review.modes import ReviewMode, set_review_modes
 from tests.conftest import run_pipeline
+from tests.test_greeting import met, model_of, talked
 from tests.test_ingestion import JOURNAL
 
 API = "/api/v1"
@@ -218,3 +221,99 @@ def test_the_database_holds_the_ways(user_id: uuid.UUID) -> None:
     with pytest.raises(DBAPIError), user_session(user_id) as session:
         session.add(JournalEntry(user_id=user_id, way="dictated by someone else"))
         session.flush()
+
+
+# --- M14-T2: the guided entry ------------------------------------------------
+
+
+def offered(client: TestClient) -> dict[str, str] | None:
+    return client.get(f"{API}/journal").json()["prompt"]  # type: ignore[no-any-return]
+
+
+def test_ljos_offers_nothing_before_the_first_meeting(signed_in: TestClient) -> None:
+    assert offered(signed_in) is None
+    refused = signed_in.post(f"{API}/journal", json={"way": "guided"})
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "no_prompt"
+    assert signed_in.get(f"{API}/journal").json()["entries"] == []
+
+
+def test_the_prompt_comes_from_an_open_thread_and_asks_no_model(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    met(account[0])
+    talked(signed_in, providers, account[0], threads=["The audition result, due Friday."])
+    asked = len(model_of(providers).requests)
+    prompt = offered(signed_in)
+    assert prompt == {
+        "kind": "thread",
+        "text": "Last time we left something open: the audition result, due Friday. "
+        "Where does it stand now?",
+    }
+    entry = start(signed_in, way="guided")
+    assert entry["way"] == "guided" and entry["prompt"] == prompt["text"]
+    assert entry["body"] == ""
+    assert len(model_of(providers).requests) == asked
+    # Offered once: with an entry written from it, another line is offered.
+    assert offered(signed_in) == {"kind": "open", "text": journal_prompt.OPEN_LINES[0]}
+
+
+def test_without_a_thread_a_fixed_line_is_offered_and_they_take_turns(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    met(account[0])
+    seen = []
+    for _ in range(len(journal_prompt.OPEN_LINES) + 1):
+        prompt = offered(signed_in)
+        assert prompt is not None and prompt["kind"] == "open"
+        seen.append(prompt["text"])
+        assert start(signed_in, way="guided")["prompt"] == prompt["text"]
+    lines = list(journal_prompt.OPEN_LINES)
+    # Each in turn, then the one used longest ago again.
+    assert seen == [*lines, lines[0]]
+
+
+def test_no_prompt_reproaches_or_speaks_of_time_away() -> None:
+    lines = [
+        *journal_prompt.OPEN_LINES,
+        journal_prompt.THREAD_LINE.format(thread="an invented thing"),
+    ]
+    for line in lines:
+        assert not guard.reproaches(line), line
+
+
+def test_a_client_cannot_supply_the_prompt(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    met(account[0])
+    entry = start(signed_in, way="written", prompt="Words put in his mouth.")
+    assert entry["prompt"] is None
+    guided = signed_in.post(f"{API}/journal", json={"way": "guided", "prompt": "Mine."}).json()
+    assert guided["prompt"] == journal_prompt.OPEN_LINES[0]
+
+
+def test_the_prompt_is_kept_beside_the_entry_and_never_becomes_a_segment(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    """Only the owner's writing becomes segments; Ljós's words never become evidence."""
+    met(account[0])
+    entry = start(signed_in, way="guided")
+    prompt = str(entry["prompt"])
+    url = f"{API}/journal/{entry['id']}"
+    signed_in.put(url, json={"body": JOURNAL})
+    finished = signed_in.post(f"{url}/finish").json()
+    assert finished["prompt"] == prompt
+    run_pipeline(providers)
+
+    source_id = finished["source_id"]
+    assert signed_in.get(f"{API}/sources/{source_id}").json()["status"] == "ready"
+    transcript = signed_in.get(f"{API}/sources/{source_id}/transcript").json()
+    assert "\n\n".join(s["text"] for s in transcript["segments"]) == JOURNAL
+    with user_session(account[0]) as session:
+        media = session.scalars(select(MediaFile).where(MediaFile.source_id == source_id)).one()
+        assert providers.blobs.get(media.storage_key).decode() == JOURNAL
+        quotes = list(session.scalars(select(Statement.quote)))
+        assert quotes and not any(prompt in quote or quote in prompt for quote in quotes)
+    # Nothing the models were sent held his line.
+    assert isinstance(providers.extraction, FakeExtractionModel)
+    for call in providers.extraction.calls:
+        assert all(prompt not in block.text for block in [*call.system, *call.user])

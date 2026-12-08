@@ -146,6 +146,7 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
           <input type="date" value={date} onChange={(event) => edit({ date: event.target.value })} required />
         </label>
       </div>
+      {entry.prompt && <AskedBy prompt={entry.prompt} />}
       <label className="journal-body">
         <span className="visually-hidden">Your entry</span>
         <textarea
@@ -211,7 +212,18 @@ function Finished({ entry }: { entry: JournalEntry }) {
         {' · '}
         <Link to={`/sources/${entry.source_id}`}>Open in Sources</Link>
       </p>
+      {entry.prompt && <AskedBy prompt={entry.prompt} />}
       {entry.body && <div className="journal-entry-body">{entry.body}</div>}
     </article>
+  )
+}
+
+/** The line Ljós offered, shown as his and apart from the entry: it is never part of it. */
+function AskedBy({ prompt }: { prompt: string }) {
+  return (
+    <blockquote className="journal-asked">
+      <span className="eyebrow">Ljós asked</span>
+      {prompt}
+    </blockquote>
   )
 }

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from atlas.db.models import JournalEntry, Source
 from atlas.domain.generated.vocabulary import SourceKind
+from atlas.journal.prompt import Prompt
 from atlas.pipeline import sources
 from atlas.providers.base import BlobStore
 
@@ -54,9 +55,13 @@ def start(
     body: str = "",
     title: str | None = None,
     occurred_at: datetime.datetime | None = None,
+    prompt: Prompt | None = None,
 ) -> JournalEntry:
-    """A new draft. Nothing is queued and no provider is asked."""
+    """A new draft. Nothing is queued and no provider is asked. A prompt is kept beside
+    the draft, apart from its text."""
     entry = JournalEntry(user_id=user_id, way=way, body=_checked_body(body))
+    if prompt is not None:
+        entry.prompt, entry.prompt_version = prompt.text, prompt.version
     if title is not None:
         entry.title = title.strip() or None
     if occurred_at is not None:

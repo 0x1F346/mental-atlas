@@ -23,6 +23,7 @@ const DRAFT = {
   source_kind: null,
   source_status: null,
   excerpt: '',
+  prompt: null,
   body: '',
 }
 const SENT = { ...DRAFT, finished_at: '2026-03-02T18:05:00Z', source_id: 's1', source_kind: 'journal' }
@@ -74,6 +75,7 @@ test('the list shows drafts apart from entries, each with where it stands', asyn
         { ...SENT, id: 'e2', title: 'Monday', source_status: 'needs_review' },
         { ...SENT, id: 'e3', excerpt: 'An older one', source_status: 'ready' },
       ],
+      prompt: null,
     },
   }))
   render(
@@ -91,7 +93,7 @@ test('the list shows drafts apart from entries, each with where it stands', asyn
 })
 
 test('an empty journal says so and counts nothing', async () => {
-  stubApi(() => ({ body: { entries: [] } }))
+  stubApi(() => ({ body: { entries: [], prompt: null } }))
   render(
     <MemoryRouter>
       <JournalPage />
@@ -102,7 +104,7 @@ test('an empty journal says so and counts nothing', async () => {
 })
 
 test('Write starts a draft and opens it', async () => {
-  const calls = stubApi((call) => (call.method === 'POST' ? { status: 201, body: DRAFT } : { body: { entries: [] } }))
+  const calls = stubApi((call) => (call.method === 'POST' ? { status: 201, body: DRAFT } : { body: { entries: [], prompt: null } }))
   render(
     <MemoryRouter initialEntries={['/journal']}>
       <Routes>
@@ -201,4 +203,52 @@ test('an entry that is not there says so', async () => {
   stubApi(() => ({ status: 404 }))
   renderEntry()
   expect(await screen.findByRole('alert')).toHaveTextContent('could not be found')
+})
+
+const ASKED = 'What is taking up the most room in you today?'
+
+test('Ljós offers one prompt, and writing from it starts a guided entry', async () => {
+  const calls = stubApi((call) =>
+    call.method === 'POST'
+      ? { status: 201, body: { ...DRAFT, way: 'guided', prompt: ASKED } }
+      : { body: { entries: [], prompt: { kind: 'open', text: ASKED } } },
+  )
+  render(
+    <MemoryRouter initialEntries={['/journal']}>
+      <Routes>
+        <Route path="/journal" element={<JournalPage />} />
+        <Route path="/journal/:entryId" element={<p>The editor</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  const offer = await screen.findByRole('region', { name: 'A prompt from Ljós' })
+  expect(offer).toHaveTextContent(ASKED)
+  fireEvent.click(screen.getByRole('button', { name: 'Write from this' }))
+  expect(await screen.findByText('The editor')).toBeInTheDocument()
+  // The prompt itself is not sent: the server works it out.
+  expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ way: 'guided', body: '' })
+})
+
+test('with nothing offered there is no prompt card', async () => {
+  stubApi(() => ({ body: { entries: [], prompt: null } }))
+  render(
+    <MemoryRouter>
+      <JournalPage />
+    </MemoryRouter>,
+  )
+  await screen.findByText('Nothing written yet.')
+  expect(screen.queryByRole('region', { name: 'A prompt from Ljós' })).toBeNull()
+})
+
+test('a guided entry shows the prompt as his, outside the text that is saved', async () => {
+  const calls = stubApi(() => ({ body: { ...DRAFT, way: 'guided', prompt: ASKED } }))
+  renderEntry()
+  const text = await screen.findByLabelText('Your entry')
+  expect(screen.getByText('Ljós asked')).toBeInTheDocument()
+  expect(screen.getByText(ASKED)).toBeInTheDocument()
+  expect(text).toHaveValue('')
+  vi.useFakeTimers()
+  fireEvent.change(text, { target: { value: 'Mostly the move.' } })
+  await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
+  expect(saves(calls)[0]?.body).toEqual({ body: 'Mostly the move.', title: '' })
 })

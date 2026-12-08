@@ -399,6 +399,9 @@ class JournalEntry(Row):
     way: Mapped[str]
     title: Mapped[str | None]
     body: Mapped[str] = mapped_column(default="", server_default="")
+    # The line Ljós offered for a guided entry. Shown beside the entry, never part of it.
+    prompt: Mapped[str | None]
+    prompt_version: Mapped[str | None]
     source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
     finished_at: Mapped[datetime.datetime | None]
 

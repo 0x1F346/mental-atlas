@@ -2997,6 +2997,48 @@ a.cited-chip:focus-visible {
   min-width: 8rem;
 }
 
+.journal-prompt {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-start;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--card);
+  padding: 1rem 1.1rem;
+  margin: 0 0 1.5rem;
+}
+
+.journal-prompt svg {
+  flex: 0 0 auto;
+}
+
+.journal-prompt .eyebrow {
+  margin: 0 0 0.25rem;
+}
+
+.journal-prompt-text {
+  margin: 0 0 0.75rem;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.45;
+}
+
+.journal-asked {
+  margin: 0;
+  padding: 0.25rem 0 0.25rem 0.9rem;
+  border-left: 2px solid var(--accent-line);
+  color: var(--text-2);
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  line-height: 1.45;
+}
+
+.journal-asked .eyebrow {
+  display: block;
+  margin: 0 0 0.2rem;
+  font-family: var(--sans);
+}
+
 .journal-back {
   margin: 0 0 1rem;
   font-size: 0.9rem;

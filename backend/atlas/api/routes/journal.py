@@ -18,7 +18,7 @@ from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.db.models import JournalEntry, Source
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
-from atlas.journal import entries
+from atlas.journal import entries, prompt
 from atlas.journal.entries import MAX_TITLE_CHARS, JournalError
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
@@ -33,7 +33,9 @@ Title = Annotated[str, Field(max_length=MAX_TITLE_CHARS)]
 
 
 class EntryCreate(BaseModel):
-    way: Literal["written"] = "written"
+    # `guided` starts from the one prompt Ljós offers now (GET /journal). The server
+    # works the prompt out itself; none is taken from the request.
+    way: Literal["written", "guided"] = "written"
     body: str = ""
     title: Title | None = None
     # The day the entry is about; left out, it is now.
@@ -63,15 +65,25 @@ class EntrySummary(BaseModel):
     source_status: SourceStatus | None
     # The entry's opening words.
     excerpt: str
+    # The line Ljós offered for a guided entry. His words, never part of the entry.
+    prompt: str | None
 
 
 class EntryOut(EntrySummary):
     body: str
 
 
+class PromptOut(BaseModel):
+    # `thread`: from something the last conversation left open. `open`: a fixed line.
+    kind: Literal["thread", "open"]
+    text: str
+
+
 class JournalList(BaseModel):
     # Newest first. A day without an entry is simply absent.
     entries: list[EntrySummary]
+    # The one prompt Ljós offers for a guided entry now; none before the first meeting.
+    prompt: PromptOut | None
 
 
 def _fields(entry: JournalEntry, source: Source | None) -> dict[str, object]:
@@ -87,6 +99,7 @@ def _fields(entry: JournalEntry, source: Source | None) -> dict[str, object]:
         "source_kind": SourceKind(source.kind) if source else None,
         "source_status": SourceStatus(source.status) if source else None,
         "excerpt": entries.excerpt(entry.body),
+        "prompt": entry.prompt,
     }
 
 
@@ -108,6 +121,9 @@ def _refused(error: JournalError) -> ApiError:
 
 @router.post("/journal", status_code=201)
 def start_entry(body: EntryCreate, auth: AuthDep, db: DbDep) -> EntryOut:
+    offered = prompt.build(db) if body.way == entries.GUIDED else None
+    if body.way == entries.GUIDED and offered is None:
+        raise ApiError(409, "no_prompt", "There is no prompt to write from just now.")
     try:
         entry = entries.start(
             db,
@@ -116,6 +132,7 @@ def start_entry(body: EntryCreate, auth: AuthDep, db: DbDep) -> EntryOut:
             body=body.body,
             title=body.title,
             occurred_at=body.occurred_at,
+            prompt=offered,
         )
     except JournalError as error:
         raise _refused(error) from error
@@ -125,8 +142,10 @@ def start_entry(body: EntryCreate, auth: AuthDep, db: DbDep) -> EntryOut:
 
 @router.get("/journal")
 def list_entries(db: DbDep) -> JournalList:
+    offered = prompt.build(db)
     return JournalList(
-        entries=[EntrySummary(**_fields(entry, source)) for entry, source in entries.listing(db)]
+        entries=[EntrySummary(**_fields(entry, source)) for entry, source in entries.listing(db)],
+        prompt=PromptOut(kind=offered.kind, text=offered.text) if offered else None,
     )
 
 
