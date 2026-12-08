@@ -5,6 +5,7 @@ from fastapi import APIRouter, FastAPI
 from atlas.api.errors import ErrorResponse, install_error_handlers
 from atlas.api.routes import (
     auth,
+    check_ins,
     conversations,
     home,
     items,
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(home.router, prefix=API_PREFIX)
     app.include_router(conversations.router, prefix=API_PREFIX)
     app.include_router(safety_plan.router, prefix=API_PREFIX)
+    app.include_router(check_ins.router, prefix=API_PREFIX)
     return app
 
 

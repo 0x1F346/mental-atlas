@@ -1057,7 +1057,6 @@ Entry format:
 - Reason: The owner's request. A persona drawn from their own documents serves the build until they refine it.
 - Approved by owner: requested 2026-12-08; the text itself not yet reviewed.
 
-
 ## D-097 (2026-12-08) M12: the first meeting, playback, "What Ljós noted", the return greeting, the guardrails and region light
 
 - Context: on 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens, and asked for M12 from T2 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M12. The persona stays the placeholder of D-096. The same message left its lines on the night's findings and on D-090 to D-096 as unfilled template text, so nothing in D-090 to D-096 is recorded as approved, no finding was fixed first, and the three points it names keep their state: crisis and distress turns still reach the atlas (D-094), a reply is still shown only after its checks (D-095), and the default models are unchanged (D-090).
@@ -1136,3 +1135,23 @@ Entry format:
 - **Computed on each read, not stored.** There is nothing to migrate and nothing to go stale.
 - The legend gains "Brighter where more is known". Light is drawn only; a screen reader is told nothing about it, as it is told nothing about the regions today.
 - Not built: light that grows as the owner watches after the first meeting. The map is read again when the batch lands, and the regions are lit then.
+
+## D-098 (2026-12-08) M13: check-ins, the control, the chart and what Ljós knows of them
+
+- Context: on 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens, and asked for M13 T1 to T4 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M13. The `check_in` source kind was approved in D-059 and is applied here. Items 40 to 44 from M12 stay open and were not waited for.
+- Plan v2 sections 6B, 7 and 9.2 leave the points below open. Each task adds its own.
+- Approved by owner: the stage and the tasks, 2026-12-08; the choices below are for review at the end of M13.
+
+### M13-T1: the `check_in` source kind, `check_ins` and its routes
+
+- **Vocabulary version 5** adds `check_in` to `source_kind` (D-059). Migration 0020 widens the check on `sources.kind` and makes `check_ins`, with its row-level security policy in the same migration.
+- **The scales.** Mood, energy and sleep quality are whole numbers from 1 (lowest) to 5 (highest); sleep is hours from 0 to 24 to one decimal place. The plan names the columns and no scale. Five steps can be tapped with a thumb in a second and are enough to draw. The ranges are held by the API and again by check constraints.
+- **Mood and energy are needed; sleep, tags and a note are not.** The plan lists "mood, energy, sleep, optional tags, optional note". Sleep is left optional because a second check-in on the same day has nothing new to say about the night, and a check-in may be made more than once a day.
+- **Tags are the owner's own words**, up to 8 of up to 40 characters, kept as typed. There is no fixed list. `GET /check-ins` gives back the tags of the last 60 check-ins so the screen can offer them again.
+- **The note is not stored on the check-in.** It becomes a text source of kind `check_in`, titled "Check-in note" and dated as the check-in, and takes the same path as a journal entry: the same stages, the default models, and the review window while review is on for the kind (the default, rule 18). `check_ins.note_source_id` points at it. Deleting that source keeps the numbers and clears the pointer.
+- **The same words twice are two notes.** A text source is refused when the same text was uploaded before. "Tired." on two mornings is not the same upload, so a check-in note is stored without the hash that check uses.
+- **A check-in's time** is now unless given. It must carry a time zone and cannot be more than five minutes ahead of the server. An earlier time is taken, so a check-in can be entered after the fact.
+- **A check-in note cannot be uploaded as a source** (`kind_not_uploadable`), as a conversation cannot.
+- **The companion role can read `check_ins` and cannot write them** (rule 15). The API writes the row with the application's session; no provider but the file store is touched.
+- **Not built:** changing or deleting a check-in. The plan gives `POST` and `GET` only. A mistaken check-in stays until a later milestone adds an edit.
+- New package `backend/atlas/signals/`, as the plan's layout names it.

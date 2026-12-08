@@ -19,6 +19,7 @@ export const KIND_LABELS: Record<Source['kind'], string> = {
   journal: 'Journal entry',
   archive: 'Archive item',
   chat: 'Conversation with Ljós',
+  check_in: 'Check-in note',
 }
 
 export const KIND_ICONS: Record<Source['kind'], IconName> = {
@@ -27,6 +28,7 @@ export const KIND_ICONS: Record<Source['kind'], IconName> = {
   journal: 'page',
   archive: 'page',
   chat: 'talk',
+  check_in: 'page',
 }
 
 export const STAGE_LABELS: Record<string, string> = {

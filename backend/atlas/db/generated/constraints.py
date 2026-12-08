@@ -4,11 +4,11 @@ Check constraints by table, and the trigger function that enforces relationship
 endpoint rules. Migrations apply these; a test compares them with the live database.
 """
 
-VOCABULARY_VERSION = 4
+VOCABULARY_VERSION = 5
 
 CHECK_CONSTRAINTS: dict[str, dict[str, str]] = {
     "sources": {
-        "ck_sources_kind": "kind IN ('therapy_session', 'voice_note', 'journal', 'archive', 'chat')",
+        "ck_sources_kind": "kind IN ('therapy_session', 'voice_note', 'journal', 'archive', 'chat', 'check_in')",
         "ck_sources_status": "status IN ('open', 'uploaded', 'transcribing', 'needs_speaker_check', 'extracting', 'needs_review', 'placing', 'ready', 'failed')",
     },
     "speakers": {

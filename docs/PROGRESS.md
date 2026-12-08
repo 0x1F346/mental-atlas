@@ -3,8 +3,8 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: none. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08 on the owner's word. On 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens.
-- Next step for Claude Code: M13 Check-in, T1 to T4 (plan v2 section 11), on the owner's word to go past the Stage B gate.
+- Current task: M13 Check-in, T1 to T4, on the branch `m13-check-in` (D-098). On 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08.
+- Next step for Claude Code: finish M13 and stop for the owner's review.
 - Next step for the owner: items 40 to 44 under "Needs the owner" before using Ljós for real; items 30 to 36 and 38 are still open. None blocks M13.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
@@ -148,6 +148,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M13 Check-in (branch `m13-check-in`, D-098)
+- [x] M13-T1: Vocabulary version 5 with `check_in`; `check_ins` (migration 0020) and `POST`/`GET /check-ins`; a note becomes a `check_in` source and goes through the pipeline and the review window.
+- [ ] M13-T2: The check-in control on home and in conversation.
+- [ ] M13-T3: Choose the charting dependency. A simple mood and energy chart.
+- [ ] M13-T4: Check-ins in Ljós's "Now" block, and the low check-in rule for quiet state.
+
+Done when a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas.
 
 ### M12 Character, first meeting and return
 - [x] M12-T1: Placeholder persona `persona_v1.md`, drafted from `docs/LJOS.md` at the owner's request; the owner's line-by-line review is deferred (D-096).

@@ -97,11 +97,15 @@ def create_text_source(
     occurred_at: object,
     text: str,
     expected_names: list[str] | None = None,
+    unique: bool = True,
 ) -> Source:
-    """Store pasted text as the source's original file and queue processing."""
+    """Store pasted text as the source's original file and queue processing.
+
+    With `unique` off the text may repeat an earlier source's: the same few words on
+    two check-ins are two notes, not one upload made twice. No hash is kept for it."""
     data = text.encode("utf-8")
-    sha256 = hashlib.sha256(data).hexdigest()
-    existing = find_duplicate(session, sha256)
+    sha256 = hashlib.sha256(data).hexdigest() if unique else None
+    existing = find_duplicate(session, sha256) if sha256 else None
     if existing is not None:
         raise DuplicateSource(existing)
     source, media = create_source(

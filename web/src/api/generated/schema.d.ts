@@ -55,6 +55,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/check-ins": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Check Ins */
+        get: operations["list_check_ins_api_v1_check_ins_get"];
+        put?: never;
+        /** Create Check In */
+        post: operations["create_check_in_api_v1_check_ins_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companion": {
         parameters: {
             query?: never;
@@ -955,6 +973,55 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** CheckInCreate */
+        CheckInCreate: {
+            /** At */
+            at?: string | null;
+            /** Energy */
+            energy: number;
+            /** Mood */
+            mood: number;
+            /** Note */
+            note?: string | null;
+            /** Sleep Hours */
+            sleep_hours?: number | null;
+            /** Sleep Quality */
+            sleep_quality?: number | null;
+            /** Tags */
+            tags?: string[];
+        };
+        /** CheckInList */
+        CheckInList: {
+            /** Check Ins */
+            check_ins: components["schemas"]["CheckInOut"][];
+            /** Tags */
+            tags: string[];
+        };
+        /** CheckInOut */
+        CheckInOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Energy */
+            energy: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mood */
+            mood: number;
+            /** Note Source Id */
+            note_source_id: string | null;
+            /** Sleep Hours */
+            sleep_hours: number | null;
+            /** Sleep Quality */
+            sleep_quality: number | null;
+            /** Tags */
+            tags: string[];
+        };
         /**
          * CitedOut
          * @description An atlas item a reply rests on, as a chip that opens its evidence.
@@ -2265,7 +2332,7 @@ export interface components {
          * @description What sort of input a source is.
          * @enum {string}
          */
-        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat";
+        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in";
         /** SourceOut */
         SourceOut: {
             /** Audio Media Id */
@@ -2761,6 +2828,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_check_ins_api_v1_check_ins_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_check_in_api_v1_check_ins_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CheckInCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckInOut"];
                 };
             };
             /** @description Client Error */

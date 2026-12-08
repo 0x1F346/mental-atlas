@@ -17,6 +17,8 @@ from sqlalchemy import (
     Float,
     ForeignKey,
     Integer,
+    Numeric,
+    SmallInteger,
     Text,
     func,
 )
@@ -362,6 +364,26 @@ class SafetyEvent(Row):
     at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
     class_: Mapped[str] = mapped_column("class")
     conversation_id: Mapped[uuid.UUID | None] = mapped_column(_fk("conversations.id", "SET NULL"))
+
+
+# --- Signals ----------------------------------------------------------------
+
+
+class CheckIn(Row):
+    """How the owner said they were at one moment. A signal: entered by the owner, never
+    inferred and never written by a model (rule 15). The note is not here; it is a
+    source of kind `check_in`, and this row points at it."""
+
+    __tablename__ = "check_ins"
+
+    at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    # 1 (lowest) to 5 (highest).
+    mood: Mapped[int] = mapped_column(SmallInteger)
+    energy: Mapped[int] = mapped_column(SmallInteger)
+    sleep_hours: Mapped[float | None] = mapped_column(Numeric(3, 1, asdecimal=False))
+    sleep_quality: Mapped[int | None] = mapped_column(SmallInteger)
+    tags: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    note_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
 
 
 # --- Layer 2: statements ----------------------------------------------------
