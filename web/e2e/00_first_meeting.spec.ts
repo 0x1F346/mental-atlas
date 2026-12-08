@@ -47,6 +47,9 @@ test('meeting Ljós: he speaks first, hears a few things, and they appear on the
   await expect(page).toHaveURL(/\/atlas/)
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await expect(map.getByRole('button', { name: /^Feeling: dread/ })).toBeVisible({ timeout: 60_000 })
+  // What he heard lights the part of the map it is in; the rest stays dark.
+  await expect(map.locator('.region[data-light="lit"]').first()).toBeAttached()
+  await expect(map.locator('.region[data-light="dark"]').first()).toBeAttached()
 
   // What he noted is there to see, in the owner's exact words, and can be confirmed.
   await page.getByRole('link', { name: 'What Ljós noted' }).click()

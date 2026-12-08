@@ -17,7 +17,12 @@ import {
 } from './appearance'
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { insetPolygon, myceliumPaths, namePosition, outlinePath, softenPolygon, strand } from './tissue'
-import type { Landmark, MapRendererProps, RelationshipLine } from './types'
+import type { Landmark, MapRendererProps, Region, RelationshipLine } from './types'
+
+/** A region's light, 0 (nothing known there) to 1. */
+function lightOf(region: Region): number {
+  return Math.max(0, Math.min(1, region.light))
+}
 
 type Point = [number, number]
 
@@ -293,7 +298,13 @@ export default function SvgMapRenderer({
             ))}
           </g>
           {regions.map(({ region, colour, outer, inner }) => (
-            <g key={region.key} className="region" data-area={region.key} style={{ color: colour }}>
+            <g
+              key={region.key}
+              className="region"
+              data-area={region.key}
+              data-light={lightOf(region) > 0 ? 'lit' : 'dark'}
+              style={{ color: colour, '--light': lightOf(region) } as CSSProperties}
+            >
               <path d={outer} className="region-glow" />
               <path d={outer} className="region-fill" />
               <path d={outer} className="memb" />
@@ -354,7 +365,7 @@ export default function SvgMapRenderer({
         {regions.map(({ region, name }) => (
           <span
             key={region.key}
-            className="region-name"
+            className={lightOf(region) > 0 ? 'region-name' : 'region-name dark'}
             style={{ left: `${name[0] * scale}px`, top: `${name[1] * scale}px` }}
             aria-hidden="true"
           >

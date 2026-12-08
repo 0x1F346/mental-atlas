@@ -851,10 +851,12 @@ a.button-link:hover {
   vector-effect: non-scaling-stroke;
 }
 
+/* Light: a region is brighter the more the atlas knows there (--light, 0 to 1). It is
+   never brighter for a visit or for how the owner is doing. */
 .region-glow {
   fill: none;
   stroke: currentColor;
-  stroke-opacity: 0.09;
+  stroke-opacity: calc(0.02 + 0.12 * var(--light, 1));
   stroke-width: 22;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -862,13 +864,13 @@ a.button-link:hover {
 
 .region-fill {
   fill: currentColor;
-  fill-opacity: 0.16;
+  fill-opacity: calc(0.03 + 0.17 * var(--light, 1));
 }
 
 .memb {
   fill: none;
   stroke: currentColor;
-  stroke-opacity: 0.75;
+  stroke-opacity: calc(0.3 + 0.45 * var(--light, 1));
   stroke-width: 1.3;
   vector-effect: non-scaling-stroke;
 }
@@ -971,6 +973,11 @@ a.button-link:hover {
   font-style: italic;
   font-size: 19px;
   color: #cfe3dd;
+}
+
+/* Still readable: a dark region is unexplored, not hidden. */
+.region-name.dark {
+  color: #8fa8a2;
 }
 
 .strand-tag {
@@ -1404,6 +1411,19 @@ button.lm:hover .orb {
 .legend-dot.small {
   width: 7px;
   height: 7px;
+}
+
+.legend-light {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  border: 1px solid rgba(140, 235, 176, 0.75);
+  background: rgba(140, 235, 176, 0.2);
+}
+
+.legend-light.dark {
+  border-color: rgba(140, 235, 176, 0.3);
+  background: rgba(140, 235, 176, 0.03);
 }
 
 .legend-dot.faded {

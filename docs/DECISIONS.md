@@ -1126,3 +1126,13 @@ Entry format:
 - **The check now reads one sentence at a time, and a sentence that reports or refers is let through.** "You said your therapist named it as anxiety" and "I cannot tell you whether you have ADHD" are not his diagnosis, and before this they were refused. **This loosens the diagnosis check in one respect:** a sentence that both reports and diagnoses ("you said you feel low, and you have depression") passes. For dosing the change is stricter: a clinician named anywhere in the reply used to excuse it, and now only in the same sentence, and never when an amount in mg, mcg or ml is given. The owner should say whether the exemption stays.
 - **These are word lists, not a model.** They catch the wordings in the fixtures and their near kin; a diagnosis worded some other way passes. A live scorecard run is the only measure of how often that happens, and none was run.
 - **The companion scorecard measures guilt**: the greeting code builds for the scorecard's user, now and 1, 14 and 60 days on, is read for reproach (target 0). "Not now" and the intake form stay "n/a": three fact questions in a row has no classifier, because nothing marks a question as a fact question.
+
+### M12-T7: region light
+
+- **`GET /map` gives each region a `light` from 0 to 1**, and the renderer draws the region's fill, glow and outline brighter with it. A region with nothing known is dark and keeps its name and outline: unexplored, not hidden.
+- **Light counts quotes and nothing else** (`atlas/graph/light.py`): the quotes behind every live concept drawn in the region, at its home and at any second place the owner gave it. `light = sqrt(quotes / 24)`, capped at 1, so the first quote already shows (0.2) and a region is fully lit at 24. The 24 and the curve are my choice; the plan says only "from how much is known there".
+- **A hypothesis lights nothing.** A guess is not something known, so a region holding only guesses stays dark.
+- **It reads no date, no visit and nothing of what a quote says**, so it cannot show how the owner is doing or how often they come (rule 17, and `docs/LJOS.md` section 6). Looking at the map changes no light. A deleted concept takes its light with it and a restore brings it back, because the count is made from `GraphStore`, which holds live rows only (rule 19).
+- **Computed on each read, not stored.** There is nothing to migrate and nothing to go stale.
+- The legend gains "Brighter where more is known". Light is drawn only; a screen reader is told nothing about it, as it is told nothing about the regions today.
+- Not built: light that grows as the owner watches after the first meeting. The map is read again when the batch lands, and the regions are lit then.

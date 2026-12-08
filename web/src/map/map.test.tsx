@@ -54,8 +54,8 @@ const MAP: MapDocument = {
   layout_version: 1,
   size: 1000,
   regions: [
-    { key: 'work', name: 'Work', anchor: [300, 700], polygon: [[200, 600], [400, 600], [400, 800], [200, 800]] },
-    { key: 'self', name: 'Self', anchor: [500, 500], polygon: [[450, 450], [550, 450], [550, 550], [450, 550]] },
+    { key: 'work', name: 'Work', anchor: [300, 700], polygon: [[200, 600], [400, 600], [400, 800], [200, 800]], light: 0.5 },
+    { key: 'self', name: 'Self', anchor: [500, 500], polygon: [[450, 450], [550, 450], [550, 550], [450, 550]], light: 0 },
   ],
   landmarks: [
     landmark('dread', { evidence_count: 4 }),
@@ -109,6 +109,20 @@ test('regions are drawn from the stored polygons, with their names', () => {
   const work = map.querySelector('.region[data-area="work"]')
   expect(work?.querySelector('.memb')?.getAttribute('d')).toMatch(/^M/)
   expect(work?.querySelector('.memb2')?.getAttribute('d')).toMatch(/^M/)
+})
+
+test('a region is as bright as the atlas knows it, and one with nothing known is dark', () => {
+  renderMap()
+  const map = mapGroup()
+  const work = map.querySelector<SVGGElement>('.region[data-area="work"]')
+  const self = map.querySelector<SVGGElement>('.region[data-area="self"]')
+  expect(work).toHaveAttribute('data-light', 'lit')
+  expect(work?.style.getPropertyValue('--light')).toBe('0.5')
+  expect(self).toHaveAttribute('data-light', 'dark')
+  expect(self?.style.getPropertyValue('--light')).toBe('0')
+  // A dark region keeps its name: unexplored, not hidden.
+  expect(within(map).getByText('Self')).toHaveClass('region-name', 'dark')
+  expect(within(map).getByText('Work')).not.toHaveClass('dark')
 })
 
 test('landmarks are selected by click, and a click on the background clears the selection', () => {

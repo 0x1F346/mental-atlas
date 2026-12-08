@@ -35,8 +35,8 @@ const MAP: MapDocument = {
   layout_version: 1,
   size: 1000,
   regions: [
-    { key: 'work', name: 'Work', anchor: [300, 700], polygon: [[200, 600], [400, 600], [400, 800], [200, 800]] },
-    { key: 'family', name: 'Family', anchor: [700, 300], polygon: [[600, 200], [800, 200], [800, 400], [600, 400]] },
+    { key: 'work', name: 'Work', anchor: [300, 700], polygon: [[200, 600], [400, 600], [400, 800], [200, 800]], light: 0.5 },
+    { key: 'family', name: 'Family', anchor: [700, 300], polygon: [[600, 200], [800, 200], [800, 400], [600, 400]], light: 0.5 },
   ],
   landmarks: [mark('Dana', { echoes: [{ area: 'family', x: 700, y: 300 }] }), mark('Bea', { x: 350, y: 650 })],
 }

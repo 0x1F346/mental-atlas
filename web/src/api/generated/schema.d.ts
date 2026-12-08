@@ -1880,6 +1880,11 @@ export interface components {
             /** Anchor */
             anchor: number[];
             key: components["schemas"]["LifeArea"];
+            /**
+             * Light
+             * @default 0
+             */
+            light: number;
             /** Name */
             name: string;
             /** Polygon */

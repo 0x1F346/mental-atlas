@@ -149,7 +149,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M12-T4: `/atlas/noted`: what a conversation put in the atlas and what he noticed that is not there yet; confirm, correct (an edit job) and remove (a soft-delete job); a waiting note can be dismissed (D-097).
 - [x] M12-T5: The return greeting, built by code from the four sources in order, a choice after a long gap, never a word about time away; a greeting that asks opens the conversation as his first turn. Migration 0019 (D-097).
 - [x] M12-T6: Guardrail classifiers from 8.7 with fixtures for each rule (`evals/companion/guardrails.json`): diagnosis, dosing, guilt and evidence only are held by code; "not now", journeys and pointing outward wait for their milestones. The scorecard measures guilt (D-097).
-- [ ] M12-T7: Region light on `/map` and in the renderer.
+- [x] M12-T7: Region light: `GET /map` gives each region a `light` from the quotes behind what is drawn there (a guess lights nothing; no date or visit is read), and the renderer draws it (D-097).
 
 ### M11 Memory and grounded replies: done, merged 2026-12-07
 - [x] M11-T1: Retrieval: the message embedded, nearest statements and concepts, one step through the graph, quotes.

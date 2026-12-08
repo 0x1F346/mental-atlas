@@ -2353,6 +2353,11 @@
           "key": {
             "$ref": "#/components/schemas/LifeArea"
           },
+          "light": {
+            "default": 0.0,
+            "title": "Light",
+            "type": "number"
+          },
           "name": {
             "title": "Name",
             "type": "string"
