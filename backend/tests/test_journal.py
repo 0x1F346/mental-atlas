@@ -1,0 +1,220 @@
+"""The journal: a draft saves as it is written and reaches the atlas only as a source.
+Invented data only."""
+
+import datetime
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select, text
+from sqlalchemy.exc import DBAPIError
+
+from atlas.companion.session import companion_session
+from atlas.db.models import Job, JournalEntry, Node, Statement
+from atlas.db.session import user_session
+from atlas.domain.generated.vocabulary import SourceKind
+from atlas.providers.base import Providers
+from atlas.providers.fakes import FakeExtractionModel, ScriptedConversationModel
+from atlas.review.modes import ReviewMode, set_review_modes
+from tests.conftest import run_pipeline
+from tests.test_ingestion import JOURNAL
+
+API = "/api/v1"
+
+
+def start(client: TestClient, **body: object) -> dict[str, object]:
+    created = client.post(f"{API}/journal", json=body)
+    assert created.status_code == 201, created.json()
+    return created.json()  # type: ignore[no-any-return]
+
+
+def test_the_journal_requires_sign_in_and_the_csrf_token(
+    client: TestClient, signed_in: TestClient
+) -> None:
+    del signed_in.headers["x-csrf-token"]
+    assert signed_in.post(f"{API}/journal", json={}).status_code == 403
+    signed_in.cookies.clear()
+    assert client.get(f"{API}/journal").status_code == 401
+
+
+def test_a_draft_is_saved_as_it_is_written_and_nothing_is_queued(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    entry = start(signed_in)
+    assert entry["way"] == "written" and entry["body"] == "" and entry["finished_at"] is None
+    url = f"{API}/journal/{entry['id']}"
+
+    first = signed_in.put(url, json={"body": "I felt dread"}).json()
+    second = signed_in.put(url, json={"body": JOURNAL, "title": "  Monday  "}).json()
+    assert second["body"] == JOURNAL and second["title"] == "Monday"
+    assert second["updated_at"] >= first["updated_at"]
+    # A save that leaves the text out keeps it.
+    dated = signed_in.put(url, json={"occurred_at": "2026-03-02T18:00:00+00:00"}).json()
+    assert dated["body"] == JOURNAL and dated["title"] == "Monday"
+    assert datetime.datetime.fromisoformat(dated["occurred_at"]) == datetime.datetime(
+        2026, 3, 2, 18, tzinfo=datetime.UTC
+    )
+    assert signed_in.get(url).json() == dated
+
+    # A draft is no source, queues nothing and asks no model.
+    assert signed_in.get(f"{API}/sources").json() == []
+    with user_session(account[0]) as session:
+        assert session.scalar(select(func.count()).select_from(Job)) == 0
+    assert isinstance(providers.extraction, FakeExtractionModel)
+    assert providers.extraction.calls == []
+    assert isinstance(providers.conversation, ScriptedConversationModel)
+    assert providers.conversation.requests == []
+
+
+def test_the_list_is_newest_first_with_opening_words(signed_in: TestClient) -> None:
+    long = "word " * 80
+    start(signed_in, body="An older one.", occurred_at="2026-03-01T08:00:00Z")
+    start(signed_in, body=long, occurred_at="2026-03-03T08:00:00Z")
+    listed = signed_in.get(f"{API}/journal").json()["entries"]
+    assert [row["occurred_at"][8:10] for row in listed] == ["03", "01"]
+    assert listed[1]["excerpt"] == "An older one."
+    assert len(listed[0]["excerpt"]) <= 160 and listed[0]["excerpt"].endswith("…")
+    assert "body" not in listed[0]
+
+
+def test_a_finished_entry_becomes_a_journal_source_and_reaches_the_atlas(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    at = "2026-03-02T18:00:00+00:00"
+    entry = start(signed_in, body=f"\n{JOURNAL}\n\n", occurred_at=at)
+    done = signed_in.post(f"{API}/journal/{entry['id']}/finish")
+    assert done.status_code == 200, done.json()
+    finished = done.json()
+    source_id = finished["source_id"]
+    assert source_id and finished["finished_at"] and finished["source_kind"] == "journal"
+    run_pipeline(providers)
+
+    source = signed_in.get(f"{API}/sources/{source_id}").json()
+    assert source["kind"] == "journal" and source["status"] == "ready"
+    assert source["title"] == "Journal entry"
+    assert datetime.datetime.fromisoformat(source["occurred_at"]) == (
+        datetime.datetime.fromisoformat(at)
+    )
+    transcript = signed_in.get(f"{API}/sources/{source_id}/transcript").json()
+    assert [speaker["role"] for speaker in transcript["speakers"]] == ["self"]
+    assert "\n\n".join(s["text"] for s in transcript["segments"]) == JOURNAL
+    with user_session(account[0]) as session:
+        assert session.scalar(select(func.count()).select_from(Statement))
+        assert session.scalar(select(func.count()).select_from(Node).where(~Node.is_system))
+    listed = signed_in.get(f"{API}/journal").json()["entries"]
+    assert listed[0]["source_status"] == "ready"
+
+
+def test_with_review_on_a_finished_entry_waits_for_the_owner(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    with user_session(account[0]) as session:
+        set_review_modes(session, account[0], {SourceKind.JOURNAL: ReviewMode.ALWAYS})
+    entry = start(signed_in, body=JOURNAL)
+    signed_in.post(f"{API}/journal/{entry['id']}/finish")
+    run_pipeline(providers)
+    assert signed_in.get(f"{API}/journal/{entry['id']}").json()["source_status"] == "needs_review"
+    with user_session(account[0]) as session:
+        assert session.scalar(select(func.count()).select_from(Statement)) == 0
+        assert session.scalar(select(func.count()).select_from(Node).where(~Node.is_system)) == 0
+
+
+def test_a_finished_entry_cannot_be_changed_finished_again_or_discarded(
+    signed_in: TestClient,
+) -> None:
+    entry = start(signed_in, body=JOURNAL, title="Kept")
+    url = f"{API}/journal/{entry['id']}"
+    assert signed_in.post(f"{url}/finish").status_code == 200
+    for response in (
+        signed_in.put(url, json={"body": "Something else entirely."}),
+        signed_in.post(f"{url}/finish"),
+        signed_in.delete(url),
+    ):
+        assert response.status_code == 409
+        assert response.json()["error"]["code"] == "entry_finished"
+    assert signed_in.get(url).json()["body"] == JOURNAL
+    assert len(signed_in.get(f"{API}/sources").json()) == 1
+
+
+@pytest.mark.parametrize(
+    ("change", "code"),
+    [
+        ({"body": "a private line " + "x" * 200_000}, "entry_too_long"),
+        ({"occurred_at": "2026-03-02T07:30:00"}, "date_needs_zone"),
+        ({"title": "a private title " + "x" * 200}, "invalid_request"),
+    ],
+)
+def test_a_save_that_cannot_be_kept_is_refused_without_echoing_it(
+    signed_in: TestClient, change: dict[str, object], code: str
+) -> None:
+    entry = start(signed_in, body="As it was.")
+    response = signed_in.put(f"{API}/journal/{entry['id']}", json=change)
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == code
+    assert "private" not in response.text
+    assert signed_in.get(f"{API}/journal/{entry['id']}").json()["body"] == "As it was."
+
+
+def test_an_empty_entry_cannot_be_sent_and_a_draft_can_be_discarded(
+    signed_in: TestClient,
+) -> None:
+    entry = start(signed_in, body="  \n ")
+    url = f"{API}/journal/{entry['id']}"
+    refused = signed_in.post(f"{url}/finish")
+    assert refused.status_code == 422 and refused.json()["error"]["code"] == "entry_empty"
+    assert signed_in.get(f"{API}/sources").json() == []
+    assert signed_in.delete(url).status_code == 204
+    assert signed_in.get(url).status_code == 404
+    assert signed_in.get(f"{API}/journal").json()["entries"] == []
+
+
+def test_the_same_words_twice_are_two_entries(signed_in: TestClient) -> None:
+    sources = []
+    for _ in range(2):
+        entry = start(signed_in, body="Tired today.")
+        done = signed_in.post(f"{API}/journal/{entry['id']}/finish")
+        assert done.status_code == 200
+        sources.append(done.json()["source_id"])
+    assert sources[0] != sources[1]
+
+
+def test_deleting_the_source_takes_the_entry_with_it(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    entry = start(signed_in, body=JOURNAL)
+    source_id = signed_in.post(f"{API}/journal/{entry['id']}/finish").json()["source_id"]
+    run_pipeline(providers)
+    assert signed_in.delete(f"{API}/sources/{source_id}").status_code == 204
+    assert signed_in.get(f"{API}/journal").json()["entries"] == []
+
+
+def test_one_users_journal_is_invisible_to_another(
+    signed_in: TestClient, other_user_id: uuid.UUID
+) -> None:
+    with user_session(other_user_id) as session:
+        theirs = JournalEntry(user_id=other_user_id, way="written", body="Theirs.")
+        session.add(theirs)
+        session.flush()
+        their_id = theirs.id
+    assert signed_in.get(f"{API}/journal").json()["entries"] == []
+    assert signed_in.get(f"{API}/journal/{their_id}").status_code == 404
+    assert signed_in.put(f"{API}/journal/{their_id}", json={"body": "x"}).status_code == 404
+
+
+def test_the_companion_role_cannot_read_or_write_the_journal(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    """A journal entry reaches Ljós only through the atlas, after the owner's review."""
+    start(signed_in, body=JOURNAL)
+    for statement in (
+        "SELECT count(*) FROM journal_entries",
+        "UPDATE journal_entries SET body = ''",
+    ):
+        with pytest.raises(DBAPIError), companion_session(account[0]) as session:
+            session.execute(text(statement))
+
+
+def test_the_database_holds_the_ways(user_id: uuid.UUID) -> None:
+    with pytest.raises(DBAPIError), user_session(user_id) as session:
+        session.add(JournalEntry(user_id=user_id, way="dictated by someone else"))
+        session.flush()

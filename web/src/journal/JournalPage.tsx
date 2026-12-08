@@ -1,0 +1,100 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+
+import { api, unwrap, type JournalEntrySummary } from '../api/client'
+import { Icon } from '../icons'
+import { formatDate } from '../sources/labels'
+import { entryState, isResting, WAY_ICONS, WAY_LABELS } from './labels'
+
+/** The journal: ways to add an entry, and every entry, newest first (plan v2 section 9.3). */
+export default function JournalPage() {
+  const navigate = useNavigate()
+  const [entries, setEntries] = useState<JournalEntrySummary[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  // Keep asking while an entry is still on its way to the atlas.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    let cancelled = false
+    async function load() {
+      try {
+        const listed = unwrap(await api.GET('/api/v1/journal')).entries
+        if (cancelled) return
+        setEntries(listed)
+        setError(null)
+        if (listed.some((entry) => !isResting(entry))) timer = setTimeout(load, 2000)
+      } catch {
+        if (!cancelled) setError('The journal could not be loaded.')
+      }
+    }
+    void load()
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
+  }, [])
+
+  async function write() {
+    setBusy(true)
+    setError(null)
+    try {
+      const entry = unwrap(await api.POST('/api/v1/journal', { body: { way: 'written', body: '' } }))
+      navigate(`/journal/${entry.id}`)
+    } catch {
+      setError('A new entry could not be started.')
+      setBusy(false)
+    }
+  }
+
+  const drafts = entries?.filter((entry) => !entry.source_id) ?? []
+  const sent = entries?.filter((entry) => entry.source_id) ?? []
+  return (
+    <main className="journal-page">
+      <header>
+        <h1>Journal</h1>
+        <p className="lede">Write, and it is kept as you go. When you are done, it is read for the atlas.</p>
+      </header>
+      <div className="journal-ways">
+        <button type="button" onClick={write} disabled={busy}>
+          Write
+        </button>
+      </div>
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+      {entries && entries.length === 0 && <p className="muted">Nothing written yet.</p>}
+      {drafts.length > 0 && <EntryList id="journal-drafts" heading="Drafts" entries={drafts} />}
+      {sent.length > 0 && <EntryList id="journal-entries" heading="Entries" entries={sent} />}
+    </main>
+  )
+}
+
+function EntryList({ id, heading, entries }: { id: string; heading: string; entries: JournalEntrySummary[] }) {
+  return (
+    <section aria-labelledby={id}>
+      <h2 id={id} className="eyebrow">
+        {heading}
+      </h2>
+      <ul className="source-list journal-list">
+        {entries.map((entry) => (
+          <li key={entry.id}>
+            <Link to={`/journal/${entry.id}`} className="source-card">
+              <span className="source-icon">
+                <Icon name={WAY_ICONS[entry.way]} size={16} />
+              </span>
+              <span className="source-card-text">
+                <span className="source-card-title">{entry.title || entry.excerpt || WAY_LABELS[entry.way]}</span>
+                <span className="source-card-meta">
+                  {formatDate(entry.occurred_at)} · {entryState(entry)}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}

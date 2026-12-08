@@ -1190,3 +1190,23 @@ Entry format:
 - **The owner can still pick his state by hand** when starting a conversation, and that wins. Nothing a model proposes brings him out of quiet (`decide_state`, unchanged).
 - **No safety script or threshold was changed.** The safety check of M9 runs as before on every turn; a low check-in is not a crisis or distress class and uses no script. The model still writes the reply, in quiet state.
 - Not built: what is due today, planned events in the next week and time away in the "Now" block (they come with their own tools; time away is never sent, D-097); a check-in opened by Ljós himself.
+
+## D-099 (2026-12-08) M14: the journal, its four ways in, and reading a photographed page
+
+- Context: on 2026-12-08 the owner asked for M14 T1 to T5 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M14. Stage C was already allowed before the Stage B gate (D-098). Items 40 to 44 and 48 to 50 stay open and were not waited for.
+- Plan v2 sections 7, 9.3 and 10 give the journal two screen routes and no API routes, no table and no word on where a draft lives. The choices below fill that. Each task adds its own.
+- Approved by owner: the milestone and its tasks, 2026-12-08; the choices below are for review at the end of M14.
+
+### M14-T1: `/journal`, the freeform entry, autosave and the list
+
+- **A draft lives in a new table, `journal_entries`** (migration 0021, with its row-level security policy). Autosave needs somewhere to keep words before the owner is done, and Postgres is the only source of truth (rule 1). The other way, a source in a new "draft" status, would have changed the vocabulary and put unfinished text one step from the pipeline.
+- **"Done" is the line.** Until the owner presses Done a draft is only their text: no model reads it, nothing is queued and no provider is asked. Done makes the text a source of kind `journal`, which takes the same stages, the default models and the review window as a pasted journal entry (rule 18). The entry keeps a pointer to its source.
+- **A finished entry cannot be changed in the journal.** What the atlas holds was drawn from exactly that text. Changing it means deleting the source and writing again. Deleting the source takes the entry with it; a draft can be discarded, with a second press.
+- **Every way in writes one row here**, with how it came in (`written`, `guided`, `spoken`, `page`, `file`), so the journal's list is one query. A journal text pasted on the Sources page is a source and is not in the journal's list.
+- **The same words twice are two entries**, as with check-in notes (D-098): a finished entry is stored without the hash the duplicate check uses.
+- **The day an entry is about** is now unless the owner changes it in the editor; it becomes the source's date. The title is optional; without one the source is titled "Journal entry".
+- **Autosave** saves 0.8 seconds after the last keystroke, one save at a time, tries again 5 seconds after a failure and says so, and saves on the way out of the page. Done saves first and refuses to send an entry whose last words did not reach the server. A save is never logged.
+- **The companion role is granted nothing on `journal_entries`.** A journal entry reaches Ljós only through the atlas, after the owner's review (rules 12 and 18).
+- **Routes added** (the plan's table has none for the journal): `POST /journal`, `GET /journal`, `GET`/`PUT`/`DELETE /journal/{id}`, `POST /journal/{id}/finish`. They are registered ahead of the item routes, whose `/{kind}/{id}` paths would otherwise claim them.
+- **Nothing on the page counts entries or days** (rule 17). A day without an entry is simply absent.
+- New package `backend/atlas/journal/`. The plan's layout names `web/src/journal/` and no backend package.

@@ -1,0 +1,143 @@
+"""Journal entries: start one, save it as it is written, and send it to the atlas.
+
+A draft is only the owner's text, kept so that nothing is lost between keystrokes. No
+model reads it and nothing of it is in the atlas. When the owner says it is done, the
+text becomes a source of kind `journal` and goes through the pipeline and the review
+window like any other source. After that the entry cannot be changed: what the atlas
+holds was drawn from exactly that text.
+"""
+
+import datetime
+import uuid
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from atlas.db.models import JournalEntry, Source
+from atlas.domain.generated.vocabulary import SourceKind
+from atlas.pipeline import sources
+from atlas.providers.base import BlobStore
+
+WRITTEN, GUIDED, SPOKEN, PAGE, FILE = "written", "guided", "spoken", "page", "file"
+MAX_BODY_CHARS = 200_000
+MAX_TITLE_CHARS = 200
+# The source's title when the owner gave the entry none.
+DEFAULT_TITLE = "Journal entry"
+EXCERPT_CHARS = 160
+
+
+class JournalError(Exception):
+    """Something the journal cannot do. Carries a code and a message, no content."""
+
+    def __init__(self, code: str, message: str, status: int = 422) -> None:
+        super().__init__(code)
+        self.code, self.message, self.status = code, message, status
+
+
+def _checked_time(at: datetime.datetime) -> datetime.datetime:
+    if at.tzinfo is None:
+        raise JournalError("date_needs_zone", "Give the date with its time zone.")
+    return at
+
+
+def _checked_body(body: str) -> str:
+    if len(body) > MAX_BODY_CHARS:
+        raise JournalError("entry_too_long", "That is too long for one journal entry.")
+    return body
+
+
+def start(
+    session: Session,
+    user_id: uuid.UUID,
+    *,
+    way: str = WRITTEN,
+    body: str = "",
+    title: str | None = None,
+    occurred_at: datetime.datetime | None = None,
+) -> JournalEntry:
+    """A new draft. Nothing is queued and no provider is asked."""
+    entry = JournalEntry(user_id=user_id, way=way, body=_checked_body(body))
+    if title is not None:
+        entry.title = title.strip() or None
+    if occurred_at is not None:
+        entry.occurred_at = _checked_time(occurred_at)
+    session.add(entry)
+    session.flush()
+    session.refresh(entry)
+    return entry
+
+
+def save(
+    session: Session,
+    entry: JournalEntry,
+    *,
+    body: str | None = None,
+    title: str | None = None,
+    occurred_at: datetime.datetime | None = None,
+) -> JournalEntry:
+    """Keep the draft as it now stands. Left-out fields stay as they were."""
+    if entry.finished_at is not None or entry.source_id is not None:
+        raise JournalError("entry_finished", "This entry is already in the atlas.", 409)
+    if body is not None:
+        entry.body = _checked_body(body)
+    if title is not None:
+        entry.title = title.strip() or None
+    if occurred_at is not None:
+        entry.occurred_at = _checked_time(occurred_at)
+    entry.updated_at = func.now()
+    session.flush()
+    session.refresh(entry)
+    return entry
+
+
+def finish(session: Session, entry: JournalEntry, blobs: BlobStore) -> Source:
+    """The owner is done: the text becomes a `journal` source and is queued."""
+    if entry.finished_at is not None or entry.source_id is not None:
+        raise JournalError("entry_finished", "This entry is already in the atlas.", 409)
+    text = entry.body.strip()
+    if not text:
+        raise JournalError("entry_empty", "There is nothing written yet.")
+    source = sources.create_text_source(
+        session,
+        entry.user_id,
+        blobs,
+        kind=SourceKind.JOURNAL,
+        title=entry.title or DEFAULT_TITLE,
+        occurred_at=entry.occurred_at,
+        text=text,
+        # Two entries may hold the same few words; they are still two entries.
+        unique=False,
+    )
+    entry.source_id = source.id
+    entry.finished_at = func.now()
+    entry.updated_at = func.now()
+    session.flush()
+    session.refresh(entry)
+    return source
+
+
+def discard(session: Session, entry: JournalEntry) -> None:
+    """Throw a draft away. An entry that is in the atlas goes only with its source."""
+    if entry.source_id is not None:
+        raise JournalError(
+            "entry_finished", "This entry is in the atlas. Delete its source instead.", 409
+        )
+    session.delete(entry)
+    session.flush()
+
+
+def listing(session: Session, limit: int = 200) -> list[tuple[JournalEntry, Source | None]]:
+    """Entries with their sources, newest first by the day they are about."""
+    rows = session.execute(
+        select(JournalEntry, Source)
+        .outerjoin(Source, Source.id == JournalEntry.source_id)
+        .order_by(JournalEntry.occurred_at.desc(), JournalEntry.id.desc())
+        .limit(limit)
+    )
+    return [(entry, source) for entry, source in rows]
+
+
+def excerpt(body: str) -> str:
+    """The opening words of an entry, for the list."""
+    words = " ".join(body.split())
+    return words if len(words) <= EXCERPT_CHARS else words[: EXCERPT_CHARS - 1].rstrip() + "…"

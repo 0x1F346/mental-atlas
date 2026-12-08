@@ -7,6 +7,8 @@ import { AuthProvider, useAuth } from './auth'
 import CheckInPage from './checkin/CheckInPage'
 import HomePage from './home/HomePage'
 import { Icon } from './icons'
+import EntryPage from './journal/EntryPage'
+import JournalPage from './journal/JournalPage'
 import Ljos from './ljos/Ljos'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
@@ -26,6 +28,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
     name: 'Capture',
     links: [
       { to: '/check-in', label: 'Check-in' },
+      { to: '/journal', label: 'Journal' },
       { to: '/sources', label: 'Sources' },
       { to: '/review', label: 'Review' },
     ],
@@ -113,6 +116,8 @@ export default function App() {
             <Route path="/" element={<HomePage />} />
             <Route path="/talk/:conversationId?" element={<TalkPage />} />
             <Route path="/check-in" element={<CheckInPage />} />
+            <Route path="/journal" element={<JournalPage />} />
+            <Route path="/journal/:entryId" element={<EntryPage />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

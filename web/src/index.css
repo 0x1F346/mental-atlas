@@ -2973,6 +2973,107 @@ a.cited-chip:focus-visible {
   justify-content: center;
 }
 
+/* --- Journal (plan v2 section 9.3) ---------------------------------------- */
+
+.journal-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+
+.journal-page h1 {
+  margin: 0 0 0.5rem;
+}
+
+.journal-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 1.25rem 0 1.5rem;
+}
+
+.journal-ways > button {
+  min-height: 48px;
+  min-width: 8rem;
+}
+
+.journal-back {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+}
+
+.journal-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.journal-editor-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.journal-title {
+  flex: 1 1 14rem;
+}
+
+.journal-date {
+  flex: 0 0 auto;
+}
+
+.journal-body textarea {
+  width: 100%;
+  min-height: 50vh;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.journal-save,
+.journal-hint {
+  margin: 0;
+  color: var(--text-3);
+  font-size: 0.85rem;
+}
+
+.journal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.journal-actions > button[type='submit'] {
+  min-height: 48px;
+  min-width: 8rem;
+}
+
+.journal-discard {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-2);
+}
+
+.journal-entry-meta,
+.journal-entry-state {
+  margin: 0 0 0.75rem;
+  color: var(--text-3);
+  font-size: 0.9rem;
+}
+
+.journal-entry-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.6;
+  margin-top: 1.25rem;
+}
+
 /* --- Check-in (plan v2 section 9.2) --------------------------------------- */
 
 .checkin-page {

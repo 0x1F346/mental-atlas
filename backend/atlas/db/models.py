@@ -386,6 +386,23 @@ class CheckIn(Row):
     note_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
 
 
+class JournalEntry(Row):
+    """One journal entry (plan v2 section 9.3): a draft while it is being written, and
+    afterwards the record of how it came in. Its text reaches the atlas only as a source,
+    once the owner says it is done; `source_id` then points at that source."""
+
+    __tablename__ = "journal_entries"
+
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    occurred_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    # How it came in: written, guided, spoken, page or file.
+    way: Mapped[str]
+    title: Mapped[str | None]
+    body: Mapped[str] = mapped_column(default="", server_default="")
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
+    finished_at: Mapped[datetime.datetime | None]
+
+
 # --- Layer 2: statements ----------------------------------------------------
 
 
