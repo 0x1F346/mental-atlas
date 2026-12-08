@@ -21,7 +21,11 @@ def test_home_needs_a_signed_in_user(client: TestClient) -> None:
 
 def test_with_an_empty_atlas_ljos_listens_with_a_faint_glow(signed_in: TestClient) -> None:
     home = signed_in.get(f"{API}/home").json()
-    assert home == {"ljos": {"state": "listening", "glow": GLOW_FLOOR}, "cards": []}
+    # Someone new has not met him yet (M12-T2).
+    assert home == {
+        "ljos": {"state": "listening", "glow": GLOW_FLOOR, "met": False},
+        "cards": [],
+    }
 
 
 def test_the_glow_follows_the_life_areas_that_hold_a_live_concept(

@@ -25,6 +25,9 @@ import type {
 // The one place the renderer is chosen.
 const Renderer: MapRenderer = SvgMapRenderer
 
+const ARRIVING_POLL_MS = 2_000
+const ARRIVING_TRIES = 60
+
 type Noticed = keyof typeof NOTICED_LABELS
 const NOTICED: Noticed[] = ['self', 'therapist', 'ai']
 
@@ -91,6 +94,33 @@ export default function MapPage() {
   const [moreOpen, setMoreOpen] = useState(false)
   // Bumped after an owner's change, to load the map and the panel again.
   const [version, setVersion] = useState(0)
+  // `?arriving=<source id>`: the owner has just committed that source and came straight
+  // here. The map is loaded again once the worker has placed what was committed.
+  const [arriving, setArriving] = useState<string | null>(params.get('arriving'))
+  useEffect(() => {
+    if (!arriving) return
+    let cancelled = false
+    let tries = 0
+    const timer = window.setInterval(async () => {
+      tries += 1
+      try {
+        const source = unwrap(
+          await api.GET('/api/v1/sources/{source_id}', { params: { path: { source_id: arriving } } }),
+        )
+        if (cancelled) return
+        if (source.status === 'ready' || source.status === 'failed' || tries >= ARRIVING_TRIES) {
+          setArriving(null)
+          setVersion((v) => v + 1)
+        }
+      } catch {
+        if (!cancelled && tries >= ARRIVING_TRIES) setArriving(null)
+      }
+    }, ARRIVING_POLL_MS)
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [arriving])
   // On phones the filters start folded away so the map can be seen; elsewhere they always show.
   const [filtersFolded, setFiltersFolded] = useState(true)
 
@@ -391,10 +421,16 @@ export default function MapPage() {
             </div>
           </section>
 
-          {concepts === 0 && (
-            <p className="map-empty glass">
-              Nothing on the map yet. <Link to="/sources">Add a source</Link> to begin.
+          {arriving ? (
+            <p className="map-empty glass" role="status">
+              Ljós is putting what you told him on the map.
             </p>
+          ) : (
+            concepts === 0 && (
+              <p className="map-empty glass">
+                Nothing on the map yet. <Link to="/sources">Add a source</Link> to begin.
+              </p>
+            )
           )}
           <Legend />
         </div>

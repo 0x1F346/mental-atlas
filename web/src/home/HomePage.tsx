@@ -4,8 +4,10 @@ import { Link } from 'react-router-dom'
 import { api, unwrap, type Home } from '../api/client'
 import Ljos from '../ljos/Ljos'
 
-// Until Ljós can talk (M8) and remember (M11), his greeting is one fixed line.
+// Until the return greeting is built from what he remembers, it is one fixed line.
 const GREETING = 'Good to see you.'
+// Shown to someone who has not met him yet. He introduces himself in the conversation.
+const NOT_MET = 'Someone here would like to meet you.'
 
 /** Home: Ljós in the middle, and under him at most four cards (plan v2 section 9.1). */
 export default function HomePage() {
@@ -27,12 +29,13 @@ export default function HomePage() {
   }, [])
 
   const cards = (home?.cards ?? []).slice(0, 3)
+  const met = home?.ljos.met ?? true
   return (
     <main className="home">
       <Ljos state={home?.ljos.state ?? 'listening'} glow={home?.ljos.glow ?? 0.3} size={220} />
-      <h1 className="home-greeting">{GREETING}</h1>
+      <h1 className="home-greeting">{met ? GREETING : NOT_MET}</h1>
       <Link to="/talk" className="button-link home-talk">
-        Talk with Ljós
+        {met ? 'Talk with Ljós' : 'Meet Ljós'}
       </Link>
       <ul className="home-cards" aria-label="For today">
         {cards.map((card) => (

@@ -1,9 +1,10 @@
 import { expect, test } from '@playwright/test'
 
-import { signIn, waitForApi } from './helpers.ts'
+import { meetLjos, signIn, waitForApi } from './helpers.ts'
 
 test.beforeAll(async ({ request }) => {
   await waitForApi(request)
+  await meetLjos(request)
 })
 
 // Invented throughout. The scripted wording is a draft the owner has not reviewed, so

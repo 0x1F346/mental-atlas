@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-import { signIn, waitForApi } from './helpers.ts'
+import { meetLjos, signIn, waitForApi } from './helpers.ts'
 
 // What the scripted model says when it has no script (atlas.providers.fakes).
 const SCRIPTED_REPLY = 'I am listening. Tell me more when you are ready.'
 
 test.beforeAll(async ({ request }) => {
   await waitForApi(request)
+  await meetLjos(request)
 })
 
 test('a conversation with Ljós runs, is stored and can be ended', async ({ page }) => {

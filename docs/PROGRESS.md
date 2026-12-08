@@ -3,8 +3,8 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: none. M12-T1 is done as a placeholder persona (D-096). The rest of M12 waits for the owner's word.
-- Next step for Claude Code: M12-T2 (the first meeting) when the owner allows work past the Stage A gate.
+- Current task: M12, on the branch `m12-character`. On 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens (D-097). T2 is done; T3 is next.
+- Next step for Claude Code: M12-T3 to T7, one commit each, then stop for the owner's review at the end of M12.
 - Next step for the owner: test the night's work on the dev stack; then items 30 to 38 under "Needs the owner".
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
@@ -144,7 +144,12 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 
 ### M12 Character, first meeting and return
 - [x] M12-T1: Placeholder persona `persona_v1.md`, drafted from `docs/LJOS.md` at the owner's request; the owner's line-by-line review is deferred (D-096).
-- [ ] M12-T2 to T7: wait for the owner's word.
+- [x] M12-T2: The first meeting: Ljós speaks first with a scripted opening, asks at most five questions (held by code), says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map (D-097).
+- [ ] M12-T3: Playback, `statement_reviews`, and the limits in 8.5.
+- [ ] M12-T4: `/atlas/noted` with confirm, correct and remove.
+- [ ] M12-T5: The return greeting from the four sources in 8.9.
+- [ ] M12-T6: Guardrail classifiers from 8.7 with fixtures for each rule.
+- [ ] M12-T7: Region light on `/map` and in the renderer.
 
 ### M11 Memory and grounded replies: done, merged 2026-12-07
 - [x] M11-T1: Retrieval: the message embedded, nearest statements and concepts, one step through the graph, quotes.

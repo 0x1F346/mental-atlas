@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { signIn, waitForApi } from './helpers.ts'
+import { meetLjos, signIn, waitForApi } from './helpers.ts'
 
 /** Whether the page is wider than its window, which would mean sideways scrolling. */
 async function overflows(page: Page): Promise<boolean> {
@@ -9,6 +9,7 @@ async function overflows(page: Page): Promise<boolean> {
 
 test.beforeAll(async ({ request }) => {
   await waitForApi(request)
+  await meetLjos(request)
 })
 
 for (const width of [1440, 390]) {

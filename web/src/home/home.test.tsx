@@ -53,3 +53,11 @@ test('nothing on home counts visits or days', async () => {
   await screen.findByRole('img', { name: 'Ljós, listening' })
   expect(document.body.textContent).not.toMatch(/streak|days in a row|last visit|\d/i)
 })
+
+test('someone who has not met Ljós is offered the meeting', async () => {
+  stubHome(200, { ljos: { state: 'listening', glow: 0.15, met: false }, cards: [] })
+  show()
+  expect(await screen.findByRole('link', { name: 'Meet Ljós' })).toHaveAttribute('href', '/talk')
+  expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Good to see you.')
+  expect(screen.queryByRole('link', { name: 'Talk with Ljós' })).toBeNull()
+})

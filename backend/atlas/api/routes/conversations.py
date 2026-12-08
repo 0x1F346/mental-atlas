@@ -95,6 +95,8 @@ class TurnOut(BaseModel):
     offers_plan: bool = False
     # What a reply rests on. Items deleted since are left out.
     cited: list[CitedOut] = Field(default_factory=list)
+    # The turn is the first meeting's fixed line saying what he heard is going on the map.
+    handover: bool = False
 
 
 class ConversationOut(BaseModel):
@@ -107,6 +109,10 @@ class ConversationOut(BaseModel):
     source_id: uuid.UUID | None = None
     # What Ljós heard is waiting for the owner in the review window.
     review_waiting: bool = False
+    # Something from this conversation has been committed to the atlas.
+    on_map: bool = False
+    # This is the conversation in which the owner met Ljós.
+    first_meeting: bool = False
 
 
 class ConversationDetail(ConversationOut):
@@ -118,6 +124,15 @@ class ConversationStart(BaseModel):
     state: LjosState | None = None
     # Where in the space the conversation was opened from, such as "home".
     opened_from: str | None = Field(default=None, max_length=40)
+    # "first_meeting": if the owner has not met Ljós, a new conversation begins with his
+    # introduction. It changes nothing once they have met.
+    opening: Literal["first_meeting"] | None = None
+
+
+class CompanionOut(BaseModel):
+    """Where the owner and Ljós stand: not met, meeting now, or met."""
+
+    onboarding_stage: Literal["new", "meeting", "met"]
 
 
 class TurnIn(BaseModel):
@@ -150,6 +165,8 @@ def _turn(turn: ConversationTurn, db: Session | None = None) -> TurnOut:
         created_at=turn.created_at,
         script=script_of(turn.prompt_version) if turn.role == conversations.LJOS else None,
         offers_plan=turn.offers_plan,
+        handover=turn.role == conversations.LJOS
+        and turn.prompt_version == conversations.HANDOVER_VERSION,
     )
 
 
@@ -236,12 +253,29 @@ def _waiting(db: Session) -> set[uuid.UUID]:
     )
 
 
+def _committed(db: Session) -> set[uuid.UUID]:
+    """The chat sources with at least one statement in the atlas."""
+    return set(
+        db.scalars(
+            select(Statement.source_id)
+            .join(Source, Source.id == Statement.source_id)
+            .where(Source.kind == SourceKind.CHAT.value)
+            .distinct()
+        )
+    )
+
+
 def _summary(
-    conversation: Conversation, turn_count: int, waiting: set[uuid.UUID]
+    conversation: Conversation,
+    turn_count: int,
+    waiting: set[uuid.UUID],
+    committed: set[uuid.UUID],
 ) -> ConversationOut:
     return ConversationOut(
         source_id=conversation.source_id,
         review_waiting=conversation.source_id in waiting,
+        on_map=conversation.source_id in committed,
+        first_meeting=conversations.is_first_meeting(conversation),
         id=conversation.id,
         started_at=conversation.started_at,
         ended_at=conversation.ended_at,
@@ -253,7 +287,7 @@ def _summary(
 def _detail(db: Session, conversation: Conversation) -> ConversationDetail:
     turns = conversations.turns_of(db, conversation.id)
     return ConversationDetail(
-        **_summary(conversation, len(turns), _waiting(db)).model_dump(),
+        **_summary(conversation, len(turns), _waiting(db), _committed(db)).model_dump(),
         turns=[_turn(turn, db) for turn in turns],
     )
 
@@ -269,7 +303,7 @@ def start_conversation(
     """The conversation of this sitting: the open one if there is one (200), otherwise a
     new one (201)."""
     conversation, created = conversations.start(
-        db, auth.user_id, state=body.state, opened_from=body.opened_from
+        db, auth.user_id, state=body.state, opened_from=body.opened_from, opening=body.opening
     )
     if created:
         response.status_code = 201
@@ -287,8 +321,8 @@ def list_conversations(db: CompanionDb) -> list[ConversationOut]:
         ).all()
     )
     rows = db.scalars(select(Conversation).order_by(Conversation.started_at.desc())).all()
-    waiting = _waiting(db)
-    return [_summary(row, counts.get(row.id, 0), waiting) for row in rows]
+    waiting, committed = _waiting(db), _committed(db)
+    return [_summary(row, counts.get(row.id, 0), waiting, committed) for row in rows]
 
 
 @router.get("/conversations/{conversation_id}")
@@ -357,6 +391,12 @@ def _event(user_id: uuid.UUID, event: Event) -> TurnEvent:
     )
 
 
+@router.get("/companion")
+def get_companion(auth: AuthDep, db: CompanionDb) -> CompanionOut:
+    stage: Any = conversations.companion_state(db, auth.user_id).onboarding_stage
+    return CompanionOut(onboarding_stage=stage)
+
+
 @router.get("/companion/notes")
 def list_notes(db: CompanionDb) -> list[NoteOut]:
     """What Ljós noted, newest first: nothing he keeps is hidden from the owner."""
@@ -385,7 +425,8 @@ def end_conversation(
     conversation_id: uuid.UUID, auth: AuthDep, db: CompanionDb
 ) -> ConversationDetail:
     try:
-        conversation = conversations.end(db, conversations.get(db, conversation_id))
+        conversation = conversations.get(db, conversation_id)
+        conversations.finish(db, conversation)
     except ConversationError as error:
         raise _refuse(error) from error
     log.info("conversation.ended", conversation_id=str(conversation_id))

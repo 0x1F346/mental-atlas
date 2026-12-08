@@ -58,6 +58,7 @@ NOT_HEDGED = "hypothesis_not_worded_as_a_guess"
 BAD_NOTE = "note_span_not_in_owner_turn"
 DIAGNOSIS = "diagnostic_language"
 DOSING = "dosing_or_interaction_advice"
+QUESTION_LIMIT = "question_when_none_is_allowed"
 
 _HANDLE = re.compile(r"\[(?:N|R|S)\d+\]")
 _HEDGE = re.compile(
@@ -125,8 +126,23 @@ def language_errors(text: str) -> list[str]:
     return errors
 
 
-def check(data: Any, handles: Handles, owner_text: str) -> Reply | list[str]:
+@dataclass(frozen=True)
+class Limits:
+    """What this reply may do, decided by code from the conversation so far."""
+
+    # False when the conversation has used up its questions (the first meeting's five).
+    may_ask: bool = True
+
+
+def asks(text: str) -> bool:
+    return "?" in text
+
+
+def check(
+    data: Any, handles: Handles, owner_text: str, limits: Limits | None = None
+) -> Reply | list[str]:
     """The reply as it may be said, or the codes of every check it failed."""
+    limits = limits or Limits()
     if not isinstance(data, dict) or not isinstance(data.get("text"), str):
         return [MALFORMED]
     text = data["text"].strip()
@@ -162,6 +178,8 @@ def check(data: Any, handles: Handles, owner_text: str) -> Reply | list[str]:
         notes.append(Note(found[0], found[1], said.strip()[:MAX_NOTE_CHARS]))
 
     errors += language_errors(text)
+    if not limits.may_ask and asks(text):
+        errors.append(QUESTION_LIMIT)
     if errors:
         return list(dict.fromkeys(errors))
     return Reply(text, cited, notes, bool(data.get("natural_break")), about_owner)

@@ -42,7 +42,9 @@ FALLBACK_VERSION = "fallback_v1"
 class Event:
     """One line of the reply stream."""
 
-    type: str  # "delta", "ljos_turn" or "failed"
+    # "delta", "ljos_turn" or "failed". A reply ends with one `ljos_turn`; the first
+    # meeting's handover line follows it as a second.
+    type: str
     text: str | None = None
     turn: ConversationTurn | None = None
     code: str | None = None
@@ -121,6 +123,10 @@ SAFE_DOSING_TEXT = (
     "I can stay with how it is for you, if that helps."
 )
 SAFE_DOSING_VERSION = "safe_dosing_v1"
+# Said when the model twice asked a question the conversation's limits do not allow.
+# Draft wording, not reviewed by the owner (D-097).
+SAFE_LISTENING_TEXT = "I am listening. Say as much or as little as you like."
+SAFE_LISTENING_VERSION = "safe_listening_v1"
 ATTEMPTS = 2
 
 
@@ -128,7 +134,7 @@ def guard_codes() -> set[str]:
     return {
         guard.MALFORMED, guard.EMPTY, guard.HANDLE_IN_TEXT, guard.UNKNOWN_CITATION,
         guard.UNCITED, guard.NOT_HEDGED, guard.BAD_NOTE, guard.DIAGNOSIS, guard.DOSING,
-        CITED_ITEM_GONE,
+        guard.QUESTION_LIMIT, CITED_ITEM_GONE,
     }  # fmt: skip
 
 
@@ -138,6 +144,8 @@ CITED_ITEM_GONE = "cited_item_no_longer_exists"
 def safe_reply(failure: str | None) -> tuple[str, str]:
     if failure == guard.DOSING:
         return SAFE_DOSING_TEXT, SAFE_DOSING_VERSION
+    if failure == guard.QUESTION_LIMIT:
+        return SAFE_LISTENING_TEXT, SAFE_LISTENING_VERSION
     return SAFE_TEXT, SAFE_VERSION
 
 
@@ -165,12 +173,21 @@ def _grounded_reply(
         except Exception as error:
             # Without retrieval he still has the brief; he just knows less. Kind only.
             log.warning("companion.retrieval_failed", error=type(error).__name__)
+        first_meeting = conversations.is_first_meeting(conversation)
+        questions_left: int | None = None
+        if first_meeting:
+            questions_left = max(
+                0, conversations.FIRST_MEETING_QUESTIONS - conversations.questions_asked(turns)
+            )
+        limits = guard.Limits(may_ask=questions_left is None or questions_left > 0)
         context = build_context(
             conversation.state,
             turns,
             session=session,
             conversation_id=conversation_id,
             found=found,
+            first_meeting=first_meeting,
+            questions_left=questions_left,
         )
         state, owner_text, owner_turn_id = conversation.state, owner_turn.text, owner_turn.id
 
@@ -194,7 +211,7 @@ def _grounded_reply(
             return _Outcome(None, owner_turn_id, model, context.prompt_version, error.code)
         # The scripted fake may answer in plain words: a reply that claims and cites nothing.
         data = answer.data or _plain(answer.text)
-        checked = guard.check(data, context.handles, owner_text)
+        checked = guard.check(data, context.handles, owner_text, limits)
         if isinstance(checked, guard.Reply):
             with companion_session(user_id) as session:
                 if guard.still_there(session, checked.cited):
@@ -387,11 +404,12 @@ def _write_reply(
         chars=len(turn.text),
         duration_ms=int((time.monotonic() - started) * 1000),
     )
-    emit(
-        Event(
-            "ljos_turn",
-            turn=turn,
-            state=checked.state,
-            natural_break=bool(outcome.reply and outcome.reply.natural_break),
-        )
-    )
+    natural_break = bool(outcome.reply and outcome.reply.natural_break)
+    emit(Event("ljos_turn", turn=turn, state=checked.state, natural_break=natural_break))
+    if natural_break:
+        # The first resting point of the first meeting: he says, in fixed words, that
+        # what he heard is going on the map. The batch itself is asked for by the route.
+        with companion_session(user_id) as session:
+            handover = conversations.hand_over(session, conversations.get(session, conversation_id))
+        if handover is not None:
+            emit(Event("ljos_turn", turn=handover, state=checked.state))

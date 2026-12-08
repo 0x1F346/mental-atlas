@@ -1057,3 +1057,22 @@ Entry format:
 - Reason: The owner's request. A persona drawn from their own documents serves the build until they refine it.
 - Approved by owner: requested 2026-12-08; the text itself not yet reviewed.
 
+
+## D-097 (2026-12-08) M12: the first meeting, playback, "What Ljós noted", the return greeting, the guardrails and region light
+
+- Context: on 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens, and asked for M12 from T2 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M12. The persona stays the placeholder of D-096. The same message left its lines on the night's findings and on D-090 to D-096 as unfilled template text, so nothing in D-090 to D-096 is recorded as approved, no finding was fixed first, and the three points it names keep their state: crisis and distress turns still reach the atlas (D-094), a reply is still shown only after its checks (D-095), and the default models are unchanged (D-090).
+- Plan v2 sections 8.5 to 8.9 leave the points below open. Each task adds its own.
+
+### M12-T2: the first meeting and the handover to the lit map
+
+- **Who starts it.** `companion_state.onboarding_stage` is `new`, `meeting` or `met`. Opening `/talk` when it is `new` starts a conversation with `opening: "first_meeting"`, and Ljós speaks first. This is the one case in which opening the page creates a conversation (D-092 said opening it creates nothing). A conversation started without that field has no introduction, so the API behaves as before for anything that does not ask to meet. An owner who already talked with him before M12 is still `new` and is met once.
+- **The opening is a script**, `first_meeting_v1.md`: two sentences on who he is and what he does with what he hears, then the owner's line from `docs/LJOS.md` section 4, "Hey, tell me about yourself!". No model writes it. **The wording of the two sentences is my draft and is not reviewed.**
+- **The model is told** that this is the first meeting (a fixed line in `context.py`, recorded on each reply as `+meeting_v1`), what he opened with, and how many questions are left. His turns before the owner's first are given as a block, because the turns sent to a model must begin with the owner's.
+- **Five questions, held by code.** A reply of his that contains a question mark counts as a question. After five, a reply with a question mark fails the check `question_when_none_is_allowed`, is asked for once more, and is then replaced by a fixed line, "I am listening. Say as much or as little as you like." (`safe_listening_v1`, my draft). The count is by question mark, so a reply with two questions in it counts once; one question per reply is M12-T3.
+- **The handover is a script too**, `handover_v1.md`, said once: at the first resting point he marks, or when the owner ends the meeting. It follows his reply as a turn of its own. The batch is queued as before (D-095). After a `distress` or `crisis` turn in the meeting the line is not said; the meeting still counts as held. A meeting ended before the owner said anything leaves him still to be met.
+- **To the map.** Under the handover line the conversation shows one link: to the review window while the batch waits there, to the map once something from the conversation is committed, and "It will be ready in a moment." before either. From that link, committing the review leads to `/atlas?arriving=<source>`, where the map says Ljós is putting it there and loads again when the worker has finished. With review off for conversations the link goes straight to the map. The dark and lit regions themselves are M12-T7.
+- **Home** says "Someone here would like to meet you." with a "Meet Ljós" button until they have met. A placeholder in the web app, like the greeting of D-091; the return greeting is M12-T5.
+- New on the API: `opening` on `POST /conversations`; `first_meeting`, `on_map` on a conversation; `handover` on a turn; `GET /companion`; `ljos.met` on `GET /home`. No migration.
+- Browser tests: `00_first_meeting.spec.ts` runs first on a fresh scratch stack; every other conversation test first meets him through the API (`meetLjos`), so each can run alone.
+- Reason: The simplest reading of section 8.5 that keeps what is fixed (the opening, the handover, the limit) in code and out of a model's hands.
+- Approved by owner: the work was asked for on 2026-12-08; none of the choices above is reviewed yet.

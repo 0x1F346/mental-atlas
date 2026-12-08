@@ -517,3 +517,37 @@ test('a quote can be removed on its own', async () => {
   expect(nth(calls, 0).url).toMatch(/\/api\/v1\/evidence\/\d$/)
   vi.unstubAllGlobals()
 })
+
+test('arriving from a commit, the map waits for the worker and then loads again', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true })
+  let status = 'processing'
+  let maps = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      let body: unknown = []
+      if (path === '/map') {
+        maps += 1
+        body = { ...MAP, landmarks: status === 'ready' ? [landmark('a')] : [] }
+      } else if (path === '/sources/s1') body = { id: 's1', status }
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  render(
+    <MemoryRouter initialEntries={['/atlas?arriving=s1']}>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('status')).toHaveTextContent('Ljós is putting what you told him on the map.')
+  expect(screen.queryByText(/Nothing on the map yet/)).toBeNull()
+  await vi.advanceTimersByTimeAsync(2_100)
+  expect(screen.getByRole('status')).toBeInTheDocument()
+  expect(maps).toBe(1)
+  status = 'ready'
+  await vi.advanceTimersByTimeAsync(2_100)
+  await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+  await waitFor(() => expect(maps).toBe(2))
+  vi.useRealTimers()
+  vi.unstubAllGlobals()
+})

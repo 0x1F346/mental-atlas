@@ -65,6 +65,25 @@
         "title": "CitedOut",
         "type": "object"
       },
+      "CompanionOut": {
+        "description": "Where the owner and Lj\u00f3s stand: not met, meeting now, or met.",
+        "properties": {
+          "onboarding_stage": {
+            "enum": [
+              "new",
+              "meeting",
+              "met"
+            ],
+            "title": "Onboarding Stage",
+            "type": "string"
+          }
+        },
+        "required": [
+          "onboarding_stage"
+        ],
+        "title": "CompanionOut",
+        "type": "object"
+      },
       "ComparisonOut": {
         "properties": {
           "concepts": {
@@ -293,10 +312,20 @@
             ],
             "title": "Ended At"
           },
+          "first_meeting": {
+            "default": false,
+            "title": "First Meeting",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "on_map": {
+            "default": false,
+            "title": "On Map",
+            "type": "boolean"
           },
           "review_waiting": {
             "default": false,
@@ -367,10 +396,20 @@
             ],
             "title": "Ended At"
           },
+          "first_meeting": {
+            "default": false,
+            "title": "First Meeting",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "on_map": {
+            "default": false,
+            "title": "On Map",
+            "type": "boolean"
           },
           "review_waiting": {
             "default": false,
@@ -432,6 +471,18 @@
               }
             ],
             "title": "Opened From"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "const": "first_meeting",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opening"
           },
           "state": {
             "anyOf": [
@@ -1182,6 +1233,11 @@
           "glow": {
             "title": "Glow",
             "type": "number"
+          },
+          "met": {
+            "default": true,
+            "title": "Met",
+            "type": "boolean"
           },
           "state": {
             "enum": [
@@ -4054,6 +4110,11 @@
             "title": "Created At",
             "type": "string"
           },
+          "handover": {
+            "default": false,
+            "title": "Handover",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -4248,6 +4309,37 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/companion": {
+      "get": {
+        "operationId": "get_companion_api_v1_companion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompanionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Companion",
+        "tags": [
+          "conversations"
         ]
       }
     },

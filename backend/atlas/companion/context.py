@@ -41,6 +41,22 @@ STATE_LINES = {
         "No exclamation marks."
     ),
 }
+# Said to the model for the whole of the first meeting (plan v2 section 8.5). Rules for
+# this one conversation, not persona text; code enforces the count of questions.
+FIRST_MEETING_VERSION = "meeting_v1"
+FIRST_MEETING_LINE = (
+    "This is your first meeting with the owner. You have introduced yourself and asked "
+    "them to tell you about themselves. You know nothing about them yet. Follow what "
+    "they offer. Keep to light things: work, what they enjoy, who is around, daily "
+    "life. Do not ask for facts one after another. When they have told you a few "
+    "things and the talk comes to rest, mark `natural_break`."
+)
+QUESTIONS_LEFT_LINE = "You may ask at most {left} more question(s) in this meeting."
+NO_QUESTIONS_LINE = (
+    "You have asked all the questions this meeting allows. Ask nothing more: no "
+    "question mark in your reply. Reflect what you heard and leave room."
+)
+OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
 
 
@@ -147,16 +163,39 @@ def build_context(
     session: Session | None = None,
     conversation_id: object = None,
     found: Retrieved | None = None,
+    first_meeting: bool = False,
+    questions_left: int | None = None,
 ) -> Context:
     """The blocks for one reply. The turns sent begin with one of the owner's, as the
-    model expects. Without a session only the standing blocks and the turns are built."""
-    recent = sorted(turns, key=lambda turn: turn.idx)[-RECENT_TURNS:]
+    model expects; what Ljós said before the owner's first turn is given as a block.
+    Without a session only the standing blocks and the turns are built.
+
+    `questions_left` is how many more questions this conversation allows him, when it
+    has a limit."""
+    ordered = sorted(turns, key=lambda turn: turn.idx)
+    opened = []
+    for turn in ordered:
+        if turn.role == "owner":
+            break
+        opened.append(turn.text)
+    recent = ordered[-RECENT_TURNS:]
     while recent and recent[0].role != "owner":
         recent = recent[1:]
     handles = Handles()
+    rules = [STATE_LINES[state]]
+    if first_meeting:
+        rules.append(FIRST_MEETING_LINE)
+    if questions_left is not None:
+        rules.append(
+            QUESTIONS_LEFT_LINE.format(left=questions_left)
+            if questions_left > 0
+            else NO_QUESTIONS_LINE
+        )
+    if opened:
+        rules.append(f"{OPENED_LINE}\n" + "\n".join(opened))
     system = [
         TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True),
-        TextBlock(f"{STATE_LINES[state]}\n\n{load_prompt(GROUNDING, GROUNDING_VERSION)}"),
+        TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
     ]
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
@@ -174,6 +213,7 @@ def build_context(
         prompt_version=(
             f"{prompt_version(STANDING, STANDING_VERSION)}+"
             f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
+            + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
         ),
         handles=handles,
     )

@@ -55,6 +55,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Companion */
+        get: operations["get_companion_api_v1_companion_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companion/notes": {
         parameters: {
             query?: never;
@@ -901,6 +918,17 @@ export interface components {
             /** Status */
             status?: string | null;
         };
+        /**
+         * CompanionOut
+         * @description Where the owner and Ljós stand: not met, meeting now, or met.
+         */
+        CompanionOut: {
+            /**
+             * Onboarding Stage
+             * @enum {string}
+             */
+            onboarding_stage: "new" | "meeting" | "met";
+        };
         /** ComparisonOut */
         ComparisonOut: {
             concepts: components["schemas"]["ConceptDiff"];
@@ -985,10 +1013,20 @@ export interface components {
             /** Ended At */
             ended_at: string | null;
             /**
+             * First Meeting
+             * @default false
+             */
+            first_meeting: boolean;
+            /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * On Map
+             * @default false
+             */
+            on_map: boolean;
             /**
              * Review Waiting
              * @default false
@@ -1016,10 +1054,20 @@ export interface components {
             /** Ended At */
             ended_at: string | null;
             /**
+             * First Meeting
+             * @default false
+             */
+            first_meeting: boolean;
+            /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * On Map
+             * @default false
+             */
+            on_map: boolean;
             /**
              * Review Waiting
              * @default false
@@ -1044,6 +1092,8 @@ export interface components {
         ConversationStart: {
             /** Opened From */
             opened_from?: string | null;
+            /** Opening */
+            opening?: "first_meeting" | null;
             /** State */
             state?: ("listening" | "curious" | "playful" | "quiet") | null;
         };
@@ -1329,6 +1379,11 @@ export interface components {
         LjosOut: {
             /** Glow */
             glow: number;
+            /**
+             * Met
+             * @default true
+             */
+            met: boolean;
             /**
              * State
              * @enum {string}
@@ -2383,6 +2438,11 @@ export interface components {
              */
             created_at: string;
             /**
+             * Handover
+             * @default false
+             */
+            handover: boolean;
+            /**
              * Id
              * Format: uuid
              */
@@ -2510,6 +2570,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_companion_api_v1_companion_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanionOut"];
                 };
             };
             /** @description Client Error */

@@ -2830,6 +2830,11 @@ a.quiet-link {
   font-size: 0.9rem;
 }
 
+.turn-wait {
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
 /* --- What a reply rests on (M11) ------------------------------------------ */
 
 .turn-cited {
