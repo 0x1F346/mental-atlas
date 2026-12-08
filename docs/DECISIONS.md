@@ -1245,6 +1245,7 @@ Entry format:
 - **What is accepted**: JPEG, PNG, WebP and GIF, up to 7 MB (the provider's limit is 10 MB once encoded). The browser first redraws a picture to at most 2,576 pixels on its long edge, which is as much as the reader uses, and so also turns a phone's own format into JPEG where the browser can. One page per entry.
 - **Routes added**: `POST /journal` takes `way: page` with a `content_type` and returns an upload target; `POST /journal/{id}/read` queues the reading, and tries a failed one again.
 - Not built: several pages in one entry; turning or cropping the picture; reading a PDF; showing which words the owner changed.
+- Added 2026-12-08, after the owner's word: the smoke check was run once and passed. `claude-sonnet-5-5` took the blank image and answered `[no text]`, as the prompt asks. That shows the adapter and the request shape work; it says nothing about handwriting.
 
 ### M14-T5: dropping a file
 
