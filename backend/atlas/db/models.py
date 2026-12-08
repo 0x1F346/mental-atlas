@@ -303,6 +303,31 @@ class ProfileBrief(Row):
     built_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
+class QuestionCandidate(Row):
+    """Something Ljós may ask about: a part of the owner's life the atlas knows little
+    about (plan v2 section 8.5). Derived; written again by the worker after a commit or
+    an owner's change. The companion only marks one as asked."""
+
+    __tablename__ = "question_candidates"
+
+    life_area: Mapped[str]
+    # The area and the group of concept types the question is about, as "work.around".
+    topic_key: Mapped[str]
+    # 1 light, 2 feelings, 3 sensitive.
+    tier: Mapped[int] = mapped_column(SmallInteger)
+    # Why it is here, as a code: nothing is known there, or only a little.
+    reason: Mapped[str]
+    state: Mapped[str] = mapped_column(default="open", server_default="open")
+    # Its place in the queue, thinnest first.
+    rank: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    asked_at: Mapped[datetime.datetime | None]
+    # The turn of Ljós that asked it.
+    asked_turn_id: Mapped[uuid.UUID | None] = mapped_column(
+        _fk("conversation_turns.id", "SET NULL")
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+
+
 class CompanionNote(Row):
     """Something Ljós noticed in an owner turn: an exact span of it and his short note.
     Provisional until the pipeline's statement for the same words is committed."""

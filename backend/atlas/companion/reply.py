@@ -16,7 +16,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
-from atlas.companion import conversations, guard, scripts
+from atlas.companion import conversations, curiosity, guard, scripts
 from atlas.companion.context import (
     AWAITING_LINE,
     NO_PLAYBACKS_LINE,
@@ -332,6 +332,10 @@ def _store_notes(
                 # The owner's own turn is the answer; the model only read which it was.
                 answered.verdict = reply.playback_answer
                 answered.verdict_turn_id = owner_turn_id
+        if reply.asked is not None:
+            # The candidate he asked about leaves the queue. One the planner has taken
+            # away in the meantime is simply not marked.
+            curiosity.mark_asked(session, reply.asked.id, reply_turn_id)
         conversation = conversations.get(session, conversation_id)
         conversation.state = conversations.decide_state(conversation.state, reply.proposed_state)
         return conversation.state

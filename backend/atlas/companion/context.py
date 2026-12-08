@@ -6,8 +6,11 @@ what was found for this message. Every item in them carries a handle, and the ha
 are the only things a reply may cite. The atlas blocks share one token budget; when it
 is short, what was found for the message is kept and the brief is cut first.
 
+In the curious state the curiosity block follows: at most two subjects he may ask
+about, from the queue (M15).
+
 Not built yet, because their tables are not: what is due and planned events in "now"
-(M20 on), topics that are off limits and the curiosity queue (M15).
+(M20 on).
 """
 
 import datetime
@@ -17,6 +20,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.companion import curiosity
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import CHECK_IN, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -28,7 +32,7 @@ from atlas.providers.base import ChatMessage, TextBlock
 STANDING = "persona"
 STANDING_VERSION = 1
 GROUNDING = "grounding"
-GROUNDING_VERSION = 2
+GROUNDING_VERSION = 3
 # How many of the latest turns are sent as they were said.
 RECENT_TURNS = 30
 # Tokens, estimated at four characters each, for the atlas blocks together.
@@ -252,6 +256,7 @@ def build_context(
         TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
     ]
     current: str | None = None
+    curious: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -264,6 +269,10 @@ def build_context(
         current = now_block(session, handles)
         if current:
             system.append(TextBlock(current))
+        # Only the curious state may use the queue (plan v2 section 8.6).
+        curious = curiosity.block(session, handles) if state == "curious" else None
+        if curious:
+            system.append(TextBlock(curious))
         system.append(TextBlock(retrieved))
     return Context(
         system=system,
@@ -273,6 +282,7 @@ def build_context(
             f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
             + (f"+{NOW_VERSION}" if current else "")
+            + (f"+{curiosity.VERSION}" if curious else "")
         ),
         handles=handles,
     )

@@ -20,7 +20,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.companion import handles as handle_kinds
-from atlas.companion.handles import EDGE, NODE, STATEMENT, Handles, Item
+from atlas.companion.handles import EDGE, NODE, QUESTION, STATEMENT, Handles, Item
 from atlas.db.models import CheckIn, Edge, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
 from atlas.pipeline.quotes import locate_quote
@@ -44,6 +44,7 @@ REPLY_SCHEMA: dict[str, Any] = {
         "cited",
         "notes",
         "question",
+        "asked",
         "playback_answer",
         "proposed_state",
         "natural_break",
@@ -67,6 +68,8 @@ REPLY_SCHEMA: dict[str, Any] = {
             },
         },
         "question": {"type": "string", "enum": ["none", FOLLOW, NEW_TOPIC]},
+        # `none`, or the handle of the curiosity candidate the question takes up.
+        "asked": {"type": "string"},
         "playback_answer": {"type": "string", "enum": ["none", "confirmed", "wrong", "unclear"]},
         "proposed_state": {"type": "string", "enum": ["same", *STATES]},
         "natural_break": {"type": "boolean"},
@@ -83,6 +86,7 @@ NOT_HEDGED = "hypothesis_not_worded_as_a_guess"
 BAD_NOTE = "note_span_not_in_owner_turn"
 DIAGNOSIS = "diagnostic_language"
 DOSING = "dosing_or_interaction_advice"
+UNKNOWN_ASKED = "asked_names_a_question_that_was_not_offered"
 QUESTION_LIMIT = "question_when_none_is_allowed"
 MANY_QUESTIONS = "more_than_one_question"
 QUIET_QUESTION = "question_about_a_new_subject_in_quiet_state"
@@ -102,10 +106,11 @@ LISTENING_CODES = frozenset(
         PLAYBACK_LIMIT,
         PLAYBACK_KIND,
         QUIET_HYPOTHESIS,
+        UNKNOWN_ASKED,
     }
 )
 
-_HANDLE = re.compile(r"\[(?:N|R|S|C)\d+\]")
+_HANDLE = re.compile(r"\[(?:N|R|S|C|Q)\d+\]")
 _HEDGE = re.compile(
     r"\b(might|may|maybe|perhaps|possibly|could|seems?|seemed|wonder|guess|not sure|"
     r"i think|it looks like|sounds like|if i have (?:this|that|it) right|as if)\b",
@@ -206,6 +211,8 @@ class Reply:
     playback_answer: str | None = None
     # The state the model proposes; code decides whether to take it.
     proposed_state: str | None = None
+    # The curiosity candidate the reply's question takes up, if any.
+    asked: Item | None = None
 
 
 def hedged(text: str) -> bool:
@@ -277,7 +284,8 @@ def check(
     raw = data.get("cited") or []
     for handle in raw if isinstance(raw, list) else [None]:
         item = handles.get(handle) if isinstance(handle, str) else None
-        if item is None:
+        # A curiosity candidate is a subject, not something known: it backs no claim.
+        if item is None or item.kind == QUESTION:
             errors.append(UNKNOWN_CITATION)
         elif item not in cited:
             cited.append(item)
@@ -309,6 +317,15 @@ def check(
 
     errors += language_errors(text)
     question = question_kind(text, data.get("question"))
+    asked: Item | None = None
+    named = data.get("asked")
+    if isinstance(named, str) and named.strip().lower() not in ("", "none"):
+        asked = handles.get(named)
+        if asked is None or asked.kind != QUESTION:
+            errors.append(UNKNOWN_ASKED)
+    if not question:
+        # The text decides whether anything was asked; the mark cannot say so alone.
+        asked = None
     if not limits.may_ask and question:
         errors.append(QUESTION_LIMIT)
     if text.count("?") > 1:
@@ -341,6 +358,7 @@ def check(
         question,
         answer if limits.awaiting_answer and answer in ("confirmed", "wrong") else None,
         proposed if proposed in STATES else None,
+        asked,
     )
 
 
