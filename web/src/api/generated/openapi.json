@@ -190,8 +190,20 @@
         "type": "object"
       },
       "CitedOut": {
-        "description": "An atlas item a reply rests on, as a chip that opens its evidence.",
+        "description": "What a reply rests on: an atlas item, as a chip that opens its evidence, or a\ncheck-in the owner made.",
         "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -201,7 +213,8 @@
             "enum": [
               "node",
               "edge",
-              "statement"
+              "statement",
+              "check_in"
             ],
             "title": "Kind",
             "type": "string"

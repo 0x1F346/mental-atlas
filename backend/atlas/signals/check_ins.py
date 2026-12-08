@@ -27,6 +27,11 @@ NOTE_TITLE = "Check-in note"
 CLOCK_SLACK = datetime.timedelta(minutes=5)
 # How many of the latest check-ins the owner's own tags are gathered from.
 TAG_MEMORY = 60
+# A low check-in (plan v2 section 8.6): mood at or under this, by the owner's word on
+# 2026-12-08 (D-098). Energy alone never makes one.
+LOW_MOOD = 2
+# How long the latest check-in speaks for how the owner is now.
+LOW_HOLDS = datetime.timedelta(hours=12)
 
 
 class CheckInError(Exception):
@@ -122,3 +127,16 @@ def known_tags(session: Session) -> list[str]:
         select(CheckIn.tags).order_by(CheckIn.at.desc(), CheckIn.id.desc()).limit(TAG_MEMORY)
     )
     return list(dict.fromkeys(tag for tags in rows for tag in tags))
+
+
+def is_low(row: CheckIn) -> bool:
+    return row.mood <= LOW_MOOD
+
+
+def low_now(session: Session, now: datetime.datetime) -> bool:
+    """Whether the owner's latest check-in is a low one and still recent. A later
+    check-in that is not low ends it. Read from the row as entered; nothing is inferred."""
+    latest = session.scalars(
+        select(CheckIn).order_by(CheckIn.at.desc(), CheckIn.id.desc()).limit(1)
+    ).first()
+    return latest is not None and is_low(latest) and now - latest.at < LOW_HOLDS

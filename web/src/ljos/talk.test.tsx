@@ -446,3 +446,36 @@ test('the check-in control opens in the conversation and closes once saved', asy
   expect(calls).not.toContain('POST /conversations')
   expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
 })
+
+test('after a low check-in the page follows him to quiet, and a cited check-in is named', async () => {
+  let checkedIn = false
+  const cited = [{ kind: 'check_in', id: 'k1', label: 'Your check-in', at: AT }]
+  stub({
+    // The server decides his state from the number entered; the page only reads it.
+    'GET /conversations/c1': () =>
+      json({
+        ...OPEN,
+        state: checkedIn ? 'quiet' : 'listening',
+        turns: [turn(0, 'owner', 'Hello.'), { ...turn(1, 'ljos', 'You put your energy at two.'), cited }],
+      }),
+    'GET /check-ins': () => json({ check_ins: [], tags: [] }),
+    'POST /check-ins': () => {
+      checkedIn = true
+      return json(
+        { id: 'k2', at: AT, mood: 1, energy: 2, sleep_hours: null, sleep_quality: null, tags: [], note_source_id: null },
+        201,
+      )
+    },
+  })
+  show('/talk/c1')
+  expect(await screen.findByRole('img', { name: 'Ljós, listening' })).toBeInTheDocument()
+  // The chip of a check-in names it and when it was; it opens nothing on the map.
+  const chips = within(screen.getByRole('list', { name: 'What this rests on' }))
+  expect(chips.getByText(/^Your check-in, /)).toBeInTheDocument()
+  expect(chips.queryByRole('link')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Check in' }))
+  fireEvent.click(await screen.findByRole('radio', { name: 'Mood: Very low, 1 of 5' }))
+  fireEvent.click(screen.getByRole('radio', { name: 'Energy: Low, 2 of 5' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
+  expect(await screen.findByRole('img', { name: 'Ljós, quiet' })).toBeInTheDocument()
+})

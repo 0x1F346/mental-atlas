@@ -11,6 +11,8 @@ import { readEvents } from './stream'
 
 const REVIEW_POLL_MS = 10_000
 const FAILED = 'That did not go through. What you wrote is still in the box.'
+// When a cited check-in was made, in the owner's own time.
+const checkInTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /**
  * A conversation with Ljós, full screen (plan v2 section 10). `/talk` picks up the open
@@ -282,7 +284,10 @@ export default function TalkPage() {
                         {item.status === 'hypothesis' && <span className="cited-guess"> (a guess)</span>}
                       </Link>
                     ) : (
-                      <span className="cited-chip">{item.label}</span>
+                      <span className="cited-chip">
+                        {item.label}
+                        {item.at && `, ${checkInTime.format(new Date(item.at))}`}
+                      </span>
                     )}
                   </li>
                 ))}
@@ -331,6 +336,20 @@ export default function TalkPage() {
             onSaved={() => {
               setCheckingIn(false)
               setCheckedIn(true)
+              // A low check-in turns him quiet; the server decides, the page follows.
+              if (conversation) {
+                void api
+                  .GET('/api/v1/conversations/{conversation_id}', {
+                    params: { path: { conversation_id: conversation.id } },
+                  })
+                  .then((result) => {
+                    const state = unwrap(result).state
+                    setConversation((before) => before && { ...before, state })
+                  })
+                  .catch(() => {
+                    // The next reply carries his state as well.
+                  })
+              }
             }}
           />
         </section>

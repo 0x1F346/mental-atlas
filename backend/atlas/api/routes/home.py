@@ -17,6 +17,7 @@ from atlas.api.deps import DbDep
 from atlas.api.routes.conversations import GreetingOut, greeting_out
 from atlas.db.models import CheckIn, CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
+from atlas.signals import check_ins
 
 router = APIRouter(tags=["home"])
 
@@ -89,8 +90,15 @@ def get_home(db: DbDep, day_start: datetime.datetime | None = None) -> HomeOut:
     glow = GLOW_FLOOR + (1 - GLOW_FLOOR) * lit_share(db)
     stage = db.scalar(select(CompanionState.onboarding_stage))
     met = stage not in (None, "new")
+    # The database's clock, as the check-ins' own times are.
+    now = db.scalar(select(func.now()))
     return HomeOut(
-        ljos=LjosOut(state="listening", glow=round(glow, 3), met=met),
+        # Quiet after a low check-in, from the number the owner entered (section 8.6).
+        ljos=LjosOut(
+            state="quiet" if now is not None and check_ins.low_now(db, now) else "listening",
+            glow=round(glow, 3),
+            met=met,
+        ),
         greeting=greeting_out(db) if stage == "met" else None,
         cards=[] if checked_in_since(db, day_start) else [CHECK_IN_CARD],
     )

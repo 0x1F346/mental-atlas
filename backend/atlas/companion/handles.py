@@ -1,4 +1,4 @@
-"""Short handles for atlas items in a model's context (N1, R2, S3).
+"""Short handles for what a model may cite: atlas items (N1, R2, S3) and check-ins (C1).
 
 The model is shown a handle for every item it may cite and must cite by handle. Code
 turns a handle back into the item, so a citation of something that was never shown is
@@ -9,7 +9,9 @@ import uuid
 from dataclasses import dataclass, field
 
 NODE, EDGE, STATEMENT = "node", "edge", "statement"
-_PREFIX = {NODE: "N", EDGE: "R", STATEMENT: "S"}
+# A check-in: a signal the owner entered, the one thing outside the atlas he may cite.
+CHECK_IN = "check_in"
+_PREFIX = {NODE: "N", EDGE: "R", STATEMENT: "S", CHECK_IN: "C"}
 
 
 @dataclass(frozen=True)

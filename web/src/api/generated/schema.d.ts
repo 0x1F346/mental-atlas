@@ -1024,9 +1024,12 @@ export interface components {
         };
         /**
          * CitedOut
-         * @description An atlas item a reply rests on, as a chip that opens its evidence.
+         * @description What a reply rests on: an atlas item, as a chip that opens its evidence, or a
+         *     check-in the owner made.
          */
         CitedOut: {
+            /** At */
+            at?: string | null;
             /**
              * Id
              * Format: uuid
@@ -1036,7 +1039,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "node" | "edge" | "statement";
+            kind: "node" | "edge" | "statement" | "check_in";
             /** Label */
             label: string;
             /** Node Id */

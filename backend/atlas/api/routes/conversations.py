@@ -22,6 +22,7 @@ from atlas.companion.reply import Event, reply_events
 from atlas.companion.scripts import script_of
 from atlas.companion.session import companion_session
 from atlas.db.models import (
+    CheckIn,
     CompanionNote,
     Conversation,
     ConversationTurn,
@@ -60,14 +61,17 @@ CompanionDb = Annotated[Session, Depends(companion_db)]
 
 
 class CitedOut(BaseModel):
-    """An atlas item a reply rests on, as a chip that opens its evidence."""
+    """What a reply rests on: an atlas item, as a chip that opens its evidence, or a
+    check-in the owner made."""
 
-    kind: Literal["node", "edge", "statement"]
+    kind: Literal["node", "edge", "statement", "check_in"]
     id: uuid.UUID
     label: str
     status: str | None = None
     # The concept to open on the map: the item itself, or the concept a quote supports.
     node_id: uuid.UUID | None = None
+    # When a cited check-in was made, for the chip to show in the owner's own time.
+    at: datetime.datetime | None = None
 
 
 class NoteOut(BaseModel):
@@ -240,6 +244,10 @@ def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
                         node_id=node_id,
                     )
                 )  # fmt: skip
+        elif kind == "check_in":
+            at = db.scalar(select(CheckIn.at).where(CheckIn.id == item_id))
+            if at is not None:
+                out.append(CitedOut(kind="check_in", id=item_id, label="Your check-in", at=at))
     return out
 
 

@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
+from atlas.companion import conversations
 from atlas.db.models import CheckIn
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
@@ -86,6 +87,10 @@ def create_check_in(
         )
     except check_ins.CheckInError as error:
         raise ApiError(422, error.code, error.message) from error
+    if check_ins.is_low(row) and check_ins.low_now(db, now):
+        # A low check-in turns Ljós quiet in a conversation that is open (section 8.6).
+        # Code does this from the number the owner entered; no model is asked.
+        conversations.quiet_for_low_check_in(db)
     # Never the numbers, the tags or the note: only that one was made.
     log.info("check_in.recorded", check_in_id=str(row.id), note=row.note_source_id is not None)
     return _out(row)

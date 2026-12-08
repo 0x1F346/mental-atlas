@@ -1173,3 +1173,20 @@ Entry format:
 - **Reading it.** A legend names the two series, and the marks differ in shape as well as colour (a circle for mood, a square for energy). The pointer, a touch or the arrow keys pick the nearest check-in; one line above the plot then gives its time and both values with their words. "As a table" under the chart holds every value, with sleep and tags, so nothing depends on hovering or on colour. Sleep is in the table only; a second chart for it is not built.
 - **Colours.** Mood is the accent green and energy the violet already used for a third voice, under two new token names, `--chart-1` and `--chart-2`. No new colour is added. The pair was checked with a palette validator on the dark ground: it passes for separation under colour-blindness, for chroma and for contrast, and is brighter than that tool's band for chart colours, as every colour of this design is. Green with the pollen yellow was tried first and failed the separation check.
 - Not built: a chart for sleep or tags; a custom date range; zoom.
+
+### M13-T4: check-ins in the "Now" block, and the low check-in rule
+
+- **Two points settled by the owner on 2026-12-08, asked before the task was built:**
+  1. Plan v2 section 8.3 puts the latest check-ins in the "Now" block sent to Ljós's model; section 14 says signals are never sent to a provider unless the owner raises them. **For check-ins, numbers only are sent**: the time, mood, energy and sleep. The tags and the note are never in a model request. A note reaches him only through the atlas, after the owner's review. Section 14 still holds for every other signal.
+  2. **A low check-in is mood 1 or 2.** Energy alone never makes one.
+- **The "Now" block** (`now_v1`, added to the reply's recorded prompt version when present): the last three check-ins of the last seven days, newest first, one line each. With no recent check-in there is no block and no word about it; the model is never told of a gap. The first meeting has the block like any conversation if a check-in exists. The block's heading tells the model to say only what the numbers say: no cause, no trend, no conclusion, no advice. **That wording is my draft and is not reviewed, and no code checks that a reply keeps to it.** `grounding_v2.md` is unchanged.
+- **A check-in can be cited** (rule 14). Each line has a handle (`C1`), as atlas items have. A reply marked as about the owner must cite something it was shown; a cited check-in is read again before the reply is stored and must be the owner's own. Under the reply the chip reads "Your check-in" with its time and opens nothing. The limit of D-095 stands: a claim the model neither marks nor cites is not caught by code.
+- **The low check-in rule is code and asks no model** (rule 15). It reads the owner's latest check-in: if that one is low and less than 12 hours old, then
+  - home shows Ljós quiet;
+  - a conversation started without a state chosen begins quiet;
+  - a conversation open when the check-in is made turns quiet at once;
+  - his first reply in that state offers the bad-day plan, once in the conversation, as a low day found by the safety check does (section 8.6).
+- **What ends it:** a later check-in that is not low, or the 12 hours. A low check-in entered for an earlier time, more than 12 hours back, turns nothing quiet. The 12 hours is my choice: long enough to cover the day it was made on, short enough that yesterday evening does not decide this afternoon.
+- **The owner can still pick his state by hand** when starting a conversation, and that wins. Nothing a model proposes brings him out of quiet (`decide_state`, unchanged).
+- **No safety script or threshold was changed.** The safety check of M9 runs as before on every turn; a low check-in is not a crisis or distress class and uses no script. The model still writes the reply, in quiet state.
+- Not built: what is due today, planned events in the next week and time away in the "Now" block (they come with their own tools; time away is never sent, D-097); a check-in opened by Ljós himself.

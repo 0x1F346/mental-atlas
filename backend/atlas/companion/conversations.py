@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from atlas.companion.prompts import load_prompt, prompt_version
 from atlas.db.models import CompanionState, Conversation, ConversationTurn
+from atlas.signals import check_ins
 
 OWNER = "owner"
 LJOS = "ljos"
@@ -179,9 +180,11 @@ def start(
     marker = companion_state(session, user_id)
     if current is None:
         meets = opening == FIRST_MEETING and marker.onboarding_stage == NEW
+        # A low check-in starts him quiet (plan v2 section 8.6), unless the owner picks.
+        low = state is None and check_ins.low_now(session, now)
         current = Conversation(
             user_id=user_id,
-            state=state or "listening",
+            state=state or ("quiet" if low else "listening"),
             opened_from=FIRST_MEETING if meets else opened_from,
         )
         session.add(current)
@@ -254,3 +257,15 @@ def add_owner_turn(session: Session, conversation_id: uuid.UUID, text: str) -> C
     if len(cleaned) > MAX_TURN_CHARS:
         raise ConversationError(422, "turn_too_long", "That is too long for one message.")
     return add_turn(session, conversation, OWNER, cleaned, input_mode="typed")
+
+
+def quiet_for_low_check_in(session: Session) -> int:
+    """Move the open conversations to quiet after a low check-in. Returns how many.
+    The owner can still pick another state by hand afterwards."""
+    rows = session.scalars(
+        select(Conversation).where(Conversation.ended_at.is_(None), Conversation.state != "quiet")
+    ).all()
+    for conversation in rows:
+        conversation.state = "quiet"
+    session.flush()
+    return len(rows)

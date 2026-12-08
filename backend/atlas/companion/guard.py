@@ -19,8 +19,9 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from atlas.companion import handles as handle_kinds
 from atlas.companion.handles import EDGE, NODE, STATEMENT, Handles, Item
-from atlas.db.models import Edge, Node, Statement
+from atlas.db.models import CheckIn, Edge, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
 from atlas.pipeline.quotes import locate_quote
 
@@ -104,7 +105,7 @@ LISTENING_CODES = frozenset(
     }
 )
 
-_HANDLE = re.compile(r"\[(?:N|R|S)\d+\]")
+_HANDLE = re.compile(r"\[(?:N|R|S|C)\d+\]")
 _HEDGE = re.compile(
     r"\b(might|may|maybe|perhaps|possibly|could|seems?|seemed|wonder|guess|not sure|"
     r"i think|it looks like|sounds like|if i have (?:this|that|it) right|as if)\b",
@@ -355,5 +356,9 @@ def still_there(session: Session, items: list[Item]) -> bool:
         NODE: session.scalars(select(Node.id).where(Node.id.in_(ids(NODE)), Node.state == active)),
         EDGE: session.scalars(select(Edge.id).where(Edge.id.in_(ids(EDGE)), Edge.state == active)),
         STATEMENT: session.scalars(select(Statement.id).where(Statement.id.in_(ids(STATEMENT)))),
+        # Named through its module: every lower-case constant here is a refusal code.
+        handle_kinds.CHECK_IN: session.scalars(
+            select(CheckIn.id).where(CheckIn.id.in_(ids(handle_kinds.CHECK_IN)))
+        ),
     }
     return all(set(rows) == ids(kind) for kind, rows in found.items())
