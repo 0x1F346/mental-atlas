@@ -5,7 +5,7 @@
 # To change it: get the owner's approval, edit this file, raise `version`,
 # run `make generate`, and add a migration.
 
-version: 4
+version: 5
 
 # ---------------------------------------------------------------------------
 # Node types
@@ -272,6 +272,7 @@ enums:
       journal: Text written by the owner.
       archive: An item from an existing archive (bulk import, phase 2).
       chat: A conversation with Ljós. Only the owner's turns become segments.
+      check_in: The free-text note on a check-in. The numbers are a signal and are not in it.
   source_status:
     meaning: Where a source is in the pipeline.
     values:

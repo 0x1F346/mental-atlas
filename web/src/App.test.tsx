@@ -24,7 +24,8 @@ test('shows the app when signed in', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (request: Request) => {
-      const url = request.url
+      // Without the query: home is asked for with the day's start.
+      const url = new URL(request.url).pathname
       const body = url.endsWith('/auth/me')
         ? { id: 'u1', email: 'owner@example.com', csrf_token: 't' }
         : url.endsWith('/home')

@@ -1,11 +1,12 @@
 """Everything the home page needs in one document (plan v2 sections 7 and 9.1).
 
-For now: Ljós's state and how brightly he glows. His glow shows what he knows, as the
-share of the owner's life areas that hold at least one concept. It never measures how
-the owner is doing or how often they visit (rule 17). The cards for what is due and
-what the atlas surfaced arrive with the tools that feed them.
+For now: Ljós's state, how brightly he glows, and the check-in card. His glow shows
+what he knows, as the share of the owner's life areas that hold at least one concept.
+It never measures how the owner is doing or how often they visit (rule 17). The cards
+for what is due and what the atlas surfaced arrive with the tools that feed them.
 """
 
+import datetime
 from typing import Literal
 
 from fastapi import APIRouter
@@ -14,8 +15,9 @@ from sqlalchemy import func, select
 
 from atlas.api.deps import DbDep
 from atlas.api.routes.conversations import GreetingOut, greeting_out
-from atlas.db.models import CompanionState, LifeArea, Node
+from atlas.db.models import CheckIn, CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
+from atlas.signals import check_ins
 
 router = APIRouter(tags=["home"])
 
@@ -65,13 +67,38 @@ def lit_share(db: DbDep) -> float:
     return lit / areas if areas else 0.0
 
 
+# The card that offers today's check-in. It says nothing of other days (rule 17).
+CHECK_IN_CARD = HomeCard(
+    kind="check_in",
+    title="How are you today?",
+    detail="Mood, energy and sleep, in half a minute",
+    href="/check-in",
+)
+
+
+def checked_in_since(db: DbDep, day_start: datetime.datetime | None) -> bool:
+    """Whether there is a check-in today. The browser says when its day began; without
+    that, the day is the server's (UTC)."""
+    if day_start is None or day_start.tzinfo is None:
+        now = datetime.datetime.now(datetime.UTC)
+        day_start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+    return db.scalar(select(CheckIn.id).where(CheckIn.at >= day_start).limit(1)) is not None
+
+
 @router.get("/home")
-def get_home(db: DbDep) -> HomeOut:
+def get_home(db: DbDep, day_start: datetime.datetime | None = None) -> HomeOut:
     glow = GLOW_FLOOR + (1 - GLOW_FLOOR) * lit_share(db)
     stage = db.scalar(select(CompanionState.onboarding_stage))
     met = stage not in (None, "new")
+    # The database's clock, as the check-ins' own times are.
+    now = db.scalar(select(func.now()))
     return HomeOut(
-        ljos=LjosOut(state="listening", glow=round(glow, 3), met=met),
+        # Quiet after a low check-in, from the number the owner entered (section 8.6).
+        ljos=LjosOut(
+            state="quiet" if now is not None and check_ins.low_now(db, now) else "listening",
+            glow=round(glow, 3),
+            met=met,
+        ),
         greeting=greeting_out(db) if stage == "met" else None,
-        cards=[],
+        cards=[] if checked_in_since(db, day_start) else [CHECK_IN_CARD],
     )

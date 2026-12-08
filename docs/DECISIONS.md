@@ -1057,7 +1057,6 @@ Entry format:
 - Reason: The owner's request. A persona drawn from their own documents serves the build until they refine it.
 - Approved by owner: requested 2026-12-08; the text itself not yet reviewed.
 
-
 ## D-097 (2026-12-08) M12: the first meeting, playback, "What Ljós noted", the return greeting, the guardrails and region light
 
 - Context: on 2026-12-08 the owner allowed work on Stage B and later stages before the Stage A gate opens, and asked for M12 from T2 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M12. The persona stays the placeholder of D-096. The same message left its lines on the night's findings and on D-090 to D-096 as unfilled template text, so nothing in D-090 to D-096 is recorded as approved, no finding was fixed first, and the three points it names keep their state: crisis and distress turns still reach the atlas (D-094), a reply is still shown only after its checks (D-095), and the default models are unchanged (D-090).
@@ -1136,3 +1135,58 @@ Entry format:
 - **Computed on each read, not stored.** There is nothing to migrate and nothing to go stale.
 - The legend gains "Brighter where more is known". Light is drawn only; a screen reader is told nothing about it, as it is told nothing about the regions today.
 - Not built: light that grows as the owner watches after the first meeting. The map is read again when the batch lands, and the regions are lit then.
+
+## D-098 (2026-12-08) M13: check-ins, the control, the chart and what Ljós knows of them
+
+- Context: on 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens, and asked for M13 T1 to T4 on one branch, one task per commit, on the scratch stack only, with no live call without asking, stopping at the end of M13. The `check_in` source kind was approved in D-059 and is applied here. Items 40 to 44 from M12 stay open and were not waited for.
+- Plan v2 sections 6B, 7 and 9.2 leave the points below open. Each task adds its own.
+- Approved by owner: the stage and the tasks, 2026-12-08; the choices below are for review at the end of M13.
+
+### M13-T1: the `check_in` source kind, `check_ins` and its routes
+
+- **Vocabulary version 5** adds `check_in` to `source_kind` (D-059). Migration 0020 widens the check on `sources.kind` and makes `check_ins`, with its row-level security policy in the same migration.
+- **The scales.** Mood, energy and sleep quality are whole numbers from 1 (lowest) to 5 (highest); sleep is hours from 0 to 24 to one decimal place. The plan names the columns and no scale. Five steps can be tapped with a thumb in a second and are enough to draw. The ranges are held by the API and again by check constraints.
+- **Mood and energy are needed; sleep, tags and a note are not.** The plan lists "mood, energy, sleep, optional tags, optional note". Sleep is left optional because a second check-in on the same day has nothing new to say about the night, and a check-in may be made more than once a day.
+- **Tags are the owner's own words**, up to 8 of up to 40 characters, kept as typed. There is no fixed list. `GET /check-ins` gives back the tags of the last 60 check-ins so the screen can offer them again.
+- **The note is not stored on the check-in.** It becomes a text source of kind `check_in`, titled "Check-in note" and dated as the check-in, and takes the same path as a journal entry: the same stages, the default models, and the review window while review is on for the kind (the default, rule 18). `check_ins.note_source_id` points at it. Deleting that source keeps the numbers and clears the pointer.
+- **The same words twice are two notes.** A text source is refused when the same text was uploaded before. "Tired." on two mornings is not the same upload, so a check-in note is stored without the hash that check uses.
+- **A check-in's time** is now unless given. It must carry a time zone and cannot be more than five minutes ahead of the server. An earlier time is taken, so a check-in can be entered after the fact.
+- **A check-in note cannot be uploaded as a source** (`kind_not_uploadable`), as a conversation cannot.
+- **The companion role can read `check_ins` and cannot write them** (rule 15). The API writes the row with the application's session; no provider but the file store is touched.
+- **Not built:** changing or deleting a check-in. The plan gives `POST` and `GET` only. A mistaken check-in stays until a later milestone adds an edit.
+- New package `backend/atlas/signals/`, as the plan's layout names it.
+
+### M13-T2: the check-in control on home and in conversation
+
+- **One form, used in three places** (`web/src/checkin/CheckInForm.tsx`): its own page at `/check-in`, the home card that leads there, and a "Check in" button at the head of a conversation that opens it in place. The plan's route table has no check-in route; `/check-in` is added, with a link under Capture so the page can be reached on a day that already has a check-in.
+- **Two taps and a save.** Mood and energy are five large buttons each. Sleep, tags and the note sit behind "Sleep, tags, a few words", closed until wanted. The words for each step ("Very low" to "Very good", "Drained" to "Full") are my wording.
+- **The home card** "How are you today?" is the first of home's cards while there is no check-in today, and is gone once there is one. "Today" is the owner's: the browser sends when its day began (`GET /home?day_start=`); without it the day is the server's, in UTC. The card says nothing about other days and counts nothing (rule 17).
+- **In a conversation the control is the owner's to open.** A check-in made there is an entry, not a message: it adds no turn and starts no conversation, and the page says "Checked in." Ljós does not ask "How are you today?" and open the control himself; that would need the reply's shape and `grounding_v2` to change, and is left for the owner to ask for.
+- **A model never fills the form.** The control posts to `POST /check-ins` as the owner, outside the companion path (rule 15).
+
+### M13-T3: the charting dependency, and the mood and energy chart
+
+- **Charts are drawn in SVG by our own component with `d3-scale` and `d3-shape`.** `d3-shape` was already a dependency of the map; `d3-scale` (4.0.3, with its types) is the one addition. Plan v2 section 10 asks for "one small charting dependency chosen in M13". Every chart in the app goes through `web/src/charts/TimeChart.tsx`, so the signals page (M22), the timeline overlays (M23) and experiments (M26) have one place to grow from.
+- **Reason:** a chart here must take its colours and type from the design tokens, sit at 390 px, be reachable by keyboard and never draw a missing day as a failure. With two d3 modules that is about two hundred lines we control. The map is already drawn the same way.
+- **Alternatives considered:** Recharts (a large dependency with its own look to undo, for one line chart); uPlot (small and fast, but it draws on a canvas, so tokens, focus and a screen reader's label all need work around it); Chart.js (canvas again, and larger); visx (many packages for what two give).
+- **The chart** is under the form on `/check-in`: mood and energy as two lines on the one 1 to 5 axis they share, over 14, 30 (the default) or 90 days. Each check-in is a point at its own time, so two on one day are two points. Points are joined in order. **A day without a check-in is not marked in any way**, and nothing on the chart counts check-ins, days or a run of them (rule 17, plan 9.2).
+- **Reading it.** A legend names the two series, and the marks differ in shape as well as colour (a circle for mood, a square for energy). The pointer, a touch or the arrow keys pick the nearest check-in; one line above the plot then gives its time and both values with their words. "As a table" under the chart holds every value, with sleep and tags, so nothing depends on hovering or on colour. Sleep is in the table only; a second chart for it is not built.
+- **Colours.** Mood is the accent green and energy the violet already used for a third voice, under two new token names, `--chart-1` and `--chart-2`. No new colour is added. The pair was checked with a palette validator on the dark ground: it passes for separation under colour-blindness, for chroma and for contrast, and is brighter than that tool's band for chart colours, as every colour of this design is. Green with the pollen yellow was tried first and failed the separation check.
+- Not built: a chart for sleep or tags; a custom date range; zoom.
+
+### M13-T4: check-ins in the "Now" block, and the low check-in rule
+
+- **Two points settled by the owner on 2026-12-08, asked before the task was built:**
+  1. Plan v2 section 8.3 puts the latest check-ins in the "Now" block sent to Ljós's model; section 14 says signals are never sent to a provider unless the owner raises them. **For check-ins, numbers only are sent**: the time, mood, energy and sleep. The tags and the note are never in a model request. A note reaches him only through the atlas, after the owner's review. Section 14 still holds for every other signal.
+  2. **A low check-in is mood 1 or 2.** Energy alone never makes one.
+- **The "Now" block** (`now_v1`, added to the reply's recorded prompt version when present): the last three check-ins of the last seven days, newest first, one line each. With no recent check-in there is no block and no word about it; the model is never told of a gap. The first meeting has the block like any conversation if a check-in exists. The block's heading tells the model to say only what the numbers say: no cause, no trend, no conclusion, no advice. **That wording is my draft and is not reviewed, and no code checks that a reply keeps to it.** `grounding_v2.md` is unchanged.
+- **A check-in can be cited** (rule 14). Each line has a handle (`C1`), as atlas items have. A reply marked as about the owner must cite something it was shown; a cited check-in is read again before the reply is stored and must be the owner's own. Under the reply the chip reads "Your check-in" with its time and opens nothing. The limit of D-095 stands: a claim the model neither marks nor cites is not caught by code.
+- **The low check-in rule is code and asks no model** (rule 15). It reads the owner's latest check-in: if that one is low and less than 12 hours old, then
+  - home shows Ljós quiet;
+  - a conversation started without a state chosen begins quiet;
+  - a conversation open when the check-in is made turns quiet at once;
+  - his first reply in that state offers the bad-day plan, once in the conversation, as a low day found by the safety check does (section 8.6).
+- **What ends it:** a later check-in that is not low, or the 12 hours. A low check-in entered for an earlier time, more than 12 hours back, turns nothing quiet. The 12 hours is my choice: long enough to cover the day it was made on, short enough that yesterday evening does not decide this afternoon.
+- **The owner can still pick his state by hand** when starting a conversation, and that wins. Nothing a model proposes brings him out of quiet (`decide_state`, unchanged).
+- **No safety script or threshold was changed.** The safety check of M9 runs as before on every turn; a low check-in is not a crisis or distress class and uses no script. The model still writes the reply, in quiet state.
+- Not built: what is due today, planned events in the next week and time away in the "Now" block (they come with their own tools; time away is never sent, D-097); a check-in opened by Ljós himself.

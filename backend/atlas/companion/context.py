@@ -1,26 +1,27 @@
 """What Ljós is given for one reply (plan v2 section 8.3).
 
 Blocks, in order: the standing prompt (cached); his state and the grounding rules; what
-the atlas holds (the profile brief); last time; what was found for this message. Every
-atlas item in them carries a handle, and the handles are the only things a reply may
-cite. The atlas blocks share one token budget; when it is short, what was found for
-the message is kept and the brief is cut first.
+the atlas holds (the profile brief); last time; now (the latest check-ins, as numbers);
+what was found for this message. Every item in them carries a handle, and the handles
+are the only things a reply may cite. The atlas blocks share one token budget; when it
+is short, what was found for the message is kept and the brief is cut first.
 
-Not built yet, because their tables are not: check-ins and what is due (M13 on), topics
-that are off limits and the curiosity queue (M12).
+Not built yet, because their tables are not: what is due and planned events in "now"
+(M20 on), topics that are off limits and the curiosity queue (M15).
 """
 
+import datetime
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
-from atlas.companion.handles import EDGE, NODE, STATEMENT, Handles
+from atlas.companion.handles import CHECK_IN, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
 from atlas.companion.retrieval import Quote, Retrieved
-from atlas.db.models import Conversation, ConversationTurn
+from atlas.db.models import CheckIn, Conversation, ConversationTurn
 from atlas.providers.base import ChatMessage, TextBlock
 
 # The standing prompt: the persona. A placeholder the owner has not reviewed (D-096).
@@ -69,6 +70,18 @@ AWAITING_LINE = (
 RAISED_LINE = (
     "Your last reply raised a new subject with a question. Do not raise another in this "
     "one; follow what the owner says, or ask nothing."
+)
+# The "Now" block (plan v2 section 8.3): the owner's latest check-ins. By the owner's
+# word on 2026-12-08 only the numbers are sent: never the tags and never the note
+# (D-098). The wording is a draft the owner has not reviewed.
+NOW_VERSION = "now_v1"
+NOW_CHECK_INS = 3
+NOW_WINDOW = datetime.timedelta(days=7)
+NOW_HEAD = (
+    "Now. The owner's latest check-ins, newest first: numbers they entered themselves, "
+    "from 1 (lowest) to 5 (highest). Each has a handle such as [C1]. You need not "
+    "mention them. If your reply does, put the handle in `cited` and never in `text`. "
+    "Say only what the numbers say: no cause, no trend, no conclusion, no advice."
 )
 OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
@@ -170,6 +183,31 @@ def last_time_block(session: Session, conversation_id: object) -> str | None:
     return "\n".join(lines)
 
 
+def now_block(session: Session, handles: Handles) -> str | None:
+    """The owner's latest check-ins as numbers, each with a handle. None when there is
+    no recent one: a day without a check-in is simply absent, and never remarked on."""
+    now: datetime.datetime | None = session.scalar(select(func.now()))
+    assert now is not None
+    rows = session.scalars(
+        select(CheckIn)
+        .where(CheckIn.at >= now - NOW_WINDOW)
+        .order_by(CheckIn.at.desc(), CheckIn.id.desc())
+        .limit(NOW_CHECK_INS)
+    ).all()
+    if not rows:
+        return None
+    lines = [NOW_HEAD]
+    for row in rows:
+        at = row.at.astimezone(datetime.UTC).strftime("%Y-%m-%d %H:%M UTC")
+        parts = [f"mood {row.mood} of 5", f"energy {row.energy} of 5"]
+        if row.sleep_hours is not None:
+            parts.append(f"slept {row.sleep_hours:g} hours")
+        if row.sleep_quality is not None:
+            parts.append(f"sleep quality {row.sleep_quality} of 5")
+        lines.append(f"- [{handles.handle(CHECK_IN, row.id)}] {at}: {', '.join(parts)}")
+    return "\n".join(lines)
+
+
 def build_context(
     state: str,
     turns: list[ConversationTurn],
@@ -213,6 +251,7 @@ def build_context(
         TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True),
         TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
     ]
+    current: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -222,6 +261,9 @@ def build_context(
         last = last_time_block(session, conversation_id)
         if last:
             system.append(TextBlock(last))
+        current = now_block(session, handles)
+        if current:
+            system.append(TextBlock(current))
         system.append(TextBlock(retrieved))
     return Context(
         system=system,
@@ -230,6 +272,7 @@ def build_context(
             f"{prompt_version(STANDING, STANDING_VERSION)}+"
             f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
+            + (f"+{NOW_VERSION}" if current else "")
         ),
         handles=handles,
     )

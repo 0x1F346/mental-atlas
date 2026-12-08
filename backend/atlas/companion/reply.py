@@ -38,6 +38,7 @@ from atlas.providers.base import (
     Providers,
 )
 from atlas.settings import Settings
+from atlas.signals import check_ins
 
 log = get_logger("atlas.companion")
 
@@ -392,6 +393,9 @@ def _check(
         if script is not None or found is SafetyClass.LOW:
             conversation.state = "quiet"
         state = conversation.state
+        # Quiet after a low check-in offers the plan once too (plan v2 section 8.6).
+        at = session.scalar(select(func.now()))
+        low_check_in = state == "quiet" and at is not None and check_ins.low_now(session, at)
         text, version = "", ""
         if script is not None:
             text, version = scripts.scripted_reply(script, read_plan(session))
@@ -409,7 +413,8 @@ def _check(
         script_version=version,
         state=state,
         # The plan is offered with every script, and once when a low day turns him quiet.
-        offers_plan=script is not None or (found is SafetyClass.LOW and not offered),
+        offers_plan=script is not None
+        or ((found is SafetyClass.LOW or low_check_in) and not offered),
     )
 
 

@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Conversation, type Greeting, type Turn } from '../api/client'
+import CheckInForm from '../checkin/CheckInForm'
 import PlanContacts from '../plan/PlanContacts'
 import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
@@ -10,6 +11,8 @@ import { readEvents } from './stream'
 
 const REVIEW_POLL_MS = 10_000
 const FAILED = 'That did not go through. What you wrote is still in the box.'
+// When a cited check-in was made, in the owner's own time.
+const checkInTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
 /**
  * A conversation with Ljós, full screen (plan v2 section 10). `/talk` picks up the open
@@ -23,6 +26,9 @@ export default function TalkPage() {
   // Ljós's reply while it is being written. Replaced by the stored turn at the end.
   const [writing, setWriting] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
+  // The check-in control, opened in place; and whether one was just saved.
+  const [checkingIn, setCheckingIn] = useState(false)
+  const [checkedIn, setCheckedIn] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -241,6 +247,19 @@ export default function TalkPage() {
         <Link to="/atlas/noted" className="talk-noted">
           What Ljós noted
         </Link>
+        {!ended && (
+          <button
+            type="button"
+            className="quiet small"
+            aria-expanded={checkingIn}
+            onClick={() => {
+              setCheckedIn(false)
+              setCheckingIn((open) => !open)
+            }}
+          >
+            Check in
+          </button>
+        )}
         {conversation && !ended && hasTurns && (
           <button type="button" className="quiet small" onClick={endConversation} disabled={busy}>
             End conversation
@@ -265,7 +284,10 @@ export default function TalkPage() {
                         {item.status === 'hypothesis' && <span className="cited-guess"> (a guess)</span>}
                       </Link>
                     ) : (
-                      <span className="cited-chip">{item.label}</span>
+                      <span className="cited-chip">
+                        {item.label}
+                        {item.at && `, ${checkInTime.format(new Date(item.at))}`}
+                      </span>
                     )}
                   </li>
                 ))}
@@ -304,6 +326,37 @@ export default function TalkPage() {
         <p className="talk-review">
           I have put what I heard into notes for you to check.{' '}
           <Link to={`/review/${conversation.source_id}`}>See what Ljós heard</Link>
+        </p>
+      )}
+
+      {checkingIn && !ended && (
+        <section className="talk-checkin" aria-label="How are you today?">
+          <h2>How are you today?</h2>
+          <CheckInForm
+            onSaved={() => {
+              setCheckingIn(false)
+              setCheckedIn(true)
+              // A low check-in turns him quiet; the server decides, the page follows.
+              if (conversation) {
+                void api
+                  .GET('/api/v1/conversations/{conversation_id}', {
+                    params: { path: { conversation_id: conversation.id } },
+                  })
+                  .then((result) => {
+                    const state = unwrap(result).state
+                    setConversation((before) => before && { ...before, state })
+                  })
+                  .catch(() => {
+                    // The next reply carries his state as well.
+                  })
+              }
+            }}
+          />
+        </section>
+      )}
+      {checkedIn && (
+        <p className="talk-checked-in" role="status">
+          Checked in.
         </p>
       )}
 

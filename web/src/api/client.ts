@@ -39,6 +39,8 @@ export type TurnEvent = Schemas['TurnEvent']
 export type Plan = Schemas['SafetyPlanOut']
 export type PlanSections = Schemas['PlanSections']
 export type Contact = Schemas['Contact']
+export type CheckIn = Schemas['CheckInOut']
+export type CheckInList = Schemas['CheckInList']
 
 let csrfToken: string | null = null
 

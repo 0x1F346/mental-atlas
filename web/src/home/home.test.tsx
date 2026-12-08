@@ -96,3 +96,21 @@ test('after a long gap home offers the choice and says nothing of how long it wa
   expect(screen.queryByRole('link', { name: 'Talk with Ljós' })).toBeNull()
   expect(document.body.textContent).not.toMatch(/\d|while|away|since/i)
 })
+
+test('home asks with the start of this device\'s day and shows the check-in card it is given', async () => {
+  const card = { kind: 'check_in', title: 'How are you today?', detail: 'Mood, energy and sleep', href: '/check-in' }
+  const asked: string[] = []
+  const fetched = vi.fn(async (request: Request) => {
+    asked.push(new URL(request.url).searchParams.get('day_start') ?? '')
+    return new Response(JSON.stringify({ ljos: { state: 'listening', glow: 0.2 }, cards: [card] }), {
+      status: 200,
+      headers: { 'content-type': 'application/json' },
+    })
+  })
+  vi.stubGlobal('fetch', fetched)
+  show()
+  expect(await screen.findByRole('link', { name: /How are you today\?/ })).toHaveAttribute('href', '/check-in')
+  const midnight = new Date()
+  midnight.setHours(0, 0, 0, 0)
+  expect(asked).toEqual([midnight.toISOString()])
+})
