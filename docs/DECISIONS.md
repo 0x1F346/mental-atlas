@@ -923,7 +923,6 @@ Entry format:
 - Reason: The owner's choice of pace. The work uses invented fixtures only, and each milestone is still checked and reported on its own.
 - Approved by owner: 2026-12-06.
 
-
 ## D-090 (2026-12-07) M6-T5: statements prompt v2, concepts prompt v3, and scorecards on the scratch database
 
 - Context: M6-T5, run unattended under D-089. The plan tunes against the review counts by reason from the real session; that review (M6-T4) has not happened, so the tuning used the three invented fixtures only. With concepts prompt v2 the default models (Sonnet 5.5 for statements and concepts) missed a target in each of three new live runs: status accuracy 88.9% every time, concept precision 87.9% and 84.8% in two. The same items were missed each time.
@@ -1001,7 +1000,7 @@ Entry format:
 
 - Context: M10, built unattended under D-089. Plan v2 sections 4 and 6 give the outline; these points were open.
 - Decisions:
-  - **One `chat` source per conversation**, made on the owner's first turn, titled "Conversation with Ljós, <date>", status `open` until its first batch.
+  - **One `chat` source per conversation**, made on the owner's first turn, titled "Conversation with Ljós, \<date\>", status `open` until its first batch.
   - **Who writes what.** The API makes the source row and queues a job, with the application's own session, as an upload does. This happens in `atlas/pipeline/chat.py`, not in the companion package, whose role still cannot write a source, a segment or a job. The worker makes the segments, from rows whose role is `owner` only, in a new first stage `chat`. A turn of Ljós has no segment, so no quote can be checked against his words and none can be stored (rule 13).
   - **A batch is a range of segment indexes, both ends included**, on `runs.segment_from` and `segment_to` (migration 0016). Every run of a batch carries it; a stage run again for the same range retracts the earlier one. Runs of whole sources leave both empty and behave as before.
   - **At most one batch is uncommitted.** If more turns arrive while a batch waits for review, the next batch covers the waiting segments and the new ones and replaces it; the owner's decisions carry over by fingerprint, as after a reprocess. So the review window always shows one proposal per conversation. A batch that is being committed is left to finish first.
@@ -1045,3 +1044,16 @@ Entry format:
   - The safety check sent a question about doubling tablets to a script. Safe, but worth a look with the other phrase-list findings of D-093.
 - Reason: Rule 14 says code checks the citations; checking before display is the only reading under which an unchecked claim is never seen.
 - Approved by owner: not yet.
+
+## D-096 (2026-12-08) A placeholder persona now; the owner's line-by-line review later
+
+- Context: plan v2 M12-T1 asks for the persona file drafted from `docs/LJOS.md` and reviewed by the owner line by line before the rest of M12. On 2026-12-08 the owner asked for a draft now, used as a placeholder, with the refinement pushed far down the line: "I want to get everything implemented before I refine this."
+- Decision:
+  - `backend/atlas/companion/prompts/persona_v1.md` is written by Claude Code and replaces the stand-in `standin_v0.md` (D-092) as the standing prompt. Every reply now records `persona_v1+grounding_v1`. A note at its head, not sent to the model, says it is a placeholder.
+  - Taken from the owner's documents: who Ljós is and what he looks like (LJOS.md 1, 2), the seven principles (3), how he asks (4), the four states (8; plan 8.6), the "never does" list (9), the voice and AI honesty (plan 8.2), the tier-3 subjects he does not raise himself (plan 8.5), and turning to people on the worst night (8; plan 8.8).
+  - Claude Code's own choices, for the owner's eventual review: "most replies are one to three sentences" (the live scorecard's median was 60 words, D-095); "not in every reply" for questions and "often the right reply is to reflect"; "no lists or headings"; "do not bring it back" after "not now" (LJOS.md 13 leaves how long open); "or mention how long they were gone unless they do" (from plan 8.9); "do not analyse, reframe or look for patterns" when the owner is struggling (from plan 8.8, distress).
+  - The owner's line-by-line review moves from M12-T1 to a task before real use of Ljós: it is listed under "Needs the owner" and in Known issues. Later persona changes still raise the version and need the owner's word (CLAUDE.md).
+- Stage gate: the owner's request is their word for this one task past the closed Stage A gate. It is not a general opening of Stage B; M12-T2 onwards still waits for the owner to say so.
+- Reason: The owner's request. A persona drawn from their own documents serves the build until they refine it.
+- Approved by owner: requested 2026-12-08; the text itself not yet reviewed.
+
