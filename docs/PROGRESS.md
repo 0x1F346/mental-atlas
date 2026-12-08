@@ -2,10 +2,10 @@
 
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
-- Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: M13 Check-in, T1 to T4, on the branch `m13-check-in` (D-098). On 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08.
-- Next step for Claude Code: finish M13 and stop for the owner's review.
-- Next step for the owner: items 40 to 44 under "Needs the owner" before using Ljós for real; items 30 to 36 and 38 are still open. None blocks M13.
+- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in (Stage C).
+- Current task: none. M13 Check-in (T1 to T4, D-098) is built on the branch `m13-check-in`, one commit per task, and is NOT merged: stopped for the owner's review as asked. On 2026-12-08 the owner allowed work on Stage C before the Stage B gate opens. M12 (T2 to T7, D-097) was merged into `main` on 2026-12-08.
+- Next step for Claude Code: after the owner's review and merge of M13, M14 Journal, T1 to T5 (plan v2 section 11).
+- Next step for the owner: review M13 (items 46 to 50 under "Needs the owner") and say whether to merge. Items 40 to 44 before using Ljós for real; items 30 to 36 and 38 are still open.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -62,6 +62,11 @@ In order. Nothing below has been done unless marked.
 43. Decide whether the return greeting stays in fixed lines built by code or is worded by a model (D-097, M12-T5); and whether 14 days is the "long gap".
 44. No live run was made for M12. A live `make eval-companion` (paid, a few cents on the earlier run's figures) is the only check of `grounding_v2` with a real model; say if it should be run.
 45. The session's opening message left its template lines unfilled (findings; D-090 to D-096; D-094; D-095; the default models). They were treated as not answered: nothing was fixed first and items 30 to 36 stay open.
+46. Review M13 on the branch `m13-check-in` (report below, choices in D-098) and say whether to merge. To try it on the dev stack after a merge: `make migrate` (to 0020), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+47. Done 2026-12-08: the owner settled two points of M13-T4 before it was built: only the numbers of a check-in go to Ljós's model (never tags or the note), and a low check-in is mood 1 or 2 (D-098).
+48. Read the drafts of M13, none of which the owner has seen: the heading of the "Now" block (`NOW_HEAD` in `backend/atlas/companion/context.py`), the words for each step of the scales and the card "How are you today?" (D-098).
+49. Decide on the choices of D-098 that the plan left open, most of all: 12 hours as how long a low check-in holds him quiet; that a check-in cannot be changed or deleted yet; that Ljós does not open the check-in himself in conversation.
+50. No live run was made for M13. Whether a real model keeps to "say only what the numbers say" about a check-in is unknown; a live `make eval-companion` has no case for it yet. Say if a case and a run are wanted.
 
 ## Milestones
 v1 milestones, as built:
@@ -88,7 +93,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M12 Character, first meeting and return (merged 2026-12-08, D-097; persona still a placeholder, D-096)
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
-- [ ] M13 Check-in
+- [x] M13 Check-in (built 2026-12-08 on `m13-check-in`, D-098; NOT merged, for the owner's review)
 - [ ] M14 Journal
 - [ ] M15 Curiosity
 
@@ -220,6 +225,17 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M13 Check-in (2026-12-08), branch `m13-check-in`, NOT merged: for the owner's review
+- Built, one commit per task: vocabulary version 5 with the source kind `check_in`, the `check_ins` table (migration 0020) and `POST`/`GET /check-ins`, a note becoming a source that goes through the pipeline and the review window (T1); the check-in form on `/check-in`, the home card for today and a "Check in" button in a conversation (T2); charts through one `TimeChart` component with `d3-scale` and `d3-shape`, and mood and energy over 14, 30 or 90 days with a table of every value (T3); the last three check-ins in Ljós's "Now" block as numbers only, a check-in as something a reply can cite, and the low check-in rule (T4). Choices in D-098.
+- Done when ("a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas"), each part checked with fake providers:
+  - Under 30 seconds at phone width: `e2e/checkin.spec.ts` at 390 px, from the home card through mood, energy, sleep, a tag and a note to "Saved." It is a script, which is faster than a thumb; what it shows is that the whole check-in is a handful of steps (two taps and a save without the optional part) and that nothing scrolls sideways. The form was looked at by eye at 390 px. Nobody has timed it by hand.
+  - Its note reaches the atlas: the same browser test, through the review window to a landmark on the map; `test_a_note_becomes_a_check_in_source_and_reaches_the_atlas` and `test_with_review_on_a_note_waits_for_the_owner`.
+- Verified: `make verify` (623 backend, 127 web tests); `make e2e-scratch` (16 passed); `make eval-companion-fake` (every measured row met). The chart looked at by eye at 390 and 1440 px with invented check-ins.
+- Not verified: anything with a live model. No live call was made in M13, so the "Now" block has only met the scripted fake, and whether a real model draws conclusions from the numbers is unknown; no code checks that. The chart with months of real check-ins, or several on one day. A screen reader on the form and the chart. The check-in in an installed phone app (M30). The dev stack: nothing was run on it.
+- Not built, with reasons in D-098: changing or deleting a check-in (the plan gives `POST` and `GET` only); Ljós asking "How are you today?" and opening the control himself; a chart for sleep or tags; what is due and planned events in the "Now" block (their tools come later).
+- For the owner: items 46 to 50 under "Needs the owner".
+- Departures: a route `/check-in` that the plan's route table does not have. Sleep is optional though the plan lists it with mood and energy. Only the numbers of a check-in are sent to the model, by the owner's word, where plan 8.3 says "latest check-ins" and section 14 says no signal is sent.
+
 ### M12 Character, first meeting and return (2026-12-08), branch `m12-character`, merged into `main` on the owner's word
 - Built: the first meeting (he speaks first with a scripted opening, asks five questions at most, says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map); playback of a note with the owner's answer stored as a verdict, and the limits of 8.5 held by code; `/atlas/noted` with confirm, correct, remove and dismiss; the return greeting built by code from the four sources of 8.9, with a choice after a long gap; fixtures for each guardrail of 8.7 and wider diagnosis and dosing checks; region light on the map. Migrations 0018 and 0019. Choices in D-097. T1 is still the placeholder persona of D-096.
 - Done when ("the owner can meet Ljós, tell him a few things, see them appear on the map, leave, come back and be greeted with something he remembered"), each part checked with fake providers:
@@ -348,6 +364,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-08 (M13 Check-in)
+- Done: M13-T1 to T4 on the branch `m13-check-in`, one commit each (D-098). Not merged; stopped for the owner's review as asked. Before T4 the owner settled what of a check-in is sent to the model and what counts as low.
+- Verified by: `make verify` before every commit (last: 623 backend, 127 web), `make e2e-scratch` (16 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
+- Live runs: none.
+- Seen once: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in one full run and passed alone and in every later run (already under Known issues).
+- Carried in: `docs/DECISIONS.md` had one blank line removed before the session began, not by Claude Code; it went in with the T1 commit.
+- Unfinished: nothing in M13's tasks. Not verified: see the M13 report.
+- Next: the owner's review of M13; then M14 Journal.
+
 ### 2026-12-08 (M12-T2 to T7)
 - Done: M12-T2 to T7 on the branch `m12-character`, one commit each (D-097). Not merged; stopped for the owner's review as asked.
 - Verified by: `make verify` (582 backend, 114 web), `make e2e-scratch` (13 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
@@ -447,14 +472,12 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Unfinished: T8 (wider gaps, radial bands, one re-placement) and the live `make eval`, both waiting for the owner. The screens still say "concept"; renaming them to "rune" is not scheduled.
 - Next: the owner's steps 17, 18 and 20 to 22 above; then M6F-T8.
 
-### 2026-12-06 (M6F, first part)
-- Done: the owner's notes from the first real session became milestone M6F (D-075), and six of its eleven tasks, one commit each on `m6f-first-session-fixes`: T1 (every provider call recorded; cost per step and per source on the source page), T2 (`clean_turns` stage with the Jev classifier behind `TurnClassifier`, D-076), T3 (edit a source's title and date; the atlas follows the date), T9 (connection kinds switched on and off), T10 (what connects two concepts), T11 (a search box that lights the matches). Choices in D-076 and D-077.
-- Verified by: `make verify` before every commit (last: 280 backend, 47 web tests, lint, types, generated-file check).
-- Not verified: `make e2e` was not run for any M6F task (D-077). The Jev adapter has made no live call; it is tested against a stub of the documented response. Nothing was looked at in a browser, and no screenshots were taken.
-- Unfinished: T4 to T8. T4, T8 and T6's live eval wait for the owner; T5, T6 and T7 depend on T4. Not merged.
-- Next: the owner's steps 17 to 22 above; then M6F-T4.
-
 ## Known issues
+- M13 is on the branch `m13-check-in` and not merged. It needs `make migrate` to 0020 on the development database, which this session did not touch.
+- A check-in cannot be changed or deleted (D-098). A mistaken low one holds Ljós quiet for up to 12 hours, or until a later check-in that is not low; the owner can pick his state by hand when starting a conversation.
+- The "Now" block's instruction to say only what a check-in's numbers say is a draft and is not checked by code or by any live run (D-098).
+- The check-in's "today" is the browser's day. Without a browser (the API alone) it is the server's day in UTC.
+- Browser tests leave check-ins behind in the scratch database, because nothing deletes one; `checkin.spec.ts` keeps its recent ones above low so later specs meet Ljós in his usual state.
 - **Claude Code's mistake, 2026-12-07, during M10:** `uv run alembic upgrade head` was run in `backend/` without the scratch database's addresses, so it ran against the database the settings name, by default the development database that holds the real session. The command printed nothing and Claude Code was not allowed to look at that database to confirm. Assume it applied migrations 0013 to 0016 there. They only add: two vocabulary values, the conversation and safety tables, a database role, two columns on `runs`. No row was read, changed or deleted, and nothing was undone afterwards, so as not to touch it a second time. Migration 0016 is therefore frozen as written, though M10 was not merged at that moment. For the owner: check with `cd backend && uv run alembic current`; a database backup from before is the way back if wanted.
 - The development database was at migration 0012 before the night, and may be at 0016 after the mistake above. The night's work goes to 0017; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
 - A reply from Ljós appears only when all of it is written and checked, so there is a wait with nothing on screen but the dots (D-095). A claim about the owner that the model neither marks nor cites is not caught by code.
