@@ -68,6 +68,16 @@
       "CompanionOut": {
         "description": "Where the owner and Lj\u00f3s stand: not met, meeting now, or met.",
         "properties": {
+          "greeting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GreetingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "onboarding_stage": {
             "enum": [
               "new",
@@ -475,7 +485,12 @@
           "opening": {
             "anyOf": [
               {
-                "const": "first_meeting",
+                "enum": [
+                  "first_meeting",
+                  "greeting",
+                  "pick_up",
+                  "catch_up"
+                ],
                 "type": "string"
               },
               {
@@ -872,6 +887,44 @@
         "title": "EvidenceStance",
         "type": "string"
       },
+      "GreetingOut": {
+        "description": "The return greeting, built from facts. It never says how long the owner was away.",
+        "properties": {
+          "choice": {
+            "default": false,
+            "title": "Choice",
+            "type": "boolean"
+          },
+          "cited": {
+            "items": {
+              "$ref": "#/components/schemas/CitedOut"
+            },
+            "title": "Cited",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "event",
+              "thread",
+              "new_on_map",
+              "hello",
+              "choice"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "text"
+        ],
+        "title": "GreetingOut",
+        "type": "object"
+      },
       "HomeCard": {
         "properties": {
           "detail": {
@@ -919,6 +972,16 @@
             },
             "title": "Cards",
             "type": "array"
+          },
+          "greeting": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GreetingOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "ljos": {
             "$ref": "#/components/schemas/LjosOut"

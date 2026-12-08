@@ -284,6 +284,8 @@ class CompanionState(Row):
         _fk("conversations.id", "SET NULL")
     )
     sensitive_tiers_opened: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # When the owner last opened the map. Compared with, never shown (rule 17).
+    map_seen_at: Mapped[datetime.datetime | None]
 
 
 class ProfileBrief(Row):

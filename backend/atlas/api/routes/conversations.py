@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, SettingsDep
 from atlas.api.errors import ApiError
-from atlas.companion import conversations
+from atlas.companion import conversations, greeting
 from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
 from atlas.companion.scripts import script_of
@@ -126,13 +126,28 @@ class ConversationStart(BaseModel):
     opened_from: str | None = Field(default=None, max_length=40)
     # "first_meeting": if the owner has not met Ljós, a new conversation begins with his
     # introduction. It changes nothing once they have met.
-    opening: Literal["first_meeting"] | None = None
+    # "greeting", "pick_up", "catch_up": a new conversation begins with the return
+    # greeting when it asks something (plan v2 section 8.9); the last two answer the
+    # choice offered after a long gap.
+    opening: Literal["first_meeting", "greeting", "pick_up", "catch_up"] | None = None
+
+
+class GreetingOut(BaseModel):
+    """The return greeting, built from facts. It never says how long the owner was away."""
+
+    kind: Literal["event", "thread", "new_on_map", "hello", "choice"]
+    text: str
+    cited: list[CitedOut] = Field(default_factory=list)
+    # After a long gap: the owner picks between catching up and picking up.
+    choice: bool = False
 
 
 class CompanionOut(BaseModel):
     """Where the owner and Ljós stand: not met, meeting now, or met."""
 
     onboarding_stage: Literal["new", "meeting", "met"]
+    # None until they have met; he introduces himself first.
+    greeting: GreetingOut | None = None
 
 
 class TurnIn(BaseModel):
@@ -307,6 +322,10 @@ def start_conversation(
     )
     if created:
         response.status_code = 201
+        if not conversations.is_first_meeting(conversation):
+            opens_with = greeting.opening(db, body.opening)
+            if opens_with is not None:
+                greeting.store(db, conversation, opens_with)
         log.info("conversation.started", conversation_id=str(conversation.id))
     return _detail(db, conversation)
 
@@ -394,7 +413,21 @@ def _event(user_id: uuid.UUID, event: Event) -> TurnEvent:
 @router.get("/companion")
 def get_companion(auth: AuthDep, db: CompanionDb) -> CompanionOut:
     stage: Any = conversations.companion_state(db, auth.user_id).onboarding_stage
-    return CompanionOut(onboarding_stage=stage)
+    return CompanionOut(
+        onboarding_stage=stage,
+        greeting=greeting_out(db) if stage == conversations.MET else None,
+    )
+
+
+def greeting_out(db: Session) -> GreetingOut:
+    built = greeting.build(db)
+    kind: Any = built.kind
+    return GreetingOut(
+        kind=kind,
+        text=built.text,
+        cited=cited_items(db, built.cited),
+        choice=built.kind == greeting.CHOICE,
+    )
 
 
 @router.get("/companion/notes")

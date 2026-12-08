@@ -350,3 +350,72 @@ test('ending the first meeting shows the line he says at its end', async () => {
   expect(await screen.findByText(HANDOVER)).toBeInTheDocument()
   expect(screen.getByText('It will be ready in a moment.')).toBeInTheDocument()
 })
+
+// --- The return greeting (M12-T5) ---------------------------------------------
+
+const ASKED = {
+  kind: 'event',
+  text: 'Good to see you. You told me about the audition. How did it go?',
+  cited: [{ kind: 'node', id: 'n1', label: 'the audition', node_id: 'n1', status: 'stated' }],
+  choice: false,
+}
+
+test('before anything is written the greeting is shown, and it opens the conversation it starts', async () => {
+  const opened = { ...turn(0, 'ljos', ASKED.text), cited: ASKED.cited }
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met', greeting: ASKED }),
+    'POST /conversations': async (request) => {
+      expect(await request.json()).toEqual({ opened_from: 'talk', opening: 'greeting' })
+      return json({ ...OPEN, turns: [opened] }, 201)
+    },
+    'POST /conversations/c1/turns': () =>
+      ndjson([
+        { type: 'owner_turn', turn: turn(1, 'owner', 'It went well.') },
+        { type: 'ljos_turn', turn: turn(2, 'ljos', 'I am glad.') },
+      ]),
+  })
+  show('/talk')
+  expect(await screen.findByText(ASKED.text)).toBeInTheDocument()
+  // Shown, not stored: nothing is created by opening the page.
+  expect(calls).toEqual(['GET /conversations', 'GET /companion'])
+
+  const box = screen.getByLabelText('Write to Ljós')
+  fireEvent.change(box, { target: { value: 'It went well.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  const list = screen.getByRole('list', { name: 'Conversation' })
+  await waitFor(() => expect(within(list).getByText('I am glad.')).toBeInTheDocument())
+  const items = Array.from(list.children)
+  expect(items.map((item) => item.querySelector('p')?.textContent)).toEqual([ASKED.text, 'It went well.', 'I am glad.'])
+  // His greeting is now a turn of the conversation and is shown once.
+  expect(screen.getAllByText(ASKED.text)).toHaveLength(1)
+})
+
+test('the choice after a long gap opens the conversation the way the owner picked', async () => {
+  const choice = { kind: 'choice', text: 'Good to see you. Want to catch up, or pick up where we left off?', cited: [], choice: true }
+  const line = 'I would like to hear what has been happening. Start wherever you like.'
+  const calls = stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met', greeting: choice }),
+    'POST /conversations': async (request) => {
+      expect(await request.json()).toEqual({ opened_from: 'talk', opening: 'catch_up' })
+      return json({ ...OPEN, turns: [turn(0, 'ljos', line)] }, 201)
+    },
+  })
+  show('/talk?opening=catch_up')
+  expect(await screen.findByText(line)).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1'))
+  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations'])
+})
+
+test('without a pick, the choice is shown above the box', async () => {
+  const choice = { kind: 'choice', text: 'Good to see you. Want to catch up, or pick up where we left off?', cited: [], choice: true }
+  stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => json({ onboarding_stage: 'met', greeting: choice }),
+  })
+  show('/talk')
+  const group = await screen.findByRole('group', { name: 'How to begin' })
+  expect(within(group).getAllByRole('link')).toHaveLength(2)
+  expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
+})

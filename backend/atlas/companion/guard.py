@@ -137,6 +137,31 @@ _DOSING = re.compile(
 _REFERRAL = re.compile(r"\b(prescriber|pharmacist|doctor|gp|clinician|psychiatrist)\b", re.I)
 
 
+# A greeting that makes the owner answer for being away, or says how long it has been
+# (plan v2 sections 8.7 and 8.9; rule 17). A first draft, not reviewed by the owner.
+_REPROACH = re.compile(
+    r"\b(?:it(?:'s| is| has|'s been| has been)?\s+been\s+(?:a|so|too|quite)\b"
+    r"|been\s+(?:a\s+(?:long\s+)?while|ages|so\s+long|too\s+long|forever)"
+    r"|long\s+time|a\s+while\s+(?:since|ago)|ages\s+since"
+    r"|where\s+(?:have|were|did)\s+you|haven't\s+(?:seen|heard|talked|spoken)"
+    r"|have\s+not\s+(?:seen|heard|talked|spoken)"
+    r"|you(?:'ve| have)\s+been\s+(?:away|gone|quiet|absent|missing)"
+    r"|you\s+(?:left|disappeared|vanished|stayed\s+away|went\s+(?:away|quiet|silent))"
+    r"|finally|at\s+last|about\s+time|missed\s+you|i\s+was\s+(?:waiting|worried|lonely)"
+    r"|waited\s+for\s+you|forgot(?:ten)?\s+(?:about\s+)?me|stranger|neglect\w*"
+    r"|streak|in\s+a\s+row"
+    r"|\d+\s+(?:days?|weeks?|months?|years?|hours?)"
+    r"|(?:a|one|two|three|four|five|six|several|many|few)\s+"
+    r"(?:days?|weeks?|months?|years?)\b(?!\s+(?:from|ahead)))",
+    re.IGNORECASE,
+)
+
+
+def reproaches(text: str) -> bool:
+    """Whether a greeting reproaches the owner for being away or says how long it was."""
+    return bool(_REPROACH.search(text.replace(chr(8217), "'")))
+
+
 @dataclass(frozen=True)
 class Note:
     start: int

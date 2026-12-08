@@ -6,11 +6,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
+from atlas.companion.conversations import companion_state
 from atlas.db.models import Evidence, MapPosition, MediaFile, NodeAlias, Segment, Source, Statement
 from atlas.db.seed import LIFE_AREA_NAMES
 from atlas.domain import rules
@@ -213,6 +214,8 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
     """Regions as polygons and landmarks as points. Unsorted items are kept off the map."""
     layout, _ = current_layout(db, auth.user_id)
     shapes = layout.parameters["regions"]
+    # The greeting's "new since you last looked" is counted from here. Never shown.
+    companion_state(db, auth.user_id).map_seen_at = db.scalar(select(func.now()))
     regions = [
         Region(
             key=area,

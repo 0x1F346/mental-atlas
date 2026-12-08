@@ -2925,3 +2925,26 @@ a.cited-chip:focus-visible {
     flex-direction: column;
   }
 }
+
+/* --- The return greeting (M12-T5) ------------------------------------------ */
+
+.greeting {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.greeting-text {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  color: var(--text-2);
+}
+
+.greeting-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  justify-content: center;
+}

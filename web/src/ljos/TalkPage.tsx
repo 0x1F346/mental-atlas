@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
-import { api, ApiFailure, unwrap, type Conversation, type Turn } from '../api/client'
+import { api, ApiFailure, unwrap, type Conversation, type Greeting, type Turn } from '../api/client'
 import PlanContacts from '../plan/PlanContacts'
+import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
 import { readEvents } from './stream'
 
@@ -25,6 +26,10 @@ export default function TalkPage() {
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // The return greeting, shown before the owner has written anything.
+  const [greeting, setGreeting] = useState<Greeting | null>(null)
+  // `?opening=catch_up` or `pick_up`: the owner's answer to the choice after a long gap.
+  const chosen = useSearchParams()[0].get('opening')
   const loaded = useRef<string | null>(null)
   const end = useRef<HTMLDivElement | null>(null)
 
@@ -53,11 +58,26 @@ export default function TalkPage() {
           }
           // Someone who has not met Ljós is met by him: he speaks first, once.
           // If that cannot be read, the page still works as a plain conversation.
-          const stage = await api
+          const companion = await api
             .GET('/api/v1/companion')
-            .then((result) => unwrap(result).onboarding_stage)
+            .then((result) => unwrap(result))
             .catch(() => null)
           if (cancelled) return
+          const stage = companion?.onboarding_stage
+          if (companion?.greeting && (chosen === 'catch_up' || chosen === 'pick_up')) {
+            // He opens the conversation the way the owner chose.
+            const begun = unwrap(
+              await api.POST('/api/v1/conversations', { body: { opened_from: 'talk', opening: chosen } }),
+            )
+            if (cancelled) return
+            loaded.current = begun.id
+            setConversation(begun)
+            setTurns(begun.turns)
+            navigate(`/talk/${begun.id}`, { replace: true })
+            setError(null)
+            return
+          }
+          setGreeting(companion?.greeting ?? null)
           if (stage === 'new') {
             const meeting = unwrap(
               await api.POST('/api/v1/conversations', { body: { opening: 'first_meeting' } }),
@@ -90,7 +110,7 @@ export default function TalkPage() {
     return () => {
       cancelled = true
     }
-  }, [conversationId, navigate])
+  }, [conversationId, navigate, chosen])
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' })
@@ -132,7 +152,10 @@ export default function TalkPage() {
       try {
         let current = conversation
         if (!current) {
-          current = unwrap(await api.POST('/api/v1/conversations', { body: { opened_from: 'talk' } }))
+          // A greeting that asked something becomes his first turn, so the reply knows it.
+          current = unwrap(
+            await api.POST('/api/v1/conversations', { body: { opened_from: 'talk', opening: 'greeting' } }),
+          )
           loaded.current = current.id
           setConversation(current)
           setTurns(current.turns)
@@ -224,6 +247,8 @@ export default function TalkPage() {
           </button>
         )}
       </header>
+
+      {!conversation && !loading && greeting && <GreetingLine greeting={greeting} />}
 
       <ol className="talk-turns" aria-label="Conversation" aria-busy={loading}>
         {turns.map((turn) => (

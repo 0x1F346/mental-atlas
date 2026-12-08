@@ -982,6 +982,7 @@ export interface components {
          * @description Where the owner and Ljós stand: not met, meeting now, or met.
          */
         CompanionOut: {
+            greeting?: components["schemas"]["GreetingOut"] | null;
             /**
              * Onboarding Stage
              * @enum {string}
@@ -1152,7 +1153,7 @@ export interface components {
             /** Opened From */
             opened_from?: string | null;
             /** Opening */
-            opening?: "first_meeting" | null;
+            opening?: ("first_meeting" | "greeting" | "pick_up" | "catch_up") | null;
             /** State */
             state?: ("listening" | "curious" | "playful" | "quiet") | null;
         };
@@ -1297,6 +1298,26 @@ export interface components {
          * @enum {string}
          */
         EvidenceStance: "supports" | "contradicts";
+        /**
+         * GreetingOut
+         * @description The return greeting, built from facts. It never says how long the owner was away.
+         */
+        GreetingOut: {
+            /**
+             * Choice
+             * @default false
+             */
+            choice: boolean;
+            /** Cited */
+            cited?: components["schemas"]["CitedOut"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "event" | "thread" | "new_on_map" | "hello" | "choice";
+            /** Text */
+            text: string;
+        };
         /** HomeCard */
         HomeCard: {
             /** Detail */
@@ -1315,6 +1336,7 @@ export interface components {
         HomeOut: {
             /** Cards */
             cards: components["schemas"]["HomeCard"][];
+            greeting?: components["schemas"]["GreetingOut"] | null;
             ljos: components["schemas"]["LjosOut"];
         };
         /** ItemEditIn */

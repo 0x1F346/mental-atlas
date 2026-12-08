@@ -24,6 +24,8 @@ def test_with_an_empty_atlas_ljos_listens_with_a_faint_glow(signed_in: TestClien
     # Someone new has not met him yet (M12-T2).
     assert home == {
         "ljos": {"state": "listening", "glow": GLOW_FLOOR, "met": False},
+        # No greeting before they have met; he introduces himself (M12-T5).
+        "greeting": None,
         "cards": [],
     }
 

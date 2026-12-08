@@ -61,3 +61,38 @@ test('someone who has not met Ljós is offered the meeting', async () => {
   expect(screen.getByRole('heading', { level: 1 })).not.toHaveTextContent('Good to see you.')
   expect(screen.queryByRole('link', { name: 'Talk with Ljós' })).toBeNull()
 })
+
+test('the greeting comes with the home document, with what it rests on', async () => {
+  const greeting = {
+    kind: 'event',
+    text: 'Good to see you. You told me about the audition. How did it go?',
+    cited: [{ kind: 'node', id: 'n1', label: 'the audition', node_id: 'n1', status: 'stated' }],
+    choice: false,
+  }
+  stubHome(200, { ljos: { state: 'listening', glow: 0.4, met: true }, greeting, cards: [] })
+  show()
+  expect(await screen.findByText(greeting.text)).toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(greeting.text)
+  expect(screen.getByRole('link', { name: 'the audition' })).toHaveAttribute('href', '/atlas?node=n1')
+  expect(screen.getByRole('link', { name: 'Talk with Ljós' })).toHaveAttribute('href', '/talk')
+})
+
+test('after a long gap home offers the choice and says nothing of how long it was', async () => {
+  const greeting = {
+    kind: 'choice',
+    text: 'Good to see you. Want to catch up, or pick up where we left off?',
+    cited: [],
+    choice: true,
+  }
+  stubHome(200, { ljos: { state: 'listening', glow: 0.4, met: true }, greeting, cards: [] })
+  show()
+  const choice = await screen.findByRole('group', { name: 'How to begin' })
+  expect(within(choice).getByRole('link', { name: 'Catch up' })).toHaveAttribute('href', '/talk?opening=catch_up')
+  expect(within(choice).getByRole('link', { name: 'Pick up where we left off' })).toHaveAttribute(
+    'href',
+    '/talk?opening=pick_up',
+  )
+  // The choice is the way in; there is no third button beside it.
+  expect(screen.queryByRole('link', { name: 'Talk with Ljós' })).toBeNull()
+  expect(document.body.textContent).not.toMatch(/\d|while|away|since/i)
+})

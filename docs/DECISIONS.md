@@ -1102,3 +1102,17 @@ Entry format:
 - **A note not in the atlas can be dismissed** (`POST /noted/notes/{id}/dismiss`, state `dismissed`). The plan names confirm, correct and remove for statements and nothing for a waiting note; dismissing drops his note only. The owner's words still go through the pipeline and the review window.
 - The page is `/atlas/noted`, linked from the map's filter bar and from the head of a conversation.
 - Not built: a way to confirm or correct a statement from the evidence panel on the map; the panel's own edit and delete are unchanged.
+
+### M12-T5: the return greeting
+
+- **Built by code, with no model call** (`atlas/companion/greeting.py`). The plan says the greeting is "built from facts" and that a classifier rejects one that reproaches; it does not say who words it. Fixed lines filled with one fact are instant and free, are the same every time they are read, and cannot say how long the owner was away. The cost is plainer wording than a model would give. If the owner would rather a model worded it, the facts and their order stay and only the wording step changes.
+- **The four sources, in order:**
+  1. A planned occasion now past: a live Event the owner or therapist stated (not a hypothesis), with `occurrence` planned, a date known to the day, and that day between the start of the last conversation and yesterday. With no earlier conversation, within the last 14 days. The latest such one. The greeting cites the Event.
+  2. An open thread: the first of the last ended conversation's open threads. These are from his own summary of the talk (rule 13: his memory, never evidence), so the greeting cites nothing.
+  3. Something new on the map since they last looked: live concepts made after the map was last opened, the one with most evidence named, the rest counted. `companion_state.map_seen_at` is new (migration 0019) and is set whenever `GET /map` is read. It is compared with and never shown.
+  4. "Good to see you."
+- **After a long gap** (14 days since the owner last wrote; the plan says "a long gap" and `docs/LJOS.md` gives three weeks as its example) the greeting is the owner's own line from `docs/LJOS.md` section 7, with two buttons. "Catch up" opens a conversation with "I would like to hear what has been happening. Start wherever you like."; "Pick up where we left off" opens it with the first or second fact above, if there is one. No line says how long it has been.
+- **The reproach check** (`guard.reproaches`, a word list, my draft) is run on every greeting built from a fact; one that trips it is dropped and the next source is used. It refuses talk of how long it has been, any count of days or weeks, and words like "finally" and "missed you". Its fixtures come with M12-T6.
+- **A greeting that asks something becomes his first turn** when the owner starts the conversation from it (`opening: "greeting"`, version `greeting_v1`), so the model replying to "It went well" knows what was asked. A greeting that asks nothing is not stored. No greeting turn is ever a segment.
+- **Where it shows:** on home, in place of the fixed line of D-091, and above the box on `/talk` before anything is written. `GET /home` and `GET /companion` carry it; neither carries a time away (rule 17).
+- The lines other than the two from `docs/LJOS.md` are my draft and are not reviewed.

@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap, type Home } from '../api/client'
+import GreetingLine from '../ljos/GreetingLine'
 import Ljos from '../ljos/Ljos'
 
-// Until the return greeting is built from what he remembers, it is one fixed line.
+// Shown when the home document cannot be read; otherwise the greeting comes with it.
 const GREETING = 'Good to see you.'
 // Shown to someone who has not met him yet. He introduces himself in the conversation.
 const NOT_MET = 'Someone here would like to meet you.'
@@ -33,10 +34,16 @@ export default function HomePage() {
   return (
     <main className="home">
       <Ljos state={home?.ljos.state ?? 'listening'} glow={home?.ljos.glow ?? 0.3} size={220} />
-      <h1 className="home-greeting">{met ? GREETING : NOT_MET}</h1>
-      <Link to="/talk" className="button-link home-talk">
-        {met ? 'Talk with Ljós' : 'Meet Ljós'}
-      </Link>
+      {home?.greeting ? (
+        <GreetingLine greeting={home.greeting} heading />
+      ) : (
+        <h1 className="home-greeting">{met ? GREETING : NOT_MET}</h1>
+      )}
+      {!home?.greeting?.choice && (
+        <Link to="/talk" className="button-link home-talk">
+          {met ? 'Talk with Ljós' : 'Meet Ljós'}
+        </Link>
+      )}
       <ul className="home-cards" aria-label="For today">
         {cards.map((card) => (
           <li key={card.kind}>
