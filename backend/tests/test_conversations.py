@@ -62,7 +62,7 @@ def test_a_conversation_runs_and_its_turns_are_stored(
     # The model was given the owner's words as the last message, and the standing block.
     request = replies(providers)[0]
     assert [(m.role, m.text) for m in request.messages] == [("owner", "The week was long.")]
-    assert request.system[0].text == load_prompt("standin", 0) and request.system[0].cache
+    assert request.system[0].text == load_prompt("persona", 1) and request.system[0].cache
     assert "listening" in request.system[1].text
 
     say(signed_in, conversation["id"], "And a second thing.")
@@ -83,7 +83,7 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         assert [t.input_mode for t in turns] == ["typed", None, "typed", None]
         # Ljós's turns never point at a segment; his carry the model and prompt version.
         assert all(t.segment_id is None for t in turns)
-        assert turns[1].prompt_version == "standin_v0+grounding_v1" and turns[1].model
+        assert turns[1].prompt_version == "persona_v1+grounding_v1" and turns[1].model
         assert turns[0].model is None and turns[0].prompt_version is None
         state = session.scalars(select(CompanionState)).one()
         assert str(state.last_conversation_id) == conversation["id"] and state.last_seen_at
@@ -193,10 +193,10 @@ def test_the_context_keeps_the_latest_turns_and_starts_with_the_owner() -> None:
     context = build_context("quiet", turns)
     assert context.messages[0].role == "owner" and context.messages[-1].text == turns[-1].text
     assert RECENT_TURNS - 1 <= len(context.messages) <= RECENT_TURNS
-    assert "quiet" in context.system[1].text and context.prompt_version == "standin_v0+grounding_v1"
+    assert "quiet" in context.system[1].text and context.prompt_version == "persona_v1+grounding_v1"
 
 
 def test_the_standing_prompt_leaves_its_note_for_people_out() -> None:
-    sent = load_prompt("standin", 0)
-    assert "<!--" not in sent and "stand-in" not in sent.casefold()
+    sent = load_prompt("persona", 1)
+    assert "<!--" not in sent and "placeholder" not in sent.casefold()
     assert sent.startswith("You are Ljós")

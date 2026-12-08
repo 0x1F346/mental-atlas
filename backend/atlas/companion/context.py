@@ -22,9 +22,9 @@ from atlas.companion.retrieval import Quote, Retrieved
 from atlas.db.models import Conversation, ConversationTurn
 from atlas.providers.base import ChatMessage, TextBlock
 
-# The standing prompt. A stand-in until the persona file is written and reviewed (D-092).
-STANDING = "standin"
-STANDING_VERSION = 0
+# The standing prompt: the persona. A placeholder the owner has not reviewed (D-096).
+STANDING = "persona"
+STANDING_VERSION = 1
 GROUNDING = "grounding"
 GROUNDING_VERSION = 1
 # How many of the latest turns are sent as they were said.

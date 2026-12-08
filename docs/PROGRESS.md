@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session.
-- Current task: none. The unattended night of D-089 is finished: M6-T5 (D-090), M7 (D-091), M8 (D-092), M9 (D-093), M10 (D-094) and M11 (D-095) are done and merged into `main` (2026-12-07, not pushed). Stopped for the owner's review, as agreed.
-- Next step for Claude Code: nothing until the owner has reviewed the night. Then M12 (Character, first meeting and return), which needs the owner's persona file.
-- Next step for the owner: read the first entry under Known issues (a migration run against the development database by mistake); then items 29 to 37 under "Needs the owner".
+- Current task: none. M12-T1 is done as a placeholder persona (D-096). The rest of M12 waits for the owner's word.
+- Next step for Claude Code: M12-T2 (the first meeting) when the owner allows work past the Stage A gate.
+- Next step for the owner: test the night's work on the dev stack; then items 30 to 38 under "Needs the owner".
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -48,12 +48,13 @@ In order. Nothing below has been done unless marked.
 29. After the night of D-089: read the first entry under Known issues. In `backend/`, `uv run alembic current` shows where the development database is; then `make migrate` (to 0017) and restart `make dev`.
 30. Review D-090 to D-095, and each milestone report from M7 to M11.
 31. Read the six draft safety files named in D-093 and write the bad-day plan at `/plan`. Until then Ljós is not for real use.
-32. Read the other drafts: the stand-in standing prompt (D-092), `grounding_v1.md`, `summary_v1.md`, the two safe lines and the word lists in `guard.py` (D-095).
+32. Read the other drafts: `grounding_v1.md`, `summary_v1.md`, the two safe lines and the word lists in `guard.py` (D-095).
 33. Decide whether crisis and distress turns should reach the atlas (D-094).
 34. Decide whether a reply shown only after its checks, without true streaming, is acceptable (D-095).
 35. Default models (D-090): the recommendation stands on three fixtures; confirm or change.
 36. The chat fixture alone misses concept precision by one concept in every live run (D-094). Accept, or ask for more tuning.
-37. Say when M12 may start. It needs the persona file from you (plan v2 section 8.1).
+37. Say when the rest of M12 may start (M12-T2 onwards), past the closed Stage A gate.
+38. Later, before real use of Ljós: review the placeholder persona `persona_v1.md` line by line (D-096).
 
 ## Milestones
 v1 milestones, as built:
@@ -77,7 +78,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M9 The safety floor (built unattended under D-089; wording NOT reviewed, D-093)
 - [x] M10 Conversation into the atlas (built unattended under D-089, D-094)
 - [x] M11 Memory and grounded replies (built unattended under D-089, D-095; for the owner's review)
-- [ ] M12 Character, first meeting and return
+- [ ] M12 Character, first meeting and return (T1 placeholder persona done, D-096)
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
 - [ ] M13 Check-in
@@ -140,6 +141,10 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M12 Character, first meeting and return
+- [x] M12-T1: Placeholder persona `persona_v1.md`, drafted from `docs/LJOS.md` at the owner's request; the owner's line-by-line review is deferred (D-096).
+- [ ] M12-T2 to T7: wait for the owner's word.
 
 ### M11 Memory and grounded replies: done, merged 2026-12-07
 - [x] M11-T1: Retrieval: the message embedded, nearest statements and concepts, one step through the graph, quotes.
@@ -312,6 +317,12 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-08 (M12-T1 placeholder)
+- Done: helped the owner sign in to the dev stack (the stored password was older than the one in the env file; `atlas.cli set-password` fixed it). M12-T1 as a placeholder persona at the owner's request (D-096).
+- Fixed: a second race in the first talk-page test (the address updates after the reply under load).
+- Verified by: `make verify`.
+- Next: the owner tests the night's work on the dev stack; then the rest of M12 when they say so.
+
 ### 2026-12-07 (M11, unattended under D-089; end of the night)
 - Done: M11 (D-095), merged into `main`. Stopped before M12 as agreed.
 - Verified by: `make verify` (442 backend, 92 web) and `make e2e-scratch` (12 passed).
@@ -418,7 +429,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - **Claude Code's mistake, 2026-12-07, during M10:** `uv run alembic upgrade head` was run in `backend/` without the scratch database's addresses, so it ran against the database the settings name, by default the development database that holds the real session. The command printed nothing and Claude Code was not allowed to look at that database to confirm. Assume it applied migrations 0013 to 0016 there. They only add: two vocabulary values, the conversation and safety tables, a database role, two columns on `runs`. No row was read, changed or deleted, and nothing was undone afterwards, so as not to touch it a second time. Migration 0016 is therefore frozen as written, though M10 was not merged at that moment. For the owner: check with `cd backend && uv run alembic current`; a database backup from before is the way back if wanted.
 - The development database was at migration 0012 before the night, and may be at 0016 after the mistake above. The night's work goes to 0017; run `make migrate` before `make dev`. The running `make dev` stack was started before M6F-T12 and was not touched.
 - A reply from Ljós appears only when all of it is written and checked, so there is a wait with nothing on screen but the dots (D-095). A claim about the owner that the model neither marks nor cites is not caught by code.
-- Ljós's standing prompt is a stand-in (D-092) until M12-T1. Do not use the conversation for real before that and before the safety floor's wording is reviewed (D-089).
+- Ljós's standing prompt `persona_v1.md` is a placeholder the owner has not reviewed (D-096). Do not use the conversation for real before that review and before the safety floor's wording is reviewed (D-089).
 - The safety floor's classifier prompt, phrase list and scripts are drafts the owner has not read (D-093), and no bad-day plan is written. The phrase list raises a crisis on calm mentions of someone else's overdose or suicidal feelings, and a crisis holds the conversation scripted to its end.
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
 - The scorecard has three small invented fixtures (33 expected concepts), and the prompts of D-090 were tuned on the same fixtures they are scored on. Meeting the targets there says little about a real session until the owner has reviewed one (M6-T4).
