@@ -19,6 +19,7 @@ from atlas.evaluation.companion import (
     oracle_providers,
     run_companion_eval,
 )
+from atlas.evaluation.runner import EvalRefused, require_scratch
 from atlas.settings import get_settings
 
 
@@ -26,7 +27,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("--providers", choices=["live", "oracle"], default="live")
+    # No default: a scorecard never goes live because nothing was said.
+    parser.add_argument("--providers", choices=["live", "oracle"], required=True)
     parser.add_argument("--model", help="the model Ljós replies with; default follows the settings")
     parser.add_argument("--no-history", action="store_true")
     parser.add_argument(
@@ -41,6 +43,11 @@ def main() -> int:
         wanted = tuple(part.strip() for part in args.only.split(",") if part.strip())
         cases = [case for case in cases if case.id.startswith(wanted)]
     live = args.providers == "live"
+    try:
+        require_scratch(settings)
+    except EvalRefused as refused:
+        sys.stderr.write(f"{refused}\n")
+        return 2
     providers = live_providers(settings, atlas) if live else oracle_providers(cases, atlas)
     outcome = run_companion_eval(
         settings,

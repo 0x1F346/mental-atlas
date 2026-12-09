@@ -15,7 +15,7 @@ import argparse
 import sys
 
 from atlas.evaluation.fixtures import fixture_names
-from atlas.evaluation.runner import run_eval
+from atlas.evaluation.runner import EvalRefused, run_eval
 from atlas.pipeline.models import InvalidChoice, validate_choice
 from atlas.settings import get_settings
 
@@ -24,7 +24,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("--providers", choices=["live", "oracle"], default="live")
+    # No default: a scorecard never goes live because nothing was said.
+    parser.add_argument("--providers", choices=["live", "oracle"], required=True)
     parser.add_argument("--fixture", action="append", help="fixture name; repeat for several")
     parser.add_argument("--no-history", action="store_true")
     parser.add_argument("--models", default="", help='such as "concepts=claude-opus-5-5"')
@@ -50,7 +51,11 @@ def main() -> int:
         settings = settings.model_copy(update={"providers": "live"})
     names = args.fixture or fixture_names()
     kwargs = {"history": None} if args.no_history else {}
-    outcome = run_eval(settings, names, live=live, **kwargs)  # type: ignore[arg-type]
+    try:
+        outcome = run_eval(settings, names, live=live, **kwargs)  # type: ignore[arg-type]
+    except EvalRefused as refused:
+        sys.stderr.write(f"{refused}\n")
+        return 2
 
     sys.stdout.write(f"Fixtures: {', '.join(names)}  ({args.providers})\n\n{outcome.scorecard}\n")
     if outcome.failed:

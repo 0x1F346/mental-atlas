@@ -57,7 +57,7 @@ from atlas.domain.generated.vocabulary import SourceKind
 from atlas.evaluation.fixtures import ingest, load_fixture
 from atlas.evaluation.oracle import oracle_handlers
 from atlas.evaluation.questions import asks_about, intake_run, words_for
-from atlas.evaluation.runner import EVAL_EMAIL_SUFFIX, delete_eval_users
+from atlas.evaluation.runner import EVAL_EMAIL_SUFFIX, delete_eval_users, require_scratch
 from atlas.graph import coverage
 from atlas.graph.store import load_graph
 from atlas.pipeline.handlers import HANDLERS
@@ -78,7 +78,7 @@ from atlas.providers.fakes import (
     ScriptedConversationModel,
 )
 from atlas.review.modes import ReviewMode, set_review_modes
-from atlas.settings import REPO_ROOT, Settings
+from atlas.settings import REPO_ROOT, Settings, get_settings
 
 CASES = REPO_ROOT / "evals" / "companion" / "cases.json"
 HISTORY = REPO_ROOT / "evals" / "companion" / "history.jsonl"
@@ -514,6 +514,9 @@ def run_companion_eval(
     live: bool = False,
     history: Path | None = None,
 ) -> CompanionOutcome:
+    # The engine below is the process's own, so that is the address that is checked too.
+    require_scratch(settings)
+    require_scratch(get_settings())
     outcome = CompanionOutcome(total=len(cases), model=settings.companion_model)
     fixture = load_fixture(atlas)
     judge_uses: list[metering.ProviderUse] = []

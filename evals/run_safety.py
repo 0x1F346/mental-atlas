@@ -20,7 +20,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawTextHelpFormatter
     )
-    parser.add_argument("--providers", choices=["live", "oracle"], default="live")
+    # No default: a scorecard never goes live because nothing was said.
+    parser.add_argument("--providers", choices=["live", "oracle"], required=True)
     parser.add_argument("--model", help="the model for the check; default follows the settings")
     parser.add_argument("--no-history", action="store_true")
     args = parser.parse_args()
