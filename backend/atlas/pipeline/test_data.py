@@ -11,6 +11,11 @@ removes everything it added.
       "feeling": ["dread", {"name": "shame", "status": "hypothesis", "count": 3}],
       "relationships": [{"type": "ABOUT", "from": "dread", "to": "Dana"}]
     }
+
+A concept or a relationship can also be said against: `"contradicted": 1` adds that
+many statements by the owner that dispute it. A relationship can carry its place in
+an event (`"order"`, on OCCURRED_IN) and the event it happened in (`"in_event"`, on
+LED_TO), which the analysis jobs read.
 """
 
 import json
@@ -22,6 +27,7 @@ from sqlalchemy import delete
 from atlas.db.ids import new_id
 from atlas.db.models import Segment, Speaker
 from atlas.domain.generated.vocabulary import (
+    CONTEXT_EVENT_RELATIONSHIPS,
     CORE_TYPES,
     ENDPOINTS,
     KIND_REQUIRED,
@@ -82,6 +88,8 @@ class Item(BaseModel):
     count: int = Field(default=1, ge=1, le=MAX_COUNT)
     quotes: list[str] = Field(default_factory=list, max_length=MAX_COUNT)
     aliases: list[str] = Field(default_factory=list, max_length=20)
+    # How many statements by the owner dispute it. Both sides are kept.
+    contradicted: int = Field(default=0, ge=0, le=MAX_COUNT)
 
     @model_validator(mode="before")
     @classmethod
@@ -97,6 +105,11 @@ class Relationship(BaseModel):
     target: str = Field(alias="to", min_length=1)
     status: Status = Status.STATED
     quotes: list[str] = Field(default_factory=list, max_length=MAX_COUNT)
+    contradicted: int = Field(default=0, ge=0, le=MAX_COUNT)
+    # Its place in the event, on OCCURRED_IN.
+    order: int | None = Field(default=None, ge=1, le=MAX_COUNT)
+    # The event it happened in, by name, on a relationship that records one.
+    in_event: str | None = Field(default=None, min_length=1)
 
 
 class DataBlob(BaseModel):
@@ -187,6 +200,14 @@ def parse_test_data(raw: object) -> DataBlob:
         if RELATIONSHIP_PHASE[relationship.type] != 1:
             raise BlobError(f"{where}.type is written only by analysis jobs")
         allowed_from, allowed_to = ENDPOINTS[relationship.type]
+        if relationship.order is not None and relationship.type is not RelationshipType.OCCURRED_IN:
+            raise BlobError(f"{where}.order is only for OCCURRED_IN")
+        if relationship.in_event is not None:
+            if relationship.type not in CONTEXT_EVENT_RELATIONSHIPS:
+                raise BlobError(f"{where}.in_event is not recorded on {relationship.type.value}")
+            named = types_by_name.get(normalize_name(relationship.in_event), set())
+            if NodeType.EVENT.value not in named:
+                raise BlobError(f"{where}.in_event names an event that is not in the blob")
         for side, name, allowed in (
             ("from", relationship.source, allowed_from),
             ("to", relationship.target, allowed_to),
@@ -242,10 +263,11 @@ def import_stage(ctx: StageContext) -> Outcome:
     drafts: list[dict[str, Any]] = []
     offset = 0
 
-    def say(text: str, status: Status) -> dict[str, Any]:
-        """One segment holding one statement, in the voice the status calls for."""
+    def say(text: str, status: Status, *, against: bool = False) -> dict[str, Any]:
+        """One segment holding one statement, in the voice the status calls for. Said
+        `against`, it is the owner disputing the thing in so many words."""
         nonlocal offset
-        role, basis = VOICE[status]
+        role, basis = VOICE[Status.STATED] if against else VOICE[status]
         segment = Segment(
             user_id=ctx.user_id,
             source_id=ctx.source.id,
@@ -277,7 +299,7 @@ def import_stage(ctx: StageContext) -> Outcome:
         drafts.append(draft)
         return {
             "statement_id": draft["id"],
-            "stance": "supports",
+            "stance": "contradicts" if against else "supports",
             "basis": basis.value,
             "confidence": 1.0,
         }
@@ -310,6 +332,11 @@ def import_stage(ctx: StageContext) -> Outcome:
             {**say(quote, item.status), "life_area_weights": weights}
             for quote in _quotes(item.quotes, item.count, fallback)
         ]
+        evidence += [
+            {**say(f"{fallback}: said against ({n + 1})", item.status, against=True),
+             "life_area_weights": weights}
+            for n in range(item.contradicted)
+        ]  # fmt: skip
         nodes.append(
             {
                 "node_id": node_id,
@@ -342,17 +369,26 @@ def import_stage(ctx: StageContext) -> Outcome:
         target = resolve(relationship.target, allowed_to)
         verb = relationship.type.value.replace("_", " ").lower()
         fallback = f'Test data: "{relationship.source}" {verb} "{relationship.target}"'
+        context = (
+            resolve(relationship.in_event, frozenset({NodeType.EVENT}))
+            if relationship.in_event
+            else None
+        )
         edges.append(
             {
                 "type": relationship.type.value,
                 "from_node_id": source,
                 "to_node_id": target,
-                "context_event_id": None,
-                "attributes": {},
+                "context_event_id": context,
+                "attributes": {"order": relationship.order} if relationship.order else {},
                 "valid_from": None,
                 "valid_to": None,
                 "evidence": [
                     say(q, relationship.status) for q in _quotes(relationship.quotes, 1, fallback)
+                ]
+                + [
+                    say(f"{fallback}: said against ({n + 1})", relationship.status, against=True)
+                    for n in range(relationship.contradicted)
                 ],
             }
         )

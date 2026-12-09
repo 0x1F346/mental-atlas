@@ -1019,6 +1019,9 @@ def purge(session: Session) -> dict[str, int]:
     for kind in (Target.EVIDENCE, Target.EDGE, Target.STATEMENT, Target.NODE):
         model = MODELS[kind]
         ids = list(session.scalars(all_rows(select(model.id).where(model.deleted_at.is_not(None)))))
+        if ids and kind is Target.NODE:
+            # What was derived from a concept goes before the concept does.
+            atlas_store.drop_derived_citing(session, ids)
         if ids:
             session.execute(sql_delete(model).where(model.id.in_(ids)))
         counts[kind.value] = len(ids)

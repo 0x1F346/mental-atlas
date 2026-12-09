@@ -4,6 +4,7 @@ import datetime
 
 from fastapi.testclient import TestClient
 
+from atlas.analysis.kinds import KINDS
 from atlas.providers.base import Providers
 from tests.conftest import run_pipeline
 from tests.test_sources_api import API, create_text
@@ -33,7 +34,8 @@ def test_a_new_date_moves_first_and_last_seen(signed_in: TestClient, providers: 
     response = signed_in.patch(f"{API}/sources/{source_id}", json={"occurred_at": LATER})
     assert response.status_code == 200
     assert response.json()["occurred_at"].startswith("2026-05-20")
-    assert run_pipeline(providers) == 1  # The job that moves the atlas rows.
+    # The job that moves the atlas rows, and the analysis jobs it queues (M17).
+    assert run_pipeline(providers) == 1 + len(KINDS)
 
     after = next(
         item

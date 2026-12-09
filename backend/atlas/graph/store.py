@@ -16,7 +16,7 @@ from typing import Any, Literal, Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Edge, LifeArea, Node
+from atlas.db.models import Edge, Evidence, LifeArea, Node, Statement
 from atlas.domain.generated.vocabulary import CORE_TYPES, NodeType, RecordState
 
 Direction = Literal["out", "in"]
@@ -64,6 +64,19 @@ class GraphEdge:
 
 
 @dataclass(frozen=True)
+class GraphEvidence:
+    """One live link from a statement to a concept or a relationship: where it was said,
+    by whom and how. Never the words."""
+
+    statement_id: uuid.UUID
+    source_id: uuid.UUID
+    stance: str
+    basis: str
+    speaker_role: str
+    said_at: datetime.datetime
+
+
+@dataclass(frozen=True)
 class Neighbour:
     edge: GraphEdge
     node: GraphNode
@@ -93,12 +106,21 @@ class GraphStore(Protocol):
     def connections(
         self, first: uuid.UUID, second: uuid.UUID, max_hops: int = MAX_HOPS
     ) -> Connections: ...
+    def evidence(self, item_id: uuid.UUID) -> Sequence[GraphEvidence]: ...
+    def sources(self, item_id: uuid.UUID) -> frozenset[uuid.UUID]: ...
 
 
 class InMemoryGraphStore:
     """One user's active graph, held in memory."""
 
-    def __init__(self, nodes: Sequence[GraphNode], edges: Sequence[GraphEdge]) -> None:
+    def __init__(
+        self,
+        nodes: Sequence[GraphNode],
+        edges: Sequence[GraphEdge],
+        evidence: dict[uuid.UUID, list[GraphEvidence]] | None = None,
+    ) -> None:
+        # The live evidence behind each concept and relationship, when it was asked for.
+        self._evidence = evidence or {}
         self._nodes = {node.id: node for node in nodes}
         # An edge is only part of the graph when both of its ends are.
         self._edges = {
@@ -125,6 +147,15 @@ class InMemoryGraphStore:
 
     def neighbours(self, node_id: uuid.UUID) -> Sequence[Neighbour]:
         return sorted(self._adjacent.get(node_id, []), key=lambda n: (n.edge.type, n.node.name))
+
+    def evidence(self, item_id: uuid.UUID) -> Sequence[GraphEvidence]:
+        """The live evidence behind a concept or a relationship, oldest first. Empty
+        unless the graph was loaded with its evidence."""
+        return self._evidence.get(item_id, [])
+
+    def sources(self, item_id: uuid.UUID) -> frozenset[uuid.UUID]:
+        """The sources a concept or a relationship has live evidence in."""
+        return frozenset(e.source_id for e in self.evidence(item_id))
 
     def connections(
         self, first: uuid.UUID, second: uuid.UUID, max_hops: int = MAX_HOPS
@@ -170,8 +201,15 @@ class InMemoryGraphStore:
         )
 
 
-def load_graph(session: Session, *, include_unsorted: bool = False) -> InMemoryGraphStore:
-    """Read the current user's active graph from Postgres, the only source of truth."""
+def load_graph(
+    session: Session, *, include_unsorted: bool = False, with_evidence: bool = False
+) -> InMemoryGraphStore:
+    """Read the current user's active graph from Postgres, the only source of truth.
+
+    `with_evidence` also reads where each concept and relationship was said (the
+    analysis jobs ask for it). Like every read here it goes through the live-rows
+    filter, so nothing soft-deleted is in it.
+    """
     types = [t.value for t in CORE_TYPES]
     if include_unsorted:
         types.append(NodeType.UNSORTED.value)
@@ -221,4 +259,20 @@ def load_graph(session: Session, *, include_unsorted: bool = False) -> InMemoryG
             select(Edge).where(Edge.state == RecordState.ACTIVE.value).order_by(Edge.id)
         )
     ]
-    return InMemoryGraphStore(nodes, edges)
+    evidence: dict[uuid.UUID, list[GraphEvidence]] = defaultdict(list)
+    if with_evidence:
+        for row in session.execute(
+            select(
+                Evidence.target_id,
+                Evidence.statement_id,
+                Statement.source_id,
+                Evidence.stance,
+                Evidence.basis,
+                Statement.speaker_role,
+                Statement.said_at,
+            )
+            .join(Statement, Statement.id == Evidence.statement_id)
+            .order_by(Statement.said_at, Evidence.id)
+        ):
+            evidence[row[0]].append(GraphEvidence(*row[1:]))
+    return InMemoryGraphStore(nodes, edges, dict(evidence))

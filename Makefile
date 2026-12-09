@@ -1,4 +1,4 @@
-.PHONY: import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -114,6 +114,17 @@ eval-companion:
 # The same scorecard with a scripted model that cites what each case expects. No outside call.
 eval-companion-fake:
 	EVAL_SCRIPT=run_companion.py ./scripts/eval_scratch.sh --providers oracle
+
+# Analysis scorecard (plan v2 section 12): themes, patterns, tensions and blind spots
+# against invented graphs, on the scratch database. The jobs are code; the live run adds
+# the model's naming of themes. Calls the paid model (cents): ask the owner first.
+# `make eval-analysis MODEL=claude-sonnet-5-5` tries another model for the names.
+eval-analysis:
+	EVAL_SCRIPT=run_analysis.py ./scripts/eval_scratch.sh --providers live $(if $(MODEL),--model $(MODEL),)
+
+# The same scorecard with themes named by the fake. No outside call.
+eval-analysis-fake:
+	EVAL_SCRIPT=run_analysis.py ./scripts/eval_scratch.sh --providers fake
 
 # Local backups (M6-T2). Dumps go to a git-ignored directory; see scripts/backup.sh.
 backup:

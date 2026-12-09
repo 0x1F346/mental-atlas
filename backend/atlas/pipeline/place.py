@@ -8,6 +8,7 @@ import uuid
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from atlas.analysis import runner as analysis
 from atlas.companion import brief, curiosity
 from atlas.db.models import Evidence, MapLayout, MapPosition, Statement
 from atlas.domain.generated.vocabulary import LifeArea, NodeType
@@ -198,4 +199,6 @@ def place_stage(ctx: StageContext) -> Outcome:
     brief.rebuild(ctx.session, ctx.user_id, ctx.run.id)
     # ... and what he may be curious about is worked out again (M15).
     candidates = curiosity.plan(ctx.session, ctx.user_id, ctx.run.id)
+    # ... and the analysis jobs that rest on the atlas are queued (M17).
+    analysis.enqueue(ctx.session, ctx.user_id, ctx.settings)
     return Next(None, usage={"placed": placed, "notes_linked": linked, "candidates": candidates})

@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import DateTime, delete, func, insert, literal, or_, select, update
 from sqlalchemy.orm import Session
 
-from atlas.db.live import all_rows
+from atlas.db.live import DERIVED_EDGE_TYPES, DERIVED_NODE_TYPES, all_rows, with_derived
 from atlas.db.models import (
     Edge,
     Evidence,
@@ -187,6 +187,35 @@ def _adopt(
         session.execute(update(model).where(model.id == row_id).values(run_id=run_id))
 
 
+def drop_derived_citing(session: Session, node_ids: Iterable[uuid.UUID]) -> int:
+    """Remove every derived item (a pattern, a tension, a blind spot) that cites one of
+    these concepts, before the concepts are removed for good.
+
+    A derived item is stored whole or not at all: without this, removing a concept
+    would take the item's link to it and leave the rest standing as if it were all
+    there was. The analysis jobs run again afterwards and write what still holds.
+    """
+    node_ids = set(node_ids)
+    if not node_ids:
+        return 0
+    citing = set(
+        session.scalars(
+            with_derived(
+                select(Edge.from_node_id)
+                .join(Node, Node.id == Edge.from_node_id)
+                .where(
+                    Edge.type.in_(DERIVED_EDGE_TYPES),
+                    Edge.to_node_id.in_(node_ids),
+                    Node.type.in_(DERIVED_NODE_TYPES),
+                )
+            )
+        )
+    )
+    if citing:
+        session.execute(delete(Node).where(Node.id.in_(citing)))
+    return len(citing)
+
+
 def retract_run(session: Session, run_id: uuid.UUID) -> Retraction:
     """Remove exactly what one run wrote, then recompute everything it touched."""
     session.flush()
@@ -268,6 +297,7 @@ def retract_run(session: Session, run_id: uuid.UUID) -> Retraction:
         node_id for node_id in candidates if not node_counts.get(node_id) and node_id not in in_use
     }
     if dead_nodes:
+        drop_derived_citing(session, dead_nodes)
         session.execute(delete(Node).where(Node.id.in_(dead_nodes)))
     _adopt(session, Node, NODE, {n for n in created_nodes - dead_nodes if node_counts.get(n)})
     result.nodes_deleted, result.edges_deleted = len(dead_nodes), len(dead_edges)

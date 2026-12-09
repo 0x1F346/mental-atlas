@@ -86,6 +86,12 @@ class Settings(BaseSettings):
     # The model that reads a photographed journal page. Unset: `extraction_model`.
     image_reader_model: str | None = None
     image_reader_max_tokens: int = 8000
+    # Whether the analysis jobs are queued after a commit and after an owner's change
+    # (M17). The extraction and companion scorecards switch them off: they measure
+    # something else, and a live run of theirs must not pay for naming themes.
+    analysis_jobs: bool = True
+    # The model that names a theme from its concepts' names (M17). Unset: `small_model`.
+    analysis_model: str | None = None
     transcription_model: str = "scribe_v3"
     # "direct" waits for the transcript in one request; "poll" submits and asks again later.
     transcription_mode: Literal["direct", "poll"] = "direct"
