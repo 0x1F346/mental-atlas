@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and now M16 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
-- Current task: none. M16 All inputs and bulk import (T1 to T4, D-102) was merged into `main` on 2026-12-09 on the owner's word. Not pushed. The backlog itself is not imported: that is the owner's to do.
-- Next step for Claude Code: M17 Analysis jobs (plan v2 section 11; its design is in v1 under "Later phases").
-- Next step for the owner: `make migrate` (to 0028) and restart `make dev` to try M16; items 73 to 78. Then, as before: items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: none. M17 Analysis jobs (T1 to T6, D-103) is built on the branch `m17-analysis` and stopped for the owner's review. Not merged, not pushed. T7 is open: it is the owner's decision. M16 was merged into `main` on 2026-12-09; the backlog is the owner's to import.
+- Next step for Claude Code: none until the owner has reviewed M17. After a merge: M18 Atlas views (plan v2 section 11).
+- Next step for the owner: items 79 to 86 (M17). To try M17: on the branch, `make migrate` (to 0029) and restart `make dev`; nothing of it is on screen before M18. Then, as before: items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -100,6 +100,14 @@ In order. Nothing below has been done unless marked.
 76. Importing the backlog is yours: `make import FORMAT=text|audio|claude FROM=<path>`, first with `DRY=1`. With live providers every imported source is extracted by paid calls (batches at half price unless `DIRECT=1`), and with review on each one waits in the review window. A Claude export holds every conversation: narrow it with `--since`, `--until` or `--title` (see `cd backend && uv run python -m atlas.importers --help`).
 77. New wording the owner has not seen: "A third person speaks in this recording" on the upload form; "Which voice is your therapist?" and "None of them" in the voice check; the line under the steps of a bulk source; the label "Test data" for the new kind.
 78. Migration 0027 changes rows in the development database: test-data sources move from `archive` to `test_data`, and a review setting for `archive` is copied to it. It has only run on empty test databases.
+79. Review M17 on the branch `m17-analysis` and read D-103: every choice of T1 to T6. Then say whether to merge it.
+80. M17-T7, your decision: leave D-013 rule 6 as it is, or relax it. Nothing was changed. Claude Code has no real data to judge by. What the fixtures show: an undated event told again in a later source is a second event, and the patterns job counts the two as two occasions, so one occasion told in two sources can become a pattern.
+81. Read the theme-naming prompt, `backend/atlas/analysis/prompts/name_themes_v1.md` (a draft). With live providers the themes job sends the names and types of a theme's concepts and its life area to Anthropic after a commit, when a theme needs a name. `ATLAS_ANALYSIS_JOBS=false` in the local env file switches all four jobs off.
+82. The naming call has never met a live model. `make eval-analysis` would run it on the two invented graphs (a few small calls to the small model, about a cent). Say if it should be run.
+83. Theme clustering merges at a resolution of 0.5, a value tuned on the scorecard's own two fixtures, and a theme needs three concepts. Expect to change both once themes are on screen with your own atlas (M18).
+84. A tension is never stored as "stated": where you named the conflict yourself it is still a hypothesis. Say if it should carry "stated".
+85. A concept you spoke against is not a blind spot. Say if it should be.
+86. The scorecard's targets were chosen by Claude Code (D-103, T6). Confirm or change. `CLAUDE.md` does not list `make eval-analysis-fake`; say if it should (Claude Code did not change the file).
 
 ## Milestones
 
@@ -138,7 +146,7 @@ Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks
 Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
 
 - [x] M16 All inputs and bulk import (merged 2026-12-09, D-102; the backlog is the owner's to import)
-- [ ] M17 Analysis jobs
+- [ ] M17 Analysis jobs (T1 to T6 built on the branch `m17-analysis`, D-103; stopped for the owner's review, not merged; T7 open)
 - [ ] M18 Atlas views
 - [ ] M19 Export and restore
 
@@ -200,6 +208,18 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M17 Analysis jobs (branch `m17-analysis`, D-103; not merged)
+
+- [x] M17-T1: The runner (`backend/atlas/analysis/`): four item jobs queued after every commit and every change by the owner, one waiting job of a kind; reads `GraphStore` with evidence; each run replaces the run before. Derived rows are hidden from every ordinary read.
+- [x] M17-T2: Themes: clustering inside each life area, ids kept by overlap, names from the small model checked by code, `themes` and `theme_members` (migration 0029).
+- [x] M17-T3: Patterns: a sequence of two or more steps in two or more events from two or more sources, with `HAS_STEP` and `SEEN_IN`.
+- [x] M17-T4: Tensions from `CONFLICTS_WITH`, from evidence both ways on a concept, and from a link said both ways, with `BETWEEN`.
+- [x] M17-T5: Blind spots: observed or hypothesis concepts in two or more sources, with `CONCERNS`.
+- [x] M17-T6: Two invented graphs with what is expected (`evals/analysis/`), `make eval-analysis-fake` and `make eval-analysis`.
+- [ ] M17-T7: Relax D-013 rule 6 for undated events. The owner's decision; nothing changed (item 80).
+
+Done when the analysis scorecard meets its targets and re-running any job leaves identical row counts.
 
 ### M16 All inputs and bulk import (branch `m16-inputs`, D-102)
 
@@ -309,6 +329,16 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+
+### M17 Analysis jobs (2026-12-09), branch `m17-analysis`, NOT merged: stopped for the owner's review
+
+- Built, one commit per task, T1 to T6: the runner and the hiding of derived rows (T1); themes with migration 0029 (T2); patterns (T3); tensions (T4); blind spots (T5); two fixture graphs and the scorecard (T6). Choices in D-103.
+- Done when ("the analysis scorecard meets its targets and re-running any job leaves identical row counts"): met on the replayed scorecard, `make eval-analysis-fake`: recall and precision 100% for patterns, tensions, blind spots and themes; theme stability 100%; derived items with no evidence 0; rows changed by a re-run 0. The jobs are code, so a live run would differ only in theme names. The targets were chosen by Claude Code and both graphs are small and invented.
+- Verified: `make verify` before every commit (last: 948 backend, 180 web); `make eval-analysis-fake`; `make eval-fake` and `make eval-companion-fake` with the jobs switched off (every target met, no row failed); `make e2e` on the scratch stack with the jobs running after each commit (23 passed).
+- Not verified: anything live. No live or batch provider call was made, so the naming prompt has never met a model. The jobs on an atlas of real size (the patterns job compares every pair of events; themes merge groups one pair at a time). The resolution on anything but the two fixtures. Migration 0029 on the development database.
+- Not built: T7 (the owner's). Any API route or screen for derived items, and derived items in Ljós's retrieval (M18). The companion's database role has no grant on the two new tables.
+- Departures from the plan: none known. Added beyond it: the switch `ATLAS_ANALYSIS_JOBS`, and three fields in test data.
+- For the owner: items 79 to 86 under "Needs the owner".
 
 ### M16 All inputs and bulk import (2026-12-09), branch `m16-inputs`, merged into `main` on the owner's word
 
@@ -518,6 +548,14 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-09 (M17 Analysis jobs)
+
+- Done: M17-T1 to T6 on the branch `m17-analysis`, one commit each, then the records (D-103). T7 left to the owner, as asked.
+- Verified by: `make verify` before every commit (last: 948 backend, 180 web); `make eval-analysis-fake`, `make eval-fake`, `make eval-companion-fake`; `make e2e` on the scratch stack (23 passed). Test and scratch databases only. The development database and the running dev stack were not touched.
+- Live runs: none. No live or batch provider call was made.
+- Unfinished: nothing of T1 to T6. Not merged: stopped for the owner's review. Not verified: see the milestone report.
+- Next: the owner's review (items 79 to 86), then M18 Atlas views.
+
 ### 2026-12-09 (M16 All inputs and bulk import)
 
 - Done: M16-T3, T2, T1 and T4 on the branch `m16-inputs`, one commit each (D-102). The owner allowed Stage D before the Stage C gate opens. The opening message left the archive formats and the third-voice answer as template text, so T3 and T2 were built first and the owner was asked; the answers came during the session and T1 and T4 followed.
@@ -602,14 +640,14 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not verified: the draft wording has had no review. Run `make migrate` (0013 to 0015) on the development database before `make dev`.
 - Next: M10.
 
-### 2026-12-07 (M7 and M8, unattended under D-089)
-
-- Done: M7 (one commit, D-091) and M8 (T1, T2, T3 with T4, T6, T5; D-092), each on its own branch and merged into `main` when its checks passed. Their reports are under Milestone reports.
-- Verified by: `make verify` before every commit (last: 379 backend, 80 web tests) and `make e2e-scratch` at the end of each milestone (8, then 9 passed); screenshots at 1440 and 390 px.
-- Not verified: no live call in either milestone. Run `make migrate` (0013, 0014) on the development database before `make dev`; it was not touched.
-- Next: M9.
-
 ## Known issues
+
+- M17 is on the branch `m17-analysis`, not merged. It needs `make migrate` to 0029 and a restart of `make dev`; the worker that is running has the old code and runs no analysis job.
+- With live providers the themes job makes one small naming call after a commit or a change by the owner whenever a theme has no name from the model yet. The naming prompt is a draft and has never met a live model (items 81 and 82).
+- Theme clustering was tuned on the scorecard's own two small graphs (resolution 0.5, D-103). On a real atlas the themes may be too coarse or too fine.
+- Derived items are stored and shown nowhere before M18. A soft-deleted concept hides the patterns, tensions and blind spots that cite it at once; a deleted statement or source changes them only when the jobs have run again, a moment later.
+- The patterns job compares every pair of events, and takes the longest shared sequence of each pair: a sequence shared by three events but the longest of no pair is missed (D-103, T3). Not timed on an atlas of real size.
+- An undated event told again in a later source is a second event (D-013 rule 6), so one occasion told in two sources can become a pattern (item 80).
 
 - A recording's third voice is tied to no person in the atlas; what only that voice said is a hypothesis (D-102, T4).
 - The Claude export importer follows a layout written from knowledge, not from a real export (item 75).
