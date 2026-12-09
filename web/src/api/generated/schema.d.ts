@@ -1863,8 +1863,18 @@ export interface components {
             layout_version: number;
             /** Regions */
             regions: components["schemas"]["Region"][];
+            /**
+             * Routes
+             * @default []
+             */
+            routes: components["schemas"]["Route"][];
             /** Size */
             size: number;
+            /**
+             * Territories
+             * @default []
+             */
+            territories: components["schemas"]["Territory"][];
         };
         /** Me */
         Me: {
@@ -2554,6 +2564,28 @@ export interface components {
             /** Unsorted */
             unsorted: components["schemas"]["ReviewConceptOut"][];
         };
+        /**
+         * Route
+         * @description A pattern, drawn as a line through its steps in order. It may cross borders.
+         */
+        Route: {
+            /** Event Count */
+            event_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Name */
+            name: string;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            /** Step Ids */
+            step_ids: string[];
+        };
         /** SafetyPlanOut */
         SafetyPlanOut: {
             sections: components["schemas"]["PlanSections"];
@@ -2902,6 +2934,34 @@ export interface components {
          * @enum {string}
          */
         Status: "stated" | "observed" | "hypothesis";
+        /**
+         * Territory
+         * @description A theme, drawn as a shaded area around its members. A grouping nobody stated:
+         *     it carries its label wherever it is shown.
+         */
+        Territory: {
+            /** Anchor */
+            anchor: number[];
+            /** Colour */
+            colour: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            life_area: components["schemas"]["LifeArea"];
+            /** Member Ids */
+            member_ids: string[];
+            /** Name */
+            name: string;
+            /** Polygon */
+            polygon: number[][];
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+        };
         /** TopicIn */
         TopicIn: {
             /**

@@ -965,6 +965,7 @@ a.button-link:hover {
 }
 
 .region-name,
+.territory-name,
 .strand-tag {
   position: absolute;
   transform: translate(-50%, -50%) scale(calc(1 / var(--k)));
@@ -977,6 +978,48 @@ a.button-link:hover {
   font-style: italic;
   font-size: 19px;
   color: #cfe3dd;
+}
+
+/* A theme: a shaded area around its members. Dashed, because nobody stated it. */
+.territory {
+  fill: currentColor;
+  fill-opacity: 0.09;
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  stroke-width: 1.2;
+  stroke-dasharray: 5 5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.territory-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-top: -10px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 3px rgba(4, 19, 24, 0.9);
+}
+
+/* A pattern: a dotted line through its steps, in order. */
+.route {
+  fill: none;
+  stroke: var(--pollen-text);
+  stroke-opacity: 0.7;
+  stroke-width: 1.6;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.route-arrow {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k))) rotate(var(--a, 0deg));
+  color: var(--pollen-text);
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
 }
 
 /* Still readable: a dark region is unexplored, not hidden. */
@@ -1423,6 +1466,19 @@ button.lm:hover .orb {
   border-radius: 3px;
   border: 1px solid rgba(140, 235, 176, 0.75);
   background: rgba(140, 235, 176, 0.2);
+}
+
+.legend-theme {
+  width: 16px;
+  height: 12px;
+  border-radius: 6px;
+  border: 1px dashed rgba(232, 217, 160, 0.8);
+  background: rgba(232, 217, 160, 0.12);
+}
+
+.legend-route {
+  width: 18px;
+  border-top: 2px dotted var(--pollen-text);
 }
 
 .legend-light.dark {

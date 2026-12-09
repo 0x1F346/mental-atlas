@@ -1,4 +1,5 @@
 import { select } from 'd3-selection'
+import { curveCatmullRom, line } from 'd3-shape'
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, MouseEvent, RefObject } from 'react'
@@ -6,6 +7,8 @@ import type { CSSProperties, KeyboardEvent, MouseEvent, RefObject } from 'react'
 import { Icon, typeIcon } from '../icons'
 import {
   AREA_COLOURS,
+  STATUS_LABELS,
+  derivedLabel,
   fadeOf,
   labelColour,
   landmarkDiameter,
@@ -13,6 +16,7 @@ import {
   newestMention,
   orbOpacity,
   prominentIds,
+  themeColour,
   typeColour,
 } from './appearance'
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
@@ -50,6 +54,15 @@ const INNER_INSET = 0.022
 /** Relationship types drawn as tension: dashed coral, no glow. */
 const TENSION_TYPES = new Set(['CONFLICTS_WITH'])
 const BREATHS = ['7s', '9s', '11s']
+const routeLine = line<Point>().curve(curveCatmullRom.alpha(0.5))
+
+/** Where the arrowheads of a route sit: the middle of each leg, turned the way it runs. */
+export function routeArrows(points: Point[]): { at: Point; degrees: number }[] {
+  return points.slice(1).map(([x, y], index) => {
+    const [px, py] = points[index] as Point
+    return { at: [(px + x) / 2, (py + y) / 2], degrees: Math.round((Math.atan2(y - py, x - px) * 180) / Math.PI) }
+  })
+}
 
 export function relationshipName(from: Landmark, line: RelationshipLine, to: Landmark): string {
   const verb = line.type.replaceAll('_', ' ').toLowerCase()
@@ -157,6 +170,8 @@ export default function SvgMapRenderer({
   lines,
   compareNodeId = null,
   highlightIds = null,
+  hideTerritories = false,
+  hideRoutes = false,
   onSelectNode,
   onSelectEdge,
 }: MapRendererProps) {
@@ -270,6 +285,36 @@ export default function SvgMapRenderer({
       }),
     [map.regions, map.size],
   )
+  // A theme is drawn while any of its members is; a pattern only while every step is.
+  const territories = useMemo(
+    () =>
+      hideTerritories
+        ? []
+        : map.territories
+            .filter((territory) => territory.member_ids.some((id) => !hiddenIds.has(id)))
+            .map((territory) => ({
+              territory,
+              colour: themeColour(territory.colour),
+              path: outlinePath(territory.polygon as Point[]),
+            })),
+    [map.territories, hiddenIds, hideTerritories],
+  )
+  const routes = useMemo(
+    () =>
+      hideRoutes
+        ? []
+        : map.routes.flatMap((route) => {
+            const points: Point[] = []
+            for (const id of route.step_ids) {
+              const mark = byId.get(id)
+              if (!mark || hiddenIds.has(id)) return []
+              points.push([mark.x, mark.y])
+            }
+            const path = routeLine(points)
+            return path ? [{ route, path, arrows: routeArrows(points) }] : []
+          }),
+    [map.routes, byId, hiddenIds, hideRoutes],
+  )
   const mycelium = useMemo(() => myceliumPaths(map.regions, map.size), [map.regions, map.size])
 
   function clearOnBackground(event: MouseEvent<HTMLDivElement>) {
@@ -311,6 +356,15 @@ export default function SvgMapRenderer({
               <path d={inner} className="memb2" />
             </g>
           ))}
+          {territories.map(({ territory, colour, path }) => (
+            <path
+              key={territory.id}
+              d={path}
+              className={`territory status-${territory.status}`}
+              data-theme={territory.id}
+              style={{ color: colour }}
+            />
+          ))}
           {visible.flatMap((mark) =>
             mark.echoes.map((echo) => (
               <line
@@ -329,6 +383,18 @@ export default function SvgMapRenderer({
 
       <svg className="map-svg strands">
         <g ref={strandsRef}>
+          {routes.map(({ route, path }) => (
+            <path
+              key={route.id}
+              d={path}
+              className={`route status-${route.status}`}
+              data-route={route.id}
+              role="img"
+              aria-label={derivedLabel('Pattern', route)}
+            >
+              <title>{derivedLabel('Pattern', route)}</title>
+            </path>
+          ))}
           {selected &&
             shownLines.map(({ line, from, other }) => {
               const shape = strand([from.x, from.y], [other.x, other.y], line.edgeId)
@@ -372,6 +438,30 @@ export default function SvgMapRenderer({
             {region.name}
           </span>
         ))}
+        {territories.map(({ territory, colour }) => (
+          <span
+            key={territory.id}
+            className="territory-name"
+            data-theme={territory.id}
+            style={{ left: `${(territory.anchor[0] ?? 0) * scale}px`, top: `${(territory.anchor[1] ?? 0) * scale}px`, color: colour }}
+          >
+            <span className="visually-hidden">Theme: </span>
+            {territory.name}
+            {territory.status !== 'stated' && <span className="lm-hypothesis">{STATUS_LABELS[territory.status]}</span>}
+          </span>
+        ))}
+        {routes.flatMap(({ route, arrows }) =>
+          arrows.map(({ at, degrees }, index) => (
+            <span
+              key={`${route.id}:${index}`}
+              className="route-arrow"
+              style={{ left: `${at[0] * scale}px`, top: `${at[1] * scale}px`, '--a': `${degrees}deg` } as CSSProperties}
+              aria-hidden="true"
+            >
+              ›
+            </span>
+          )),
+        )}
         {selected &&
           shownLines
             .filter(({ line }) => line.isHypothesis)

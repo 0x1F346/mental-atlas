@@ -88,6 +88,8 @@ function mark(id: string, x: number): Landmark {
 
 const MAP: MapDocument = {
   layout_version: 1,
+  territories: [],
+  routes: [],
   size: 1000,
   regions: [{ key: 'work', name: 'Work', anchor: [300, 300], polygon: [[100, 100], [600, 100], [600, 600], [100, 600]], light: 0.5 }],
   landmarks: [mark('Ana', 200), mark('dread', 300), mark('Bea', 400), mark('elsewhere', 500)],

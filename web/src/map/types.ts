@@ -5,6 +5,8 @@ import type { Schemas } from '../api/client'
 export type MapDocument = Schemas['MapDocument']
 export type Landmark = Schemas['Landmark']
 export type Region = Schemas['Region']
+export type Territory = Schemas['Territory']
+export type Route = Schemas['Route']
 export type NodeDetail = Schemas['NodeDetail']
 export type Relationship = Schemas['RelationshipOut']
 export type Evidence = Schemas['EvidenceOut']
@@ -31,6 +33,10 @@ export interface MapRendererProps {
   compareNodeId?: string | null
   /** When given, these landmarks are lit and labelled and every other one is dimmed. */
   highlightIds?: ReadonlySet<string> | null
+  /** Themes are drawn as shaded territories unless this is set. */
+  hideTerritories?: boolean
+  /** Patterns are drawn as routes through their steps unless this is set. */
+  hideRoutes?: boolean
   selectedEdgeId: string | null
   /** Relationships of the selected landmark; empty until one is selected. */
   lines: RelationshipLine[]

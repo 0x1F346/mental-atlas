@@ -36,6 +36,14 @@ export default function Legend() {
         </span>
         Brighter where more is known
       </span>
+      <span className="legend-item">
+        <span className="legend-theme" aria-hidden="true" />
+        Theme
+      </span>
+      <span className="legend-item">
+        <span className="legend-route" aria-hidden="true" />
+        Pattern
+      </span>
     </div>
   )
 }

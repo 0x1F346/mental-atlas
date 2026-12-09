@@ -2257,9 +2257,25 @@
             "title": "Regions",
             "type": "array"
           },
+          "routes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Route"
+            },
+            "title": "Routes",
+            "type": "array"
+          },
           "size": {
             "title": "Size",
             "type": "number"
+          },
+          "territories": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Territory"
+            },
+            "title": "Territories",
+            "type": "array"
           }
         },
         "required": [
@@ -4152,6 +4168,54 @@
         "title": "ReviewWindow",
         "type": "object"
       },
+      "Route": {
+        "description": "A pattern, drawn as a line through its steps in order. It may cross borders.",
+        "properties": {
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "step_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Step Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "step_ids",
+          "event_count"
+        ],
+        "title": "Route",
+        "type": "object"
+      },
       "SafetyPlanOut": {
         "properties": {
           "sections": {
@@ -5100,6 +5164,77 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "Territory": {
+        "description": "A theme, drawn as a shaded area around its members. A grouping nobody stated:\nit carries its label wherever it is shown.",
+        "properties": {
+          "anchor": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Anchor",
+            "type": "array"
+          },
+          "colour": {
+            "title": "Colour",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "life_area": {
+            "$ref": "#/components/schemas/LifeArea"
+          },
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Member Ids",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "polygon": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "title": "Polygon",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "life_area",
+          "colour",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "member_ids",
+          "polygon",
+          "anchor"
+        ],
+        "title": "Territory",
+        "type": "object"
       },
       "TopicIn": {
         "properties": {

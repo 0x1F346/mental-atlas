@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.analysis import derived, themes
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.companion.conversations import companion_state
@@ -30,6 +31,7 @@ from atlas.domain.labels import labels_of
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.light import region_light
 from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
+from atlas.graph.territory import outline
 from atlas.pipeline.place import current_layout, sources_by_node
 
 router = APIRouter(tags=["map"])
@@ -83,11 +85,45 @@ class Landmark(BaseModel):
     echoes: list[Echo] = []
 
 
+class Territory(BaseModel):
+    """A theme, drawn as a shaded area around its members. A grouping nobody stated:
+    it carries its label wherever it is shown."""
+
+    id: uuid.UUID
+    name: str
+    life_area: LifeArea
+    # A place in the palette, kept for as long as the theme lives.
+    colour: int
+    status: Status
+    status_line: str
+    is_hypothesis: bool
+    member_ids: list[uuid.UUID]
+    polygon: list[list[float]]
+    # Where its name is written: above the shape, in the middle.
+    anchor: list[float]
+
+
+class Route(BaseModel):
+    """A pattern, drawn as a line through its steps in order. It may cross borders."""
+
+    id: uuid.UUID
+    name: str
+    status: Status
+    status_line: str
+    is_hypothesis: bool
+    # Landmarks, first step first.
+    step_ids: list[uuid.UUID]
+    # How many events it was seen in.
+    event_count: int
+
+
 class MapDocument(BaseModel):
     layout_version: int
     size: float
     regions: list[Region]
     landmarks: list[Landmark]
+    territories: list[Territory] = []
+    routes: list[Route] = []
 
 
 class NodeSummary(BaseModel):
@@ -270,8 +306,68 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         for area in (*WEDGES, LifeArea.SELF)
     ]
     return MapDocument(
-        layout_version=layout.version, size=SIZE, regions=regions, landmarks=landmarks
+        layout_version=layout.version,
+        size=SIZE,
+        regions=regions,
+        landmarks=landmarks,
+        territories=_territories(db, graph, positions),
+        routes=_routes(db, graph, positions),
     )
+
+
+def _territories(
+    db: Session, graph: GraphStore, positions: dict[uuid.UUID, tuple[float, float]]
+) -> list[Territory]:
+    """Themes as shapes around their members' home positions."""
+    found = []
+    for theme in themes.load(db, graph):
+        members = [node_id for node_id in theme.members if node_id in positions]
+        if len(members) < themes.MIN_MEMBERS:
+            continue
+        shape = outline([positions[node_id] for node_id in members])
+        status = Status(theme.status)
+        found.append(
+            Territory(
+                id=theme.id,
+                name=theme.name,
+                life_area=LifeArea(theme.life_area),
+                colour=theme.colour,
+                status=status,
+                status_line=rules.status_line(status),
+                is_hypothesis=status is Status.HYPOTHESIS,
+                member_ids=members,
+                polygon=[[x, y] for x, y in shape],
+                anchor=[
+                    round(sum(x for x, _ in shape) / len(shape), 1),
+                    min(y for _, y in shape),
+                ],
+            )
+        )
+    return found
+
+
+def _routes(
+    db: Session, graph: GraphStore, positions: dict[uuid.UUID, tuple[float, float]]
+) -> list[Route]:
+    """Patterns whose every step is on the map."""
+    found = []
+    for item in derived.load(db, graph, NodeType.PATTERN.value):
+        steps = item.cited(RelationshipType.HAS_STEP.value)
+        if len(steps) < 2 or any(step not in positions for step in steps):
+            continue
+        status = Status(item.status)
+        found.append(
+            Route(
+                id=item.id,
+                name=item.name,
+                status=status,
+                status_line=rules.status_line(status),
+                is_hypothesis=status is Status.HYPOTHESIS,
+                step_ids=steps,
+                event_count=len(item.cited(RelationshipType.SEEN_IN.value)),
+            )
+        )
+    return found
 
 
 class SearchIn(BaseModel):

@@ -92,6 +92,9 @@ export default function MapPage() {
   // Connection kinds switched off: their strands and Related entries are not shown.
   const [hiddenGroups, setHiddenGroups] = useState<Set<ConnectionGroup>>(new Set())
   const [moreOpen, setMoreOpen] = useState(false)
+  // What the analysis jobs found, drawn over the map: themes as territories, patterns as routes.
+  const [showThemes, setShowThemes] = useState(true)
+  const [showPatterns, setShowPatterns] = useState(true)
   // Bumped after an owner's change, to load the map and the panel again.
   const [version, setVersion] = useState(0)
   // `?arriving=<source id>`: the owner has just committed that source and came straight
@@ -252,6 +255,8 @@ export default function MapPage() {
   const categoriesPresent = GOAL_CATEGORIES.filter((value) =>
     map.landmarks.some((mark) => mark.labels?.category === value),
   )
+  const themeCount = map.territories.length
+  const patternCount = map.routes.length
   const mainTypes = typesPresent.filter((type) => MAIN_TYPES.includes(type))
   const otherTypes = typesPresent.filter((type) => !MAIN_TYPES.includes(type))
   const otherChosen = otherTypes.filter((type) => filters.types.has(type)).length
@@ -280,6 +285,8 @@ export default function MapPage() {
             selectedNodeId={nodeId}
             compareNodeId={compareId}
             highlightIds={highlightIds}
+            hideTerritories={!showThemes}
+            hideRoutes={!showPatterns}
             selectedEdgeId={edgeId}
             lines={lines}
             onSelectNode={selectNode}
@@ -346,6 +353,26 @@ export default function MapPage() {
                 </button>
               ))}
             </div>
+            {themeCount + patternCount > 0 && (
+              <div className="filter-row" role="group" aria-label="Inferred themes and patterns">
+                <span className="filter-label">Inferred</span>
+                {themeCount > 0 && (
+                  <button type="button" className="chip" aria-pressed={showThemes} onClick={() => setShowThemes(!showThemes)}>
+                    Themes · {themeCount}
+                  </button>
+                )}
+                {patternCount > 0 && (
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={showPatterns}
+                    onClick={() => setShowPatterns(!showPatterns)}
+                  >
+                    Patterns · {patternCount}
+                  </button>
+                )}
+              </div>
+            )}
             {timesPresent.length > 0 && (
               <div className="filter-row" role="group" aria-label="Filter by time">
                 <span className="filter-label">Time</span>

@@ -38,6 +38,7 @@ from pathlib import Path
 from typing import Any
 
 from sqlalchemy import delete, select
+from sqlalchemy.orm import Session
 
 from atlas.analysis.base import AnalysisContext, Result
 from atlas.db.ids import new_id
@@ -269,6 +270,41 @@ def name_with_model(
         if key in to_name and key not in names and acceptable(name):
             names[key] = name
     return names, result.model, result.data
+
+
+# --- Reading ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StoredTheme:
+    """A theme as a reader gets it: what it is called and the concepts it cites."""
+
+    id: uuid.UUID
+    life_area: str
+    name: str
+    colour: int
+    status: str
+    members: tuple[uuid.UUID, ...]
+
+
+def load(session: Session, graph: GraphStore) -> list[StoredTheme]:
+    """The themes that still hold. A member the owner deleted is left out at once,
+    before the job has run again (rule 19), and a theme left with fewer than
+    `MIN_MEMBERS` concepts is not shown."""
+    members_of: dict[uuid.UUID, list[uuid.UUID]] = defaultdict(list)
+    for theme_id, node_id in session.execute(
+        select(ThemeMember.theme_id, ThemeMember.node_id).order_by(ThemeMember.node_id)
+    ):
+        if graph.node(node_id) is not None:
+            members_of[theme_id].append(node_id)
+    return [
+        StoredTheme(
+            theme.id, theme.life_area, theme.name, theme.colour, theme.status,
+            tuple(members_of[theme.id]),
+        )
+        for theme in session.scalars(select(Theme).order_by(Theme.life_area, Theme.colour))
+        if len(members_of[theme.id]) >= MIN_MEMBERS
+    ]  # fmt: skip
 
 
 # --- The job ------------------------------------------------------------------

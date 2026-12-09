@@ -68,6 +68,18 @@ export const AREA_COLOURS: Record<LifeArea, string> = {
   friendships: '#B8735C',
 }
 
+/** Tints for themes. A theme keeps its place in this list for as long as it lives. */
+const THEME_COLOURS = ['#E8D9A0', '#9AD0F5', '#F5B7A0', '#C9B6FF', '#A8E6C1', '#F0A8D0']
+
+export function themeColour(place: number): string {
+  return THEME_COLOURS[Math.abs(place) % THEME_COLOURS.length] ?? '#E8D9A0'
+}
+
+/** What a reader hears for a theme or a pattern: its kind, its name and its label. */
+export function derivedLabel(kind: string, item: { name: string; status: Status }): string {
+  return `${kind}: ${item.name} (${STATUS_LABELS[item.status].toLowerCase()})`
+}
+
 const MIN_DIAMETER = 28
 const MAX_DIAMETER = 66
 
