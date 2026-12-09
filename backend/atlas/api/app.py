@@ -7,6 +7,7 @@ from atlas.api.routes import (
     auth,
     check_ins,
     conversations,
+    exports,
     home,
     items,
     journal,
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(review.router, prefix=API_PREFIX)
     # Before the item routes, whose `/{kind}/{id}` paths would otherwise claim these.
     app.include_router(journal.router, prefix=API_PREFIX)
+    app.include_router(exports.router, prefix=API_PREFIX)
     app.include_router(items.router, prefix=API_PREFIX)
     app.include_router(noted.router, prefix=API_PREFIX)
     app.include_router(settings.router, prefix=API_PREFIX)

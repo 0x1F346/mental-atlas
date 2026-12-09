@@ -50,6 +50,13 @@ def create_user(
     set_current_user(session, user_id)
     session.add(User(id=user_id, user_id=user_id, email=email.lower(), password_hash=password_hash))
     session.flush()
+    add_starting_rows(session, user_id)
+    return user_id
+
+
+def add_starting_rows(session: Session, user_id: uuid.UUID) -> None:
+    """The rows every user starts with: six life areas and their own Person node.
+    Also what a space is left with once everything in it has been deleted (M19)."""
     self_area_id: uuid.UUID | None = None
     for position, (key, name) in enumerate(LIFE_AREA_NAMES.items()):
         x, y = life_area_anchor(position)
@@ -77,4 +84,3 @@ def create_user(
         )
     )
     session.flush()
-    return user_id

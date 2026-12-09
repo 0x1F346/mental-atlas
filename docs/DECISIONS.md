@@ -1530,3 +1530,47 @@ more were not reached.
 - Reason: Each choice is the simplest that meets the task, keeps every derived item labelled wherever it is shown, and leaves M19 (export) and M26 (an experiment from a pattern card) possible.
 - Alternatives considered: Storing territory shapes (rejected: they follow positions and members, both of which change). Drawing a line between a tension's two sides (rejected for now: the marker lights its sides when chosen). Lowering the spacing floor without the zoom change (rejected: landmarks 6 units apart are 4 pixels apart at 100%). Requiring a guess only for derived hypotheses (rejected: nobody said an observed tension or blind spot as it stands either).
 - Approved by owner: in part, 2026-12-09. The owner had the milestone merged. Not yet reviewed: the wording of the cards, pages and chips; `grounding_v4.md`; the spacing floor of 6; that the tray only shows; that themes do not reach Ljós.
+
+## D-105 (2026-12-09) M19: export and restore
+
+- Context: The owner asked for M19 T1 to T5 on the branch `m19-export`, against invented fixtures only, with no live or batch provider call unless asked first, and a stop for review at the end. The plan gives each task one line (v2 section 11), one paragraph in v1 ("Later phases", Export; phase 6, Curated exports), three routes (v2 section 7) and a table (`exports`: kind, profile, file_key, requested_at). What follows is every choice made past those.
+- **T1, the full export.**
+  - One zip file: `manifest.json`, `tables/<table>.jsonl`, `vocabulary/atlas.yaml`, `files.jsonl` and `files/<key>`. A row is one line of JSON with every column by its name; an embedding is a list of numbers.
+  - Every table is exported unless it is named as left out, so a table added by a later milestone is in the archive without anyone adding it. Two are left out: `sessions` (sign-in state) and `jobs` (the queue). One column is left out: `users.password_hash`. So work that was waiting when the export was written is not in it, and a source that was half way through the pipeline comes back in that state and needs "Extract again".
+  - A column that names a file must be classified in `export/tables.py` as carried or not, or a test fails. Carried: `media_files.storage_key`, `transcripts.raw_response_key`, `journal_entries.page_key`. "Raw responses" are those transcript files; a run's stored output is a column of `runs` and travels with its row.
+  - The archive holds everything the instance holds: deleted rows, the runs of trials and what the analysis jobs derived. It is read in one snapshot (a repeatable-read transaction), so the tables agree with each other.
+  - A JSON column can hold nothing, or hold the JSON value null; the code writes both today. A line lists the second kind under `_json_null`, so a row goes back exactly as it was.
+  - The worker writes it, as an item job that keeps its lease alive; the API only queues it. The file goes to object storage under `exports/`, and `GET /exports/{id}` gives a link to it that lasts as long as every other signed link (five minutes).
+  - Only the newest file of a kind is kept (the newest full one, the newest of each profile): an earlier one is a second full copy of everything. Its row stays in the log. The archive is not encrypted.
+  - `exports` has more columns than the plan's four: `options`, `status`, `error`, `finished_at`, `bytes`, `counts`. Migration 0030. The companion's role has no grant on it.
+  - Routes added beside the plan's two: `GET /exports` (the log).
+- **T2, restore.**
+  - Every row goes back with its id. Three things change: each row belongs to the user restored into, a file's key is rewritten for that user, and the instance keeps its own account. Nothing is queued and no provider is called; what was derived, and every embedding, comes back as it was.
+  - "An empty instance" is a space that holds nothing of the owner's: no row outside what a new user starts with (life areas, their own node, settings), what the worker derives (the page Ljós is given, his queue of questions, map positions) and the export log. Anything else refuses the restore with `not_empty`; "Delete everything" makes a space empty again.
+  - The archive must have been written at the same migration and the same vocabulary version, or it is refused. To restore an older one: run the code of its time, restore, then migrate.
+  - All or nothing, in one transaction: a missing table file, a row count or a file count that differs from the manifest, or a row that points at nothing refuses it and nothing is changed.
+  - Because ids are kept, an archive cannot be restored for a second user while the space it came from is still in the same database (`archive_conflicts`). That is a copy, not a restore, and nothing asks for it.
+  - `POST /imports` is two steps, as an upload of a source is: it returns a link to send the file to, and `POST /imports/{id}/complete` queues the worker. The uploaded copy is deleted when the restore ends, either way. How it went is read from `GET /jobs/{id}`.
+  - No command for either direction: both are done from Settings. v1 says "a matching import command"; v2's routes won.
+- **T3, curated profiles.**
+  - Three, in code: "Values, needs and traits" (v1's example), "Feelings, beliefs and behaviours" (with sensations), "The whole map" (every concept type). A curated export is a zip of `manifest.json`, `profile.json` and `profile.md`.
+  - It is built from the atlas only, through the ordinary reads: `nodes`, `node_aliases`, `edges`, `evidence`, `statements`, `life_areas`. A test holds the module to those six. So nothing else in the space can be in it, and a later table is out until a profile is written to choose it.
+  - Journeys and medication: there are no such tables yet (M21, M25), so there is nothing to choose and no control for it. The plan's "excluded unless chosen" holds by the rule above; the choice is built with the tables.
+  - No quotes and no other people unless chosen, each by a checkbox. "Other people" are concepts of type person and group. With people left out, a concept whose name or description names one of them, and a quote that does, are left out too, and the file says how many. A name is matched as a whole word, whatever its case, against the names and other names on the map.
+  - Each concept carries its name, type, kind, description, life area and how it is known (`status`, `noticed_by`); each relationship its type, ends and status. The Markdown says what the three statuses mean. No dates, no counts of evidence, no ids of sources.
+  - Left out always: the owner's own node, derived items (themes, patterns, tensions, blind spots), unsorted items, anything merged away.
+  - "Every export logged": the row in `exports`, with the profile, the choices and counts. `GET /export-profiles` lists the profiles.
+- **T4, delete everything.**
+  - `POST /delete-everything`, with the password asked for again and guesses slowed by the sign-in limiter. The worker does it.
+  - It removes every row of the owner's in every table, the edit log and the export log included, every file a row names and every export archive. Files go first, so a stop half way leaves rows that name missing files and a second run finishes it.
+  - What is left: the account and its sign-in sessions, six life areas and the owner's own node, as a new space has. So rule 20's log goes with the rest; this is not the deletion of an item.
+  - It does not reach: an export already downloaded, the owner's own database dumps and the bucket's earlier versions (both expire after 30 days), or what a provider has kept. The screen says so.
+- **T5, what the owner deleted, rejected and changed.**
+  - They were in the full export from T1 (the rows point at each other, so a restore needs them). T5 flags them in the manifest: each table that keeps deleted rows is named and its deleted rows counted (a deleted row carries its own `deleted_at`); `review_decisions` and `item_edits` are marked as the record of review and of edits; the manifest says what each flag means.
+  - A restore checks that as many rows come back deleted as the manifest says, so an archive cannot bring a deleted row back live.
+  - None of them is in a curated export: it reads live rows only and never those two tables. One test runs every profile with every choice.
+- Not built: a command line for export or restore; encryption of the archive; removing an archive after it was downloaded or after a time; restoring an archive from an older migration; export of one tool's data, or deleting one tool's data (v2 section 9.13 lists it; M19's tasks do not); profiles the owner defines; a check by a model that a curated export names nobody.
+- Reason: Each choice is the simplest that meets the task, keeps the archive complete without a list to maintain, and keeps anything meant to be shared built from live atlas rows only.
+- Alternatives considered: Exporting `jobs` (rejected: a restore would start paid work nobody asked for). Marking unfinished jobs as failed on restore (rejected: more to get wrong than leaving them out). Restoring as the database owner with the archive's own user id (rejected: the API and the worker run as the application role, and the instance's account must stay). A reserved marker on each deleted row (rejected: `deleted_at` is that marker already). Stripping names out of a description instead of leaving the concept out (rejected: a sentence with a hole in it still says who).
+- Approved by owner: no. For review.
+

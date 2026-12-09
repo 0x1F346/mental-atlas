@@ -23,6 +23,8 @@ from atlas.db.models import Job, ProviderCall, Run, Source, Trial
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
+from atlas.export import work
+from atlas.export.errors import Refused
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
@@ -327,6 +329,8 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
         action = _action(claimed)
         if action == READ_PAGE:
             _run_page_job(claimed, providers, settings, started)
+        elif action in work.ACTIONS:
+            _run_export_job(claimed, providers, settings, started)
         elif action == analysis.ACTION:
             run_id = _run_analysis_job(claimed, providers, settings, started)
         else:
@@ -373,6 +377,55 @@ def _run_page_job(
         return
     elapsed_ms = int((_now() - started).total_seconds() * 1000)
     log.info("page.finished", job_id=claimed.job_id, entry_id=entry_id, duration_ms=elapsed_ms)
+
+
+def _run_export_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> None:
+    """Write an export, restore one into an empty space, or delete everything (M19).
+    An export reads everything and changes nothing; a restore brings back what was
+    derived as it was; after a delete there is nothing to derive from. So none of them
+    has the page Ljós is given written again, and none queues any work. All can take
+    long: the lease is kept alive."""
+    payload: dict[str, object] = {}
+    try:
+        with (
+            _Heartbeat(claimed),
+            tempfile.TemporaryDirectory(prefix="atlas-export-") as workdir,
+        ):
+            with user_session(claimed.user_id) as session:
+                job = session.get(Job, claimed.job_id)
+                if job is None or job.status != "running":
+                    return
+                payload = dict(job.payload)
+            result = work.run(
+                claimed.user_id, claimed.job_id, payload, providers.blobs, Path(workdir)
+            )
+            with user_session(claimed.user_id) as session:
+                job = session.get(Job, claimed.job_id, with_for_update=True)
+                if job is not None and job.status == "running":
+                    job.payload = {**job.payload, **result}
+                    job.status = "succeeded"
+                    job.error = None
+                    job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, Refused):
+            code, retryable = error.code, False
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        if not again and payload:
+            with user_session(claimed.user_id) as session:
+                work.failed(session, claimed.user_id, payload, code, providers.blobs)
+        log.error("export.failed", job_id=claimed.job_id, code=code, error=error, will_retry=again)
+        return
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info(
+        "export.finished",
+        job_id=claimed.job_id,
+        action=str(payload.get("action", "")),
+        duration_ms=elapsed_ms,
+    )
 
 
 def _run_analysis_job(

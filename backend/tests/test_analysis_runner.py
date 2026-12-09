@@ -32,6 +32,7 @@ ALLOWED_WITH_DERIVED = {
     "db/live.py": "defines it",
     "db/atlas_store.py": "removes derived items with the concepts they cite",
     "analysis/derived.py": "writes and reads the analysis jobs' own output",
+    "export/archive.py": "the full export holds everything, derived items included",
 }
 
 

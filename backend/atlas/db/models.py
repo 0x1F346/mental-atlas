@@ -632,6 +632,29 @@ class UserSettings(Row):
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
+class Export(Row):
+    """One export the owner asked for (plan v2 section 9.13). The rows are the log of
+    what left the space: counts and codes, never content."""
+
+    __tablename__ = "exports"
+
+    # `full`: everything, to restore from. `curated`: one named profile, to share.
+    kind: Mapped[str]
+    profile: Mapped[str | None]
+    # What the owner chose for a curated export, such as whether quotes go with it.
+    options: Mapped[Json] = mapped_column(default=dict, server_default="{}")
+    # Where the file is kept. Empty until it is written, and again once a later export
+    # of the same kind has taken its place.
+    file_key: Mapped[str | None]
+    requested_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    status: Mapped[str] = mapped_column(default="queued", server_default="queued")
+    error: Mapped[str | None]
+    finished_at: Mapped[datetime.datetime | None]
+    bytes: Mapped[int | None] = mapped_column(BigInteger)
+    # Rows per table and files, as written.
+    counts: Mapped[Json] = mapped_column(default=dict, server_default="{}")
+
+
 # --- Derived by the analysis jobs (M17) ---------------------------------------
 #
 # Patterns, tensions and blind spots are rows of `nodes` and `edges` with derived types.

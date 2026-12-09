@@ -866,6 +866,20 @@
         "title": "ConversationStart",
         "type": "object"
       },
+      "DeleteEverythingIn": {
+        "properties": {
+          "password": {
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "DeleteEverythingIn",
+        "type": "object"
+      },
       "DeletedItemOut": {
         "properties": {
           "also_deleted": {
@@ -1831,6 +1845,171 @@
         "title": "EvidenceStance",
         "type": "string"
       },
+      "ExportIn": {
+        "properties": {
+          "include_people": {
+            "default": false,
+            "title": "Include People",
+            "type": "boolean"
+          },
+          "include_quotes": {
+            "default": false,
+            "title": "Include Quotes",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "full",
+              "curated"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "ExportIn",
+        "type": "object"
+      },
+      "ExportOut": {
+        "properties": {
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes"
+          },
+          "download_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Download Url"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "has_file": {
+            "title": "Has File",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "include_people": {
+            "title": "Include People",
+            "type": "boolean"
+          },
+          "include_quotes": {
+            "title": "Include Quotes",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "full",
+              "curated"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "profile_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Name"
+          },
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "profile",
+          "profile_name",
+          "include_quotes",
+          "include_people",
+          "status",
+          "error",
+          "requested_at",
+          "finished_at",
+          "bytes",
+          "has_file"
+        ],
+        "title": "ExportOut",
+        "type": "object"
+      },
       "GreetingOut": {
         "description": "The return greeting, built from facts. It never says how long the owner was away.",
         "properties": {
@@ -1936,6 +2115,24 @@
           "cards"
         ],
         "title": "HomeOut",
+        "type": "object"
+      },
+      "ImportOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadTarget"
+          }
+        },
+        "required": [
+          "id",
+          "upload"
+        ],
+        "title": "ImportOut",
         "type": "object"
       },
       "ItemEditIn": {
@@ -3333,6 +3530,29 @@
           }
         },
         "title": "PlanSections",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "about"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "PromptOut": {
@@ -6905,6 +7125,48 @@
         ]
       }
     },
+    "/api/v1/delete-everything": {
+      "post": {
+        "description": "Delete everything this space holds, for good: every row and every file. The\naccount stays, signed in to an empty space. It cannot be undone, and it does not\nreach copies outside the space. The worker does it; ask GET /jobs/{id} how it went.",
+        "operationId": "delete_everything_api_v1_delete_everything_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteEverythingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Everything",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
     "/api/v1/deleted": {
       "get": {
         "description": "Deleted items, newest first. Each can be restored until they are purged.",
@@ -7017,6 +7279,161 @@
         ]
       }
     },
+    "/api/v1/export-profiles": {
+      "get": {
+        "description": "The curated profiles: named parts of the atlas that can be exported to share.",
+        "operationId": "list_profiles_api_v1_export_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileOut"
+                  },
+                  "title": "Response List Profiles Api V1 Export Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Profiles",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/exports": {
+      "get": {
+        "description": "Every export ever asked for, newest first.",
+        "operationId": "list_exports_api_v1_exports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExportOut"
+                  },
+                  "title": "Response List Exports Api V1 Exports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Exports",
+        "tags": [
+          "exports"
+        ]
+      },
+      "post": {
+        "description": "Ask for an export. The worker writes it; ask again with GET to see how it stands.",
+        "operationId": "request_export_api_v1_exports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Request Export",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/exports/{export_id}": {
+      "get": {
+        "operationId": "get_export_api_v1_exports__export_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "export_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Export Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Export",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "operationId": "health_api_v1_health_get",
@@ -7099,6 +7516,82 @@
         "summary": "Get Home",
         "tags": [
           "home"
+        ]
+      }
+    },
+    "/api/v1/imports": {
+      "post": {
+        "description": "Begin restoring an export: a link to upload its file to. Only into an empty space.",
+        "operationId": "start_import_api_v1_imports_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Start Import",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/imports/{import_id}/complete": {
+      "post": {
+        "description": "The file is uploaded: queue the restore. The worker does it, all or nothing;\nask GET /jobs/{id} how it went.",
+        "operationId": "complete_import_api_v1_imports__import_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Complete Import",
+        "tags": [
+          "exports"
         ]
       }
     },
