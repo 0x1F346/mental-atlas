@@ -56,14 +56,14 @@ test:
 	cd $(BACKEND) && uv run pytest
 	cd $(WEB) && pnpm test
 
-# Browser test against the local stack with fake providers. Starts the stack if it is not running.
+# Browser tests on a scratch database, bucket and ports, beside the running stack and
+# never touching its data (D-087). Fake providers; no outside call. The specs delete and
+# overwrite what they find, so they refuse to run anywhere else (review 2026-12, F-03).
 e2e:
-	cd $(WEB) && pnpm e2e
-
-# The same browser tests on a scratch database, bucket and ports, beside the running
-# stack and never touching its data (D-087). Fake providers; no outside call.
-e2e-scratch:
 	./scripts/e2e_scratch.sh
+
+# The older name for the same thing.
+e2e-scratch: e2e
 
 # Live extraction scorecard, on the scratch database (D-090). Calls the paid model: ask
 # the owner first. `make eval NOTES=1` also lists what was missed.

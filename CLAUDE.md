@@ -30,7 +30,7 @@ disagree, v2 wins. Read the section you are working on before changing code.
 - make eval-companion live companion scorecard (from M11); costs money, ask first
 - make eval-safety    live safety scorecard (from M9); costs money, ask first
 - make eval-analysis  live analysis scorecard (from M17); costs money, ask first
-- make e2e            browser tests against the local stack with fake providers
+- make e2e            browser tests on a scratch stack with fake providers; never the development stack
 - make smoke          one live call per provider adapter; costs money, ask first
 
 ## Layout
