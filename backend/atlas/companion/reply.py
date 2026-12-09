@@ -16,7 +16,7 @@ from typing import Any
 
 from sqlalchemy import func, select
 
-from atlas.companion import conversations, curiosity, guard, scripts
+from atlas.companion import conversations, curiosity, guard, scripts, topics
 from atlas.companion.context import (
     AWAITING_LINE,
     NO_PLAYBACKS_LINE,
@@ -61,6 +61,9 @@ class Event:
     state: str | None = None
     # He marked a resting point: what he heard can be put through the pipeline now.
     natural_break: bool = False
+    # The life area the owner's turn said "not now" to, when it did. On the last event,
+    # so the screen can say that it was noted and is never silent about it.
+    not_now: str | None = None
 
 
 def _store_uses(user_id: uuid.UUID, uses: list[metering.ProviderUse]) -> None:
@@ -168,6 +171,8 @@ class _Outcome:
     failure: str | None = None
     # The note his last message read back, which this reply may carry the answer to.
     awaiting_note_id: uuid.UUID | None = None
+    # The life area the owner has just said "not now" to, in answer to his question.
+    not_now: str | None = None
 
 
 def _grounded_reply(
@@ -231,6 +236,15 @@ def _grounded_reply(
                 )
             )
         awaiting_note_id = awaiting.id if awaiting is not None else None
+        # "Not now" in the owner's own words, in answer to a question from the queue:
+        # recorded before the context is built, so this reply already keeps to it.
+        declined: str | None = None
+        if last_reply is not None and topics.declines(owner_turn.text):
+            asked = curiosity.asked_in(session, [last_reply.id]).get(last_reply.id)
+            if asked is not None:
+                declined = asked.life_area
+                topics.say_not_now(session, user_id, declined)
+                lines.append(topics.DECLINED_LINE.format(subject=topics.area_name(declined)))
         context = build_context(
             conversation.state,
             turns,
@@ -260,7 +274,9 @@ def _grounded_reply(
                 )
             )
         except ConversationFailed as error:
-            return _Outcome(None, owner_turn_id, model, context.prompt_version, error.code)
+            return _Outcome(
+                None, owner_turn_id, model, context.prompt_version, error.code, not_now=declined
+            )
         # The scripted fake may answer in plain words: a reply that claims and cites nothing.
         data = answer.data or _plain(answer.text)
         checked = guard.check(data, context.handles, owner_text, limits)
@@ -273,6 +289,7 @@ def _grounded_reply(
                         answer.model,
                         context.prompt_version,
                         awaiting_note_id=awaiting_note_id,
+                        not_now=declined,
                     )
             checked = [CITED_ITEM_GONE]
         failure = checked[0]
@@ -292,7 +309,7 @@ def _grounded_reply(
                 "again so that every check passes. If you cannot back a claim, leave it out.)",
             ),
         ]
-    return _Outcome(None, owner_turn_id, model, context.prompt_version, failure)
+    return _Outcome(None, owner_turn_id, model, context.prompt_version, failure, not_now=declined)
 
 
 def _plain(text: str) -> dict[str, Any]:
@@ -489,7 +506,15 @@ def _write_reply(
         duration_ms=int((time.monotonic() - started) * 1000),
     )
     natural_break = bool(outcome.reply and outcome.reply.natural_break)
-    emit(Event("ljos_turn", turn=turn, state=state, natural_break=natural_break))
+    emit(
+        Event(
+            "ljos_turn",
+            turn=turn,
+            state=state,
+            natural_break=natural_break,
+            not_now=outcome.not_now,
+        )
+    )
     if natural_break:
         # The first resting point of the first meeting: he says, in fixed words, that
         # what he heard is going on the map. The batch itself is asked for by the route.

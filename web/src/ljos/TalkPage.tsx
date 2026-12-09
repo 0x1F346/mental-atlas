@@ -32,6 +32,8 @@ export default function TalkPage() {
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // "Not now" for a part of life, just said by the button or in the owner's own words.
+  const [notNow, setNotNow] = useState<string | null>(null)
   // The return greeting, shown before the owner has written anything.
   const [greeting, setGreeting] = useState<Greeting | null>(null)
   // `?opening=catch_up` or `pick_up`: the owner's answer to the choice after a long gap.
@@ -190,7 +192,15 @@ export default function TalkPage() {
           } else if (event.type === 'ljos_turn' && event.turn) {
             const said = event.turn
             const state = event.state
-            setTurns((before) => [...before, said])
+            const declined = event.not_now
+            // He took the owner's words as "not now": the question says so, and so does the page.
+            setTurns((before) => [
+              ...before.map((turn) =>
+                declined && turn.asked?.name === declined ? { ...turn, asked: { ...turn.asked, declined: true } } : turn,
+              ),
+              said,
+            ])
+            if (declined) setNotNow(declined)
             setWriting(null)
             // A hard turn moves him to quiet; the page follows what the server decided.
             if (state) setConversation((before) => before && { ...before, state })
@@ -233,6 +243,26 @@ export default function TalkPage() {
       setTurns(ended.turns)
     } catch {
       setError('Could not end the conversation.')
+    }
+  }
+
+  // The button under a question from his queue: not now, for that part of life.
+  async function declineTopic(lifeArea: string, name: string) {
+    setError(null)
+    try {
+      unwrap(
+        await api.PUT('/api/v1/topics', {
+          body: { scope: 'life_area', target: lifeArea, preference: 'not_now', origin: 'conversation' },
+        }),
+      )
+      setTurns((before) =>
+        before.map((turn) =>
+          turn.asked?.life_area === lifeArea ? { ...turn, asked: { ...turn.asked, declined: true } } : turn,
+        ),
+      )
+      setNotNow(name)
+    } catch {
+      setError('Could not save that. Nothing was changed.')
     }
   }
 
@@ -292,6 +322,17 @@ export default function TalkPage() {
                   </li>
                 ))}
               </ul>
+            )}
+            {turn.asked && !turn.asked.declined && (
+              <button
+                type="button"
+                className="quiet small turn-not-now"
+                onClick={() => {
+                  if (turn.asked) void declineTopic(turn.asked.life_area, turn.asked.name)
+                }}
+              >
+                Not now
+              </button>
             )}
             {(turn.script === 'crisis' || turn.script === 'crisis_followup') && <PlanContacts />}
             {turn.offers_plan && turn.script !== 'crisis' && turn.script !== 'crisis_followup' && (
@@ -357,6 +398,13 @@ export default function TalkPage() {
       {checkedIn && (
         <p className="talk-checked-in" role="status">
           Checked in.
+        </p>
+      )}
+
+      {notNow && (
+        <p className="talk-checked-in" role="status">
+          Noted: not now for {notNow}. Ljós will not bring it up himself. You can change this in{' '}
+          <Link to="/settings">Settings</Link>.
         </p>
       )}
 

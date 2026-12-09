@@ -15,6 +15,7 @@ from atlas.api.routes import (
     safety_plan,
     settings,
     sources,
+    topics,
     trials,
 )
 from atlas.api.routes import map as map_routes
@@ -50,6 +51,7 @@ def create_app() -> FastAPI:
     app.include_router(items.router, prefix=API_PREFIX)
     app.include_router(noted.router, prefix=API_PREFIX)
     app.include_router(settings.router, prefix=API_PREFIX)
+    app.include_router(topics.router, prefix=API_PREFIX)
     app.include_router(home.router, prefix=API_PREFIX)
     app.include_router(conversations.router, prefix=API_PREFIX)
     app.include_router(safety_plan.router, prefix=API_PREFIX)

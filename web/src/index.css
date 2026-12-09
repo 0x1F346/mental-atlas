@@ -2228,6 +2228,33 @@ button.play:hover:not(:disabled) {
   font-size: 1.15rem;
 }
 
+/* What Ljós asks about (M15). */
+.topic-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+}
+
+.topic-row > label,
+.topic-row > span:first-child {
+  flex: 1 1 12rem;
+}
+
+.topic-note {
+  font-size: 0.85rem;
+  color: var(--text-2);
+}
+
+.topics-others {
+  margin: 1.5rem 0 0;
+  font-size: 1rem;
+}
+
+.turn-not-now {
+  align-self: flex-start;
+}
+
 /* Review quality counts (M6R-T9). */
 .quality-table {
   margin-top: 1.75rem;

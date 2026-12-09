@@ -115,8 +115,9 @@ class EntryStarted(EntryOut):
 
 
 class PromptOut(BaseModel):
-    # `thread`: from something the last conversation left open. `open`: a fixed line.
-    kind: Literal["thread", "open"]
+    # `thread`: from something the last conversation left open. `curiosity`: a part of
+    # the owner's life the atlas knows little about. `open`: a fixed line.
+    kind: Literal["thread", "curiosity", "open"]
     text: str
 
 

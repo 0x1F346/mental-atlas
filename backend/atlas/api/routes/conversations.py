@@ -16,7 +16,7 @@ from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, SettingsDep
 from atlas.api.errors import ApiError
-from atlas.companion import conversations, greeting
+from atlas.companion import conversations, curiosity, greeting, topics
 from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
 from atlas.companion.scripts import script_of
@@ -86,6 +86,15 @@ class NoteOut(BaseModel):
     created_at: datetime.datetime
 
 
+class AskedOut(BaseModel):
+    """The part of the owner's life a reply asked about, from the curiosity queue."""
+
+    life_area: str
+    name: str
+    # The owner has said "not now" or "never" to it since.
+    declined: bool = False
+
+
 class TurnOut(BaseModel):
     id: uuid.UUID
     idx: int
@@ -101,6 +110,9 @@ class TurnOut(BaseModel):
     cited: list[CitedOut] = Field(default_factory=list)
     # The turn is the first meeting's fixed line saying what he heard is going on the map.
     handover: bool = False
+    # Set when the reply asked about a part of the owner's life he knows little about;
+    # the owner can answer "not now" with one press.
+    asked: AskedOut | None = None
 
 
 class ConversationOut(BaseModel):
@@ -172,10 +184,37 @@ class TurnEvent(BaseModel):
     code: str | None = None
     # Ljós's state after the reply, on `ljos_turn`.
     state: LjosState | None = None
+    # The owner's turn was read as "not now" to what he had asked about: the name of
+    # that part of their life. It is stored as a preference and shown in settings.
+    not_now: str | None = None
 
 
-def _turn(turn: ConversationTurn, db: Session | None = None) -> TurnOut:
+def asked_out(db: Session, turns: list[ConversationTurn]) -> dict[uuid.UUID, AskedOut]:
+    """What each of these turns asked from the queue, for the turns that did."""
+    asking = [turn.id for turn in turns if turn.role == conversations.LJOS and turn.question]
+    found = curiosity.asked_in(db, asking)
+    if not found:
+        return {}
+    off = topics.off_limits(db)
+    return {
+        turn_id: AskedOut(
+            life_area=row.life_area,
+            name=topics.area_name(row.life_area),
+            declined=off.topic(row.life_area, row.topic_key),
+        )
+        for turn_id, row in found.items()
+    }
+
+
+def _turn(
+    turn: ConversationTurn,
+    db: Session | None = None,
+    asked: dict[uuid.UUID, AskedOut] | None = None,
+) -> TurnOut:
+    if asked is None and db is not None:
+        asked = asked_out(db, [turn])
     return TurnOut(
+        asked=(asked or {}).get(turn.id),
         cited=cited_items(db, turn.cited) if db is not None and turn.cited else [],
         id=turn.id,
         idx=turn.idx,
@@ -309,9 +348,10 @@ def _summary(
 
 def _detail(db: Session, conversation: Conversation) -> ConversationDetail:
     turns = conversations.turns_of(db, conversation.id)
+    asked = asked_out(db, turns)
     return ConversationDetail(
         **_summary(conversation, len(turns), _waiting(db), _committed(db)).model_dump(),
-        turns=[_turn(turn, db) for turn in turns],
+        turns=[_turn(turn, db, asked) for turn in turns],
     )
 
 
@@ -404,7 +444,7 @@ def add_turn(
 def _event(user_id: uuid.UUID, event: Event) -> TurnEvent:
     turn: TurnOut | None = None
     if event.turn is not None:
-        if event.turn.cited:
+        if event.turn.cited or event.turn.question:
             with companion_session(user_id) as session:
                 turn = _turn(event.turn, session)
         else:
@@ -415,6 +455,7 @@ def _event(user_id: uuid.UUID, event: Event) -> TurnEvent:
         turn=turn,
         code=event.code,
         state=event.state,
+        not_now=topics.area_name(event.not_now) if event.not_now else None,
     )
 
 

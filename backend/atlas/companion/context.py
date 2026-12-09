@@ -6,6 +6,7 @@ what was found for this message. Every item in them carries a handle, and the ha
 are the only things a reply may cite. The atlas blocks share one token budget; when it
 is short, what was found for the message is kept and the brief is cut first.
 
+Then what is off limits, when anything is: the subjects under "not now" or "never".
 In the curious state the curiosity block follows: at most two subjects he may ask
 about, from the queue (M15).
 
@@ -20,7 +21,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity
+from atlas.companion import curiosity, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import CHECK_IN, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -257,6 +258,7 @@ def build_context(
     ]
     current: str | None = None
     curious: str | None = None
+    closed: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -269,6 +271,9 @@ def build_context(
         current = now_block(session, handles)
         if current:
             system.append(TextBlock(current))
+        closed = topics.block(session)
+        if closed:
+            system.append(TextBlock(closed))
         # Only the curious state may use the queue (plan v2 section 8.6).
         curious = curiosity.block(session, handles) if state == "curious" else None
         if curious:
@@ -282,6 +287,7 @@ def build_context(
             f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
             + (f"+{NOW_VERSION}" if current else "")
+            + (f"+{topics.VERSION}" if closed else "")
             + (f"+{curiosity.VERSION}" if curious else "")
         ),
         handles=handles,

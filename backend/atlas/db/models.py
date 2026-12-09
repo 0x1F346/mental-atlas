@@ -328,6 +328,25 @@ class QuestionCandidate(Row):
     run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
 
 
+class TopicPreference(Row):
+    """What the owner has said about being asked: "not now" or "never" for a life area,
+    one concept or one topic of the curiosity queue, or that a subject is welcome.
+    Code keeps Ljós from raising what is off limits (plan v2 section 8.7)."""
+
+    __tablename__ = "topic_preferences"
+
+    # `life_area`, `node` or `topic_key`; `target` is the area's key, the concept's id
+    # or the topic's key.
+    scope: Mapped[str]
+    target: Mapped[str]
+    preference: Mapped[str]
+    # When a "not now" ends by itself. Empty: it holds until the owner lifts it.
+    until: Mapped[datetime.datetime | None]
+    # Where it was said: in settings, or to Ljós in a conversation.
+    origin: Mapped[str] = mapped_column(default="settings", server_default="settings")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
 class CompanionNote(Row):
     """Something Ljós noticed in an owner turn: an exact span of it and his short note.
     Provisional until the pipeline's statement for the same words is committed."""

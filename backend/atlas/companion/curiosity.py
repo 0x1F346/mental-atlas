@@ -24,6 +24,7 @@ from dataclasses import dataclass
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
+from atlas.companion import topics
 from atlas.companion.brief import AREA_NAMES
 from atlas.companion.handles import QUESTION, Handles
 from atlas.db.models import CompanionState, QuestionCandidate, Source, Statement
@@ -42,10 +43,9 @@ OFFERED = 2
 # A subject he asked about is not proposed again for this long.
 ASK_AGAIN_AFTER = datetime.timedelta(days=7)
 
-GROUP_WORDS = {
-    AROUND: "who and what is there",
-    INNER: "how it feels and what matters there",
-}
+GROUP_WORDS = topics.GROUP_WORDS
+# The item job that works the queue out again after the owner changes a preference.
+PLAN_ACTION = "plan_curiosity"
 REASON_WORDS = {
     NOTHING_KNOWN: "The atlas holds nothing here yet.",
     LITTLE_KNOWN: "The atlas holds only a little here.",
@@ -116,9 +116,16 @@ def plan(session: Session, user_id: uuid.UUID, run_id: uuid.UUID | None) -> int:
             )
         )
     )
+    wishes = topics.preferences(session)
     proposed = [
-        p for p in propose(measure(load_graph(session))) if p.topic.key not in recently_asked
+        p
+        for p in propose(measure(load_graph(session)))
+        if p.topic.key not in recently_asked
+        # Nothing under "not now" or "never" is ever in the queue (plan v2 section 8.5).
+        and not wishes.off.topic(p.topic.area, p.topic.key)
     ]
+    # What the owner said is welcome comes first; the rest keep their order.
+    proposed.sort(key=lambda p: not ({p.topic.area, p.topic.key} & wishes.welcome))
     open_now = {
         row.topic_key: row
         for row in session.scalars(select(QuestionCandidate).where(QuestionCandidate.state == OPEN))
@@ -159,15 +166,17 @@ def allowed_tiers(session: Session) -> frozenset[int]:
 
 
 def offered(session: Session, limit: int = OFFERED) -> list[QuestionCandidate]:
-    """The candidates one reply may be shown: open, in a tier he may raise, the
-    thinnest first."""
+    """The candidates one reply may be shown: open, in a tier he may raise, not off
+    limits, the thinnest first. Off limits is read again here and not left to the
+    planner, so a "not now" holds from the moment it is given."""
     tiers = allowed_tiers(session)
+    off = topics.off_limits(session)
     rows = session.scalars(
         select(QuestionCandidate)
         .where(QuestionCandidate.state == OPEN, QuestionCandidate.tier.in_(tiers))
         .order_by(QuestionCandidate.rank, QuestionCandidate.id)
     )
-    return list(rows)[:limit]
+    return [row for row in rows if not off.topic(row.life_area, row.topic_key)][:limit]
 
 
 def describe(candidate: QuestionCandidate) -> str:
@@ -186,6 +195,16 @@ def block(session: Session, handles: Handles) -> str | None:
     for row in rows:
         lines.append(f"- [{handles.handle(QUESTION, row.id)}] {describe(row)}")
     return "\n".join(lines)
+
+
+def asked_in(session: Session, turn_ids: list[uuid.UUID]) -> dict[uuid.UUID, QuestionCandidate]:
+    """The candidate each of these turns asked, for the turns that asked one."""
+    if not turn_ids:
+        return {}
+    found = session.scalars(
+        select(QuestionCandidate).where(QuestionCandidate.asked_turn_id.in_(turn_ids))
+    )
+    return {row.asked_turn_id: row for row in found if row.asked_turn_id is not None}
 
 
 def mark_asked(session: Session, candidate_id: uuid.UUID, turn_id: uuid.UUID) -> bool:

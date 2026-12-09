@@ -479,3 +479,55 @@ test('after a low check-in the page follows him to quiet, and a cited check-in i
   fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
   expect(await screen.findByRole('img', { name: 'Ljós, quiet' })).toBeInTheDocument()
 })
+
+test('a question from his queue has a Not now button, and pressing it is said back', async () => {
+  const asked = { ...turn(1, 'ljos', 'Who is around you these days?'), asked: { life_area: 'love', name: 'Love', declined: false } }
+  const calls = stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [turn(0, 'owner', 'An invented line.'), asked] }),
+    'PUT /topics': async (request) => {
+      expect(await request.json()).toEqual({
+        scope: 'life_area',
+        target: 'love',
+        preference: 'not_now',
+        origin: 'conversation',
+      })
+      return json({ areas: [], others: [] })
+    },
+  })
+  show('/talk/c1')
+  fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
+  expect(await screen.findByText(/Noted: not now for Love\./)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
+  expect(calls).toContain('PUT /topics')
+})
+
+test('an ordinary reply and a question already declined have no Not now button', async () => {
+  const declined = { ...turn(1, 'ljos', 'Who is around you?'), asked: { life_area: 'love', name: 'Love', declined: true } }
+  stub({
+    'GET /conversations/c1': () =>
+      json({ ...OPEN, turns: [turn(0, 'owner', 'An invented line.'), declined, turn(2, 'ljos', 'I am here.')] }),
+  })
+  show('/talk/c1')
+  await screen.findByText('I am here.')
+  expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
+  expect(screen.queryByText(/Noted: not now/)).toBeNull()
+})
+
+test('not now in the owner\'s own words is shown as noted, and the button goes', async () => {
+  const asked = { ...turn(1, 'ljos', 'Who is around you these days?'), asked: { life_area: 'love', name: 'Love', declined: false } }
+  stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [turn(0, 'owner', 'An invented line.'), asked] }),
+    'POST /conversations/c1/turns': () =>
+      ndjson([
+        { type: 'owner_turn', turn: turn(2, 'owner', 'Not now.') },
+        { type: 'ljos_turn', turn: turn(3, 'ljos', 'All right.'), not_now: 'Love' },
+      ]),
+  })
+  show('/talk/c1')
+  const box = await screen.findByLabelText('Write to Ljós')
+  await screen.findByRole('button', { name: 'Not now' })
+  fireEvent.change(box, { target: { value: 'Not now.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(await screen.findByText(/Noted: not now for Love\./)).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
+})

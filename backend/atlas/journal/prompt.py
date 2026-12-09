@@ -1,8 +1,10 @@
 """The one prompt Ljós offers for a guided journal entry (plan v2 section 9.3).
 
 Built by code, as his return greeting is: from something the last conversation left
-open, or else one of a few fixed lines. Nothing here calls a model, and nothing reads
-the atlas. The curiosity queue (M15) is the plan's other source and joins when it exists.
+open; then a part of the owner's life the atlas knows little about, from the curiosity
+queue (M15); or else one of a few fixed lines. Nothing here calls a model. The queue is
+read as a conversation reads it: only what he may raise himself, and nothing the owner
+has said "not now" to.
 
 A prompt is offered once: a line an entry was already written from is not offered again
 while another is free. Each prompt is put through the reproach check before it is used.
@@ -17,11 +19,26 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.companion import guard
+from atlas.companion import curiosity, guard
 from atlas.db.models import CompanionState, Conversation, JournalEntry
 
 VERSION = "journal_prompt_v1"
-THREAD, OPEN = "thread", "open"
+THREAD, CURIOSITY, OPEN = "thread", "curiosity", "open"
+# One line for each kind of thing the queue can hold, filled with the life area.
+AREA_WORDS = {
+    "love": "love and closeness",
+    "family": "your family",
+    "friendships": "your friendships",
+    "work": "your work",
+    "body_health": "your body and your health",
+    "self": "the time you have to yourself",
+}
+CURIOSITY_LINES = {
+    "around": "I know little about {area} so far. Who and what is part of it these days?",
+    "inner": "What is {area} like for you at the moment?",
+}
+# How far down the queue to look for a line that was not written from yet.
+QUEUE_DEPTH = 6
 THREAD_LINE = "Last time we left something open: {thread}. Where does it stand now?"
 OPEN_LINES = (
     "What is taking up the most room in you today?",
@@ -69,6 +86,13 @@ def build(session: Session) -> Prompt | None:
     for line in _threads(session):
         if line not in used and not guard.reproaches(line):
             return Prompt(THREAD, line)
+    for candidate in curiosity.offered(session, limit=QUEUE_DEPTH):
+        topic = curiosity.topic_of(candidate.topic_key)
+        if topic is None or topic.area not in AREA_WORDS:
+            continue
+        line = CURIOSITY_LINES[topic.group].format(area=AREA_WORDS[topic.area])
+        if line not in used and not guard.reproaches(line):
+            return Prompt(CURIOSITY, line)
     lines = [line for line in OPEN_LINES if not guard.reproaches(line)]
     if not lines:
         return None

@@ -377,7 +377,12 @@ def _run_item_job(
             job = session.get(Job, claimed.job_id, with_for_update=True)
             if job is None or job.status != "running":
                 return
-            if job.payload.get("action") == REDATE:
+            if job.payload.get("action") == curiosity.PLAN_ACTION:
+                # The owner changed what he may ask about: only the queue is redone.
+                open_now = curiosity.plan(session, claimed.user_id, None)
+                job.payload = {**job.payload, "open": open_now}
+                action, kind = curiosity.PLAN_ACTION, "queue"
+            elif job.payload.get("action") == REDATE:
                 moved = atlas_store.redate_source(session, uuid.UUID(job.payload["source_id"]))
                 job.payload = {**job.payload, "moved": moved}
                 action, kind = REDATE, "source"
@@ -389,9 +394,11 @@ def _run_item_job(
                 request = edits.Request.from_payload(job.payload)
                 edits.perform(session, request, providers.embedder)
                 action, kind = request.action.value, request.kind.value
-            # The owner changed the atlas: the page Ljós is given is written again.
-            brief.rebuild(session, claimed.user_id, None)
-            curiosity.plan(session, claimed.user_id, None)
+            if action != curiosity.PLAN_ACTION:
+                # The owner changed the atlas: the page Ljós is given is written again,
+                # and so is what he may be curious about.
+                brief.rebuild(session, claimed.user_id, None)
+                curiosity.plan(session, claimed.user_id, None)
             job.status = "succeeded"
             job.error = None
             job.locked_at = job.locked_by = None

@@ -47,6 +47,8 @@ COMPANION_WRITES: dict[str, set[str]] = {
     "companion_notes": {"INSERT", "UPDATE"},
     # The curiosity queue is the worker's; he only marks a candidate as asked.
     "question_candidates": {"UPDATE"},
+    # A "not now" the owner has just given him; he can never remove one.
+    "topic_preferences": {"INSERT", "UPDATE"},
 }
 # Layers 2 to 4: statements; concepts and relationships with their evidence; what is
 # derived from them.
