@@ -274,8 +274,25 @@ def fake_session_summary(request: ToolCall) -> dict[str, Any]:
     return {"paragraphs": paragraphs}
 
 
+_SUGGESTION = re.compile(r"\b(try|practise|write down|before next time|this week)\b", re.I)
+
+
+def fake_homework_suggestions(request: ToolCall) -> dict[str, Any]:
+    """A sentence of the therapist's with one of a few fixed phrases in it is a
+    suggestion, and its own words are the task. Says nothing about finding them."""
+    found = []
+    for turn in request.context["therapist_turns"]:
+        for sentence in _SENTENCE.findall(turn["text"]):
+            if _SUGGESTION.search(sentence) and sentence.strip():
+                found.append(
+                    {"turn": turn["handle"], "quote": sentence.strip(), "text": sentence.strip()}
+                )
+    return {"suggestions": found}
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
+        "homework_suggestions": fake_homework_suggestions,
         "session_summary": fake_session_summary,
         "name_themes": fake_theme_names,
         "speaker_roles": fake_speaker_roles,

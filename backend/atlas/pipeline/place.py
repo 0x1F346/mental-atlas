@@ -204,4 +204,6 @@ def place_stage(ctx: StageContext) -> Outcome:
     analysis.enqueue(ctx.session, ctx.user_id, ctx.settings)
     # ... and a therapy session's summary is asked for (M20).
     insights.enqueue_summary(ctx.session, ctx.user_id, ctx.source, ctx.settings)
+    # ... and what it gives the owner's homework list is proposed (M20).
+    insights.enqueue_proposals(ctx.session, ctx.user_id, ctx.source, ctx.settings)
     return Next(None, usage={"placed": placed, "notes_linked": linked, "candidates": candidates})

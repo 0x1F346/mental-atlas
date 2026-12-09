@@ -498,6 +498,11 @@ class HomeworkItem(Row):
     # Where a proposed item came from: the session, and the statement if it rests on one.
     from_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
     from_statement_id: Mapped[uuid.UUID | None] = mapped_column(_fk("statements.id", "SET NULL"))
+    # For a therapist's suggestion: the transcript line it rests on, and where the
+    # therapist's words are in that line.
+    from_segment_id: Mapped[uuid.UUID | None] = mapped_column(_fk("segments.id", "SET NULL"))
+    from_quote_start: Mapped[int | None]
+    from_quote_end: Mapped[int | None]
     due_on: Mapped[datetime.date | None]
     # proposed (waiting for the owner), open, done or dropped.
     state: Mapped[str] = mapped_column(default="open", server_default="open")

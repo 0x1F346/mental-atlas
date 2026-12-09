@@ -4249,3 +4249,21 @@ a.line-chip:focus-visible {
     break-inside: avoid;
   }
 }
+
+/* --- Where a piece of homework came from (M20-T5) ---------------------------- */
+
+.homework-quote {
+  margin: 0.4rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line-2);
+  color: var(--text-2);
+}
+
+.homework-quote .who {
+  margin-right: 0.4rem;
+}
+
+.homework-from {
+  margin: 0.3rem 0 0;
+  font-size: 0.9rem;
+}

@@ -183,6 +183,39 @@ test('a suggestion is not on the list until the owner takes it', async () => {
   expect(at(sent, 1).body).toEqual({ state: 'dropped' })
 })
 
+test('a suggestion says which session it is from, with the therapist’s own words', async () => {
+  stubHub(
+    [],
+    [
+      homework('h1', 'Try writing down one thing each evening', {
+        state: 'proposed',
+        origin: 'therapist',
+        from_source_id: 's1',
+        from_source_title: 'An invented session',
+        from_segment_id: 'g4',
+        from_quote: 'You could try writing down one thing each evening.',
+      }),
+      homework('h2', 'Message Dana on Thursday', {
+        state: 'proposed',
+        origin: 'intention',
+        from_source_id: 's1',
+        from_source_title: 'An invented session',
+      }),
+    ],
+  )
+  show()
+
+  const suggested = within(await screen.findByRole('list', { name: 'Suggested homework' })).getAllByRole('listitem')
+  const first = within(at(suggested, 0))
+  expect(first.getByText('Therapist')).toBeInTheDocument()
+  expect(first.getByText('You could try writing down one thing each evening.')).toBeInTheDocument()
+  expect(first.getByRole('link', { name: 'An invented session' })).toHaveAttribute('href', '/sources/s1#segment-g4')
+  // What the owner said they would do has no quote of its own: its words are the item.
+  const second = within(at(suggested, 1))
+  expect(second.queryByText('Therapist')).toBeNull()
+  expect(second.getByRole('link', { name: 'An invented session' })).toHaveAttribute('href', '/sources/s1')
+})
+
 test('nothing on the page says that homework is late', async () => {
   stubHub([], [homework('h1', 'An old thing', { due_on: '2020-01-01' })])
   show()

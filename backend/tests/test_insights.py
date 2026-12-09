@@ -47,7 +47,7 @@ def _insights(session: Session) -> list[Insight]:
 
 
 def _insight_runs(session: Session) -> list[Run]:
-    return list(session.scalars(select(Run).where(Run.kind.like("insight.%"))))
+    return list(session.scalars(select(Run).where(Run.kind == "insight.session_summary")))
 
 
 def _model(providers: Providers) -> FakeExtractionModel:
@@ -330,7 +330,9 @@ def test_a_committed_session_gets_its_summary_from_the_worker(providers: Provide
         assert run.status == "succeeded"
         job = session.scalars(
             select(Job).where(
-                Job.stage == queue.ITEM_STAGE, Job.payload["action"].astext == runner.ACTION
+                Job.stage == queue.ITEM_STAGE,
+                Job.payload["action"].astext == runner.ACTION,
+                Job.payload[runner.KIND_KEY].astext == summary.KIND,
             )
         ).one()
         assert job.status == "succeeded"

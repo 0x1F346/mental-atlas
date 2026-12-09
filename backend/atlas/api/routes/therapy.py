@@ -16,7 +16,7 @@ from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.api.routes.insights import InsightOut, insight_out
 from atlas.api.routes.map import GraphDep
-from atlas.db.models import HomeworkItem, Insight, Source, TherapyAppointment
+from atlas.db.models import HomeworkItem, Insight, Segment, Source, TherapyAppointment
 from atlas.graph.store import GraphStore
 from atlas.insights import brief as brief_job
 from atlas.insights import runner as insights
@@ -256,6 +256,11 @@ class HomeworkOut(BaseModel):
     done_at: datetime.datetime | None
     # The session a proposed item came from, while that session exists.
     from_source_id: uuid.UUID | None
+    from_source_title: str | None = None
+    # For a therapist's suggestion: the transcript line it rests on, and the
+    # therapist's own words there.
+    from_segment_id: uuid.UUID | None = None
+    from_quote: str | None = None
 
 
 class HomeworkList(BaseModel):
@@ -263,13 +268,44 @@ class HomeworkList(BaseModel):
     homework: list[HomeworkOut]
 
 
-def _homework_out(row: HomeworkItem) -> HomeworkOut:
-    return HomeworkOut.model_validate(row, from_attributes=True)
+def _homework_list(db: DbDep, rows: list[HomeworkItem]) -> list[HomeworkOut]:
+    sources = {row.from_source_id for row in rows if row.from_source_id is not None}
+    segments = {row.from_segment_id for row in rows if row.from_segment_id is not None}
+    titles: dict[uuid.UUID, str] = {}
+    lines: dict[uuid.UUID, str] = {}
+    if sources:
+        titles = {
+            source_id: title
+            for source_id, title in db.execute(
+                select(Source.id, Source.title).where(Source.id.in_(sources))
+            )
+        }
+    if segments:
+        lines = {
+            segment_id: text
+            for segment_id, text in db.execute(
+                select(Segment.id, Segment.text).where(Segment.id.in_(segments))
+            )
+        }
+    out = []
+    for row in rows:
+        item = HomeworkOut.model_validate(row, from_attributes=True)
+        if row.from_source_id is not None:
+            item.from_source_title = titles.get(row.from_source_id)
+        line = lines.get(row.from_segment_id) if row.from_segment_id is not None else None
+        if line is not None and row.from_quote_start is not None and row.from_quote_end:
+            item.from_quote = line[row.from_quote_start : row.from_quote_end] or None
+        out.append(item)
+    return out
+
+
+def _homework_out(db: DbDep, row: HomeworkItem) -> HomeworkOut:
+    return _homework_list(db, [row])[0]
 
 
 @router.get("/homework")
 def list_homework(db: DbDep, state: HomeworkState | None = None) -> HomeworkList:
-    return HomeworkList(homework=[_homework_out(row) for row in homework.listing(db, state)])
+    return HomeworkList(homework=_homework_list(db, homework.listing(db, state)))
 
 
 @router.post("/homework", status_code=201)
@@ -280,7 +316,7 @@ def create_homework(body: HomeworkCreate, auth: AuthDep, db: DbDep) -> HomeworkO
         raise _refused(error) from error
     # Never the text: only that one was made.
     log.info("therapy.homework_created", homework_id=str(row.id))
-    return _homework_out(row)
+    return _homework_out(db, row)
 
 
 @router.patch("/homework/{homework_id}")
@@ -297,7 +333,7 @@ def edit_homework(homework_id: uuid.UUID, body: HomeworkEdit, db: DbDep) -> Home
     except TherapyError as error:
         raise _refused(error) from error
     log.info("therapy.homework_changed", homework_id=str(row.id), state=row.state)
-    return _homework_out(row)
+    return _homework_out(db, row)
 
 
 @router.delete("/homework/{homework_id}", status_code=204)

@@ -12,12 +12,13 @@ import uuid
 from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import HomeworkItem
+from atlas.db.models import HomeworkItem, Statement
 from atlas.therapy.errors import TherapyError
 
 PROPOSED, OPEN, DONE, DROPPED = "proposed", "open", "done", "dropped"
 STATES = (PROPOSED, OPEN, DONE, DROPPED)
 OWNER = "owner"
+INTENTION = "intention"
 MAX_TEXT_CHARS = 500
 # How close a due date must be for the item to be shown on the home page.
 DUE_SOON = datetime.timedelta(days=3)
@@ -102,7 +103,30 @@ def listing(session: Session, state: str | None = None) -> list[HomeworkItem]:
     )
     if state is not None:
         query = query.where(HomeworkItem.state == state)
-    return list(session.scalars(query))
+    return _with_ground(session, list(session.scalars(query)))
+
+
+def _with_ground(session: Session, rows: list[HomeworkItem]) -> list[HomeworkItem]:
+    """Leave out a proposal that rests on a statement the owner has deleted since:
+    nothing of a deleted item is shown, and that includes what was proposed from it
+    (rule 19). What the owner has taken is theirs and stays."""
+    resting = {
+        row.from_statement_id
+        for row in rows
+        if row.state == PROPOSED and row.from_statement_id is not None
+    }
+    live = (
+        set(session.scalars(select(Statement.id).where(Statement.id.in_(resting))))
+        if resting
+        else set()
+    )
+    return [
+        row
+        for row in rows
+        if not (
+            row.state == PROPOSED and row.origin == INTENTION and row.from_statement_id not in live
+        )
+    ]
 
 
 def due_soon(session: Session, today: datetime.date) -> HomeworkItem | None:

@@ -25,6 +25,7 @@ from atlas.insights import body, brief, summary
 from atlas.pipeline import queue
 from atlas.providers.base import Providers
 from atlas.settings import Settings
+from atlas.therapy import proposals
 
 # The item job that writes one insight.
 ACTION = "insight"
@@ -75,6 +76,22 @@ def enqueue_summary(
         return False
     queue.enqueue_item(
         session, user_id, {"action": ACTION, KIND_KEY: summary.KIND, SOURCE_KEY: str(source.id)}
+    )
+    return True
+
+
+def enqueue_proposals(
+    session: Session, user_id: uuid.UUID, source: Source, settings: Settings
+) -> bool:
+    """Queue the homework proposals of a therapy session, unless that is already
+    waiting or insight jobs are switched off. Returns whether a job was queued."""
+    if not summary.is_session(source) or not settings.insight_jobs:
+        return False
+    subject = (SOURCE_KEY, source.id)
+    if session.scalar(_jobs(proposals.KIND, subject, ("queued",)).limit(1)) is not None:
+        return False
+    queue.enqueue_item(
+        session, user_id, {"action": ACTION, KIND_KEY: proposals.KIND, SOURCE_KEY: str(source.id)}
     )
     return True
 
@@ -144,6 +161,8 @@ def run(
     kind = str(payload.get(KIND_KEY, ""))
     if kind == summary.KIND:
         return _summarise(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
+    if kind == proposals.KIND:
+        return _propose(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
     if kind == brief.KIND:
         return _brief(session, user_id, uuid.UUID(payload[APPOINTMENT_KEY]))
     raise UnknownInsight(kind)
@@ -225,5 +244,43 @@ def _brief(session: Session, user_id: uuid.UUID, appointment_id: uuid.UUID) -> R
             "paragraphs": len(paragraphs),
             "stored": int(stored is not None),
             "replaced": len(earlier),
+        },
+    )
+
+
+def _propose(
+    session: Session,
+    user_id: uuid.UUID,
+    source_id: uuid.UUID,
+    providers: Providers,
+    settings: Settings,
+) -> Run | None:
+    """Propose homework from one session. The proposals are no insight: they are rows
+    of the owner's homework list, waiting for the owner."""
+    source = session.get(Source, source_id)
+    if source is None or not summary.is_session(source):
+        return None
+    _lock(session, user_id, f"{run_kind(proposals.KIND)}:{source_id}")
+    # One run of this kind is kept for a session: the latest.
+    session.execute(
+        delete(Run).where(
+            Run.kind == run_kind(proposals.KIND),
+            Run.raw_output[SOURCE_KEY].astext == str(source_id),
+        )
+    )
+    this = _open(session, user_id, proposals.KIND)
+    # No row hangs from this run, so the run itself says which session it was for.
+    this.raw_output = {SOURCE_KEY: str(source_id)}
+    made = proposals.propose(session, user_id, source, providers.extraction, settings)
+    this.model = made.model
+    this.prompt_version = proposals.version() if made.model else None
+    return _close(
+        session,
+        this,
+        {
+            "intentions": made.intentions,
+            "suggestions": made.suggestions,
+            "dropped": len(made.dropped),
+            "removed": made.removed,
         },
     )

@@ -2527,6 +2527,29 @@
             ],
             "title": "Due On"
           },
+          "from_quote": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Quote"
+          },
+          "from_segment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Segment Id"
+          },
           "from_source_id": {
             "anyOf": [
               {
@@ -2538,6 +2561,17 @@
               }
             ],
             "title": "From Source Id"
+          },
+          "from_source_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Source Title"
           },
           "id": {
             "format": "uuid",

@@ -2359,8 +2359,14 @@ export interface components {
             done_at: string | null;
             /** Due On */
             due_on: string | null;
+            /** From Quote */
+            from_quote?: string | null;
+            /** From Segment Id */
+            from_segment_id?: string | null;
             /** From Source Id */
             from_source_id: string | null;
+            /** From Source Title */
+            from_source_title?: string | null;
             /**
              * Id
              * Format: uuid

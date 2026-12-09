@@ -141,6 +141,9 @@ def test_homework_the_owner_writes_is_open_at_once(signed_in: TestClient) -> Non
         "due_on": "2027-02-10",
         "done_at": None,
         "from_source_id": None,
+        "from_source_title": None,
+        "from_segment_id": None,
+        "from_quote": None,
     }
     assert signed_in.get(f"{API}/homework").json()["homework"] == [stored]
 
@@ -189,7 +192,7 @@ def test_the_list_puts_what_waits_first_then_open_by_date_then_the_rest(
     signed_in.patch(f"{API}/homework/{finished['id']}", json={"state": "done"})
     with user_session(account[0]) as session:
         proposed = HomeworkItem(
-            user_id=account[0], text="Proposed", state="proposed", origin="intention"
+            user_id=account[0], text="Proposed", state="proposed", origin="therapist"
         )
         session.add(proposed)
         session.flush()
@@ -202,7 +205,7 @@ def test_the_list_puts_what_waits_first_then_open_by_date_then_the_rest(
     assert [row["text"] for row in only_open] == ["Sooner", "Later", "No date"]
     # A proposal becomes the owner's when they accept it.
     accepted = signed_in.patch(f"{API}/homework/{proposed_id}", json={"state": "open"}).json()
-    assert (accepted["state"], accepted["origin"]) == ("open", "intention")
+    assert (accepted["state"], accepted["origin"]) == ("open", "therapist")
 
 
 # --- Another user ---------------------------------------------------------------

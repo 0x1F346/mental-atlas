@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 
 import { api, unwrap, type Homework } from '../api/client'
 import { formatDay, ORIGIN_LABELS } from './labels'
@@ -154,6 +155,22 @@ function HomeworkRow({ item, busy, run }: RowProps) {
     <li className={`therapy-item homework-${item.state}`}>
       <p className="homework-text">{item.text}</p>
       {said.length > 0 && <p className="muted homework-meta">{said.join(' · ')}</p>}
+      {item.from_quote && (
+        <blockquote className="homework-quote">
+          <span className={`who speaker speaker-${item.origin === 'therapist' ? 'therapist' : 'self'}`}>
+            {item.origin === 'therapist' ? 'Therapist' : 'Me'}
+          </span>
+          <q>{item.from_quote}</q>
+        </blockquote>
+      )}
+      {item.from_source_id && item.from_source_title && (
+        <p className="muted homework-from">
+          From{' '}
+          <Link to={`/sources/${item.from_source_id}${item.from_segment_id ? `#segment-${item.from_segment_id}` : ''}`}>
+            {item.from_source_title}
+          </Link>
+        </p>
+      )}
       <div className="row therapy-actions">
         {item.state === 'proposed' && (
           <>
