@@ -153,7 +153,8 @@ def get_noted(db: DbDep) -> NotedOut:
     waiting = db.execute(
         select(CompanionNote, ConversationTurn.text)
         .join(ConversationTurn, ConversationTurn.id == CompanionNote.turn_id)
-        .where(CompanionNote.state == "provisional")
+        .join(Conversation, Conversation.id == CompanionNote.conversation_id)
+        .where(CompanionNote.state == "provisional", Conversation.retracted_at.is_(None))
         .order_by(CompanionNote.created_at.desc(), CompanionNote.id.desc())
     ).all()
     return NotedOut(

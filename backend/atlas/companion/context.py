@@ -175,7 +175,11 @@ def last_time_block(session: Session, conversation_id: object) -> str | None:
     """The summary of the conversation before this one, and what it left open."""
     previous = session.scalars(
         select(Conversation)
-        .where(Conversation.id != conversation_id, Conversation.summary.is_not(None))
+        .where(
+            Conversation.id != conversation_id,
+            Conversation.summary.is_not(None),
+            Conversation.retracted_at.is_(None),
+        )
         .order_by(Conversation.started_at.desc())
         .limit(1)
     ).first()

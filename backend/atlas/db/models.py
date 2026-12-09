@@ -250,6 +250,9 @@ class Conversation(Row):
     summary_run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
     # What the summary left open, as short lines. Derived with the summary.
     open_threads: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Set when the owner deleted the conversation's source. Such a conversation is over,
+    # is never batched again, and nothing of it is read back to anyone but the owner.
+    retracted_at: Mapped[datetime.datetime | None]
 
 
 class ConversationTurn(Row):

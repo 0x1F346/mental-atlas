@@ -60,7 +60,7 @@ def _threads(session: Session) -> list[str]:
     """What the last ended conversation left open, as his own summary put it."""
     conversation = session.scalars(
         select(Conversation)
-        .where(Conversation.ended_at.is_not(None))
+        .where(Conversation.ended_at.is_not(None), Conversation.retracted_at.is_(None))
         .order_by(Conversation.ended_at.desc(), Conversation.id.desc())
         .limit(1)
     ).first()

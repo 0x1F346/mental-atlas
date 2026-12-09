@@ -82,7 +82,7 @@ def _last_conversation(session: Session) -> tuple[Conversation, datetime.datetim
     row = session.execute(
         select(Conversation, func.max(ConversationTurn.created_at))
         .join(ConversationTurn, ConversationTurn.conversation_id == Conversation.id)
-        .where(ConversationTurn.role == conversations.OWNER)
+        .where(ConversationTurn.role == conversations.OWNER, Conversation.retracted_at.is_(None))
         .group_by(Conversation.id)
         .order_by(func.max(ConversationTurn.created_at).desc())
         .limit(1)
