@@ -1,0 +1,53 @@
+[
+  {
+    "uuid": "00000000-0000-4000-8000-000000000001",
+    "name": "Talking through the review",
+    "created_at": "2026-01-20T19:04:11.000000Z",
+    "updated_at": "2026-01-20T19:30:02.000000Z",
+    "chat_messages": [
+      {
+        "uuid": "00000000-0000-4000-8000-0000000000a1",
+        "sender": "human",
+        "text": "I have my performance review on Friday and I feel dread about it.",
+        "created_at": "2026-01-20T19:04:11.000000Z"
+      },
+      {
+        "uuid": "00000000-0000-4000-8000-0000000000a2",
+        "sender": "assistant",
+        "text": "That sounds heavy. You may be catastrophising about the outcome.",
+        "created_at": "2026-01-20T19:04:30.000000Z"
+      },
+      {
+        "uuid": "00000000-0000-4000-8000-0000000000a3",
+        "sender": "human",
+        "text": "My manager Dana has always been fair, but I still expect to be found out.",
+        "created_at": "2026-01-20T19:06:02.000000Z"
+      }
+    ]
+  },
+  {
+    "uuid": "00000000-0000-4000-8000-000000000002",
+    "name": "",
+    "created_at": "2026-02-09T08:15:00.000000Z",
+    "chat_messages": [
+      {
+        "sender": "human",
+        "text": "",
+        "content": [
+          { "type": "text", "text": "I slept badly again and I think the worry about my mum is behind it." }
+        ]
+      },
+      {
+        "sender": "assistant",
+        "text": "",
+        "content": [{ "type": "text", "text": "Poor sleep often follows worry." }]
+      }
+    ]
+  },
+  {
+    "uuid": "00000000-0000-4000-8000-000000000003",
+    "name": "Only the assistant spoke",
+    "created_at": "2026-02-10T08:15:00.000000Z",
+    "chat_messages": [{ "sender": "assistant", "text": "Hello. What is on your mind?" }]
+  }
+]

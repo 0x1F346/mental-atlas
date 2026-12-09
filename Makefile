@@ -1,4 +1,4 @@
-.PHONY: eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -79,6 +79,13 @@ smoke:
 # Calls the hosted embedding model: ask the owner first. `make reembed DRY=1` only counts.
 reembed:
 	cd $(BACKEND) && uv run python -m atlas.cli reembed $(if $(DRY),--dry-run,)
+
+# Import an archive of the owner's (M16-T1): FORMAT is text, audio or claude, FROM its path.
+# `DRY=1` only reads and counts. Extraction is bulk (batches, half price) unless `DIRECT=1`.
+# With live providers the imported sources are extracted by paid calls.
+# More choices (kind, dates, title): `cd backend && uv run python -m atlas.importers --help`.
+import:
+	cd $(BACKEND) && uv run python -m atlas.importers $(FORMAT) "$(abspath $(FROM))" $(if $(DRY),--dry-run,) $(if $(DIRECT),--direct,) $(if $(KIND),--kind $(KIND),)
 
 # Place every landmark under the current layout version (M6F-T8). No outside call.
 relayout:
