@@ -39,6 +39,7 @@ const GUESS = {
 
 const MAP: MapDocument = {
   layout_version: 2,
+  unsorted_count: 0,
   size: 1000,
   regions: [
     { key: 'work', name: 'Work', anchor: [300, 300], polygon: [[200, 200], [500, 200], [500, 500], [200, 500]], light: 0.5 },

@@ -52,6 +52,7 @@ const HYPOTHESIS: Pick<Landmark, 'status' | 'status_line' | 'is_hypothesis' | 'n
 
 const MAP: MapDocument = {
   layout_version: 1,
+  unsorted_count: 0,
   territories: [],
   routes: [],
   markers: [],

@@ -2339,6 +2339,11 @@
             },
             "title": "Territories",
             "type": "array"
+          },
+          "unsorted_count": {
+            "default": 0,
+            "title": "Unsorted Count",
+            "type": "integer"
           }
         },
         "required": [
@@ -6134,6 +6139,111 @@
         "title": "TurnOut",
         "type": "object"
       },
+      "UnsortedGroup": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UnsortedItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "known_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NodeType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggested_type": {
+            "title": "Suggested Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "suggested_type",
+          "known_type",
+          "items"
+        ],
+        "title": "UnsortedGroup",
+        "type": "object"
+      },
+      "UnsortedItem": {
+        "description": "Something said that fitted no type. Kept off the map.",
+        "properties": {
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "first_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seen At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source_count": {
+            "title": "Source Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "description",
+          "reason",
+          "evidence_count",
+          "source_count",
+          "first_seen_at",
+          "last_seen_at"
+        ],
+        "title": "UnsortedItem",
+        "type": "object"
+      },
       "UploadTarget": {
         "properties": {
           "expires_in": {
@@ -9054,6 +9164,86 @@
         "summary": "Promote Trial",
         "tags": [
           "trials"
+        ]
+      }
+    },
+    "/api/v1/unsorted": {
+      "get": {
+        "description": "Misfits grouped by the type suggested for them, the largest group first, so\nthe owner can see what the vocabulary lacks.",
+        "operationId": "list_unsorted_api_v1_unsorted_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnsortedGroup"
+                  },
+                  "title": "Response List Unsorted Api V1 Unsorted Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Unsorted",
+        "tags": [
+          "atlas"
+        ]
+      }
+    },
+    "/api/v1/unsorted/{node_id}/evidence": {
+      "get": {
+        "description": "The quotes behind an unsorted item.",
+        "operationId": "unsorted_evidence_api_v1_unsorted__node_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Node Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Unsorted Evidence",
+        "tags": [
+          "atlas"
         ]
       }
     },

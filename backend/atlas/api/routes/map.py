@@ -13,7 +13,16 @@ from atlas.analysis import derived, themes
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.companion.conversations import companion_state
-from atlas.db.models import Evidence, MapPosition, MediaFile, NodeAlias, Segment, Source, Statement
+from atlas.db.models import (
+    Evidence,
+    MapPosition,
+    MediaFile,
+    Node,
+    NodeAlias,
+    Segment,
+    Source,
+    Statement,
+)
 from atlas.db.seed import LIFE_AREA_NAMES
 from atlas.domain import rules
 from atlas.domain.generated.vocabulary import (
@@ -22,6 +31,7 @@ from atlas.domain.generated.vocabulary import (
     LifeArea,
     NodeType,
     NoticedBy,
+    RecordState,
     RelationshipType,
     SpeakerRole,
     StatementKind,
@@ -140,6 +150,8 @@ class MapDocument(BaseModel):
     territories: list[Territory] = []
     routes: list[Route] = []
     markers: list[Marker] = []
+    # How many items wait in the unsorted tray. They are kept off the map.
+    unsorted_count: int = 0
 
 
 class NodeSummary(BaseModel):
@@ -329,6 +341,12 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         territories=_territories(db, graph, positions),
         routes=_routes(db, graph, positions),
         markers=_markers(db, graph, positions),
+        unsorted_count=db.scalar(
+            select(func.count())
+            .select_from(Node)
+            .where(Node.type == NodeType.UNSORTED.value, Node.state == RecordState.ACTIVE.value)
+        )
+        or 0,
     )
 
 

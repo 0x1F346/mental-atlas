@@ -71,7 +71,8 @@ function Kind({ icon, children }: { icon: IconName; children: ReactNode }) {
   )
 }
 
-function Quote({ item }: { item: EvidenceItem }) {
+/** One quote with who said it, when and where, and the way to its place in the transcript. */
+export function Quote({ item }: { item: EvidenceItem }) {
   return (
     <li className={`quote stance-${item.stance}`}>
       <p className="quote-meta">

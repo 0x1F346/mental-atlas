@@ -1,6 +1,7 @@
 """Atlas views (M18): what the analysis jobs found, on the map and in its lists.
 Invented data only."""
 
+import datetime
 import json
 import uuid
 from pathlib import Path
@@ -14,6 +15,7 @@ from atlas.db.session import user_session
 from atlas.graph.territory import PADDING, hull, outline
 from atlas.providers.base import Providers
 from tests.conftest import run_pipeline
+from tests.support import Builder
 
 API = "/api/v1"
 FIXTURE = Path(__file__).parents[2] / "evals" / "analysis" / "reviews_and_calls.json"
@@ -182,3 +184,69 @@ def test_tensions_and_blind_spots_are_listed_and_marked_with_their_labels(
 def test_an_empty_atlas_has_no_derived_items(signed_in: TestClient) -> None:
     for path in ("patterns", "tensions", "blind-spots"):
         assert signed_in.get(f"{API}/{path}").json() == []
+
+
+def test_the_unsorted_tray_groups_misfits_by_suggested_type(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    when = datetime.datetime(2026, 1, 5, 9, tzinfo=datetime.UTC)
+    with user_session(account[0]) as session:
+        builder = Builder(session, account[0])
+        one = builder.source("Invented session one", when)
+        two = builder.source("Invented session two", when + datetime.timedelta(days=7))
+        misfits = [
+            ("the allotment", "Place", "No type for a place."),
+            ("the old flat", "place", "No type for a place."),
+            ("Sunday roast", "Ritual", "A habit shared by a group."),
+            ("worry", "Feeling", "Failed validation: invalid_attributes"),
+            ("the thing", "", ""),
+        ]
+        for name, suggested, reason in misfits:
+            node = one.node("unsorted", name)
+            node.attributes = {"suggested_type": suggested, "reason": reason}
+            one.link(one.say("self", f"Invented line about {name}."), node)
+        two.link(
+            two.say("self", "Invented line about the allotment again."),
+            builder.nodes["the allotment"],
+        )
+        one.link(one.say("self", "Invented line about dread."), one.node("feeling", "dread"))
+        one.commit()
+        gone = builder.nodes["the old flat"].id
+        allotment = builder.nodes["the allotment"].id
+
+    groups = signed_in.get(f"{API}/unsorted").json()
+    # The largest group first; what was given no type last. Wording differs only in case.
+    assert [(g["suggested_type"], [i["name"] for i in g["items"]]) for g in groups] == [
+        ("Place", ["the allotment", "the old flat"]),
+        ("Feeling", ["worry"]),
+        ("Ritual", ["Sunday roast"]),
+        ("", ["the thing"]),
+    ]
+    # A suggestion the vocabulary already has is marked: nothing is lacking there.
+    assert [g["known_type"] for g in groups] == [None, "feeling", None, None]
+    first = groups[0]["items"][0]
+    assert (first["reason"], first["evidence_count"], first["source_count"]) == (
+        "No type for a place.", 2, 2,
+    )  # fmt: skip
+
+    # Each opens to its quotes, and nothing else does through this door.
+    quotes = signed_in.get(f"{API}/unsorted/{allotment}/evidence").json()
+    assert [q["quote"] for q in quotes["items"]] == [
+        "Invented line about the allotment.",
+        "Invented line about the allotment again.",
+    ]
+    assert signed_in.get(f"{API}/unsorted/{uuid.uuid4()}/evidence").status_code == 404
+    # Unsorted items are kept off the map, which only counts them.
+    document = map_of(signed_in)
+    assert document["unsorted_count"] == 5
+    assert all(mark["type"] != "unsorted" for mark in document["landmarks"])
+
+    # A soft-deleted misfit leaves the tray and the count (rule 19).
+    with user_session(account[0]) as session:
+        node = session.scalars(select(Node).where(Node.id == gone)).one()
+        node.deleted_at = session.scalar(select(func.now()))
+    groups = signed_in.get(f"{API}/unsorted").json()
+    assert [i["name"] for i in groups[0]["items"]] != ["the allotment", "the old flat"]
+    assert "the old flat" not in [i["name"] for g in groups for i in g["items"]]
+    assert map_of(signed_in)["unsorted_count"] == 4
+    assert signed_in.get(f"{API}/unsorted/{gone}/evidence").status_code == 404

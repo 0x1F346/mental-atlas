@@ -3807,3 +3807,31 @@ a.cited-chip:focus-visible {
   background: none;
   padding: 0;
 }
+
+/* The unsorted tray (M18). */
+.unsorted-group {
+  margin: 0 0 2rem;
+}
+
+.unsorted-group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.unsorted-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  align-items: start;
+}
+
+.unsorted-item .quotes {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

@@ -1082,6 +1082,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/unsorted": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Unsorted
+         * @description Misfits grouped by the type suggested for them, the largest group first, so
+         *     the owner can see what the vocabulary lacks.
+         */
+        get: operations["list_unsorted_api_v1_unsorted_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/unsorted/{node_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Unsorted Evidence
+         * @description The quotes behind an unsorted item.
+         */
+        get: operations["unsorted_evidence_api_v1_unsorted__node_id__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/{kind}/{item_id}": {
         parameters: {
             query?: never;
@@ -1981,6 +2022,11 @@ export interface components {
              * @default []
              */
             territories: components["schemas"]["Territory"][];
+            /**
+             * Unsorted Count
+             * @default 0
+             */
+            unsorted_count: number;
         };
         /**
          * Marker
@@ -3385,6 +3431,39 @@ export interface components {
             script?: ("crisis" | "crisis_followup" | "distress") | null;
             /** Text */
             text: string;
+        };
+        /** UnsortedGroup */
+        UnsortedGroup: {
+            /** Items */
+            items: components["schemas"]["UnsortedItem"][];
+            known_type: components["schemas"]["NodeType"] | null;
+            /** Suggested Type */
+            suggested_type: string;
+        };
+        /**
+         * UnsortedItem
+         * @description Something said that fitted no type. Kept off the map.
+         */
+        UnsortedItem: {
+            /** Description */
+            description: string | null;
+            /** Evidence Count */
+            evidence_count: number;
+            /** First Seen At */
+            first_seen_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /** Source Count */
+            source_count: number;
         };
         /** UploadTarget */
         UploadTarget: {
@@ -5541,6 +5620,66 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_unsorted_api_v1_unsorted_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnsortedGroup"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    unsorted_evidence_api_v1_unsorted__node_id__evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                node_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceOut"];
                 };
             };
             /** @description Client Error */

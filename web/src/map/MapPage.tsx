@@ -481,6 +481,9 @@ export default function MapPage() {
               <Link to="/atlas/patterns" className="map-deleted">
                 Patterns
               </Link>
+              <Link to="/atlas/unsorted" className="map-deleted">
+                Unsorted{map.unsorted_count > 0 ? ` · ${map.unsorted_count}` : ''}
+              </Link>
               <Link to="/atlas/noted" className="map-deleted">
                 What Ljós noted
               </Link>

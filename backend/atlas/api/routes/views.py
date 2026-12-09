@@ -1,4 +1,5 @@
-"""Read API for what the analysis jobs found: patterns, tensions and blind spots.
+"""Read API for the atlas views beside the map: what the analysis jobs found
+(patterns, tensions and blind spots) and the unsorted tray.
 
 Every item here is derived: a job worked it out and nobody stated it. Each carries
 its label, and each names the concepts it rests on, which open to their quotes. A
@@ -16,7 +17,13 @@ from sqlalchemy.orm import Session
 from atlas.analysis import derived, tensions
 from atlas.api.deps import DbDep
 from atlas.api.errors import ApiError
-from atlas.api.routes.map import EvidenceItem, NodeSummary, quotes_behind, summary_of
+from atlas.api.routes.map import (
+    EvidenceItem,
+    EvidenceOut,
+    NodeSummary,
+    quotes_behind,
+    summary_of,
+)
 from atlas.domain import rules
 from atlas.domain.generated.vocabulary import NodeType, RelationshipType, Status
 from atlas.graph.store import GraphStore, load_graph
@@ -226,3 +233,92 @@ def list_blind_spots(db: DbDep, graph: GraphDep) -> list[BlindSpotOut]:
             )
         )
     return sorted(found, key=lambda b: (-b.source_count, b.name.casefold()))
+
+
+# --- The unsorted tray ---------------------------------------------------------
+
+
+class UnsortedItem(BaseModel):
+    """Something said that fitted no type. Kept off the map."""
+
+    id: uuid.UUID
+    name: str
+    description: str | None
+    # Why it fitted nothing, in the extraction's own words. May be empty.
+    reason: str
+    evidence_count: int
+    source_count: int
+    first_seen_at: datetime.datetime | None
+    last_seen_at: datetime.datetime | None
+
+
+class UnsortedGroup(BaseModel):
+    # The type the extraction would have liked, as it worded it. Empty when it named none.
+    suggested_type: str
+    # Set when that is a type the vocabulary already has: the item failed a check, and
+    # the vocabulary lacks nothing.
+    known_type: NodeType | None
+    items: list[UnsortedItem]
+
+
+def unsorted_graph(db: DbDep) -> GraphStore:
+    return load_graph(db, include_unsorted=True, with_evidence=True)
+
+
+UnsortedDep = Annotated[GraphStore, Depends(unsorted_graph)]
+
+
+def _known(suggested: str) -> NodeType | None:
+    key = suggested.casefold().replace(" ", "_")
+    return next((t for t in NodeType if t.value == key and t is not NodeType.UNSORTED), None)
+
+
+@router.get("/unsorted")
+def list_unsorted(graph: UnsortedDep) -> list[UnsortedGroup]:
+    """Misfits grouped by the type suggested for them, the largest group first, so
+    the owner can see what the vocabulary lacks."""
+    groups: dict[str, tuple[str, list[UnsortedItem]]] = {}
+    for node in graph.nodes():
+        if node.type != NodeType.UNSORTED.value:
+            continue
+        suggested = " ".join(str(node.attributes.get("suggested_type") or "").split())
+        _, items = groups.setdefault(suggested.casefold(), (suggested, []))
+        items.append(
+            UnsortedItem(
+                id=node.id,
+                name=node.name,
+                description=node.description,
+                reason=str(node.attributes.get("reason") or ""),
+                evidence_count=node.evidence_count,
+                source_count=len(graph.sources(node.id)),
+                first_seen_at=node.first_seen_at,
+                last_seen_at=node.last_seen_at,
+            )
+        )
+    found = [
+        UnsortedGroup(
+            suggested_type=suggested,
+            known_type=_known(suggested),
+            items=sorted(items, key=lambda item: item.name.casefold()),
+        )
+        for suggested, items in groups.values()
+    ]
+    return sorted(found, key=lambda g: (not g.suggested_type, -len(g.items), g.suggested_type))
+
+
+@router.get("/unsorted/{node_id}/evidence")
+def unsorted_evidence(node_id: uuid.UUID, db: DbDep, graph: UnsortedDep) -> EvidenceOut:
+    """The quotes behind an unsorted item."""
+    node = graph.node(node_id)
+    if node is None or node.type != NodeType.UNSORTED.value:
+        raise ApiError(404, "not_found", "No such item.")
+    status = Status(node.status)
+    return EvidenceOut(
+        target_kind="node",
+        target_id=node.id,
+        title=node.name,
+        status=status,
+        status_line=rules.status_line(status),
+        is_hypothesis=status is Status.HYPOTHESIS,
+        items=quotes_behind(db, "node", node.id),
+    )

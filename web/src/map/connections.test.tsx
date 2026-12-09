@@ -88,6 +88,7 @@ function mark(id: string, x: number): Landmark {
 
 const MAP: MapDocument = {
   layout_version: 1,
+  unsorted_count: 0,
   territories: [],
   routes: [],
   markers: [],
