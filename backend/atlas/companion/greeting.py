@@ -18,14 +18,13 @@ the plain hello and the long-gap line, which are the owner's own from docs/LJOS.
 """
 
 import datetime
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import conversations, guard
+from atlas.companion import conversations, guard, threads, topics
 from atlas.db.models import CompanionState, Conversation, ConversationTurn, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
 
@@ -91,16 +90,21 @@ def _last_conversation(session: Session) -> tuple[Conversation, datetime.datetim
 
 
 def _past_plan(session: Session, today: datetime.date, since: datetime.date) -> Greeting | None:
-    """A planned occasion the owner told of, whose day has come and gone since `since`."""
+    """A planned occasion the owner told of, whose day has come and gone since `since`.
+    Never one in a subject the owner has put off limits."""
     found: tuple[datetime.date, Node] | None = None
-    for node in session.scalars(
+    planned = session.scalars(
         select(Node).where(
             Node.type == NodeType.EVENT.value,
             Node.state == RecordState.ACTIVE.value,
             Node.status != "hypothesis",
             Node.is_system.is_(False),
         )
-    ):
+    ).all()
+    closed = topics.closed_nodes(session, [node.id for node in planned])
+    for node in planned:
+        if node.id in closed:
+            continue
         attributes = node.attributes or {}
         when = _date(attributes.get("when"))
         if attributes.get("occurrence") != "planned" or attributes.get("precision") != "day":
@@ -117,13 +121,9 @@ def _past_plan(session: Session, today: datetime.date, since: datetime.date) -> 
     )
 
 
-def _open_thread(conversation: Conversation | None) -> Greeting | None:
-    if conversation is None or conversation.ended_at is None:
-        return None
-    for thread in conversation.open_threads or []:
-        words = re.sub(r"\s+", " ", str(thread)).strip().rstrip(".?!")
-        if words:
-            return Greeting(THREAD, THREAD_LINE.format(thread=words[0].lower() + words[1:]))
+def _open_thread(session: Session, conversation: Conversation | None) -> Greeting | None:
+    for thread in threads.open_threads(session, conversation):
+        return Greeting(THREAD, THREAD_LINE.format(thread=thread))
     return None
 
 
@@ -140,6 +140,9 @@ def _new_on_map(session: Session, seen_at: datetime.datetime | None) -> Greeting
         )
         .order_by(Node.evidence_count.desc(), Node.created_at.desc())
     ).all()
+    # He does not point at what the owner has put off limits.
+    closed = topics.closed_nodes(session, [node.id for node in nodes])
+    nodes = [node for node in nodes if node.id not in closed]
     if not nodes:
         return None
     first = nodes[0]
@@ -170,7 +173,7 @@ def build(session: Session, now: datetime.datetime | None = None) -> Greeting:
 
     fact = (
         _safe(_past_plan(session, today, since))
-        or _safe(_open_thread(conversation))
+        or _safe(_open_thread(session, conversation))
         or _safe(_new_on_map(session, seen_at))
     )
     if last is not None and now - last[1] >= LONG_GAP:

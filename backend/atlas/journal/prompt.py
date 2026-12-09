@@ -13,13 +13,12 @@ The prompt is kept beside the entry for display and is never part of the entry's
 The lines are a draft by Claude Code and are not reviewed by the owner (D-099).
 """
 
-import re
 from dataclasses import dataclass
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, guard
+from atlas.companion import curiosity, guard, threads
 from atlas.db.models import CompanionState, Conversation, JournalEntry
 
 VERSION = "journal_prompt_v1"
@@ -64,12 +63,9 @@ def _threads(session: Session) -> list[str]:
         .order_by(Conversation.ended_at.desc(), Conversation.id.desc())
         .limit(1)
     ).first()
-    found = []
-    for thread in (conversation.open_threads if conversation else None) or []:
-        words = re.sub(r"\s+", " ", str(thread)).strip().rstrip(".?!")
-        if words:
-            found.append(THREAD_LINE.format(thread=words[0].lower() + words[1:]))
-    return found
+    return [
+        THREAD_LINE.format(thread=thread) for thread in threads.open_threads(session, conversation)
+    ]
 
 
 def build(session: Session) -> Prompt | None:

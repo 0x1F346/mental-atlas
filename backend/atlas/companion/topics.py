@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 from atlas.companion import handles
 from atlas.companion.brief import AREA_NAMES
 from atlas.companion.handles import Item
-from atlas.db.models import Edge, Evidence, LifeArea, Node, TopicPreference
+from atlas.db.models import Edge, Evidence, LifeArea, Node, NodeAlias, TopicPreference
 from atlas.domain.generated.vocabulary import LifeArea as AreaKey
 from atlas.domain.generated.vocabulary import RecordState
 from atlas.graph.coverage import AREAS, AROUND, GROUP_OF, GROUPS, INNER
@@ -321,6 +321,50 @@ def _closed_nodes(session: Session, node_ids: set[uuid.UUID], off: OffLimits) ->
         ):
             closed.add(node_id)
     return closed
+
+
+def closed_nodes(
+    session: Session, node_ids: Iterable[uuid.UUID], off: OffLimits | None = None
+) -> set[uuid.UUID]:
+    """The concepts among these that Ljós may not bring up himself now."""
+    off = off if off is not None else off_limits(session)
+    return _closed_nodes(session, set(node_ids), off) if off else set()
+
+
+def names_closed(session: Session, text: str, off: OffLimits | None = None) -> bool:
+    """Whether a line of free text names something that is off limits: a closed part
+    of life by its name, or a concept that lies in one, by its name or another name
+    it goes by. For text code did not build itself (a thread from a summary), before
+    Ljós says it unasked. It reads names only; what a line means is beyond it."""
+    off = off if off is not None else off_limits(session)
+    if not off:
+        return False
+    areas = set(off.areas) | {parts[0] for key in off.topic_keys if (parts := topic_parts(key))}
+    words = {
+        word
+        for area in areas
+        for word in re.split(r"\s+and\s+|\s+", AREA_NAMES.get(area, area).lower())
+        if len(word) > 2
+    }
+    live = {
+        node_id: name
+        for node_id, name in session.execute(
+            select(Node.id, Node.name).where(Node.state == RecordState.ACTIVE.value)
+        )
+    }
+    closed = _closed_nodes(session, set(live), off)
+    words |= {live[node_id].lower() for node_id in closed}
+    if closed:
+        words |= {
+            alias.lower()
+            for alias in session.scalars(
+                select(NodeAlias.alias).where(NodeAlias.node_id.in_(closed))
+            )
+        }
+    lowered = text.lower()
+    return any(
+        re.search(rf"(?<!\w){re.escape(word)}(?!\w)", lowered) for word in words if len(word) > 2
+    )
 
 
 def closed_items(
