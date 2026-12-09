@@ -59,16 +59,28 @@ def _date(value: object) -> datetime.date | None:
 def insert_statements(
     ctx: StageContext, run: Run, drafts: list[dict[str, Any]]
 ) -> dict[str, tuple[str, datetime.datetime]]:
-    """Insert the validated statements. Returns each one's speaker role and time."""
+    """Write the validated statements. Returns each one's speaker role and time.
+
+    A reprocess from the concepts stage keeps the statements run and its rows, and the
+    owner may decide differently the second time. So the rows are brought in line with
+    the drafts: one with no row is inserted (it was rejected before and is approved
+    now), one whose row is live takes the draft's fields (an edit made in review), and
+    a live row with no draft is removed (it was written before and is rejected now).
+    A row the owner deleted by hand is left exactly as it is.
+    """
     segments = {
         str(s.id): s
         for s in ctx.session.scalars(select(Segment).where(Segment.source_id == ctx.source.id))
     }
-    # Whether this run already wrote its statements, deleted ones included.
-    present = ctx.session.scalar(
-        all_rows(select(func.count()).select_from(Statement).where(Statement.run_id == run.id))
-    )
+    # What this run has already written, deleted rows included.
+    written = {
+        row.id: row
+        for row in ctx.session.scalars(
+            all_rows(select(Statement).where(Statement.run_id == run.id))
+        )
+    }
     facts: dict[str, tuple[str, datetime.datetime]] = {}
+    wanted: set[uuid.UUID] = set()
     for draft in drafts:
         segment = segments[draft["segment_id"]]
         start_ms, end_ms = quote_time(segment.words, draft["quote_start"], draft["quote_end"])
@@ -76,30 +88,42 @@ def insert_statements(
             start_ms, end_ms = segment.start_ms, segment.end_ms
         said_at = ctx.source.occurred_at + datetime.timedelta(milliseconds=start_ms or 0)
         facts[draft["id"]] = (draft["speaker_role"], said_at)
-        if present:
-            continue
-        ctx.session.add(
-            Statement(
-                id=uuid.UUID(draft["id"]),
-                user_id=ctx.user_id,
-                source_id=ctx.source.id,
-                segment_id=segment.id,
-                speaker_role=draft["speaker_role"],
-                quote=draft["quote"],
-                quote_start_char=segment.start_char + draft["quote_start"],
-                quote_end_char=segment.start_char + draft["quote_end"],
-                start_ms=start_ms,
-                end_ms=end_ms,
-                text=draft["text"],
-                kind=draft["kind"],
-                said_at=said_at,
-                about_time_text=draft["about_time_text"],
-                about_from=_date(draft["about_from"]),
-                about_to=_date(draft["about_to"]),
-                confidence=draft["confidence"],
-                run_id=run.id,
+        statement_id = uuid.UUID(draft["id"])
+        wanted.add(statement_id)
+        fields = {
+            "segment_id": segment.id,
+            "speaker_role": draft["speaker_role"],
+            "quote": draft["quote"],
+            "quote_start_char": segment.start_char + draft["quote_start"],
+            "quote_end_char": segment.start_char + draft["quote_end"],
+            "start_ms": start_ms,
+            "end_ms": end_ms,
+            "text": draft["text"],
+            "kind": draft["kind"],
+            "said_at": said_at,
+            "about_time_text": draft["about_time_text"],
+            "about_from": _date(draft["about_from"]),
+            "about_to": _date(draft["about_to"]),
+            "confidence": draft["confidence"],
+        }
+        row = written.get(statement_id)
+        if row is None:
+            ctx.session.add(
+                Statement(
+                    id=statement_id,
+                    user_id=ctx.user_id,
+                    source_id=ctx.source.id,
+                    run_id=run.id,
+                    **fields,
+                )
             )
-        )
+        elif row.deleted_at is None:
+            for name, value in fields.items():
+                if getattr(row, name) != value:
+                    setattr(row, name, value)
+    for statement_id, row in written.items():
+        if statement_id not in wanted and row.deleted_at is None:
+            ctx.session.delete(row)
     ctx.session.flush()
     return facts
 
