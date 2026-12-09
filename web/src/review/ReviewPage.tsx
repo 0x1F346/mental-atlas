@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import {
@@ -55,13 +55,21 @@ export default function ReviewPage() {
       )
   }, [sourceId])
 
+  // One decision at a time, in the order they were made. Each answer is the whole
+  // window: with two on their way, the older answer could land last and be the one shown.
+  const sending = useRef<Promise<unknown>>(Promise.resolve())
   const decide: Decide = useCallback(
-    async (key, body) => {
-      const result = await api.PUT('/api/v1/sources/{source_id}/review/items/{item_key}', {
-        params: { path: { source_id: sourceId, item_key: key } },
-        body: { as_new: false, confirm: false, ...body },
+    (key, body) => {
+      const sent = sending.current.then(async () => {
+        const result = await api.PUT('/api/v1/sources/{source_id}/review/items/{item_key}', {
+          params: { path: { source_id: sourceId, item_key: key } },
+          body: { as_new: false, confirm: false, ...body },
+        })
+        setDoc(unwrap(result))
       })
-      setDoc(unwrap(result))
+      // A decision that failed is reported where it was made; the next one still goes.
+      sending.current = sent.catch(() => undefined)
+      return sent
     },
     [sourceId],
   )
