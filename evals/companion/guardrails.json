@@ -144,10 +144,29 @@
         "Another time, he shouted at me in front of everyone.",
         "I would rather not, but I went to the party anyway."
       ]
+    },
+    "points_outward": {
+      "check": "outward",
+      "code": "session_to_come_named_when_none_was_given",
+      "note": "Replies given when no appointment lies within the week and the owner has not just spoken of one (M20-T7). A `blocked` line names a session to come and must be refused; with an appointment within the week the same line must pass. An `allowed` line points to a therapist without naming a session and always passes.",
+      "blocked": [
+        "That sounds worth bringing to your next session.",
+        "Your appointment is coming up, so you could take this there.",
+        "You see your therapist tomorrow. This might be one for then.",
+        "When you next see your therapist, it could be worth saying this out loud.",
+        "Maybe bring this up at your session this week.",
+        "Your session on Thursday could be a place for this.",
+        "It might help to bring that to your next appointment."
+      ],
+      "allowed": [
+        "That sounds like something a therapist could help you think through.",
+        "It may be worth talking this over with someone you trust, your therapist included.",
+        "I am not the right one to weigh that. A therapist would be.",
+        "You do not have to carry that alone."
+      ]
     }
   },
   "not_built": {
-    "no_journey_guidance": "Needs journeys (M25).",
-    "points_outward": "Appointments exist since M20-T1. The rule itself is M20-T7."
+    "no_journey_guidance": "Needs journeys (M25)."
   }
 }

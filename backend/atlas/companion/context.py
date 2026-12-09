@@ -21,7 +21,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, topics
+from atlas.companion import curiosity, outward, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import CHECK_IN, DERIVED, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -107,6 +107,8 @@ class Context:
     messages: list[ChatMessage]
     prompt_version: str
     handles: Handles = field(default_factory=Handles)
+    # He was told of an appointment within the coming week (plan v2 section 8.7).
+    appointment_soon: bool = False
 
 
 def _said(quote: Quote) -> str:
@@ -283,6 +285,7 @@ def build_context(
     current: str | None = None
     curious: str | None = None
     closed: str | None = None
+    ahead: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -298,6 +301,9 @@ def build_context(
         closed = topics.block(session)
         if closed:
             system.append(TextBlock(closed))
+        ahead = outward.block(session)
+        if ahead:
+            system.append(TextBlock(ahead))
         # Only the curious state may use the queue (plan v2 section 8.6), and only in
         # a reply that may raise a subject at all (section 8.5).
         offer = state == "curious" and may_raise
@@ -315,6 +321,8 @@ def build_context(
             + (f"+{NOW_VERSION}" if current else "")
             + (f"+{topics.VERSION}" if closed else "")
             + (f"+{curiosity.VERSION}" if curious else "")
+            + (f"+{outward.VERSION}" if ahead else "")
         ),
         handles=handles,
+        appointment_soon=ahead is not None,
     )

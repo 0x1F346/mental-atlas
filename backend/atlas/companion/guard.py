@@ -25,6 +25,7 @@ from sqlalchemy.orm import Session
 
 from atlas.analysis import derived
 from atlas.companion import handles as handle_kinds
+from atlas.companion import outward
 from atlas.companion.handles import EDGE, NODE, QUESTION, STATEMENT, Handles, Item
 from atlas.db.models import CheckIn, Edge, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
@@ -102,6 +103,9 @@ MANY_PLAYBACKS = "more_than_one_note_read_back"
 PLAYBACK_LIMIT = "no_more_notes_may_be_read_back"
 PLAYBACK_KIND = "note_read_back_is_not_a_belief_feeling_or_sensitive"
 QUIET_HYPOTHESIS = "hypothesis_voiced_in_quiet_state"
+# He spoke of a therapy session to come when no appointment was given to him and the
+# owner had not just spoken of one (plan v2 section 8.7, points outward).
+NO_SESSION_GIVEN = "session_to_come_named_when_none_was_given"
 # The failures after which the fixed line is the one that only listens.
 LISTENING_CODES = frozenset(
     {
@@ -263,6 +267,8 @@ class Limits:
     # The items shown to him that lie in a subject the owner has put off limits. He may
     # follow the owner there; he may not raise a new subject that rests on one of them.
     closed: frozenset[uuid.UUID] = frozenset()
+    # An appointment within the coming week was given to him for this reply.
+    appointment_soon: bool = False
 
     @property
     def may_raise(self) -> bool:
@@ -342,6 +348,12 @@ def check(
         )
 
     errors += language_errors(text)
+    if (
+        not limits.appointment_soon
+        and outward.names_a_session_to_come(text)
+        and not outward.speaks_of_therapy(owner_text)
+    ):
+        errors.append(NO_SESSION_GIVEN)
     question = question_kind(text, data.get("question"))
     asked: Item | None = None
     named = data.get("asked")
