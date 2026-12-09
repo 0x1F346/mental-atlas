@@ -139,7 +139,9 @@ test('a ready session shows what was drawn: counts, marked quotes and concept ch
   // The third line gave nothing: no mark and no chips.
   const third = document.getElementById('segment-g3') as HTMLElement
   expect(third.querySelector('mark')).toBeNull()
-  expect(within(third).queryByRole('list')).toBeNull()
+  expect(within(third).queryByRole('group')).toBeNull()
+  // A line of the transcript is the only list item in it.
+  expect(within(screen.getByRole('region', { name: 'Transcript' })).getAllByRole('listitem')).toHaveLength(3)
 })
 
 test('the recording has a timeline of who speaks, and plays from a line', async () => {

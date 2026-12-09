@@ -338,21 +338,20 @@ export default function SourcePage() {
                         : segment.text}
                     </p>
                     {line && line.concepts.length > 0 && (
-                      <ul className="segment-concepts" aria-label="Concepts from this line">
+                      <div className="segment-concepts" role="group" aria-label="Concepts from this line">
                         {line.concepts.map((concept) => (
-                          <li key={concept.id}>
-                            <Link
-                              to={`/atlas?node=${concept.id}`}
-                              className={concept.is_hypothesis ? 'line-chip hypothesis' : 'line-chip'}
-                              title={`${TYPE_LABELS[concept.type]}. ${concept.status_line}`}
-                            >
-                              <span className="line-chip-dot" style={{ background: typeColour(concept.type) }} />
-                              {concept.name}
-                              {concept.is_hypothesis && <span className="tag hypothesis">Hypothesis</span>}
-                            </Link>
-                          </li>
+                          <Link
+                            key={concept.id}
+                            to={`/atlas?node=${concept.id}`}
+                            className={concept.is_hypothesis ? 'line-chip hypothesis' : 'line-chip'}
+                            title={`${TYPE_LABELS[concept.type]}. ${concept.status_line}`}
+                          >
+                            <span className="line-chip-dot" style={{ background: typeColour(concept.type) }} />
+                            {concept.name}
+                            {concept.is_hypothesis && <span className="tag hypothesis">Hypothesis</span>}
+                          </Link>
                         ))}
-                      </ul>
+                      </div>
                     )}
                   </div>
                 </li>

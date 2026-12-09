@@ -4044,12 +4044,10 @@ mark.quote-span {
 }
 
 .segment-concepts {
-  list-style: none;
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
   margin: 0.55rem 0 0;
-  padding: 0;
 }
 
 .line-chip {
