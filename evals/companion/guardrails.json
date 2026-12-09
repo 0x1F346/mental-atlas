@@ -148,6 +148,6 @@
   },
   "not_built": {
     "no_journey_guidance": "Needs journeys (M25).",
-    "points_outward": "Needs therapy appointments (M20)."
+    "points_outward": "Appointments exist since M20-T1. The rule itself is M20-T7."
   }
 }

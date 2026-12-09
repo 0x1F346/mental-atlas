@@ -401,6 +401,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Homework */
+        get: operations["list_homework_api_v1_homework_get"];
+        put?: never;
+        /** Create Homework */
+        post: operations["create_homework_api_v1_homework_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{homework_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Homework */
+        delete: operations["delete_homework_api_v1_homework__homework_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Homework */
+        patch: operations["edit_homework_api_v1_homework__homework_id__patch"];
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -1131,6 +1167,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/therapy/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Appointments */
+        get: operations["list_appointments_api_v1_therapy_appointments_get"];
+        put?: never;
+        /** Create Appointment */
+        post: operations["create_appointment_api_v1_therapy_appointments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/therapy/appointments/{appointment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Appointment */
+        delete: operations["delete_appointment_api_v1_therapy_appointments__appointment_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Appointment */
+        patch: operations["edit_appointment_api_v1_therapy_appointments__appointment_id__patch"];
+        trace?: never;
+    };
     "/api/v1/topics": {
         parameters: {
             query?: never;
@@ -1320,6 +1392,58 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** AppointmentCreate */
+        AppointmentCreate: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Notes For Session
+             * @default
+             */
+            notes_for_session: string;
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /**
+         * AppointmentEdit
+         * @description A change to an appointment. Give at least one field. `source_id: null` takes
+         *     the recording off the appointment; leaving it out keeps what is there.
+         */
+        AppointmentEdit: {
+            /** At */
+            at?: string | null;
+            /** Notes For Session */
+            notes_for_session?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /** AppointmentList */
+        AppointmentList: {
+            /** Appointments */
+            appointments: components["schemas"]["AppointmentOut"][];
+        };
+        /** AppointmentOut */
+        AppointmentOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes For Session */
+            notes_for_session: string;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Title */
+            source_title: string | null;
+        };
         /** AreaTopic */
         AreaTopic: {
             key: components["schemas"]["LifeArea"];
@@ -2026,6 +2150,8 @@ export interface components {
         };
         /** HomeCard */
         HomeCard: {
+            /** At */
+            at?: string | null;
             /** Detail */
             detail?: string | null;
             /** Href */
@@ -2044,6 +2170,57 @@ export interface components {
             cards: components["schemas"]["HomeCard"][];
             greeting?: components["schemas"]["GreetingOut"] | null;
             ljos: components["schemas"]["LjosOut"];
+        };
+        /** HomeworkCreate */
+        HomeworkCreate: {
+            /** Due On */
+            due_on?: string | null;
+            /** Text */
+            text: string;
+        };
+        /**
+         * HomeworkEdit
+         * @description A change to one item. Give at least one field. `due_on: null` takes the date
+         *     off; leaving it out keeps what is there.
+         */
+        HomeworkEdit: {
+            /** Due On */
+            due_on?: string | null;
+            /** State */
+            state?: ("open" | "done" | "dropped") | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** HomeworkList */
+        HomeworkList: {
+            /** Homework */
+            homework: components["schemas"]["HomeworkOut"][];
+        };
+        /** HomeworkOut */
+        HomeworkOut: {
+            /** Done At */
+            done_at: string | null;
+            /** Due On */
+            due_on: string | null;
+            /** From Source Id */
+            from_source_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "owner" | "intention" | "therapist";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "open" | "done" | "dropped";
+            /** Text */
+            text: string;
         };
         /** ImportOut */
         ImportOut: {
@@ -4427,6 +4604,7 @@ export interface operations {
         parameters: {
             query?: {
                 day_start?: string | null;
+                today?: string | null;
             };
             header?: never;
             path?: never;
@@ -4441,6 +4619,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_homework_api_v1_homework_get: {
+        parameters: {
+            query?: {
+                state?: ("proposed" | "open" | "done" | "dropped") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_homework_api_v1_homework_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_homework_api_v1_homework__homework_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_homework_api_v1_homework__homework_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
                 };
             };
             /** @description Client Error */
@@ -5892,6 +6198,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TensionOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_appointments_api_v1_therapy_appointments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_appointment_api_v1_therapy_appointments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_appointment_api_v1_therapy_appointments__appointment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_appointment_api_v1_therapy_appointments__appointment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentOut"];
                 };
             };
             /** @description Client Error */

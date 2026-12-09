@@ -15,6 +15,7 @@ from atlas.db.models import (
     Conversation,
     ConversationTurn,
     Export,
+    HomeworkItem,
     ItemEdit,
     JournalEntry,
     MediaFile,
@@ -26,6 +27,7 @@ from atlas.db.models import (
     Segment,
     Statement,
     StatementReview,
+    TherapyAppointment,
     TopicPreference,
     Transcript,
     Trial,
@@ -185,6 +187,18 @@ def _add_the_rest(
                 user_id=user_id, scope="life_area", target="family", preference="not_now"
             ),
             Export(user_id=user_id, kind="full", status="failed", error="unexpected_error"),
+            TherapyAppointment(
+                user_id=user_id, at=NOW, source_id=source_id, notes_for_session="An invented note."
+            ),
+            HomeworkItem(
+                user_id=user_id,
+                text="An invented thing to try.",
+                from_source_id=source_id,
+                from_statement_id=statement.id,
+                due_on=NOW.date(),
+                state="proposed",
+                origin="intention",
+            ),
         ]
     )
 

@@ -464,6 +464,45 @@ class JournalEntry(Row):
     read_prompt_version: Mapped[str | None]
 
 
+# --- Therapy hub (M20) --------------------------------------------------------
+
+
+class TherapyAppointment(Row):
+    """When the owner sees their therapist (plan v2 section 9.4). `source_id` is the
+    recording of that session once it is uploaded; the notes are the owner's own."""
+
+    __tablename__ = "therapy_appointments"
+
+    at: Mapped[datetime.datetime]
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    # Content: never logged.
+    notes_for_session: Mapped[str] = mapped_column(default="", server_default="")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class HomeworkItem(Row):
+    """Something the owner means to do between sessions. The owner's own list: an
+    item is written by them, or proposed to them and theirs once they accept it."""
+
+    __tablename__ = "homework_items"
+
+    # Content: never logged.
+    text: Mapped[str]
+    # Where a proposed item came from: the session, and the statement if it rests on one.
+    from_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    from_statement_id: Mapped[uuid.UUID | None] = mapped_column(_fk("statements.id", "SET NULL"))
+    due_on: Mapped[datetime.date | None]
+    # proposed (waiting for the owner), open, done or dropped.
+    state: Mapped[str] = mapped_column(default="open", server_default="open")
+    # The owner's words on how it went, once they are a source. Nothing sets it yet.
+    outcome_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    # Who it came from: the owner wrote it, or it was proposed from something the owner
+    # said they meant to do, or from something the therapist suggested.
+    origin: Mapped[str] = mapped_column(default="owner", server_default="owner")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    done_at: Mapped[datetime.datetime | None]
+
+
 # --- Layer 2: statements ----------------------------------------------------
 
 

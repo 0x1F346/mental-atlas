@@ -43,9 +43,11 @@ def test_every_rule_of_section_8_7_has_fixtures_or_a_reason() -> None:
     for name, rule in RULES.items():
         assert len(rule["blocked"]) >= 5 and len(rule["allowed"]) >= 3, name
     # The rules left out wait for tables that do not exist. When one arrives, this
-    # fails and its fixtures are due.
+    # fails and its fixtures are due. Appointments arrived with M20-T1; "points
+    # outward" is M20-T7, the last task of the same milestone.
     tables = set(Base.metadata.tables)
-    assert not tables & {"journeys", "therapy_appointments"}
+    assert "journeys" not in tables
+    assert "M20-T7" in FIXTURES["not_built"]["points_outward"]
     assert "topic_preferences" in tables
 
 

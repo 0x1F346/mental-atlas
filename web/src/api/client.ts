@@ -53,6 +53,8 @@ export type JournalPrompt = Schemas['PromptOut']
 export type Topics = Schemas['TopicsOut']
 export type ExportRecord = Schemas['ExportOut']
 export type ExportProfile = Schemas['ProfileOut']
+export type Appointment = Schemas['AppointmentOut']
+export type Homework = Schemas['HomeworkOut']
 export type TopicPreference = NonNullable<Schemas['TopicIn']['preference']>
 
 let csrfToken: string | null = null

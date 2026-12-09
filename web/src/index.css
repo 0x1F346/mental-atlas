@@ -3857,3 +3857,82 @@ a.cited-chip:focus-visible {
   padding: 0;
   list-style: none;
 }
+
+/* --- Therapy hub (M20) ---------------------------------------------------- */
+
+.therapy-section {
+  margin-top: 2.25rem;
+}
+
+.therapy-sub {
+  font-size: 1.1rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.therapy-list {
+  margin: 0.75rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.therapy-item {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--fill-1);
+}
+
+.therapy-item p {
+  margin: 0 0 0.4rem;
+}
+
+.therapy-when,
+.homework-text {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.therapy-notes {
+  white-space: pre-wrap;
+  color: var(--text-2);
+}
+
+.therapy-actions {
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.therapy-add {
+  align-items: flex-end;
+  margin: 0.75rem 0 1rem;
+}
+
+.therapy-add input[type='text'] {
+  width: min(100%, 32rem);
+}
+
+.therapy-attach {
+  max-width: 24rem;
+  margin: 0.4rem 0;
+}
+
+.therapy-earlier summary {
+  cursor: pointer;
+  color: var(--text-3);
+}
+
+.therapy-session-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+}
+
+.homework-done .homework-text,
+.homework-dropped .homework-text {
+  color: var(--text-3);
+}

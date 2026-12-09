@@ -23,6 +23,7 @@ import LoginPage from './sources/LoginPage'
 import SourcePage from './sources/SourcePage'
 import TrialsPage from './sources/TrialsPage'
 import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
+import TherapyPage from './therapy/TherapyPage'
 
 // The three layers of tools (docs/LJOS.md section 10). A layer appears once it has a tool.
 const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
@@ -31,6 +32,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
     links: [
       { to: '/check-in', label: 'Check-in' },
       { to: '/journal', label: 'Journal' },
+      { to: '/therapy', label: 'Therapy' },
       { to: '/sources', label: 'Sources' },
       { to: '/review', label: 'Review' },
     ],
@@ -121,6 +123,7 @@ export default function App() {
             <Route path="/journal" element={<JournalPage />} />
             <Route path="/journal/:entryId" element={<EntryPage />} />
             <Route path="/plan" element={<PlanPage />} />
+            <Route path="/therapy" element={<TherapyPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>
               <Route index element={<NoSourceOpen />} />
