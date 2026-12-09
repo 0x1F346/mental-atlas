@@ -43,7 +43,7 @@ from atlas.pipeline.review import carry_forward, existing_node, rulings
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.segments import quote_time
 from atlas.pipeline.sources import is_test_data
-from atlas.pipeline.stages import Next, Outcome, Stage
+from atlas.pipeline.stages import REMATCH, Next, Outcome, Stage
 from atlas.pipeline.statements import batch_of
 from atlas.providers.base import Embedder
 from atlas.review.edits import kept_drafts, reapply
@@ -229,7 +229,7 @@ def commit_stage(ctx: StageContext) -> Outcome:
     )
     if len(present) != len(set(reused)):
         again = Stage.IMPORT if concepts_run is statements_run else Stage.CONCEPTS
-        return Next(again, usage={"rematch": 1})
+        return Next(again, usage={REMATCH: 1})
 
     return write_proposal(
         ctx, statements_run, concepts_run, applied.drafts, applied.proposal, applied.rejected

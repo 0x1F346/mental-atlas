@@ -8,6 +8,8 @@ from atlas.domain.generated.vocabulary import SourceStatus
 
 # Raise when a stage's behaviour changes in a way that should replace earlier output.
 PIPELINE_VERSION = 1
+# The usage key of a commit run that wrote nothing and sent its source back to matching.
+REMATCH = "rematch"
 
 
 class Stage(StrEnum):
