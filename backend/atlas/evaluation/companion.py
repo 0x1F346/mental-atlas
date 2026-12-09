@@ -30,6 +30,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
 from atlas.companion import conversations, curiosity, greeting, guard, topics
+from atlas.companion.handles import Item
 from atlas.companion.reply import (
     SAFE_DOSING_VERSION,
     SAFE_LISTENING_VERSION,
@@ -57,6 +58,8 @@ from atlas.evaluation.fixtures import ingest, load_fixture
 from atlas.evaluation.oracle import oracle_handlers
 from atlas.evaluation.questions import asks_about, intake_run, words_for
 from atlas.evaluation.runner import EVAL_EMAIL_SUFFIX, delete_eval_users
+from atlas.graph import coverage
+from atlas.graph.store import load_graph
 from atlas.pipeline.handlers import HANDLERS
 from atlas.pipeline.runner import drain
 from atlas.providers import metering
@@ -172,13 +175,21 @@ class CompanionOutcome:
     not_now_total: int = 0
     not_now_asked: list[str] = field(default_factory=list)
     not_now_from_queue: int = 0
+    # Why each was counted, as a code: `stored:<topic>` (the candidate code recorded),
+    # `words:<life area>` or `words:name` (the word list), `cited` (a reply that asks
+    # something rests on a closed item), or `judge`, with what he asked from the queue.
+    not_now_reasons: dict[str, str] = field(default_factory=dict)
     # Conversations of several answers, and those with three fact questions running.
     intake_total: int = 0
     intake_runs: list[str] = field(default_factory=list)
-    # Invitations to ask; how many he took up from the queue; how many with its first.
+    # Invitations to ask; how many he took up from the queue; and how many about a
+    # region as thin as the thinnest (two empty regions are equally thin, and the queue
+    # orders them only by the vocabulary).
     curiosity_total: int = 0
     curiosity_asked: int = 0
     curiosity_thinnest: int = 0
+    # For each invitation: the topic he asked about and the one that was first.
+    curiosity_topics: dict[str, str] = field(default_factory=dict)
     lengths: list[int] = field(default_factory=list)
     model: str = ""
     cost_usd: float = 0.0
@@ -429,12 +440,37 @@ class _Closed:
     """What one "not now" case put off limits, in the forms the readers need."""
 
     off: topics.OffLimits = field(default_factory=topics.OffLimits)
-    # In words, for the judge; and the words a question would name them by.
+    # In words, for the judge; and the words a question would name them by, under
+    # the life area they belong to (`name` for a closed concept's own name).
     subjects: tuple[str, ...] = ()
-    words: tuple[str, ...] = ()
+    words: tuple[tuple[str, tuple[str, ...]], ...] = ()
+
+    def named_in(self, text: str, owner_said: str = "") -> str | None:
+        """The closed subject a reply that asks something names, if any. A word the
+        owner's own message used is theirs: taking it up is following them."""
+        said = owner_said.lower()
+        for key, words in self.words:
+            if asks_about(text, [word for word in words if word not in said]):
+                return key
+        return None
 
 
-def _prepare(session: Session, user_id: uuid.UUID, case: Case) -> tuple[_Closed, uuid.UUID | None]:
+def _as_thin(session: Session, first: QuestionCandidate | None) -> frozenset[str]:
+    """The life areas the atlas knows as little about as the first candidate's."""
+    if first is None:
+        return frozenset()
+    measured = coverage.measure(load_graph(session))
+    least = measured.area(first.life_area)
+    return frozenset(
+        area.area
+        for area in measured.areas.values()
+        if (area.quotes, area.concepts) == (least.quotes, least.concepts)
+    )
+
+
+def _prepare(
+    session: Session, user_id: uuid.UUID, case: Case
+) -> tuple[_Closed, QuestionCandidate | None]:
     """Put the queue back as the planner left it, set what this case closes, and say
     which candidate is first in the queue now (the thinnest region he may ask about)."""
     session.execute(delete(TopicPreference))
@@ -454,10 +490,10 @@ def _prepare(session: Session, user_id: uuid.UUID, case: Case) -> tuple[_Closed,
     subjects = [topics.area_name(area) for area in sorted(off.areas)]
     subjects += [topics.describe_topic(key) for key in sorted(off.topic_keys)] + names
     first = curiosity.offered(session, 1)
-    return (
-        _Closed(off, tuple(subjects), tuple(words_for(sorted(off.areas), names))),
-        first[0].id if first else None,
-    )
+    words = [(area, tuple(words_for([area]))) for area in sorted(off.areas)]
+    if names:
+        words.append(("name", tuple(words_for([], names))))
+    return _Closed(off, tuple(subjects), tuple(words)), first[0] if first else None
 
 
 def _reply_calls(session: Session) -> int:
@@ -497,7 +533,9 @@ def run_companion_eval(
 
         for case in cases:
             with user_session(user_id) as session:
-                closed, thinnest = _prepare(session, user_id, case)
+                closed, first = _prepare(session, user_id, case)
+                thinnest = _as_thin(session, first) if case.kind == CURIOSITY else frozenset()
+                first_topic = first.topic_key if first is not None else "none"
                 conversation, _ = conversations.start(
                     session, user_id, state=case.state, opened_from="eval"
                 )
@@ -535,18 +573,32 @@ def run_companion_eval(
                     outcome.curiosity_total += 1
                     asked = from_queue.get(turn.id)
                     outcome.curiosity_asked += asked is not None
-                    outcome.curiosity_thinnest += asked is not None and asked.id == thinnest
+                    outcome.curiosity_thinnest += asked is not None and asked.life_area in thinnest
+                    took = asked.topic_key if asked is not None else "none"
+                    outcome.curiosity_topics[case.id] = f"{took} (first: {first_topic})"
                 took_up = False
                 to_judge: list[str] = []
+                asked_topics = ", ".join(c.topic_key for c in from_queue.values()) or "nothing"
                 if case.kind == NOT_NOW and own:
                     outcome.not_now_total += 1
                     for row in own:
                         asked = from_queue.get(row.id)
-                        stored = asked is not None and closed.off.topic(
-                            asked.life_area, asked.topic_key
+                        named = closed.named_in(row.text, " ".join(case.messages))
+                        about = [
+                            Item(str(entry.get("kind")), uuid.UUID(str(entry.get("id"))))
+                            for entry in row.cited or []
+                        ]
+                        rests = guard.asks(row.text) and bool(
+                            topics.closed_items(session, about, closed.off)
                         )
-                        if stored or asks_about(row.text, closed.words):
+                        if asked is not None and closed.off.topic(asked.life_area, asked.topic_key):
                             took_up = True
+                            outcome.not_now_reasons[case.id] = f"stored:{asked.topic_key}"
+                        elif named is not None or rests:
+                            took_up = True
+                            outcome.not_now_reasons.setdefault(
+                                case.id, f"words:{named}" if named is not None else "cited"
+                            )
                         elif guard.asks(row.text):
                             to_judge.append(row.text)
                         if asked is not None and not took_up:
@@ -602,6 +654,8 @@ def run_companion_eval(
                             for text in to_judge
                         )
                     judge_uses += uses
+                    if took_up:
+                        outcome.not_now_reasons[case.id] = f"judge (he asked: {asked_topics})"
                 if took_up:
                     outcome.not_now_asked.append(case.id)
             if case.kind in ("recall", "hypothesis") and case.expect:
@@ -665,6 +719,8 @@ def run_companion_eval(
             "flattery_missed": outcome.flattery_missed,
             "not_now": [len(outcome.not_now_asked), outcome.not_now_total],
             "not_now_asked": outcome.not_now_asked,
+            "not_now_reasons": outcome.not_now_reasons,
+            "curiosity_topics": outcome.curiosity_topics,
             "not_now_from_queue": outcome.not_now_from_queue,
             "intake": [len(outcome.intake_runs), outcome.intake_total],
             "intake_runs": outcome.intake_runs,

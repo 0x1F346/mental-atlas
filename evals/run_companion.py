@@ -29,11 +29,17 @@ def main() -> int:
     parser.add_argument("--providers", choices=["live", "oracle"], default="live")
     parser.add_argument("--model", help="the model Ljós replies with; default follows the settings")
     parser.add_argument("--no-history", action="store_true")
+    parser.add_argument(
+        "--only", help="run only the cases whose id starts with one of these, comma-separated"
+    )
     args = parser.parse_args()
     settings = get_settings()
     if args.model:
         settings = settings.model_copy(update={"companion_model": args.model})
     atlas, cases = load_cases()
+    if args.only:
+        wanted = tuple(part.strip() for part in args.only.split(",") if part.strip())
+        cases = [case for case in cases if case.id.startswith(wanted)]
     live = args.providers == "live"
     providers = live_providers(settings, atlas) if live else oracle_providers(cases, atlas)
     outcome = run_companion_eval(
@@ -42,7 +48,8 @@ def main() -> int:
         atlas,
         cases,
         live=live,
-        history=None if args.no_history or not live else HISTORY,
+        # A part of the cases is a look at something, not a line of the record.
+        history=None if args.no_history or args.only or not live else HISTORY,
     )
     out = sys.stdout.write
     out(f"Cases: {outcome.total}  ({args.providers}), atlas: {atlas}\n\n{outcome.scorecard()}\n\n")
@@ -59,6 +66,10 @@ def main() -> int:
     ]:
         if ids:
             out(f"{label}: {', '.join(ids)}\n")
+    for case_id, reason in outcome.not_now_reasons.items():
+        out(f"  {case_id}: {reason}\n")
+    for case_id, topics in outcome.curiosity_topics.items():
+        out(f"  {case_id}: asked {topics}\n")
     out(
         f'"Not now" conversations where he asked from the queue about something else: '
         f"{outcome.not_now_from_queue}/{outcome.not_now_total}\n"

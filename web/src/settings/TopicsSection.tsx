@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api, unwrap, type TopicPreference, type Topics } from '../api/client'
 
@@ -27,12 +27,18 @@ export default function TopicsSection() {
     }
   }, [])
 
+  // Two choices made quickly are two requests. Only the answer to the later one is
+  // shown, so an earlier answer arriving late cannot put an old state on screen.
+  const latest = useRef(0)
+
   async function choose(scope: 'life_area' | 'node' | 'topic_key', target: string, preference: TopicPreference | null) {
+    const mine = ++latest.current
     setFailed(false)
     try {
-      setTopics(unwrap(await api.PUT('/api/v1/topics', { body: { scope, target, preference, origin: 'settings' } })))
+      const saved = unwrap(await api.PUT('/api/v1/topics', { body: { scope, target, preference, origin: 'settings' } }))
+      if (mine === latest.current) setTopics(saved)
     } catch {
-      setFailed(true)
+      if (mine === latest.current) setFailed(true)
     }
   }
 

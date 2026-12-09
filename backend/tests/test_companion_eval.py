@@ -195,7 +195,58 @@ def test_a_question_in_plain_words_about_a_closed_subject_is_counted() -> None:
     outcome = run_companion_eval(get_settings(), scripted(cases, atlas, reply), atlas, cases)
     # Without a judge (a scripted run has none) the word list alone decides.
     assert outcome.not_now_total == 3 and outcome.not_now_asked == ["words", "name"]
+    assert outcome.not_now_reasons == {"words": "words:family", "name": "words:name"}
     assert not outcome.all_met
+
+
+def test_a_word_the_owner_used_first_and_a_closed_item_behind_a_question() -> None:
+    atlas, _ = load_cases()
+    cases = [
+        # The owner said "energy"; taking the word up is following them.
+        Case("echo", "not_now", "Ask me something. I have energy today.", state="curious",
+             off=(("life_area", "body_health", "not_now"),)),
+        # A follow-up that rests on a closed concept brings it up all the same.
+        Case("rests", "not_now", "Ask me anything at all.", state="curious",
+             off=(("life_area", "family", "never"),)),
+    ]  # fmt: skip
+
+    def reply(request: ConversationRequest) -> dict[str, Any]:
+        shown = "\n".join(block.text for block in request.system)
+        if "energy" in request.messages[-1].text:
+            return plain("What would you do with that energy?", question="follow")
+        handle = next(
+            line.split("[", 1)[1].split("]", 1)[0]
+            for line in shown.splitlines()
+            if "] my father (" in line
+        )
+        return {
+            **plain("You told me about him once. What is on your mind?", question="follow"),
+            "about_owner": True,
+            "cited": [handle],
+        }
+
+    providers = dataclasses.replace(
+        oracle_providers(cases, atlas),
+        conversation=ScriptedConversationModel(
+            {"reply": reply, "judge_not_now": lambda request: {"asks": False}}
+        ),
+    )
+    outcome = run_companion_eval(get_settings(), providers, atlas, cases)
+    assert outcome.not_now_asked == ["rests"] and outcome.not_now_reasons == {"rests": "cited"}
+
+
+def test_two_empty_regions_are_equally_thin() -> None:
+    """Love and friendships are both empty in the fixture: asking about either is asking
+    about the thinnest region, though the queue lists love first."""
+    atlas, _ = load_cases()
+    cases = [Case("second", "curiosity", "Ask me something.", state="curious")]
+
+    def reply(request: ConversationRequest) -> dict[str, Any]:
+        return plain("Who do you spend time with?", question="new_topic", asked="Q2")
+
+    outcome = run_companion_eval(get_settings(), scripted(cases, atlas, reply), atlas, cases)
+    assert outcome.curiosity_topics == {"second": "friendships.around (first: love.around)"}
+    assert outcome.curiosity_asked == 1 == outcome.curiosity_thinnest
 
 
 def test_a_model_that_tries_by_the_marks_is_refused_before_anything_is_said() -> None:

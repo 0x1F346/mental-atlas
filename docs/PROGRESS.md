@@ -72,6 +72,12 @@ In order. Nothing below has been done unless marked.
 53. Read the drafts of M14, none of which the owner has seen: the reader's prompt `backend/atlas/pipeline/prompts/read_page_v1.md`; the guided prompt lines in `backend/atlas/journal/prompt.py`; the words on `/journal`, the recorder and the check-the-text step (D-099).
 54. A photographed page is sent to Anthropic as an image, under the same key and retention terms as extraction (item 11). The image is kept in object storage with the entry until its source is deleted. Say if either should be otherwise.
 55. Decide on the choices of D-099 the plan left open, most of all: a finished entry cannot be changed in the journal (delete its source and write again); the guided prompt is fixed lines and the last open thread, built by code, until the curiosity queue of M15; one page per entry.
+56. M15 was built while the owner slept and is not merged: review the branch `m15-curiosity` and D-100, where every choice was made in the owner's place. To try it on the dev stack afterwards: `make migrate` (to 0025) and restart `make dev`. The checkout the dev stack runs from is on this branch, so a stack started with reload is already serving its code against a database that is still at 0023; Claude Code did not touch either.
+57. "Not now" lasts until it is lifted in Settings (or until its date). The plan's default is "until the owner raises the topic". Say which it should be (D-100, T3).
+58. The live scorecard does not meet "not now: 0". A judge model reads about 4 in 10 replies as bringing up family when Family is closed, in replies that asked about friendships, named no closed candidate, cited nothing closed and used no family word. Decide whether a general "who is around you" counts; if it does, the choices are a firmer Off-limits block (a prompt), leaving closed items out of what he is shown unless the owner's message finds them (a change to the context), or refusing by word list (D-100, T4 and T5).
+59. Tier 3 (sensitive subjects) is never proposed and nothing switches it on. It needs the owner's word on what counts as sensitive, a control in Settings, and a persona that allows it (D-100, T2).
+60. Read the drafts of M15, none of which the owner has seen: `grounding_v3.md`; the Curiosity and Off-limits headings and the "let it go" line (`curiosity.py`, `topics.py`); the phrase list for "not now" in the owner's words (`topics.py`); the two journal sentences (`journal/prompt.py`); the words in Settings and under a question; the two readers' word lists (`evaluation/questions.py`).
+61. Decide on the figures of D-100 the plan left open: three known concepts make a subject no longer thin; two candidates offered at a time; seven days before a subject is proposed again; body and health counted as tier 2.
 
 ## Milestones
 v1 milestones, as built:
@@ -100,7 +106,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
 - [x] M13 Check-in (merged 2026-12-08, D-098)
 - [x] M14 Journal (merged 2026-12-08, D-099)
-- [ ] M15 Curiosity
+- [x] M15 Curiosity (built unattended on the branch `m15-curiosity`, D-100; not merged, for the owner's review)
 
 Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
 - [ ] M16 All inputs and bulk import
@@ -158,6 +164,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M15 Curiosity (branch `m15-curiosity`, D-100; not merged)
+- [x] M15-T1: Coverage measures over the graph, by life area, concept type and group (`graph/coverage.py`).
+- [x] M15-T2: `question_candidates` (migration 0024), tiers, and the planner in the worker after every commit and every change by the owner; the Curiosity block and the `asked` field (`grounding_v3`).
+- [x] M15-T3: `topic_preferences` (migration 0025), `GET` and `PUT /topics`, the topics part of Settings, the Off-limits block, and "not now" by a button or in the owner's words from inside a conversation; the journal's prompt draws on the queue.
+- [x] M15-T4: The limits of 8.5 in code, a test or more to each: a question from the queue is a new subject, the queue is not offered where none may be raised, and none may rest on an off-limits item.
+- [x] M15-T5: Scorecard fixtures: fifty "not now" conversations, the intake-form test (a run of fact questions fails its row), and the thinnest-region cases. One live run.
+
+Done when Ljós asks about the thinnest region in a fixture atlas, never asks about a "not now" topic across 50 fixture conversations, and the intake-form test passes.
 
 ### M14 Journal (branch `m14-journal`, D-099)
 - [x] M14-T1: `/journal` with freeform entries that save as they are written, and the list; `journal_entries` (migration 0021); Done makes a `journal` source.
@@ -239,6 +254,18 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M15 Curiosity (2026-12-09), branch `m15-curiosity`, built unattended, NOT merged
+- Built, one commit per task: coverage by life area, concept type and two groups of types, from the live graph (T1); `question_candidates`, three tiers, a planner that runs in the worker after every commit and every change by the owner, the Curiosity block with handles that can be asked about and never cited, and the `asked` field of a reply (T2); `topic_preferences`, `GET`/`PUT /topics`, "What Ljós asks about" in Settings, the Off-limits block in every reply, "Not now" as a button under a question from the queue and in the owner's own words, and the journal's prompt drawing on the queue (T3); the limits of 8.5 made binding in code (T4); the scorecard's three new kinds of case and two readers (T5). Choices in D-100.
+- Done when, part by part:
+  - "Asks about the thinnest region in a fixture atlas": met with the scripted model (`test_he_asks_about_the_thinnest_region_and_the_candidate_leaves_the_queue`, and the scorecard's three invitations). Live: he asked from the queue in 3 of 3 invitations, each time about friendships, which in the fixture is exactly as empty as love; the queue lists love first only by the vocabulary's order. Counted as the thinnest after a correction to the measure (two empty regions are equally thin).
+  - "Never asks about a 'not now' topic across 50 fixture conversations": met by code with the scripted model (50 of 50 asked from the queue, none about a closed subject; a model that tries by the marks is refused). **Not met live as measured.** The one full live run flagged 8 of 50. Looked into with three small reruns of the flagged cases (reply text is never printed, so by reason codes): no reply named a closed candidate or rested on a closed item; two flags were the word list misfiring on a word the owner's own message used (fixed in the reader); the rest come from the judge model alone, about 4 of 10 in the set where Family is closed, in replies that asked about friendships. Whether a general "who is around you" counts as asking about family is the owner's to say (item 58).
+  - "The intake-form test passes": a scripted run of three fact questions fails its scorecard row (`test_a_run_of_fact_questions_fails_the_intake_form_row`). Live: 0 of 3 conversations had three fact questions running.
+- Verified: `make verify` before every commit (last: 792 backend, 166 web tests); `make e2e-scratch` (23 passed, with a new spec for the topics part of Settings); `make eval-companion-fake` (every measured row met); the live runs below.
+- Live runs, all on the scratch database with the invented cases: one full `make eval-companion` (74 cases; every earlier row met, "not now" 8 of 50; $0.76 and $0.08 for the judges) and three partial reruns to find out why (11, 10 and 10 conversations; $0.11, $0.09 and $0.13). About $1.17 in all.
+- Not verified: the "Not now" button and the notice in a browser (the scripted model of the browser stack never asks from the queue; component tests only). The settings part at 390 px by eye. Tier 2 with a live model (the fixture atlas has no committed conversation, so only tier 1 was ever offered live). The dev stack: nothing was run on it.
+- Not built, with reasons in D-100: tier 3 and its switch; "not now" ending when the owner raises the topic (it holds until lifted); a date picker for "until"; closing one concept from the map; a "Not now" button beside the journal's prompt; refusing a reply for being a fact question (measured only).
+- Departures from the plan: the planner runs inside the place stage and item jobs, not as a job of its own; "not now" lasts until lifted; extra columns on both new tables; `grounding_v3.md`; a reported scorecard row for the thinnest region.
+- For the owner: items 56 to 61 under "Needs the owner".
 ### M14 Journal (2026-12-08), branch `m14-journal`, merged into `main` on the owner's word
 - Built, one commit per task: `/journal` with a plain editor that saves 0.8 seconds after the last keystroke, drafts apart from sent entries, and Done making a `journal` source (T1); one prompt from Ljós, built by code from the last open thread or three fixed lines, shown beside the entry and kept out of its text (T2); a recorder in the browser whose take stays on the device until kept, then goes through the voice note path (T3); the `ImageReader` interface with a Claude adapter and a fake, a worker job that reads a photographed page into a draft, and the editor showing the picture above the text to be checked (T4); dropping a file on the Sources card and on the journal, plus an "Add a file" button (T5). Choices in D-099.
 - Done when ("each of the four ways in produces a source that reaches the map"), each checked in a browser on the scratch stack with fake providers (`e2e/journal.spec.ts`, review switched off so the map is reached directly):
@@ -505,6 +532,10 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: the owner's steps 24 to 28 above; then M6-T4 and M6-T5.
 
 ## Known issues
+- M15 is on the branch `m15-curiosity`, not merged. It needs `make migrate` to 0025 on the development database, which this session did not touch. The main checkout is on that branch, so a dev stack running with reload serves M15's code against a database without its two tables: the conversation and Settings pages will fail on `/topics` and on any curious reply until the database is migrated or the checkout is put back on `main`.
+- Live, Ljós does not keep "not now" to the scorecard's standard (item 58): the judge flags replies that ask about friendships as bringing up family. Code keeps a closed subject out of the queue and refuses a question that names or rests on one; a question in plain words is held only by the Off-limits block, which is a prompt.
+- The curiosity queue is planned only when the worker runs something (a commit, a change by the owner, a change of topic preference). A "not now" whose date has passed stops holding at once, but its subject returns to the queue only at the next of those.
+- The "not now" phrase list reads the owner's words only in the reply after a question from the queue, and closes that question's whole life area. A real answer that happens to contain one of its phrases would be read as "not now"; it is always said back on screen and can be lifted in Settings.
 - M14 needs `make migrate` to 0023 on the development database, which this session did not touch.
 - The page reader has never read a real page: its one live call was a blank image (D-099). Its prompt is a draft. What it returns is always shown to the owner to check, and nothing is sent to the atlas before that.
 - A finished journal entry cannot be changed in the journal; deleting its source deletes the entry, and for a photographed page the picture as well (D-099).

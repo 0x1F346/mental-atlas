@@ -4,6 +4,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { Topics } from '../api/client'
 import TopicsSection from './TopicsSection'
 
+type Area = Topics['areas'][number]
+
 afterEach(() => vi.unstubAllGlobals())
 
 const NOTHING: Topics = {
@@ -73,4 +75,33 @@ test('a choice that could not be saved says so and changes nothing on screen', a
   fireEvent.change(await screen.findByLabelText('Love'), { target: { value: 'never' } })
   expect(await screen.findByRole('alert')).toHaveTextContent('Could not load or save this.')
   expect(screen.getByLabelText('Love')).toHaveValue('')
+})
+
+test('an earlier answer that arrives late does not replace the later one', async () => {
+  const answers: ((response: Response) => void)[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((request: Request) => {
+      if (request.method !== 'PUT') {
+        return Promise.resolve(
+          new Response(JSON.stringify(NOTHING), { status: 200, headers: { 'content-type': 'application/json' } }),
+        )
+      }
+      return new Promise<Response>((resolve) => answers.push(resolve))
+    }),
+  )
+  const reply = (areas: Topics['areas']) =>
+    new Response(JSON.stringify({ areas, others: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
+  const [love, family, work] = NOTHING.areas as [Area, Area, Area]
+  render(<TopicsSection />)
+  fireEvent.change(await screen.findByLabelText('Love'), { target: { value: 'never' } })
+  fireEvent.change(screen.getByLabelText('Work'), { target: { value: '' } })
+  await vi.waitFor(() => expect(answers).toHaveLength(2))
+  // The second request is answered first, with both changes; then the first, with one.
+  answers[1]?.(reply([{ ...love, preference: 'never' }, family, { ...work, preference: null }]))
+  await vi.waitFor(() => expect(screen.getByLabelText('Work')).toHaveValue(''))
+  answers[0]?.(reply([{ ...love, preference: 'never' }, family, work]))
+  await new Promise((done) => setTimeout(done, 20))
+  expect(screen.getByLabelText('Work')).toHaveValue('')
+  expect(screen.getByLabelText('Love')).toHaveValue('never')
 })
