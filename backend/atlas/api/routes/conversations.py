@@ -432,7 +432,9 @@ def add_turn(
 
     def lines() -> Iterator[str]:
         yield line(TurnEvent(type="owner_turn", turn=owner_turn))
-        for event in reply_events(auth.user_id, conversation_id, providers, settings):
+        for event in reply_events(
+            auth.user_id, conversation_id, providers, settings, owner_turn.id
+        ):
             if event.natural_break:
                 # Ljós marked a resting point: what he heard goes to the pipeline now.
                 _batch(auth.user_id, conversation_id, 0)

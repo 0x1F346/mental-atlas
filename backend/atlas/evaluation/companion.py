@@ -549,7 +549,10 @@ def run_companion_eval(
                     before = _reply_calls(session)
                     owner_turn = conversations.add_owner_turn(session, conversation_id, message)
                     owner_turn_id = owner_turn.id
-                events += list(reply_events(user_id, conversation_id, providers, settings))
+                assert owner_turn_id is not None
+                events += list(
+                    reply_events(user_id, conversation_id, providers, settings, owner_turn_id)
+                )
             with user_session(user_id) as session:
                 his = session.scalars(
                     select(ConversationTurn)

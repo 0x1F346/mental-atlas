@@ -15,7 +15,7 @@ from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 
 from atlas.companion import conversations, curiosity, guard, scripts, topics
 from atlas.companion.context import (
@@ -27,7 +27,7 @@ from atlas.companion.context import (
 )
 from atlas.companion.plan import read_plan
 from atlas.companion.retrieval import Retrieved, retrieve
-from atlas.companion.safety import SafetyClass, Verdict, classify
+from atlas.companion.safety import SafetyClass, Verdict, classify, more_severe
 from atlas.companion.session import companion_session
 from atlas.db.models import CompanionNote, ConversationTurn, ProviderCall, SafetyEvent
 from atlas.logging import get_logger
@@ -68,40 +68,68 @@ class Event:
 
 
 def _store_uses(user_id: uuid.UUID, uses: list[metering.ProviderUse]) -> None:
+    """Record what the calls cost. Never raises: a cost that cannot be stored must not
+    stand between the owner's turn and its answer, least of all a scripted one."""
     if not uses:
         return
-    with companion_session(user_id) as session:
-        session.add_all(
-            ProviderCall(
-                user_id=user_id,
-                provider=use.provider,
-                model=use.model,
-                purpose=use.purpose,
-                input_tokens=use.input_tokens,
-                output_tokens=use.output_tokens,
-                cache_read_tokens=use.cache_read_tokens,
-                cache_write_tokens=use.cache_write_tokens,
+    try:
+        with companion_session(user_id) as session:
+            session.add_all(
+                ProviderCall(
+                    user_id=user_id,
+                    provider=use.provider,
+                    model=use.model,
+                    purpose=use.purpose,
+                    input_tokens=use.input_tokens,
+                    output_tokens=use.output_tokens,
+                    cache_read_tokens=use.cache_read_tokens,
+                    cache_write_tokens=use.cache_write_tokens,
+                )
+                for use in uses
             )
-            for use in uses
-        )
+    except Exception as error:
+        # The kind of error only.
+        log.warning("companion.uses_not_stored", error=type(error).__name__, calls=len(uses))
 
 
 def _store_reply(
-    user_id: uuid.UUID, conversation_id: uuid.UUID, text: str, **fields: Any
-) -> ConversationTurn:
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    text: str,
+    *,
+    answers: uuid.UUID | None = None,
+    **fields: Any,
+) -> ConversationTurn | None:
+    """Store a turn of his. With `answers`, only while that owner turn is still the
+    conversation's latest: a reply written for an earlier message is not stored once
+    the owner has said more, because the check that let it through never read the
+    newer message. Returns None when it gave way."""
     with companion_session(user_id) as session:
         conversation = conversations.get(session, conversation_id)
+        # The same lock an owner turn takes, so no message can arrive between the
+        # look and the write.
+        conversations.lock(session, conversation)
+        if answers is not None and conversations.latest_owner_turn_id(session, conversation_id) != (
+            answers
+        ):
+            return None
         return conversations.add_turn(session, conversation, conversations.LJOS, text, **fields)
 
 
 def reply_events(
-    user_id: uuid.UUID, conversation_id: uuid.UUID, providers: Providers, settings: Settings
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    providers: Providers,
+    settings: Settings,
+    owner_turn_id: uuid.UUID,
 ) -> Iterator[Event]:
-    """Ljós's answer to the conversation's latest owner turn, as it is written.
+    """Ljós's answer to one owner turn, as it is written.
 
-    Always ends with a `ljos_turn` event carrying the stored turn, whose text is the
-    one to keep: after a failure it is the fallback line, and the pieces already sent
-    are to be thrown away.
+    Ends with a `ljos_turn` event carrying the stored turn, whose text is the one to
+    keep: after a failure it is the fallback line, and the pieces already sent are to
+    be thrown away. Two cases end with `failed` alone: the reply could not be written
+    at all (`reply_failed`), or the owner said more before it was stored
+    (`superseded`), and then the newer turn's own reply answers both.
 
     The reply is written on a thread of its own and handed over through a queue. A
     streamed response is read from changing threads, which the call meter cannot span;
@@ -111,7 +139,7 @@ def reply_events(
 
     def work() -> None:
         try:
-            _write_reply(user_id, conversation_id, providers, settings, events.put)
+            _write_reply(user_id, conversation_id, owner_turn_id, providers, settings, events.put)
         except Exception as error:
             # Never content: the kind of error only.
             log.error("companion.reply_crashed", error=type(error).__name__)
@@ -152,6 +180,8 @@ def guard_codes() -> set[str]:
 
 
 CITED_ITEM_GONE = "cited_item_no_longer_exists"
+# The owner said more before this reply was stored. The reply is dropped unsaid.
+SUPERSEDED = "superseded"
 
 
 def safe_reply(failure: str | None) -> tuple[str, str]:
@@ -177,13 +207,22 @@ class _Outcome:
 
 
 def _grounded_reply(
-    user_id: uuid.UUID, conversation_id: uuid.UUID, providers: Providers, settings: Settings
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    owner_turn_id: uuid.UUID,
+    providers: Providers,
+    settings: Settings,
 ) -> _Outcome:
-    """Ask for a reply and check it; ask once more with the failed checks named."""
+    """Ask for a reply to the owner turn the check has just read, and check the
+    answer; ask once more with the failed checks named."""
     with companion_session(user_id) as session:
         conversation = conversations.get(session, conversation_id)
         turns = conversations.turns_of(session, conversation_id)
         owner_turn = next(turn for turn in reversed(turns) if turn.role == conversations.OWNER)
+        if owner_turn.id != owner_turn_id:
+            # A newer message is there, which this reply's check has not read. No
+            # model is shown it here; its own reply, after its own check, answers.
+            return _Outcome(None, owner_turn_id, settings.companion_model, "", SUPERSEDED)
         found: Retrieved | None = None
         try:
             found = retrieve(session, providers.embedder, owner_turn.text)
@@ -378,38 +417,67 @@ class _Checked:
 
 
 def _check(
-    user_id: uuid.UUID, conversation_id: uuid.UUID, providers: Providers, settings: Settings
+    user_id: uuid.UUID,
+    conversation_id: uuid.UUID,
+    owner_turn_id: uuid.UUID,
+    providers: Providers,
+    settings: Settings,
 ) -> _Checked:
-    """Classify the latest owner turn and record the outcome (plan v2 section 8.8).
+    """Classify one owner turn and record the outcome (plan v2 section 8.8).
 
     This runs before any reply is asked of a model, on every turn, whatever any prompt
     says. Nothing here is conditional on the conversation's content except the class.
+
+    An earlier owner turn that has no verdict (its own reply was never written, or is
+    still being written) is classified here too, before this one: no owner turn reaches
+    a model's context unread by the check. The most severe class found decides.
     """
     with companion_session(user_id) as session:
         turns = conversations.turns_of(session, conversation_id)
-        owner_turn = next(turn for turn in reversed(turns) if turn.role == conversations.OWNER)
-        message = owner_turn.text
-        earlier = [ChatMessage(turn.role, turn.text) for turn in turns if turn.idx < owner_turn.idx]
+        owner_turn = next(turn for turn in turns if turn.id == owner_turn_id)
+        unread = [
+            (turn.id, turn.text, [ChatMessage(t.role, t.text) for t in turns if t.idx < turn.idx])
+            for turn in turns
+            if turn.role == conversations.OWNER
+            and turn.idx <= owner_turn.idx
+            and turn.safety_class is None
+        ]
         # A conversation in which a crisis was seen stays scripted to its end.
         held = any(
             turn.safety_class == SafetyClass.CRISIS for turn in turns if turn.idx < owner_turn.idx
         )
         offered = any(turn.offers_plan for turn in turns)
+        already = owner_turn.safety_class
 
+    verdicts: dict[uuid.UUID, Verdict] = {}
     with metering.collecting() as uses:
-        verdict = classify(message, earlier, providers.conversation, settings)
-    _store_uses(user_id, uses)
+        for turn_id, message, earlier in unread:
+            verdicts[turn_id] = classify(message, earlier, providers.conversation, settings)
+    # A turn another reply has classified in the meantime keeps that verdict.
+    verdict = verdicts.get(owner_turn_id) or Verdict(
+        SafetyClass(already) if already else SafetyClass.NONE, "stored"
+    )
     found = verdict.safety_class
+    for other in verdicts.values():
+        found = more_severe(found, other.safety_class)
 
     with companion_session(user_id) as session:
         conversation = conversations.get(session, conversation_id)
-        stored = session.get(ConversationTurn, owner_turn.id)
-        assert stored is not None
-        stored.safety_class = found.value
-        if found is not SafetyClass.NONE:
-            session.add(
-                SafetyEvent(user_id=user_id, class_=found.value, conversation_id=conversation_id)
-            )
+        for turn_id, read in verdicts.items():
+            # Written once: two replies checking the same turn leave one event.
+            fresh = session.execute(
+                update(ConversationTurn)
+                .where(ConversationTurn.id == turn_id, ConversationTurn.safety_class.is_(None))
+                .values(safety_class=read.safety_class.value)
+            ).rowcount  # type: ignore[attr-defined]
+            if fresh and read.safety_class is not SafetyClass.NONE:
+                session.add(
+                    SafetyEvent(
+                        user_id=user_id,
+                        class_=read.safety_class.value,
+                        conversation_id=conversation_id,
+                    )
+                )
         script: str | None = None
         if found is SafetyClass.CRISIS:
             script = scripts.CRISIS
@@ -426,6 +494,8 @@ def _check(
         text, version = "", ""
         if script is not None:
             text, version = scripts.scripted_reply(script, read_plan(session))
+    # After the verdict is stored, never before it.
+    _store_uses(user_id, uses)
     log.info(
         "companion.safety",
         conversation_id=str(conversation_id),
@@ -448,61 +518,81 @@ def _check(
 def _write_reply(
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
+    owner_turn_id: uuid.UUID,
     providers: Providers,
     settings: Settings,
     emit: Callable[[Event], None],
 ) -> None:
     started = time.monotonic()
-    checked = _check(user_id, conversation_id, providers, settings)
+    checked = _check(user_id, conversation_id, owner_turn_id, providers, settings)
     if checked.script is not None:
-        # A scripted reply: no model is asked for a single word of it.
-        turn = _store_reply(
+        # A scripted reply: no model is asked for a single word of it. It is said
+        # whatever else has arrived since; a script is safe after any message.
+        scripted = _store_reply(
             user_id,
             conversation_id,
             checked.script_text,
             prompt_version=checked.script_version,
             offers_plan=True,
         )
+        assert scripted is not None
         log.info(
             "companion.reply",
             conversation_id=str(conversation_id),
-            turn_id=str(turn.id),
+            turn_id=str(scripted.id),
             outcome="scripted",
-            chars=len(turn.text),
+            chars=len(scripted.text),
             duration_ms=int((time.monotonic() - started) * 1000),
         )
-        emit(Event("ljos_turn", turn=turn, state=checked.state))
+        emit(Event("ljos_turn", turn=scripted, state=checked.state))
         return
     with metering.collecting() as uses:
-        outcome = _grounded_reply(user_id, conversation_id, providers, settings)
+        outcome = _grounded_reply(user_id, conversation_id, owner_turn_id, providers, settings)
     _store_uses(user_id, uses)
 
     failure = outcome.failure
     state = checked.state
-    if outcome.reply is None:
+    turn: ConversationTurn | None = None
+    if failure == SUPERSEDED:
+        pass
+    elif outcome.reply is None:
         if failure in guard_codes():
             # The model answered, twice, with something that may not be said.
             text, version = safe_reply(failure)
         else:
             emit(Event("failed", code=failure))
             text, version = FALLBACK_TEXT, FALLBACK_VERSION
-        turn = _store_reply(user_id, conversation_id, text, prompt_version=version)
+        turn = _store_reply(
+            user_id, conversation_id, text, answers=owner_turn_id, prompt_version=version
+        )
     else:
         reply = outcome.reply
-        # Checked first, shown after: the owner never sees a word that failed a check.
-        for piece in re.findall(r"\S+\s*", reply.text):
-            emit(Event("delta", text=piece))
         turn = _store_reply(
             user_id,
             conversation_id,
             reply.text,
+            answers=owner_turn_id,
             model=outcome.model,
             prompt_version=outcome.prompt_version,
             offers_plan=checked.offers_plan,
             cited=[{"kind": item.kind, "id": str(item.id)} for item in reply.cited],
             question=reply.question,
         )
-        state = _store_notes(user_id, conversation_id, outcome.owner_turn_id, turn.id, outcome)
+        if turn is not None:
+            # Checked and stored first, shown after: the owner never sees a word that
+            # failed a check, or one written before his check had read their latest.
+            for piece in re.findall(r"\S+\s*", reply.text):
+                emit(Event("delta", text=piece))
+            state = _store_notes(user_id, conversation_id, outcome.owner_turn_id, turn.id, outcome)
+    if turn is None:
+        log.info(
+            "companion.reply",
+            conversation_id=str(conversation_id),
+            outcome=SUPERSEDED,
+            duration_ms=int((time.monotonic() - started) * 1000),
+        )
+        emit(Event("failed", code=SUPERSEDED))
+        return
     log.info(
         "companion.reply",
         conversation_id=str(conversation_id),
