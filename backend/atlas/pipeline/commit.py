@@ -219,7 +219,14 @@ def commit_stage(ctx: StageContext) -> Outcome:
     reused = [
         uuid.UUID(item["node_id"]) for item in applied.proposal["nodes"] if not item["is_new"]
     ]
-    present = set(session.scalars(select(Node.id).where(Node.id.in_(reused))))
+    # A concept merged into another since then counts as gone as well (D-067): the
+    # owner reviewed a proposal that named it, not the one it was folded into, and
+    # that one may itself be deleted.
+    present = set(
+        session.scalars(
+            select(Node.id).where(Node.id.in_(reused), Node.state != RecordState.MERGED.value)
+        )
+    )
     if len(present) != len(set(reused)):
         again = Stage.IMPORT if concepts_run is statements_run else Stage.CONCEPTS
         return Next(again, usage={"rematch": 1})
