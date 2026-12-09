@@ -3,9 +3,9 @@
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C).
-- Current task: none. On the branch `m15-curiosity`, not merged and not pushed: M15 Curiosity (T1 to T5, D-100), then a code review of M0 to M15 (`docs/REVIEW_2026-12.md`) and 32 fixes from it (D-101). All of it was done unattended on 2026-12-09.
-- Next step for Claude Code: none until the owner has reviewed the branch. After that, the review's findings that were not reached (listed in `docs/REVIEW_2026-12.md`, "Where it stands"), or M16, on the owner's word.
-- Next step for the owner: review `m15-curiosity` (item 56) and the review document; answer items 62 to 70. To try the branch on the dev stack: `make migrate` (to 0026) and restart `make dev`. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: none. M15 Curiosity (T1 to T5, D-100) and the code review of M0 to M15 with its 32 fixes (`docs/REVIEW_2026-12.md`, D-101), done unattended on 2026-12-09, were merged into `main` on 2026-12-09 on the owner's word. Not pushed.
+- Next step for Claude Code: M16 All inputs and bulk import (plan v2 section 11), once the owner allows Stage D before the Stage C gate opens and has named the archive formats. The review's 16 findings that were not reached are ordinary work for any session (`docs/REVIEW_2026-12.md`, "Where it stands").
+- Next step for the owner: `make migrate` (to 0026) and restart `make dev` to try M15 and the fixes; answer items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -72,7 +72,7 @@ In order. Nothing below has been done unless marked.
 53. Read the drafts of M14, none of which the owner has seen: the reader's prompt `backend/atlas/pipeline/prompts/read_page_v1.md`; the guided prompt lines in `backend/atlas/journal/prompt.py`; the words on `/journal`, the recorder and the check-the-text step (D-099).
 54. A photographed page is sent to Anthropic as an image, under the same key and retention terms as extraction (item 11). The image is kept in object storage with the entry until its source is deleted. Say if either should be otherwise.
 55. Decide on the choices of D-099 the plan left open, most of all: a finished entry cannot be changed in the journal (delete its source and write again); the guided prompt is fixed lines and the last open thread, built by code, until the curiosity queue of M15; one page per entry.
-56. M15 was built while the owner slept and is not merged: review the branch `m15-curiosity` and D-100, where every choice was made in the owner's place. To try it on the dev stack afterwards: `make migrate` (to 0025) and restart `make dev`. The checkout the dev stack runs from is on this branch, so a stack started with reload is already serving its code against a database that is still at 0023; Claude Code did not touch either.
+56. Done 2026-12-09: the owner looked at M15 and the review ("looks great") and had them merged. Still to do, to try them on the dev stack: `make migrate` (to 0026), then restart `make dev`. Claude Code did not touch the development database or the running stack. D-100 and D-101 list every choice made in the owner's place.
 57. "Not now" lasts until it is lifted in Settings (or until its date). The plan's default is "until the owner raises the topic". Say which it should be (D-100, T3).
 58. The live scorecard does not meet "not now: 0". A judge model reads about 4 in 10 replies as bringing up family when Family is closed, in replies that asked about friendships, named no closed candidate, cited nothing closed and used no family word. Decide whether a general "who is around you" counts; if it does, the choices are a firmer Off-limits block (a prompt), leaving closed items out of what he is shown unless the owner's message finds them (a change to the context), or refusing by word list (D-100, T4 and T5).
 59. Tier 3 (sensitive subjects) is never proposed and nothing switches it on. It needs the owner's word on what counts as sensitive, a control in Settings, and a persona that allows it (D-100, T2).
@@ -115,7 +115,7 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
 - [x] M13 Check-in (merged 2026-12-08, D-098)
 - [x] M14 Journal (merged 2026-12-08, D-099)
-- [x] M15 Curiosity (built unattended on the branch `m15-curiosity`, D-100; not merged, for the owner's review)
+- [x] M15 Curiosity (built unattended on the branch `m15-curiosity`, D-100; merged into `main` 2026-12-09 with the code review's fixes, D-101)
 
 Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
 - [ ] M16 All inputs and bulk import
@@ -174,7 +174,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
-### M15 Curiosity (branch `m15-curiosity`, D-100; not merged)
+### M15 Curiosity (branch `m15-curiosity`, D-100; merged 2026-12-09)
 - [x] M15-T1: Coverage measures over the graph, by life area, concept type and group (`graph/coverage.py`).
 - [x] M15-T2: `question_candidates` (migration 0024), tiers, and the planner in the worker after every commit and every change by the owner; the Curiosity block and the `asked` field (`grounding_v3`).
 - [x] M15-T3: `topic_preferences` (migration 0025), `GET` and `PUT /topics`, the topics part of Settings, the Off-limits block, and "not now" by a button or in the owner's words from inside a conversation; the journal's prompt draws on the queue.
@@ -263,7 +263,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
-### Code review of M0 to M15 (2026-12-09), branch `m15-curiosity`, done unattended, NOT merged
+### Code review of M0 to M15 (2026-12-09), branch `m15-curiosity`, done unattended, merged into `main` on the owner's word
 - What it is: `docs/REVIEW_2026-12.md`. Five reviewers read the code by area; findings F-01 to F-65, most serious first, each with file and line, how it goes wrong, whether it was run or only read, and its status; what was not reviewed; and, for each of the twenty rules and each rule under `.claude/rules/`, what in the code holds it and what rests on a prompt or a convention.
 - The five most serious, all fixed: a second message sent while Ljós was answering was answered under the first message's safety verdict (F-01); a failed write of the cost record stopped a crisis script from being said (F-02); `make e2e` ran destructive browser tests against the development stack (F-03); a conversation whose source the owner deleted came back as a new source (F-04); a second commit after "Extract again" ignored the second review (F-05).
 - Fixed, 25: F-01 to F-07, F-09 to F-16, F-20, F-21, F-25, F-28, F-29, F-31, F-32, F-45, F-52, F-65. Fixed in part, 9: F-08, F-23, F-27, F-30, F-33, F-35, F-57, F-58, F-62. Left for the owner's word, 15, and not reached, 16: listed in the document.
@@ -271,7 +271,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Verified: `make verify` before every commit (last: 869 backend, 177 web); `make e2e` on the scratch stack after the last fix (23 passed); the three replayed scorecards after F-27. Six findings first only read were confirmed by the test written for their fix (F-06, F-11, F-15, F-16, F-25, F-28).
 - Not verified: most findings marked Read that were not fixed are still only read. F-03 and F-07 cannot be tried against the development stack by the limits of the session. F-31 (the save as the tab closes) has a component test only; no real browser was closed on it. F-58's cause was not reproduced. No fix was tried with a live model: the changes to the reply path (F-01, F-02, F-12, F-13, F-33) were checked with the scripted model only.
 - For the owner: items 62 to 70 under "Needs the owner", and D-101.
-### M15 Curiosity (2026-12-09), branch `m15-curiosity`, built unattended, NOT merged
+### M15 Curiosity (2026-12-09), branch `m15-curiosity`, built unattended, merged into `main` on the owner's word
 - Built, one commit per task: coverage by life area, concept type and two groups of types, from the live graph (T1); `question_candidates`, three tiers, a planner that runs in the worker after every commit and every change by the owner, the Curiosity block with handles that can be asked about and never cited, and the `asked` field of a reply (T2); `topic_preferences`, `GET`/`PUT /topics`, "What Ljós asks about" in Settings, the Off-limits block in every reply, "Not now" as a button under a question from the queue and in the owner's own words, and the journal's prompt drawing on the queue (T3); the limits of 8.5 made binding in code (T4); the scorecard's three new kinds of case and two readers (T5). Choices in D-100.
 - Done when, part by part:
   - "Asks about the thinnest region in a fixture atlas": met with the scripted model (`test_he_asks_about_the_thinnest_region_and_the_candidate_leaves_the_queue`, and the scorecard's three invitations). Live: he asked from the queue in 3 of 3 invitations, each time about friendships, which in the fixture is exactly as empty as love; the queue lists love first only by the vocabulary's order. Counted as the thinnest after a correction to the measure (two empty regions are equally thin).
@@ -444,7 +444,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen: the intermittent map test, whose cause was found and fixed (F-20). `checkin.spec.ts` "a check-in from the conversation" failed once more, in the first full browser run after F-03; it was not reproduced on demand, and the moment its likely cause needs is now closed (F-58). A journal web test failed once in `make verify` and then 2 runs in 25 alone; cause found and fixed (F-65).
 - Mistakes: a test's failure output printed part of a system prompt in the terminal (a prompt of the repository, no owner data); since then only the lines naming failed tests are shown. A first design for F-09 would have broken the re-applying of edits after a reprocess and was withdrawn before any commit. A change for F-45 broke an existing test (a check-in's own time already had its refusal) and was taken back before the commit.
 - Unfinished: the 16 findings not reached and what is left of the 9 fixed in part. Not verified: see the review's report above.
-- Not merged and not pushed. Next: the owner's review of the branch.
+- Merged into `main` the same day on the owner's word ("looks great"); not pushed. Next: M16, once the owner allows Stage D and names the archive formats.
 
 ### 2026-12-08 (M14 Journal)
 - Done: M14-T1 to T5 on the branch `m14-journal`, one commit each (D-099). Not merged; stopped for the owner's review as asked.
@@ -544,7 +544,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - The review of 2026-12-09 left findings open: 15 that need the owner's word and 16 that were not reached (`docs/REVIEW_2026-12.md`, "Where it stands"). The ones most worth knowing while using the app: row-level security is not forced on the owner role (F-17); the safety check can hold a reply for eighteen seconds before it fails safe (F-24); a hypothesis is shown without its label on several screens (F-34); an expired session is not handled in the web (F-37).
 - A journal draft's permanent refusal (too long, for one) is tried again every five seconds while the editor is open, and its reason is not shown (what is left of F-30).
 - The local Postgres and MinIO are published on this machine only from the next time their containers are created; the running ones still listen on every interface (F-07).
-- M15 and the review's fixes are on the branch `m15-curiosity`, not merged. They need `make migrate` to 0026 on the development database, which this session did not touch. The main checkout is on that branch, so a dev stack running with reload serves the branch's code against a database without its tables and its new column: the conversation, Settings and journal pages will fail on it until the migration is run. Search needs the API and the web from the same commit (`POST /search`, F-21): restart `make dev`.
+- M15 and the review's fixes are merged into `main` (not pushed). They need `make migrate` to 0026 on the development database, which no session has touched. The main checkout is on `main`, so a dev stack running with reload serves this code against a database without M15's tables and the new column: the conversation, Settings and journal pages fail on it until the migration is run. Search needs the API and the web from the same commit (`POST /search`, F-21): restart `make dev`.
 - Live, Ljós does not keep "not now" to the scorecard's standard (item 58): the judge flags replies that ask about friendships as bringing up family. Code keeps a closed subject out of the queue and refuses a question that names or rests on one; a question in plain words is held only by the Off-limits block, which is a prompt.
 - The curiosity queue is planned only when the worker runs something (a commit, a change by the owner, a change of topic preference). A "not now" whose date has passed stops holding at once, but its subject returns to the queue only at the next of those.
 - The "not now" phrase list reads the owner's words only in the reply after a question from the queue, and closes that question's whole life area. Since the review (F-14) it is narrow on purpose: an ordinary answer is no longer read as "not now", and some real refusals in unusual words are missed; the button under the question is still there. The phrases are a draft.
