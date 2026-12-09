@@ -5,8 +5,8 @@ import decimal
 import uuid
 from typing import Any
 
-from sqlalchemy import Column, Date, DateTime, null
-from sqlalchemy.dialects.postgresql import ARRAY, JSONB
+from sqlalchemy import Column, Date, DateTime
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PgUUID
 
 
@@ -32,9 +32,7 @@ def decode(column: Column[Any], value: Any) -> Any:
     """The value to insert for one column of one archived row."""
     kind = column.type
     if value is None:
-        # In a JSON column a bare None would be stored as the JSON value null, which is
-        # not what was there: an empty column was.
-        return null() if isinstance(kind, JSONB) else None
+        return None
     if isinstance(kind, PgUUID):
         return uuid.UUID(value)
     if isinstance(kind, DateTime):

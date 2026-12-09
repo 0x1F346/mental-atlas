@@ -10,24 +10,18 @@ from typing import Any
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Export
+from atlas.db.models import Export, Job
 from atlas.db.session import get_engine, set_current_user, user_session
-from atlas.export import archive
+from atlas.export import archive, restore
+from atlas.export.errors import Refused
 from atlas.pipeline import queue
 from atlas.providers.base import BlobStore
 
-# The item job that writes an export.
+# The item jobs: one writes an export, one restores an uploaded export into an empty space.
 EXPORT = "export"
-ACTIONS = frozenset({EXPORT})
+RESTORE = "restore_archive"
+ACTIONS = frozenset({EXPORT, RESTORE})
 ARCHIVE_MIME = "application/zip"
-
-
-class ExportRefused(Exception):
-    """Work that cannot be done, however often it is tried. Carries a code, never content."""
-
-    def __init__(self, code: str) -> None:
-        super().__init__(code)
-        self.code = code
 
 
 @contextmanager
@@ -66,13 +60,63 @@ def in_progress(session: Session, kind: str) -> bool:
     )
 
 
-def run(user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: Path) -> None:
-    """Do one export job. Running it again writes the same file again."""
+def upload_key(user_id: uuid.UUID, import_id: uuid.UUID) -> str:
+    """Where an export uploaded to be restored waits for the worker."""
+    return f"imports/{user_id}/{import_id}.zip"
+
+
+def request_restore(session: Session, user_id: uuid.UUID, import_id: uuid.UUID) -> Job:
+    return queue.enqueue_item(session, user_id, {"action": RESTORE, "import_id": str(import_id)})
+
+
+def restore_in_progress(session: Session) -> bool:
+    return (
+        session.scalar(
+            select(Job.id)
+            .where(
+                Job.stage == queue.ITEM_STAGE,
+                Job.payload["action"].astext == RESTORE,
+                Job.status.in_(["queued", "running"]),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def run(
+    user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: Path
+) -> dict[str, Any]:
+    """Do one job of this package. Returns counts to keep on the job."""
+    if payload.get("action") == RESTORE:
+        return _restore(user_id, payload, blobs, workdir)
+    _export(user_id, payload, blobs, workdir)
+    return {}
+
+
+def _restore(
+    user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: Path
+) -> dict[str, Any]:
+    """Fill the user's empty space from the export they uploaded, all or nothing."""
+    key = upload_key(user_id, uuid.UUID(payload["import_id"]))
+    if blobs.head(key) is None:
+        raise Refused("upload_missing")
+    path = workdir / "upload.zip"
+    blobs.download_to(key, path)
+    with user_session(user_id) as session:
+        counts = restore.restore(session, user_id, path, blobs, workdir)
+    # The uploaded copy has done its work: what it held is in the space now.
+    blobs.delete(key)
+    return {"restored": counts}
+
+
+def _export(user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: Path) -> None:
+    """Write one export. Running it again writes the same file again."""
     export_id = uuid.UUID(payload["export_id"])
     with user_session(user_id) as session:
         export = session.get(Export, export_id)
         if export is None:
-            raise ExportRefused("export_not_found")
+            raise Refused("export_not_found")
         export.status = "running"
         export.error = None
 
@@ -87,7 +131,7 @@ def run(user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: 
         if export is None:
             # Everything was deleted while this was being written.
             blobs.delete(key)
-            raise ExportRefused("export_not_found")
+            raise Refused("export_not_found")
         # The newest archive of a kind is the one kept: an earlier one is a second full
         # copy of everything, and nothing needs two.
         earlier = session.scalars(
@@ -110,8 +154,14 @@ def run(user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: 
         blobs.delete(old)
 
 
-def failed(session: Session, payload: dict[str, Any], code: str) -> None:
-    """Record that an export job gave up."""
+def failed(
+    session: Session, user_id: uuid.UUID, payload: dict[str, Any], code: str, blobs: BlobStore
+) -> None:
+    """Record that a job of this package gave up."""
+    if payload.get("action") == RESTORE:
+        # Nothing was restored, and the uploaded copy is not kept waiting.
+        blobs.delete(upload_key(user_id, uuid.UUID(payload["import_id"])))
+        return
     export = session.get(Export, uuid.UUID(payload["export_id"]))
     if export is not None:
         export.status = "failed"

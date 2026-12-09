@@ -24,6 +24,7 @@ from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
 from atlas.export import work
+from atlas.export.errors import Refused
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
@@ -381,8 +382,10 @@ def _run_page_job(
 def _run_export_job(
     claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
 ) -> None:
-    """Write an export (M19). It reads everything and changes nothing in the atlas, so
-    nothing Ljós is given is written again. It can take long: the lease is kept alive."""
+    """Write an export, or restore one into an empty space (M19). An export reads
+    everything and changes nothing; a restore brings back what was derived as it was. So
+    neither has the page Ljós is given written again, and neither queues any work. Both
+    can take long: the lease is kept alive."""
     payload: dict[str, object] = {}
     try:
         with (
@@ -394,22 +397,23 @@ def _run_export_job(
                 if job is None or job.status != "running":
                     return
                 payload = dict(job.payload)
-            work.run(claimed.user_id, payload, providers.blobs, Path(workdir))
+            result = work.run(claimed.user_id, payload, providers.blobs, Path(workdir))
             with user_session(claimed.user_id) as session:
                 job = session.get(Job, claimed.job_id, with_for_update=True)
                 if job is not None and job.status == "running":
+                    job.payload = {**job.payload, **result}
                     job.status = "succeeded"
                     job.error = None
                     job.locked_at = job.locked_by = None
     except Exception as error:
-        if isinstance(error, work.ExportRefused):
+        if isinstance(error, Refused):
             code, retryable = error.code, False
         else:
             code, retryable = "unexpected_error", True
         again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
         if not again and payload:
             with user_session(claimed.user_id) as session:
-                work.failed(session, payload, code)
+                work.failed(session, claimed.user_id, payload, code, providers.blobs)
         log.error("export.failed", job_id=claimed.job_id, code=code, error=error, will_retry=again)
         return
     elapsed_ms = int((_now() - started).total_seconds() * 1000)

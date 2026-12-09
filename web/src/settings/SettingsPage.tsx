@@ -6,6 +6,7 @@ import { SOURCE_KINDS, type SourceKind } from '../api/generated/vocabulary'
 import { useItemChange } from '../map/useItemChange'
 import { KIND_LABELS } from '../sources/labels'
 import ExportSection from './ExportSection'
+import RestoreSection from './RestoreSection'
 import TopicsSection from './TopicsSection'
 
 /** Review before commit per source kind, what Ljós asks about, export, and purging deleted items for good. */
@@ -91,6 +92,8 @@ export default function SettingsPage() {
       <TopicsSection />
 
       <ExportSection />
+
+      <RestoreSection />
 
       <section aria-labelledby="purge-heading" className="settings-section">
         <h2 id="purge-heading">Deleted items</h2>

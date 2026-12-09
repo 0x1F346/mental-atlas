@@ -2042,6 +2042,24 @@
         "title": "HomeOut",
         "type": "object"
       },
+      "ImportOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadTarget"
+          }
+        },
+        "required": [
+          "id",
+          "upload"
+        ],
+        "title": "ImportOut",
+        "type": "object"
+      },
       "ItemEditIn": {
         "properties": {
           "changes": {
@@ -7322,6 +7340,82 @@
         "summary": "Get Home",
         "tags": [
           "home"
+        ]
+      }
+    },
+    "/api/v1/imports": {
+      "post": {
+        "description": "Begin restoring an export: a link to upload its file to. Only into an empty space.",
+        "operationId": "start_import_api_v1_imports_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Start Import",
+        "tags": [
+          "exports"
+        ]
+      }
+    },
+    "/api/v1/imports/{import_id}/complete": {
+      "post": {
+        "description": "The file is uploaded: queue the restore. The worker does it, all or nothing;\nask GET /jobs/{id} how it went.",
+        "operationId": "complete_import_api_v1_imports__import_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Complete Import",
+        "tags": [
+          "exports"
         ]
       }
     },

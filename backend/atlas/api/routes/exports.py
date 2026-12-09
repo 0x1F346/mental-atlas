@@ -1,4 +1,5 @@
-"""Export (plan v2 sections 7 and 9.13): ask for one, see how it stands, fetch its file."""
+"""Export and restore (plan v2 sections 7 and 9.13): ask for an export, see how it
+stands, fetch its file; and put an export back into a space that holds nothing."""
 
 import datetime
 import uuid
@@ -7,11 +8,15 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep, SettingsDep
 from atlas.api.errors import ApiError
+from atlas.api.routes.items import JobOut
+from atlas.api.routes.sources import UploadTarget
+from atlas.db.ids import new_id
 from atlas.db.models import Export
-from atlas.export import work
+from atlas.export import restore, work
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
@@ -87,3 +92,54 @@ def get_export(
     if export.status == "done" and export.file_key is not None:
         url = providers.blobs.signed_download_url(export.file_key, settings.signed_link_ttl_seconds)
     return _out(export, url)
+
+
+class ImportOut(BaseModel):
+    id: uuid.UUID
+    # Where the browser sends the export file, straight to object storage.
+    upload: UploadTarget
+
+
+def _must_be_empty(db: Session) -> None:
+    if restore.holds(db):
+        raise ApiError(
+            409,
+            "not_empty",
+            "This space already holds something. An export is restored into an empty one.",
+        )
+
+
+@router.post("/imports", status_code=201)
+def start_import(
+    db: DbDep, auth: AuthDep, providers: ProvidersDep, settings: SettingsDep
+) -> ImportOut:
+    """Begin restoring an export: a link to upload its file to. Only into an empty space."""
+    _must_be_empty(db)
+    import_id = new_id()
+    ttl = settings.signed_link_ttl_seconds
+    key = work.upload_key(auth.user_id, import_id)
+    log.info("import.started", import_id=import_id)
+    return ImportOut(
+        id=import_id,
+        upload=UploadTarget(
+            url=providers.blobs.signed_upload_url(key, work.ARCHIVE_MIME, ttl),
+            headers={"Content-Type": work.ARCHIVE_MIME},
+            expires_in=ttl,
+        ),
+    )
+
+
+@router.post("/imports/{import_id}/complete", status_code=202)
+def complete_import(
+    import_id: uuid.UUID, db: DbDep, auth: AuthDep, providers: ProvidersDep
+) -> JobOut:
+    """The file is uploaded: queue the restore. The worker does it, all or nothing;
+    ask GET /jobs/{id} how it went."""
+    if providers.blobs.head(work.upload_key(auth.user_id, import_id)) is None:
+        raise ApiError(409, "upload_missing", "The file has not been uploaded yet.")
+    _must_be_empty(db)
+    if work.restore_in_progress(db):
+        raise ApiError(409, "restore_in_progress", "An export is already being restored.")
+    job = work.request_restore(db, auth.user_id, import_id)
+    log.info("import.queued", import_id=import_id, job_id=job.id)
+    return JobOut(id=job.id, status="queued", error=None)

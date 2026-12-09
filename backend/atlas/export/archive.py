@@ -23,7 +23,8 @@ from typing import Any
 
 from alembic.config import Config
 from alembic.script import ScriptDirectory
-from sqlalchemy import Table, select
+from sqlalchemy import ColumnElement, Table, func, select
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Session
 
 from atlas.db.live import all_rows, with_derived, with_trials
@@ -39,6 +40,10 @@ MANIFEST = "manifest.json"
 VOCABULARY = "vocabulary/atlas.yaml"
 FILE_INDEX = "files.jsonl"
 BATCH = 500
+# A row's JSON columns that hold the JSON value null, listed under this key in its line.
+# Without it they could not be told from columns that hold nothing, which are written
+# as null too; and a row must go back as it was.
+JSON_NULL = "_json_null"
 
 
 def table_path(name: str) -> str:
@@ -79,12 +84,28 @@ def rows(session: Session, table: Table) -> Any:
     """Every row of one table, oldest first, as dictionaries ready for JSON."""
     columns = exported_columns(table)
     model = model_of(table)
-    statement = select(*(attribute for _, attribute in columns)).order_by(model.id)
+    names = [name for name, _ in columns]
+    json_names = [name for name in names if isinstance(table.c[name].type, JSONB)]
+    statement = select(
+        *(attribute for _, attribute in columns),
+        *(func.jsonb_typeof(table.c[name]) == "null" for name in json_names),
+    ).order_by(model.id)
     # The whole table: deleted rows, the runs of trials and derived items included.
     statement = all_rows(with_trials(with_derived(statement)))
-    names = [name for name, _ in columns]
     for row in session.execute(statement.execution_options(yield_per=BATCH)):
-        yield {name: codec.encode(value) for name, value in zip(names, row, strict=True)}
+        line = {name: codec.encode(value) for name, value in zip(names, row, strict=False)}
+        json_null = [
+            name for name, is_null in zip(json_names, row[len(names) :], strict=True) if is_null
+        ]
+        if json_null:
+            line[JSON_NULL] = json_null
+        yield line
+
+
+def count(session: Session, table: Table, *where: ColumnElement[bool]) -> int:
+    """How many rows of one table there are, deleted rows and all."""
+    statement = select(func.count()).select_from(model_of(table)).where(*where)
+    return session.scalar(all_rows(with_trials(with_derived(statement)))) or 0
 
 
 def write_full(
