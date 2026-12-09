@@ -107,6 +107,46 @@ class ExtractionModel(Protocol):
     def call(self, request: ToolCall) -> ToolResult: ...
 
 
+@dataclass(frozen=True)
+class BatchAnswer:
+    """What became of one request of a batch: its result, or a code saying why not."""
+
+    result: ToolResult | None = None
+    error: str | None = None
+    # True when asking again may succeed (the provider ran out of time, or failed).
+    retryable: bool = False
+
+
+class ExtractionBatches(Protocol):
+    """The provider's batch interface: the same calls as `ExtractionModel`, answered
+    later and at a lower price. Submit-then-fetch, as with `Transcriber`.
+
+    A batch has no fallback model: a declined request comes back as `model_refused`.
+    """
+
+    def submit(self, requests: dict[str, ToolCall]) -> str:
+        """Send the requests, each under its own key. Returns the batch's id."""
+        ...
+
+    def fetch(self, batch_id: str) -> dict[str, BatchAnswer] | None:
+        """An answer for every key, or None while the provider is still working."""
+        ...
+
+
+class NoExtractionBatches:
+    """Stands in where no batch interface was given."""
+
+    def submit(self, requests: dict[str, ToolCall]) -> str:
+        from atlas.pipeline.stages import StageError
+
+        raise StageError("batch_not_configured")
+
+    def fetch(self, batch_id: str) -> dict[str, BatchAnswer] | None:
+        from atlas.pipeline.stages import StageError
+
+        raise StageError("batch_not_configured")
+
+
 # --- Embeddings -------------------------------------------------------------
 
 
@@ -281,3 +321,4 @@ class Providers:
     turn_classifier: TurnClassifier = field(default_factory=KeepEveryTurn)
     conversation: ConversationModel = field(default_factory=NoConversationModel)
     image_reader: ImageReader = field(default_factory=NoImageReader)
+    batches: ExtractionBatches = field(default_factory=NoExtractionBatches)

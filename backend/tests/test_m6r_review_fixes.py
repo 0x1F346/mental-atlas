@@ -293,7 +293,7 @@ def test_test_data_keeps_earlier_rejections_once_review_is_off(
     created = signed_in.post(
         f"{API}/sources",
         json={
-            "kind": "archive",
+            "kind": "test_data",
             "title": "Invented test data",
             "occurred_at": "2026-03-02T18:00:00Z",
             "test_data": {"feeling": ["dread"], "person": [{"name": "Dana"}]},

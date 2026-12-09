@@ -26,3 +26,5 @@ The hard cases the plan asks for, and where they are:
 | Small talk and scheduling produce nothing | all | `silent_segments` |
 
 `audio/two_voice_session.m4a` is an invented dialogue read by two text-to-speech voices, used by the browser test.
+
+`archives/` holds invented samples of the formats the importers read (M16-T1): `text/` is a folder of written entries, with the date in a file's name or in its front matter and one file with no date; `claude/conversations.json` follows the layout of a claude.ai data export. Recordings for the audio importer are made by the tests.

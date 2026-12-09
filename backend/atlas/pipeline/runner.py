@@ -275,6 +275,7 @@ def _store_uses(
                     cache_write_tokens=use.cache_write_tokens,
                     audio_ms=use.audio_ms,
                     key_terms=use.key_terms,
+                    batch=use.batch,
                 )
                 for use in uses
             )
@@ -473,7 +474,13 @@ def _run_stage(
                 Path(workdir),
                 trial,
             )
-            outcome = handlers[stage](ctx)
+            # Imported here: the bulk module builds on this one.
+            from atlas.pipeline import bulk
+
+            if bulk.applies(source, stage, trial):
+                outcome = bulk.run(ctx, handlers[stage])
+            else:
+                outcome = handlers[stage](ctx)
             _finish(ctx, stage, outcome)
     except Cancelled:
         log.info("stage.cancelled", stage=stage, source_id=source_id, run_id=run_id)

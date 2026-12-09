@@ -12,6 +12,7 @@ from typing import Any
 
 from atlas.providers import metering
 from atlas.providers.base import (
+    BatchAnswer,
     BlobInfo,
     ConversationFailed,
     ConversationReply,
@@ -184,6 +185,41 @@ class FakeExtractionModel:
         usage = {"input_tokens": size, "output_tokens": 0}
         metering.record_model_call("fake", request.model, request.purpose, usage)
         return ToolResult(data=data, model=request.model, usage=usage)
+
+
+class FakeExtractionBatches:
+    """Answers a batch with the fake model's own answers, after `polls` empty fetches.
+
+    `fail` maps a request's purpose to the answer to give in place of the model's, once.
+    """
+
+    def __init__(
+        self,
+        model: FakeExtractionModel,
+        polls: int = 0,
+        fail: dict[str, BatchAnswer] | None = None,
+    ) -> None:
+        self.model, self.polls = model, polls
+        self.fail = dict(fail or {})
+        self.submitted: list[dict[str, ToolCall]] = []
+        self._waiting: dict[str, int] = {}
+
+    def submit(self, requests: dict[str, ToolCall]) -> str:
+        self.submitted.append(dict(requests))
+        batch_id = f"fake-batch-{len(self.submitted)}"
+        self._waiting[batch_id] = self.polls
+        return batch_id
+
+    def fetch(self, batch_id: str) -> dict[str, BatchAnswer] | None:
+        if self._waiting[batch_id] > 0:
+            self._waiting[batch_id] -= 1
+            return None
+        requests = self.submitted[int(batch_id.rpartition("-")[2]) - 1]
+        answers: dict[str, BatchAnswer] = {}
+        for key, request in requests.items():
+            failure = self.fail.pop(request.purpose, None)
+            answers[key] = failure or BatchAnswer(result=self.model.call(request))
+        return answers
 
 
 class FakeTurnClassifier:

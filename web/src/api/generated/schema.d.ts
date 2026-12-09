@@ -2641,6 +2641,8 @@ export interface components {
         };
         /** SourceCreate */
         SourceCreate: {
+            /** Bulk */
+            bulk?: boolean | null;
             /** Content Type */
             content_type?: string | null;
             /** Expected Names */
@@ -2663,6 +2665,8 @@ export interface components {
             text?: string | null;
             /** Title */
             title: string;
+            /** Voices */
+            voices?: number | null;
         };
         /** SourceCreated */
         SourceCreated: {
@@ -2684,11 +2688,16 @@ export interface components {
          * @description What sort of input a source is.
          * @enum {string}
          */
-        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in";
+        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in" | "test_data";
         /** SourceOut */
         SourceOut: {
             /** Audio Media Id */
             audio_media_id?: string | null;
+            /**
+             * Bulk
+             * @default false
+             */
+            bulk: boolean;
             /**
              * Created At
              * Format: date-time

@@ -2,10 +2,10 @@
 
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
-- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C).
-- Current task: none. M15 Curiosity (T1 to T5, D-100) and the code review of M0 to M15 with its 32 fixes (`docs/REVIEW_2026-12.md`, D-101), done unattended on 2026-12-09, were merged into `main` on 2026-12-09 on the owner's word. Not pushed.
-- Next step for Claude Code: M16 All inputs and bulk import (plan v2 section 11), once the owner allows Stage D before the Stage C gate opens and has named the archive formats. The review's 16 findings that were not reached are ordinary work for any session (`docs/REVIEW_2026-12.md`, "Where it stands").
-- Next step for the owner: `make migrate` (to 0026) and restart `make dev` to try M15 and the fixes; answer items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and now M16 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
+- Current task: none. M16 All inputs and bulk import (T1 to T4, D-102) is built on the branch `m16-inputs`, one commit per task, and stopped for the owner's review. Not merged, not pushed. The backlog itself is not imported: that is the owner's to do.
+- Next step for Claude Code: after the owner's review and merge of M16, M17 Analysis jobs (plan v2 section 11).
+- Next step for the owner: review M16 (its report below, D-102, items 71 to 78). To try it: `make migrate` (to 0028) and restart `make dev`. Then, as before: items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -87,6 +87,14 @@ In order. Nothing below has been done unless marked.
 68. Search is now `POST /search`, so that the words do not travel in an address (F-21). A dev stack started before this serves the old route to a new page, or the reverse: restart `make dev`.
 69. New wording the owner has not seen: the Talk page's line after a reply that never arrived (`NO_REPLY` in `web/src/ljos/TalkPage.tsx`); the refusals `relationship_exists`, `link_exists` and `source_changed`; the wider and narrower "not now" phrases (`backend/atlas/companion/topics.py`).
 70. The greeting now names no guess and says "You told me about" only of what the owner has said; a concept that is new and only a guess is not announced (D-101, F-33). Say if a guess should be announced, with words that say it is one.
+71. Done 2026-12-09: the owner named the archive formats during the session (text or Markdown files, recordings, a claude.ai export).
+72. Done 2026-12-09: the owner answered the third-voice question: none today, but up to three voices must be possible.
+73. Review M16 and read D-102: every choice of T1 to T4. Most of all: only statements, concepts and their repairs go through batches; a declined request in a batch has no fallback model; an import is bulk by default; a recording is imported as a session or a voice note and not as `archive`; a Claude conversation keeps only your own messages; a file with no date is left out.
+74. The batch adapter has never met the live service. A live check would be one small batch of an invented request (a cent or less, and up to an hour to come back). Say if it should be run.
+75. The Claude export importer was written from knowledge of the layout, not from a real export. Before importing, run it with `DRY=1` on your export and look at the counts; if many conversations come back `malformed`, the layout differs and the importer needs a change.
+76. Importing the backlog is yours: `make import FORMAT=text|audio|claude FROM=<path>`, first with `DRY=1`. With live providers every imported source is extracted by paid calls (batches at half price unless `DIRECT=1`), and with review on each one waits in the review window. A Claude export holds every conversation: narrow it with `--since`, `--until` or `--title` (see `cd backend && uv run python -m atlas.importers --help`).
+77. New wording the owner has not seen: "A third person speaks in this recording" on the upload form; "Which voice is your therapist?" and "None of them" in the voice check; the line under the steps of a bulk source; the label "Test data" for the new kind.
+78. Migration 0027 changes rows in the development database: test-data sources move from `archive` to `test_data`, and a review setting for `archive` is copied to it. It has only run on empty test databases.
 
 ## Milestones
 v1 milestones, as built:
@@ -118,7 +126,7 @@ Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks
 - [x] M15 Curiosity (built unattended on the branch `m15-curiosity`, D-100; merged into `main` 2026-12-09 with the code review's fixes, D-101)
 
 Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
-- [ ] M16 All inputs and bulk import
+- [ ] M16 All inputs and bulk import (built on `m16-inputs`, D-102; for the owner's review; the backlog is the owner's to import)
 - [ ] M17 Analysis jobs
 - [ ] M18 Atlas views
 - [ ] M19 Export and restore
@@ -173,6 +181,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M16 All inputs and bulk import (branch `m16-inputs`, D-102)
+- [x] M16-T1: Importers for a folder of text or Markdown entries, a folder of recordings and a claude.ai export (`backend/atlas/importers/`), one runner, `make import`. Idempotent; bulk by default.
+- [x] M16-T2: `ExtractionBatches` interface, Claude adapter and fake; a source marked `bulk` runs statements and concepts through batches and waits for them; batch calls marked and counted at half (migration 0028). No live or batch call made.
+- [x] M16-T3: Vocabulary version 6 with `test_data`; existing test-data sources moved to the kind and the flag removed (migration 0027).
+- [x] M16-T4: A recording can say it has up to three voices; the transcriber is told; the voice check asks which voice is the therapist when there are more than two.
+
+Done when the owner's backlog is in. The backlog is the owner's to import; Claude Code works on invented fixtures only.
 
 ### M15 Curiosity (branch `m15-curiosity`, D-100; merged 2026-12-09)
 - [x] M15-T1: Coverage measures over the graph, by life area, concept type and group (`graph/coverage.py`).
@@ -263,6 +279,14 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### M16 All inputs and bulk import (2026-12-09), branch `m16-inputs`, not merged
+- Built, one commit per task, in the order T3, T2, T1, T4 (T1 and T4 waited for the owner's answers): the source kind `test_data` in place of the metadata flag, vocabulary version 6, migration 0027 (T3); the `ExtractionBatches` interface with a Claude adapter and a fake, bulk runs of the statements and concepts stages through batches, batch calls marked and counted at half price, migration 0028 (T2); three importers and `make import` (T1); up to three voices in a recording (T4). Choices in D-102.
+- Done when ("the owner's backlog is in"): NOT met, and not Claude Code's to meet. What is shown instead, with invented archives and fake providers: each format is read, becomes sources, and reaches the atlas (`tests/test_importers.py`); importing twice makes nothing new; a bulk source reaches the same atlas as a direct one (`tests/test_bulk.py`).
+- Verified: `make verify` before every commit (last: 906 backend, 180 web); `make eval-fake` after the statements stage was restructured (every target met); `make e2e` on the scratch stack after T4 (23 passed).
+- Not verified: anything live. No live or batch provider call was made: the batch adapter has only met a stub of the SDK, and three voices have only met the fake transcriber and the fake model. The Claude export layout against a real export. Migration 0027's updates on rows of the old shape. `make import` itself was not run (it works on the development database by default); its command is exercised by tests through `main`. The bulk line on the source page and the three-voice check have component tests or none, no browser test.
+- Not built, with reasons in D-102: an importer in the web; a control in the web to choose bulk, and bulk on "Extract again"; batches for speaker roles and match decisions; cancelling a batch at the provider; naming who the third voice is; a fourth voice.
+- Departures from the plan: importers run from the command line; recordings are not imported as `archive`; T4 was built although no recording has a third voice today, on the owner's word that it must be possible.
+- For the owner: items 73 to 78 under "Needs the owner".
 ### Code review of M0 to M15 (2026-12-09), branch `m15-curiosity`, done unattended, merged into `main` on the owner's word
 - What it is: `docs/REVIEW_2026-12.md`. Five reviewers read the code by area; findings F-01 to F-65, most serious first, each with file and line, how it goes wrong, whether it was run or only read, and its status; what was not reviewed; and, for each of the twenty rules and each rule under `.claude/rules/`, what in the code holds it and what rests on a prompt or a convention.
 - The five most serious, all fixed: a second message sent while Ljós was answering was answered under the first message's safety verdict (F-01); a failed write of the cost record stopped a crisis script from being said (F-02); `make e2e` ran destructive browser tests against the development stack (F-03); a conversation whose source the owner deleted came back as a new source (F-04); a second commit after "Extract again" ignored the second review (F-05).
@@ -436,6 +460,13 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-09 (M16 All inputs and bulk import)
+- Done: M16-T3, T2, T1 and T4 on the branch `m16-inputs`, one commit each (D-102). The owner allowed Stage D before the Stage C gate opens. The opening message left the archive formats and the third-voice answer as template text, so T3 and T2 were built first and the owner was asked; the answers came during the session and T1 and T4 followed.
+- Verified by: `make verify` before every commit (last: 906 backend, 180 web); `make eval-fake`; `make e2e` on the scratch stack (23 passed). Test and scratch databases only. The development database and the running dev stack were not touched.
+- Live runs: none. No live or batch provider call was made.
+- Unfinished: nothing of T1 to T4. The backlog is not imported (the owner's). Not verified: see the milestone report.
+- Next: the owner's review of M16, then M17 Analysis jobs.
+
 ### 2026-12-09 (M15 Curiosity, then a code review of M0 to M15; unattended)
 - Done: M15-T1 to T5 on the branch `m15-curiosity`, one commit each, and its report (D-100). Then the review: `docs/REVIEW_2026-12.md` committed on its own with 64 findings; 32 fix commits, each prefixed "Review:" and each with a test that fails without it; one more finding (F-65) met and fixed on the way; the statuses committed last (D-101).
 - Where the review stands: 25 findings fixed, 9 fixed in part, 15 left because they need the owner's word, 16 not reached. The list is in the document under "Where it stands".
@@ -510,37 +541,11 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not verified: no live call in either milestone. Run `make migrate` (0013, 0014) on the development database before `make dev`; it was not touched.
 - Next: M9.
 
-### 2026-12-07 (M6-T5, unattended under D-089)
-- Done: M6-T5 on `m6-t5-tuning`. Statements prompt v2 and concepts prompt v3; `make eval NOTES=1`; the judge's cost counted; `make eval` and `make eval-fake` moved to the scratch database (D-090).
-- Live runs, all on the three invented fixtures and the scratch database, judged by Sonnet 5.5. Cost is extraction plus judge, at the prices in settings.
-
-  | Run | Statements and concepts by | Prompts | Statement recall | Concept recall | Concept precision | Status accuracy | Targets | Cost |
-  |---|---|---|---|---|---|---|---|---|
-  | Baseline 1 | Sonnet 5.5 | statements v1, concepts v2 | 93.5% | 81.8% | 90.3% | 88.9% | status missed | $0.26 |
-  | Baseline 2 | Sonnet 5.5 | v1, v2 | 93.5% | 81.8% | 87.9% | 88.9% | precision and status missed | $0.21 |
-  | Baseline 3 | Sonnet 5.5 | v1, v2 | 96.8% | 81.8% | 84.8% | 88.9% | precision and status missed | $0.20 |
-  | Concepts v3, 1 | Sonnet 5.5 | v1, v3 draft | 93.5% | 81.8% | 97.0% | 100% | all met | $0.26 |
-  | Concepts v3, 2 | Sonnet 5.5 | v1, v3 draft | 90.3% | 78.8% | 90.9% | 100% | recall missed | $0.21 |
-  | Concepts v3, 3 | Sonnet 5.5 | v1, v3 draft | 90.3% | 84.8% | 93.9% | 96.4% | all met | $0.20 |
-  | One fixture, for drop codes | Sonnet 5.5 | v1, v3 draft | | | | | not a full run | $0.09 |
-  | Statements v2, 1 | Sonnet 5.5 | v2, v3 draft | 96.8% | 87.9% | 91.4% | 96.6% | all met | $0.23 |
-  | Statements v2, 2 | Sonnet 5.5 | v2, v3 draft | 100% | 87.9% | 93.9% | 96.6% | all met | $0.22 |
-  | Statements v2, 3 | Sonnet 5.5 | v2, v3 draft | 100% | 93.9% | 92.1% | 100% | all met | $0.24 |
-  | Final 1 | Sonnet 5.5 | v2, v3 | 100% | 97.0% | 94.9% | 96.9% | all met | $0.28 |
-  | Final 2 | Sonnet 5.5 | v2, v3 | 100% | 93.9% | 91.7% | 96.8% | all met | $0.23 |
-  | Final 3 | Sonnet 5.5 | v2, v3 | 100% | 90.9% | 91.2% | 96.7% | all met | $0.22 |
-  | Haiku 1 | Haiku 5.5 | v2, v3 | 100% | 90.9% | 94.3% | 96.7% | all met | $0.09 |
-  | Haiku 2 | Haiku 5.5 | v2, v3 | 100% | 97.0% | 91.9% | 96.9% | all met | $0.09 |
-  | Haiku 3 | Haiku 5.5 | v2, v3 | | | | | did not finish: embedder 503 | $0.02 |
-  | Opus 1 | Opus 5.5 | v2, v3 | | | | | did not finish: embedder 503 | not counted |
-  | Opus, one fixture, for the error code | Opus 5.5 | v2, v3 | | | | | did not finish: embedder 503 | not counted |
-
-  Counted: $3.05. Not counted: the statements calls of the two Opus attempts and of two Haiku fixtures, which ran before the embedder failed; at most about $0.30 at the prices in settings. Three small diagnostic calls (two smoke checks, one embedding request for its status code) cost under a cent. Spent of the 15 dollars so far: about $3.35.
-- Verified by: `make verify` (336 backend, 74 web tests with the M7 work in the tree) and `make e2e-scratch`; `make eval-fake` on the scratch database.
-- Not verified: Opus and Fable with the new prompts; Haiku's third run. The "draft" rows of concepts v3 differ from the final file by one line (an intention is a Goal).
-- Next: M7.
-
 ## Known issues
+- A recording's third voice is tied to no person in the atlas; what only that voice said is a hypothesis (D-102, T4).
+- The Claude export importer follows a layout written from knowledge, not from a real export (item 75).
+- M16 (branch `m16-inputs`) needs `make migrate` to 0028. Migration 0027 changes rows: test-data sources move from `archive` to `test_data`. Its two updates have only run on empty test databases.
+- A bulk source can sit at "Extracting" for hours: one batch round per concepts window. Its limits are listed in D-102 (T2).
 - The review of 2026-12-09 left findings open: 15 that need the owner's word and 16 that were not reached (`docs/REVIEW_2026-12.md`, "Where it stands"). The ones most worth knowing while using the app: row-level security is not forced on the owner role (F-17); the safety check can hold a reply for eighteen seconds before it fails safe (F-24); a hypothesis is shown without its label on several screens (F-34); an expired session is not handled in the web (F-37).
 - A journal draft's permanent refusal (too long, for one) is tried again every five seconds while the editor is open, and its reason is not shown (what is left of F-30).
 - The local Postgres and MinIO are published on this machine only from the next time their containers are created; the running ones still listen on every interface (F-07).

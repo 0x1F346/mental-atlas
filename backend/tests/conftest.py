@@ -32,6 +32,7 @@ from atlas.providers.base import Providers  # noqa: E402
 from atlas.providers.fakes import (  # noqa: E402
     FakeBlobStore,
     FakeEmbedder,
+    FakeExtractionBatches,
     FakeExtractionModel,
     FakeImageReader,
     FakeTranscriber,
@@ -113,10 +114,12 @@ def audio_bytes(tmp_path_factory: pytest.TempPathFactory) -> bytes:
 @pytest.fixture
 def providers() -> Iterator[Providers]:
     """Fresh fake providers for each test, installed where the API and worker look."""
+    extraction = FakeExtractionModel(default_handlers())
     bundle = Providers(
         blobs=FakeBlobStore(),
         transcriber=FakeTranscriber(),
-        extraction=FakeExtractionModel(default_handlers()),
+        extraction=extraction,
+        batches=FakeExtractionBatches(extraction),
         embedder=FakeEmbedder(),
         turn_classifier=FakeTurnClassifier(),
         conversation=ScriptedConversationModel(),

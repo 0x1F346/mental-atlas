@@ -141,6 +141,10 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 1.0
     job_lease_seconds: int = 900
     job_max_attempts: int = 3
+    # Bulk extraction through the provider's batch interface: how long before a batch
+    # is asked about again, and how many batches one stage of one source may send.
+    batch_poll_seconds: float = 60.0
+    batch_max_rounds: int = 40
 
 
 @lru_cache

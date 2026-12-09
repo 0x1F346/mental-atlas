@@ -4371,6 +4371,17 @@
       },
       "SourceCreate": {
         "properties": {
+          "bulk": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk"
+          },
           "content_type": {
             "anyOf": [
               {
@@ -4441,6 +4452,19 @@
             "minLength": 1,
             "title": "Title",
             "type": "string"
+          },
+          "voices": {
+            "anyOf": [
+              {
+                "maximum": 3.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Voices"
           }
         },
         "required": [
@@ -4514,7 +4538,8 @@
           "journal",
           "archive",
           "chat",
-          "check_in"
+          "check_in",
+          "test_data"
         ],
         "title": "SourceKind",
         "type": "string"
@@ -4532,6 +4557,11 @@
               }
             ],
             "title": "Audio Media Id"
+          },
+          "bulk": {
+            "default": false,
+            "title": "Bulk",
+            "type": "boolean"
           },
           "created_at": {
             "format": "date-time",

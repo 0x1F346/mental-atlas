@@ -119,6 +119,7 @@ def test_review_mode_per_source_kind(signed_in: TestClient) -> None:
         "archive",
         "chat",
         "check_in",
+        "test_data",
     }
     changed = signed_in.put(f"{API}/settings", json={"review_modes": {"journal": "always"}})
     assert changed.json()["review_modes"]["journal"] == "always"

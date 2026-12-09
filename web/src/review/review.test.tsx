@@ -41,6 +41,7 @@ function windowDoc(more: Partial<ReviewWindow> = {}): ReviewWindow {
       id: 'src',
       kind: 'journal',
       title: 'Invented journal',
+      bulk: false,
       occurred_at: '2026-01-05T09:00:00Z',
       status: 'needs_review',
       language: null,

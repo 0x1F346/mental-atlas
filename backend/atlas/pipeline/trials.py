@@ -58,7 +58,7 @@ def start(
     label: str | None = None,
 ) -> Trial:
     """Queue a trial of `source` with the given models; slots left out take the defaults."""
-    if is_test_data(session, source):
+    if is_test_data(source):
         raise TrialRefused("nothing_to_extract", "Test data is not extracted by a model.")
     has_segments = session.scalar(
         select(func.count()).select_from(Segment).where(Segment.source_id == source.id)

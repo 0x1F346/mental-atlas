@@ -12,12 +12,26 @@ interface Props {
   onDone: () => void
 }
 
-/** Asks which voice is the owner. The only manual step in the pipeline. */
+const NO_THERAPIST = 'none'
+
+/**
+ * Asks which voice is the owner. The only manual step in the pipeline. With two voices
+ * in a session the other one is the therapist; with a third voice the owner also says
+ * which of the others is the therapist, or that none is.
+ */
 export default function SpeakerCheck({ source, speakers, required, onDone }: Props) {
   const audio = useRef<HTMLAudioElement>(null)
   const stopAt = useRef<number | null>(null)
   const current = speakers.find((speaker) => speaker.role === 'self')
   const [mine, setMine] = useState<string | null>(current?.id ?? null)
+  const knownTherapist = speakers.find((speaker) => speaker.role === 'therapist')
+  const [therapist, setTherapist] = useState<string | null>(
+    knownTherapist?.id ?? (current ? NO_THERAPIST : null),
+  )
+  // Only a session with more than two voices leaves the therapist open.
+  const asksTherapist = source.kind === 'therapy_session' && speakers.length > 2
+  const therapistChosen = therapist !== null && therapist !== mine
+  const unchanged = mine === current?.id && (!asksTherapist || therapist === (knownTherapist?.id ?? NO_THERAPIST))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -40,13 +54,16 @@ export default function SpeakerCheck({ source, speakers, required, onDone }: Pro
   }
 
   async function save() {
-    if (!mine) return
+    if (!mine || (asksTherapist && !therapistChosen)) return
     setBusy(true)
     setError(null)
     const others = speakers.filter((speaker) => speaker.id !== mine)
     const roles: Record<string, 'self' | 'therapist' | 'other'> = { [mine]: 'self' }
     others.forEach((speaker, index) => {
-      roles[speaker.id] = source.kind === 'therapy_session' && index === 0 ? 'therapist' : 'other'
+      const isTherapist = asksTherapist
+        ? speaker.id === therapist
+        : source.kind === 'therapy_session' && index === 0
+      roles[speaker.id] = isTherapist ? 'therapist' : 'other'
     })
     try {
       unwrap(
@@ -97,12 +114,38 @@ export default function SpeakerCheck({ source, speakers, required, onDone }: Pro
           )}
         </div>
       ))}
+      {asksTherapist && (
+        <fieldset className="stack">
+          <legend>Which voice is your therapist?</legend>
+          {speakers.map((speaker, index) => (
+            <label key={speaker.id} className="inline">
+              <input
+                type="radio"
+                name="therapist"
+                disabled={speaker.id === mine}
+                checked={therapist === speaker.id && speaker.id !== mine}
+                onChange={() => setTherapist(speaker.id)}
+              />
+              Voice {index + 1} is my therapist
+            </label>
+          ))}
+          <label className="inline">
+            <input
+              type="radio"
+              name="therapist"
+              checked={therapist === NO_THERAPIST}
+              onChange={() => setTherapist(NO_THERAPIST)}
+            />
+            None of them
+          </label>
+        </fieldset>
+      )}
       {error && (
         <p role="alert" className="error">
           {error}
         </p>
       )}
-      <button type="button" disabled={!mine || busy || (!required && mine === current?.id)} onClick={save}>
+      <button type="button" disabled={!mine || busy || (asksTherapist && !therapistChosen) || (!required && unchanged)} onClick={save}>
         {required ? 'Continue' : 'Swap voices and reprocess'}
       </button>
     </section>

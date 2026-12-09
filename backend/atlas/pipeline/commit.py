@@ -176,7 +176,7 @@ def proposal_runs(session: Session, source: Source) -> tuple[Run, Run, list[dict
     Test data has one import run holding both; extraction has a statements run and a
     concepts run. The drafts leave out statements the owner deleted since (rule 19).
     """
-    if is_test_data(session, source):
+    if is_test_data(source):
         run = latest_run(session, source.id, Stage.IMPORT)
         assert run.raw_output is not None
         return run, run, kept_drafts(session, run.id, run.raw_output["statements"])

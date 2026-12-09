@@ -1,5 +1,5 @@
 {
-  "vocabulary_version": 5,
+  "vocabulary_version": 6,
   "record_statements": {
     "name": "record_statements",
     "description": "Record the statements found in the current window of the transcript.",

@@ -12,6 +12,9 @@ from dataclasses import dataclass
 from typing import Protocol
 
 FAKE_PROVIDER = "fake"
+# A call answered through the provider's batch interface costs half, on every token
+# count (Anthropic's published batch price, checked 2026-12-09).
+BATCH_FACTOR = 0.5
 MILLION = 1_000_000
 HOUR_MS = 3_600_000
 
@@ -37,6 +40,8 @@ class Counted(Protocol):
     def audio_ms(self) -> int: ...
     @property
     def key_terms(self) -> bool: ...
+    @property
+    def batch(self) -> bool: ...
 
 
 @dataclass
@@ -66,6 +71,8 @@ def call_cost(call: Counted, prices: Prices) -> float | None:
         + call.cache_read_tokens * rates.get("cache_read", 0.0)
         + call.cache_write_tokens * rates.get("cache_write", 0.0)
     ) / MILLION
+    if call.batch:
+        tokens *= BATCH_FACTOR
     hourly = rates.get("audio_hour", 0.0)
     if call.key_terms:
         hourly += rates.get("key_terms_hour", 0.0)

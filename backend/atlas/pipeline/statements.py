@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 from atlas.db.ids import new_id
 from atlas.db.models import Run, Segment, Speaker
 from atlas.domain.generated.vocabulary import SourceKind, SpeakerRole, StatementKind
+from atlas.pipeline.bulk import call_all
 from atlas.pipeline.prompts import load_prompt, prompt_version
 from atlas.pipeline.quotes import locate_quote, overlap_ratio
 from atlas.pipeline.runner import StageContext
@@ -225,8 +226,33 @@ def statements_stage(ctx: StageContext) -> Outcome:
     chosen = ctx.models
     model, effort, fallbacks = chosen.statements, chosen.statements_effort, chosen.fallbacks
 
+    def request(ask: str, context: dict[str, Any], failed: list[dict[str, Any]]) -> ToolCall:
+        user = [TextBlock(ask)]
+        if failed:
+            user.append(
+                TextBlock(
+                    "These statements failed validation. Return corrected versions of "
+                    "those you can fix, with quotes copied exactly from the named "
+                    "segment, and leave out the rest.\n" + json.dumps(failed, indent=1)
+                )
+            )
+        return ToolCall(
+            model,
+            system,
+            user,
+            tool,
+            purpose="statements_repair" if failed else "statements",
+            context={**context, "failed": failed} if failed else context,
+            effort=effort,
+            fallbacks=fallbacks,
+        )
+
+    # The windows do not depend on each other: all are asked first, then one repair
+    # for each window that needs it. In a bulk run each of the two is one batch.
     first = segments[0].idx
-    for window in windows(len(segments), first=first):
+    spans = windows(len(segments), first=first)
+    asks: list[tuple[str, dict[str, Any]]] = []
+    for window in spans:
         view = segments[window.start - first : window.end - first]
         context = {
             "segments": [{"handle": s.handle, "role": s.role, "text": s.text} for s in view],
@@ -236,66 +262,56 @@ def statements_stage(ctx: StageContext) -> Outcome:
             f"Window: segments {view[0].handle} to {view[-1].handle}. "
             "Record the statements whose quotes lie in these segments."
         )
-        result = ctx.providers.extraction.call(
-            ToolCall(
-                model,
-                system,
-                [TextBlock(ask)],
-                tool,
-                purpose="statements",
-                context=context,
-                effort=effort,
-                fallbacks=fallbacks,
-            )
-        )
-        add_usage(usage, result.usage)
-        raw_calls.append({"window": [window.start, window.end], "output": result.data})
+        asks.append((ask, context))
+    extraction = ctx.providers.extraction
+    results = call_all(extraction, [request(ask, context, []) for ask, context in asks])
 
+    accepted: list[list[StatementDraft]] = []
+    failures: list[list[dict[str, Any]]] = []
+    for window, result in zip(spans, results, strict=True):
+        add_usage(usage, result.usage)
+        good: list[StatementDraft] = []
         failed: list[dict[str, Any]] = []
         proposed = result.data.get("statements", [])
         for item in proposed if isinstance(proposed, list) else []:
             checked = validate_statement(item, by_handle, window)
             if isinstance(checked, StatementDraft):
-                drafts.append(checked)
+                good.append(checked)
             elif checked != "malformed":
                 failed.append({"statement": item, "error": checked})
             else:
                 dropped[checked] = dropped.get(checked, 0) + 1
+        accepted.append(good)
+        failures.append(failed)
 
-        if failed:
-            # One repair attempt; whatever still fails is dropped and counted.
-            repair = ctx.providers.extraction.call(
-                ToolCall(
-                    model,
-                    system,
-                    [
-                        TextBlock(ask),
-                        TextBlock(
-                            "These statements failed validation. Return corrected versions of "
-                            "those you can fix, with quotes copied exactly from the named "
-                            "segment, and leave out the rest.\n" + json.dumps(failed, indent=1)
-                        ),
-                    ],
-                    tool,
-                    purpose="statements_repair",
-                    context={**context, "failed": failed},
-                    effort=effort,
-                    fallbacks=fallbacks,
-                )
-            )
-            add_usage(usage, repair.usage)
-            raw_calls.append({"window": [window.start, window.end], "repair": repair.data})
-            fixed = repair.data.get("statements", [])
-            fixed_count = 0
-            for item in fixed if isinstance(fixed, list) else []:
-                checked = validate_statement(item, by_handle, window)
-                if isinstance(checked, StatementDraft):
-                    drafts.append(checked)
-                    fixed_count += 1
-            repaired += fixed_count
-            for failure in failed[fixed_count:]:
-                code = str(failure["error"])
-                dropped[code] = dropped.get(code, 0) + 1
+    # One repair attempt; whatever still fails is dropped and counted.
+    to_repair = [index for index, failed in enumerate(failures) if failed]
+    repairs = dict(
+        zip(
+            to_repair,
+            call_all(extraction, [request(*asks[i], failures[i]) for i in to_repair]),
+            strict=True,
+        )
+    )
+    for index, window in enumerate(spans):
+        raw_calls.append({"window": [window.start, window.end], "output": results[index].data})
+        drafts.extend(accepted[index])
+        repair = repairs.get(index)
+        if repair is None:
+            continue
+        add_usage(usage, repair.usage)
+        raw_calls.append({"window": [window.start, window.end], "repair": repair.data})
+        fixed = repair.data.get("statements", [])
+        fixed_count = 0
+        for item in fixed if isinstance(fixed, list) else []:
+            checked = validate_statement(item, by_handle, window)
+            if isinstance(checked, StatementDraft):
+                drafts.append(checked)
+                fixed_count += 1
+        repaired += fixed_count
+        for failure in failures[index][fixed_count:]:
+            code = str(failure["error"])
+            dropped[code] = dropped.get(code, 0) + 1
 
     unique = deduplicate(drafts)
     return Next(

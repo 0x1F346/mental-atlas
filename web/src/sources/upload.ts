@@ -7,6 +7,8 @@ interface FileSource {
   /** When it happened, as an ISO time. */
   occurredAt: string
   expectedNames?: string[]
+  /** How many voices the recording has, when it is not what its kind implies. */
+  voices?: number
   models?: ModelChoice
 }
 
@@ -27,6 +29,7 @@ export async function uploadSource(file: Blob, details: FileSource): Promise<Sou
         expected_names: details.expectedNames ?? [],
         content_type: contentType,
         models: details.models,
+        voices: details.voices,
       },
     }),
   )
