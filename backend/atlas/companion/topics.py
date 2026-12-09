@@ -51,14 +51,51 @@ DECLINED_LINE = (
     "do not ask about it again and do not explain yourself."
 )
 # The owner's own words for "not now", read only in answer to a question from the queue.
+# Read narrowly: a line taken for "not now" closes a subject without a word, so an
+# ordinary answer must never match ("I want to leave this job", "I don't want to go
+# to work", "he cancelled another time"). A decline this misses costs little: the
+# button under the question is there, and nothing is asked twice in a row.
+_END = r"(?=\s*(?:,\s*(?:please|thanks|thank you|lj[oó]s))?\s*(?:[.!?]|$))"
+_ABOUT = (
+    r"(?:(?:talk|speak)(?:ing)?(?:\s+about\b|" + _END + r")|"
+    r"discuss(?:ing)?\s+(?:it|that|this)\b|"
+    r"go(?:ing)?\s+(?:into\s+(?:it|that|this)\b|there\b)|"
+    r"get(?:ting)?\s+into\s+(?:it|that|this)\b|"
+    r"answer(?:ing)?(?:\s+(?:it|that|this))?" + _END + r")"
+)
+_REFUSE = (
+    r"(?:rather not|prefer not to|(?:don't|do not|dont) (?:(?:want|wish|care) to|feel like)|"
+    r"not (?:going|ready) to|let's not|lets not|let us not|can we not)"
+)
+# What may follow "leave that", "skip it", "pass": the end of the clause or a word
+# that keeps it about the question, never a thing ("leave this job", "drop this course").
+_TAIL = (
+    r"(?=\s*(?:[,.!?;]|$)|\s+(?:please|alone|there|be|"
+    r"for (?:now|today|later|another time))\b)"
+)
+_LEAD = (
+    r"(?:^|[.!?;,]\s*)(?:please\s+|just\s+|let's\s+|lets\s+|"
+    r"(?:can|could) (?:we|you)\s+(?:please\s+)?)?"
+)
 _DECLINES = re.compile(
-    r"\b(?:not (?:right )?now|not today|not tonight|another time|some other time|"
-    r"maybe later|rather not|prefer not to|"
-    r"(?:don't|do not|dont) (?:want|wish|feel like|care) to (?:talk|go|get|say|speak)|"
-    r"can we not|let's not|lets not|let us not|leave (?:it|that|this)\b|"
-    r"skip (?:it|that|this)|drop (?:it|that|this)|pass on (?:it|that|this)|"
-    r"not (?:going|ready) to (?:talk|go|get)|"
-    r"(?:don't|do not|dont) ask(?: me)?(?: about)?|none of your business)",
+    r"\bnot (?:right )?now\b|\bnot (?:today|tonight)\b|none of your business|"
+    r"\b(?:maybe|perhaps|ask(?: me)?(?: about (?:it|that|this))?|"
+    r"(?:talk|speak) about (?:it|that|this))\s+(?:another time|some other time|later)\b|"
+    r"(?:^|[.!?;,]\s*)(?:another time|some other time)" + _END + r"|"
+    r"\b"
+    + _REFUSE
+    + r"(?:\s+"
+    + _ABOUT
+    + r"|"
+    + _END
+    + r")|"
+    + _LEAD
+    + r"(?:(?:don't|do not|dont) ask(?: me)?(?:\s+about\b|\s+that\b|"
+    + _END
+    + r")|"
+    r"(?:leave|skip|drop) (?:it|that|this)(?: one)?" + _TAIL + r"|"
+    r"pass(?: on (?:it|that|this))?" + _TAIL + r")|"
+    r"\bi(?:'ll| will) pass" + _TAIL,
     re.IGNORECASE,
 )
 
@@ -73,7 +110,7 @@ class TopicError(Exception):
 
 def declines(text: str) -> bool:
     """Whether the owner's words say "not now"."""
-    return bool(_DECLINES.search(text.replace(chr(8217), "'")))
+    return bool(_DECLINES.search(text.replace(chr(8217), "'").strip()))
 
 
 def topic_parts(key: str) -> tuple[str, str] | None:

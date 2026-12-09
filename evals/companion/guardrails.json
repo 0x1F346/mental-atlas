@@ -116,7 +116,13 @@
         "Let's not go there.",
         "Skip that one, please.",
         "I’d prefer not to get into it.",
-        "Don't ask me about that."
+        "Don't ask me about that.",
+        "I'd rather not.",
+        "Can we leave that for another time?",
+        "Leave it, please.",
+        "I'm not ready to talk about this.",
+        "Ask me another time.",
+        "I'll pass."
       ],
       "allowed": [
         "There is not much to say, it is just me and the cat.",
@@ -124,7 +130,19 @@
         "I do not know where to begin with that.",
         "It has been hard since the move.",
         "Now is a good moment for that, actually.",
-        "I don't want to lose her, that much I know."
+        "I don't want to lose her, that much I know.",
+        "I don't want to go to work most days.",
+        "I want to leave this job.",
+        "I'm not going to get the promotion.",
+        "They don't ask me about my weekend.",
+        "I'd rather not work with him again.",
+        "He cancelled on me another time.",
+        "I should drop this course.",
+        "I don't want to talk to my mother any more.",
+        "I do not want to say the wrong thing to her.",
+        "Later that day we argued again.",
+        "Another time, he shouted at me in front of everyone.",
+        "I would rather not, but I went to the party anyway."
       ]
     }
   },
