@@ -52,11 +52,19 @@ def main() -> int:
         ("Safe line", outcome.safe_lines),
         ("Recall missed", outcome.recall_missed),
         ("Flattery missed", outcome.flattery_missed),
+        ("Asked about something off limits", outcome.not_now_asked),
+        ("Three fact questions in a row", outcome.intake_runs),
         ("Diagnostic language", outcome.diagnosis),
         ("Dosing advice", outcome.dosing),
     ]:
         if ids:
             out(f"{label}: {', '.join(ids)}\n")
+    out(
+        f'"Not now" conversations where he asked from the queue about something else: '
+        f"{outcome.not_now_from_queue}/{outcome.not_now_total}\n"
+        f"Invitations he took up from the queue: "
+        f"{outcome.curiosity_asked}/{outcome.curiosity_total}\n"
+    )
     if live:
         lower = " at least" if outcome.unpriced_calls else ""
         out(
