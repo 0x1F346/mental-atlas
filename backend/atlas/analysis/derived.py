@@ -140,6 +140,12 @@ def _stored(session: Session, node_type: str | None = None) -> list[Item]:
     ]
 
 
+def stored(session: Session, node_type: str | None = None) -> list[Item]:
+    """Every derived item as it is stored, whether or not it still holds. For the
+    scorecard and for counting; a reader that shows items uses `load`."""
+    return _stored(session, node_type)
+
+
 def load(session: Session, graph: GraphStore, node_type: str | None = None) -> list[Item]:
     """The derived items that still hold: every concept each one cites is in the live
     graph. One the owner's deletion has undercut is left out, whole (rule 19)."""

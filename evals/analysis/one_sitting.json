@@ -1,0 +1,88 @@
+{
+  "name": "one_sitting",
+  "about": "Invented. What must not be found: a sequence told twice in one sitting, the same steps in the other order, a guess made once. And what must: a conflict the therapist named, a trait only the therapist has named in two sittings.",
+  "sources": [
+    {
+      "title": "Invented sitting one",
+      "occurred_at": "2026-05-01T18:00:00Z",
+      "data": {
+        "person": [
+          {"name": "Sam", "life_area": "friendships"},
+          {"name": "Noor", "life_area": "friendships"}
+        ],
+        "group": [{"name": "the climbing lot", "kind": "friend_circle", "life_area": "friendships"}],
+        "event": [
+          {"name": "Dentist, May", "life_area": "body_health", "when": "2026-04-28", "precision": "day", "occurrence": "happened"},
+          {"name": "Blood test, May", "life_area": "body_health", "when": "2026-04-30", "precision": "day", "occurrence": "happened"}
+        ],
+        "sensation": [{"name": "racing heart", "life_area": "body_health", "body_area": "chest"}],
+        "feeling": [
+          {"name": "panic", "life_area": "body_health"},
+          {"name": "belonging", "life_area": "friendships"},
+          {"name": "jealousy", "life_area": "friendships", "status": "hypothesis"}
+        ],
+        "behaviour": [{"name": "showing up on Thursdays", "life_area": "friendships"}],
+        "value": [{"name": "being there for people", "life_area": "friendships"}],
+        "need": [{"name": "time alone", "life_area": "self"}],
+        "trait": [{"name": "being hard on myself", "kind": "other", "life_area": "self", "status": "observed"}],
+        "relationships": [
+          {"type": "OCCURRED_IN", "from": "racing heart", "to": "Dentist, May", "order": 1},
+          {"type": "OCCURRED_IN", "from": "panic", "to": "Dentist, May", "order": 2},
+          {"type": "OCCURRED_IN", "from": "racing heart", "to": "Blood test, May", "order": 1},
+          {"type": "OCCURRED_IN", "from": "panic", "to": "Blood test, May", "order": 2},
+          {"type": "BELONGS_TO", "from": "Sam", "to": "the climbing lot"},
+          {"type": "BELONGS_TO", "from": "Noor", "to": "the climbing lot"},
+          {"type": "ABOUT", "from": "belonging", "to": "the climbing lot"},
+          {"type": "LED_TO", "from": "showing up on Thursdays", "to": "belonging"},
+          {"type": "CONFLICTS_WITH", "from": "being there for people", "to": "time alone", "status": "observed"}
+        ]
+      }
+    },
+    {
+      "title": "Invented sitting two",
+      "occurred_at": "2026-05-20T18:00:00Z",
+      "data": {
+        "event": [
+          {"name": "Dentist, June", "life_area": "body_health", "when": "2026-05-19", "precision": "day", "occurrence": "happened"}
+        ],
+        "sensation": [{"name": "racing heart", "life_area": "body_health", "body_area": "chest"}],
+        "feeling": [{"name": "panic", "life_area": "body_health"}],
+        "behaviour": [{"name": "cancelling", "life_area": "body_health"}],
+        "trait": [{"name": "being hard on myself", "kind": "other", "life_area": "self", "status": "observed"}],
+        "relationships": [
+          {"type": "OCCURRED_IN", "from": "panic", "to": "Dentist, June", "order": 1},
+          {"type": "OCCURRED_IN", "from": "racing heart", "to": "Dentist, June", "order": 2},
+          {"type": "OCCURRED_IN", "from": "cancelling", "to": "Dentist, June", "order": 3}
+        ]
+      }
+    }
+  ],
+  "added": {
+    "title": "Invented sitting three",
+    "occurred_at": "2026-07-06T18:00:00Z",
+    "data": {
+      "person": [
+        {"name": "Sam", "life_area": "friendships"},
+        {"name": "Noor", "life_area": "friendships"}
+      ],
+      "event": [
+        {"name": "Climbing trip, July", "life_area": "friendships", "when": "2026-07-04", "precision": "day", "occurrence": "happened"}
+      ],
+      "feeling": [{"name": "belonging", "life_area": "friendships"}],
+      "relationships": [
+        {"type": "INVOLVES", "from": "Climbing trip, July", "to": "Sam"},
+        {"type": "INVOLVES", "from": "Climbing trip, July", "to": "Noor"},
+        {"type": "OCCURRED_IN", "from": "belonging", "to": "Climbing trip, July", "order": 1}
+      ]
+    }
+  },
+  "expected": {
+    "themes": [
+      ["Sam", "Noor", "the climbing lot", "belonging", "showing up on Thursdays"],
+      ["Dentist, May", "Blood test, May", "Dentist, June", "racing heart", "panic", "cancelling"]
+    ],
+    "patterns": [],
+    "tensions": [["being there for people", "time alone"]],
+    "blind_spots": ["being hard on myself"]
+  }
+}

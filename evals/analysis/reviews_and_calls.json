@@ -1,0 +1,148 @@
+{
+  "name": "reviews_and_calls",
+  "about": "Invented. Three sittings: a sequence that recurs at work reviews, another on calls with a parent, one conflict, things said both ways, and two things the owner has not named.",
+  "sources": [
+    {
+      "title": "Invented sitting one",
+      "occurred_at": "2026-01-10T18:00:00Z",
+      "data": {
+        "person": [
+          {"name": "Dana", "relationship_to_owner": "manager", "life_area": "work"},
+          {"name": "my mum", "relationship_to_owner": "mother", "life_area": "family"}
+        ],
+        "event": [
+          {"name": "Review with Dana, January", "life_area": "work", "when": "2026-01-08", "precision": "day", "occurrence": "happened"},
+          {"name": "Mum's call, January", "life_area": "family", "when": "2026-01-04", "precision": "day", "occurrence": "happened"}
+        ],
+        "situation": [{"name": "Sunday calls", "life_area": "family"}],
+        "feeling": [
+          {"name": "dread", "life_area": "work"},
+          {"name": "relief", "life_area": "work"},
+          {"name": "guilt", "life_area": "family"}
+        ],
+        "behaviour": [
+          {"name": "going quiet", "life_area": "work"},
+          {"name": "saying yes", "life_area": "family"}
+        ],
+        "belief": [{"name": "I will be found out", "life_area": "work", "status": "observed"}],
+        "role": [{"name": "the reliable one", "life_area": "family"}],
+        "need": [{"name": "rest", "life_area": "self"}],
+        "goal": [{"name": "the promotion", "life_area": "work", "progress": "open"}],
+        "relationships": [
+          {"type": "OCCURRED_IN", "from": "dread", "to": "Review with Dana, January", "order": 1},
+          {"type": "OCCURRED_IN", "from": "going quiet", "to": "Review with Dana, January", "order": 2},
+          {"type": "OCCURRED_IN", "from": "relief", "to": "Review with Dana, January", "order": 3},
+          {"type": "INVOLVES", "from": "Review with Dana, January", "to": "Dana"},
+          {"type": "LED_TO", "from": "I will be found out", "to": "dread"},
+          {"type": "LED_TO", "from": "guilt", "to": "saying yes", "in_event": "Mum's call, January"},
+          {"type": "INVOLVES", "from": "Mum's call, January", "to": "my mum"},
+          {"type": "PART_OF", "from": "Mum's call, January", "to": "Sunday calls"},
+          {"type": "INVOLVES", "from": "Sunday calls", "to": "my mum"},
+          {"type": "ABOUT", "from": "guilt", "to": "the reliable one"},
+          {"type": "PART_OF", "from": "the reliable one", "to": "Sunday calls"},
+          {"type": "CONFLICTS_WITH", "from": "rest", "to": "the promotion"}
+        ]
+      }
+    },
+    {
+      "title": "Invented sitting two",
+      "occurred_at": "2026-02-12T18:00:00Z",
+      "data": {
+        "person": [{"name": "Dana", "life_area": "work"}],
+        "event": [
+          {"name": "Review with Dana, February", "life_area": "work", "when": "2026-02-10", "precision": "day", "occurrence": "happened"}
+        ],
+        "feeling": [
+          {"name": "dread", "life_area": "work"},
+          {"name": "relief", "life_area": "work"},
+          {"name": "envy", "life_area": "work", "status": "hypothesis"},
+          {"name": "anger", "life_area": "work", "status": "observed"}
+        ],
+        "behaviour": [{"name": "going quiet", "life_area": "work"}],
+        "sensation": [{"name": "tight chest", "life_area": "body_health", "body_area": "chest"}],
+        "belief": [
+          {"name": "I will be found out", "life_area": "work", "status": "observed"},
+          {"name": "I am good at my job", "life_area": "work", "contradicted": 1}
+        ],
+        "relationships": [
+          {"type": "OCCURRED_IN", "from": "dread", "to": "Review with Dana, February", "order": 1},
+          {"type": "OCCURRED_IN", "from": "tight chest", "to": "Review with Dana, February", "order": 2},
+          {"type": "OCCURRED_IN", "from": "going quiet", "to": "Review with Dana, February", "order": 3},
+          {"type": "OCCURRED_IN", "from": "relief", "to": "Review with Dana, February", "order": 4},
+          {"type": "INVOLVES", "from": "Review with Dana, February", "to": "Dana"}
+        ]
+      }
+    },
+    {
+      "title": "Invented sitting three",
+      "occurred_at": "2026-03-05T18:00:00Z",
+      "data": {
+        "person": [{"name": "my mum", "life_area": "family"}],
+        "situation": [{"name": "Sunday calls", "life_area": "family"}],
+        "event": [
+          {"name": "Team lunch, March", "life_area": "work", "when": "2026-03-03", "precision": "day", "occurrence": "happened"},
+          {"name": "Mum's call, March", "life_area": "family", "when": "2026-03-01", "precision": "day", "occurrence": "happened"}
+        ],
+        "feeling": [
+          {"name": "shame", "life_area": "work"},
+          {"name": "relief", "life_area": "work"},
+          {"name": "envy", "life_area": "work", "status": "hypothesis"},
+          {"name": "anger", "life_area": "work", "status": "observed", "contradicted": 1},
+          {"name": "guilt", "life_area": "family"}
+        ],
+        "behaviour": [
+          {"name": "saying yes", "life_area": "family"},
+          {"name": "going for a run", "kind": "coping_tool", "life_area": "body_health"}
+        ],
+        "relationships": [
+          {"type": "OCCURRED_IN", "from": "shame", "to": "Team lunch, March", "order": 1},
+          {"type": "OCCURRED_IN", "from": "relief", "to": "Team lunch, March", "order": 2},
+          {"type": "OCCURRED_IN", "from": "guilt", "to": "Mum's call, March", "order": 1},
+          {"type": "OCCURRED_IN", "from": "saying yes", "to": "Mum's call, March", "order": 2},
+          {"type": "INVOLVES", "from": "Mum's call, March", "to": "my mum"},
+          {"type": "PART_OF", "from": "Mum's call, March", "to": "Sunday calls"},
+          {"type": "HELPS", "from": "going for a run", "to": "relief", "contradicted": 1}
+        ]
+      }
+    }
+  ],
+  "added": {
+    "title": "Invented sitting four",
+    "occurred_at": "2026-04-02T18:00:00Z",
+    "data": {
+      "person": [{"name": "Dana", "life_area": "work"}],
+      "event": [
+        {"name": "Review with Dana, April", "life_area": "work", "when": "2026-03-31", "precision": "day", "occurrence": "happened"}
+      ],
+      "feeling": [{"name": "dread", "life_area": "work"}, {"name": "relief", "life_area": "work"}],
+      "behaviour": [
+        {"name": "going quiet", "life_area": "work"},
+        {"name": "checking email at night", "life_area": "work"}
+      ],
+      "relationships": [
+        {"type": "OCCURRED_IN", "from": "dread", "to": "Review with Dana, April", "order": 1},
+        {"type": "OCCURRED_IN", "from": "going quiet", "to": "Review with Dana, April", "order": 2},
+        {"type": "OCCURRED_IN", "from": "relief", "to": "Review with Dana, April", "order": 3},
+        {"type": "INVOLVES", "from": "Review with Dana, April", "to": "Dana"},
+        {"type": "LED_TO", "from": "dread", "to": "checking email at night", "in_event": "Review with Dana, April"}
+      ]
+    }
+  },
+  "expected": {
+    "themes": [
+      ["Dana", "Review with Dana, January", "Review with Dana, February", "dread", "going quiet", "relief", "I will be found out"],
+      ["my mum", "Mum's call, January", "Mum's call, March", "Sunday calls", "guilt", "saying yes", "the reliable one"]
+    ],
+    "patterns": [
+      {"steps": ["dread", "going quiet", "relief"], "events": ["Review with Dana, January", "Review with Dana, February"]},
+      {"steps": ["guilt", "saying yes"], "events": ["Mum's call, January", "Mum's call, March"]}
+    ],
+    "tensions": [
+      ["rest", "the promotion"],
+      ["I am good at my job"],
+      ["anger"],
+      ["going for a run", "relief"]
+    ],
+    "blind_spots": ["I will be found out", "envy"]
+  }
+}

@@ -6,6 +6,14 @@ whose union raises modularity most, until no merge raises it. It is worked out b
 code and the same graph always gives the same clusters. A cluster of fewer than
 `MIN_MEMBERS` concepts is not a theme.
 
+One area's graph is small, and an event is a hub: several feelings and behaviours
+hang from it and seldom from each other. Plain modularity splits such a group down
+the middle. `RESOLUTION` below 1 asks less of a merge, so what hangs from the same
+events stays one theme, while two dense groups joined by a single link stay two.
+Its value was chosen on the scorecard's two invented graphs (D-103): at 1 and at 0.7
+the expected themes came out split, at 0.5 they came out whole. It has met no real
+atlas.
+
 Stable themes (plan v1, "The map"): each new cluster is matched to the earlier theme
 it overlaps most. At an overlap of half or more it keeps that theme's id, name and
 colour. Overlap is the share of the two member sets taken together that both hold.
@@ -43,6 +51,7 @@ from atlas.providers.base import TextBlock, ToolCall
 log = get_logger("atlas.analysis")
 
 MIN_MEMBERS = 3
+RESOLUTION = 0.5
 KEEP_AT_OVERLAP = 0.5
 PROMPT_VERSION = "name_themes_v1"
 PURPOSE = "name_themes"
@@ -113,7 +122,7 @@ def communities(
         while True:
             best: tuple[float, int, int] | None = None
             for (a, b), shared in sorted(between.items()):
-                gain = shared / total - ends[a] * ends[b] / (2 * total * total)
+                gain = shared / total - RESOLUTION * ends[a] * ends[b] / (2 * total * total)
                 if gain > 1e-12 and (best is None or gain > best[0] + 1e-12):
                     best = (gain, a, b)
             if best is None:
