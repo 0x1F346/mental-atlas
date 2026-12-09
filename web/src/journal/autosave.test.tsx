@@ -2,14 +2,14 @@ import { act, render } from '@testing-library/react'
 import { useLayoutEffect } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import { RETRY_DELAY_MS, SAVE_DELAY_MS, useAutosave } from './useAutosave'
+import { RETRY_DELAY_MS, SAVE_DELAY_MS, useAutosave, type Save } from './useAutosave'
 
 afterEach(() => {
   vi.useRealTimers()
 })
 
 /** Changes its value as soon as it is on the page, before any effect of the hook has run. */
-function Early({ save }: { save: (value: string) => Promise<void> }) {
+function Early({ save }: { save: Save<string> }) {
   const { state, change } = useAutosave<string>(save)
   useLayoutEffect(() => {
     change('typed at once')
@@ -23,7 +23,7 @@ test('a change made before the effects have run is still saved', async () => {
   const { getByRole } = render(<Early save={save} />)
   expect(getByRole('status')).toHaveTextContent('waiting')
   await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
-  expect(save).toHaveBeenCalledExactlyOnceWith('typed at once')
+  expect(save).toHaveBeenCalledExactlyOnceWith('typed at once', false)
   expect(getByRole('status')).toHaveTextContent('saved')
 })
 

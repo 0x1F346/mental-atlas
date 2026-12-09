@@ -14,6 +14,8 @@ const SAVE_WORDS: Record<SaveState, string> = {
 }
 
 type Draft = { body?: string; title?: string; occurred_at?: string }
+// Browsers finish a keepalive request only while such requests hold under 64 KiB in all.
+const KEEPALIVE_BYTES = 60_000
 
 /** One journal entry: the editor while it is a draft, the entry itself afterwards. */
 export default function EntryPage() {
@@ -96,8 +98,17 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
   }
 
   const save = useCallback(
-    async (draft: Draft) => {
-      unwrap(await api.PUT('/api/v1/journal/{entry_id}', { params: { path: { entry_id: entry.id } }, body: draft }))
+    async (draft: Draft, leaving: boolean) => {
+      // A plain request may be dropped when the page goes; one marked keepalive is
+      // finished by the browser, which takes such a request only when it is small.
+      const keepalive = leaving && new Blob([JSON.stringify(draft)]).size <= KEEPALIVE_BYTES
+      unwrap(
+        await api.PUT('/api/v1/journal/{entry_id}', {
+          params: { path: { entry_id: entry.id } },
+          body: draft,
+          keepalive,
+        }),
+      )
     },
     [entry.id],
   )
