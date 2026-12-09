@@ -11,7 +11,7 @@ const fixture = JSON.parse(
   readFileSync(path.resolve(here, '../../evals/fixtures/synthetic/journal_one.transcript.json'), 'utf8'),
 ) as { paragraphs: string[] }
 
-// Named to run last: it empties the whole space, and puts it back.
+// It empties the whole space and puts it back as it was, so it stands wherever it runs.
 let reviewModes: Awaited<ReturnType<typeof setReviewModes>> | null = null
 
 test.beforeEach(async ({ request }) => {

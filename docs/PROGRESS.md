@@ -3,10 +3,10 @@
 ## Now
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
-- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and now M16 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
-- Current task: none. M18 Atlas views (T1 to T5, D-104) was merged into `main` on 2026-12-09 on the owner's word. Not pushed.
-- Next step for Claude Code: M19 Export and restore (plan v2 section 11).
-- Next step for the owner: restart `make dev` to see M18 (no new migration); items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17). Then, as before: items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and M16 to M19 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
+- Current task: none. M19 Export and restore (T1 to T5, D-105) is built on the branch `m19-export` and stopped for the owner's review. Not merged, not pushed.
+- Next step for Claude Code: none until the owner has looked at M19. After that: M20 Therapy hub (plan v2 section 11), which is Stage E and past the Stage D gate; it needs the owner's word.
+- Next step for the owner: review M19 (items 94 to 103); to try it, `make migrate` (to 0030) and restart `make dev`. Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -115,6 +115,16 @@ In order. Nothing below has been done unless marked.
 91. A region now packs down to 6 map units between landmarks (from 14), and the map zooms past 600% when it is that crowded (D-104, T4). It changes nothing for a region with fewer than about 250 landmarks. Confirm, or ask for another answer to crowding (larger Self, for one).
 92. Decide whether the tray should do more than show: today an unsorted item can be read with its quotes; giving it a type or deleting it is not offered there (D-104, T3).
 93. Themes are not given to Ljós (only patterns, tensions and blind spots are). Say if they should be (D-104, T5).
+94. Review M19 on the branch `m19-export` and read D-105: every choice of T1 to T5. To try it on the dev stack: `make migrate` (to 0030), then restart `make dev`. Claude Code did not touch the development database or the running stack. It is all in Settings: Export, Restore from an export, Delete everything.
+95. Read the new wording, none of which the owner has seen: the four parts of Settings named above; the lines a refused restore gives (`web/src/settings/RestoreSection.tsx`); the three profiles' names and descriptions and the words for each status in a curated export's Markdown (`backend/atlas/export/profiles.py`: "stated: I have said this myself", "observed: my therapist has named this; I have not", "hypothesis: a guess the AI drew; nobody has said it").
+96. A full export is not encrypted and holds everything: what you deleted, the record of your edits, every recording. The newest one stays in the bucket until a later one takes its place or everything is deleted. Say if it should be removed once downloaded or after a time, or locked with a passphrase.
+97. "Delete everything" also removes the record of your edits and the log of exports, and keeps your sign-in. It does not reach an export you downloaded, your own backups and the bucket's earlier versions (30 days each), or what a provider has kept. Confirm, or say what should differ.
+98. A restore takes only an archive written at the same migration and vocabulary version. An older archive needs the code of its time first. Say if restoring across versions should be built before you rely on an archive as a backup; until then `make backup` stays the backup.
+99. The queue and sign-in sessions are not exported: work that was waiting is not in an archive, and a source that was half way through comes back half way and needs "Extract again".
+100. "No other people" in a curated export works by name: a concept or quote that names a person or group on your map, by name or other name, as a whole word, is left out. It does not catch someone described without their name, or a name that is not on the map. Read a curated export before you share it. Say if more is wanted; a check by a model would be a provider call.
+101. A curated export leaves out derived items (themes, patterns, tensions, blind spots), unsorted items, dates and evidence counts. Journeys and medication have no tables yet; their choice comes with M21 and M25. Say if any of the first should be in.
+102. There is no command for export or restore (v1 mentions one); both are done in the browser. Nothing was tried at real size: an archive with hours of recordings has only met a few invented bytes. The worker needs disk for the archive and one file beside it; a restore uploads the archive through the browser first.
+103. `CLAUDE.md` does not mention M19 (no new make command). Nothing to confirm unless you want the three new routes or the Settings parts named there.
 
 ## Milestones
 
@@ -155,7 +165,7 @@ Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more 
 - [x] M16 All inputs and bulk import (merged 2026-12-09, D-102; the backlog is the owner's to import)
 - [x] M17 Analysis jobs (merged 2026-12-09, D-103; T7 decided: rule 6 unchanged)
 - [x] M18 Atlas views (merged 2026-12-09, D-104)
-- [ ] M19 Export and restore
+- [x] M19 Export and restore (built on the branch `m19-export`, D-105; for the owner's review, not merged)
 
 Stage E. Therapy hub. Gate: one real session prepared with a brief.
 
@@ -215,6 +225,16 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M19 Export and restore (branch `m19-export`, D-105; for review)
+
+- [x] M19-T1: Full export: one zip with a manifest, one JSON Lines file per table, the vocabulary file and every file a row names; written by the worker from one snapshot; `exports` (migration 0030); `POST /exports`, `GET /exports`, `GET /exports/{id}`; "Export" in Settings.
+- [x] M19-T2: Restore into an empty space, all or nothing: `POST /imports`, `POST /imports/{id}/complete`; "Restore from an export" in Settings. The round-trip test covers every table and compares the rows.
+- [x] M19-T3: Three curated profiles, with no quotes and no other people unless chosen; built from six atlas tables and nothing else; every export a row of the log; `GET /export-profiles`.
+- [x] M19-T4: Delete everything: `POST /delete-everything` with the password again; every row and every file, the account kept; a browser test of export, delete everything and restore.
+- [x] M19-T5: Deleted rows, `review_decisions` and `item_edits` flagged in the full export's manifest and checked on restore; none in any curated export, tested for every profile and choice.
+
+Done when an export restores into an empty instance with matching row counts.
 
 ### M18 Atlas views (branch `m18-atlas-views`, D-104; merged 2026-12-09)
 
@@ -346,6 +366,21 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+
+### M19 Export and restore (2026-12-09), branch `m19-export`, for the owner's review
+
+- Built, one commit per task, T1 to T5: the full export and its log (T1, migration 0030); restore into an empty space (T2); curated profiles (T3); delete everything (T4); flags for what the owner deleted, rejected and changed, and their absence from curated exports (T5). Choices in D-105. No vocabulary change.
+- Done when ("an export restores into an empty instance with matching row counts"): met on invented data, three ways.
+  - `test_an_export_restores_into_an_empty_space_with_matching_rows`: a space with a row in every exported table (a test fails if a table has none) is exported, emptied and restored for another user. Every table has the same number of rows, and a second export from the restored space is the first one line for line, but for the user and the file keys. The three files are there under the new keys.
+  - `test_an_export_is_uploaded_and_restored_by_the_worker`: the same through `POST /imports` and the worker.
+  - In a browser on the scratch stack (`e2e/zz_export_restore.spec.ts`): Export everything, Download, a restore refused while the space holds something, a wrong password refused, Delete everything, Restore from the downloaded file; sources, landmarks and check-ins are what they were.
+  - Not met on the owner's data, which Claude Code does not read, nor on two separate databases: the "empty instance" of the tests is an emptied space in the same database, and in the browser test the same user after "Delete everything".
+- Verified: `make verify` before every commit (last: 1021 backend, 212 web); `make e2e` on the scratch stack (26 passed, one new); `make eval-fake`, `make eval-companion-fake` and `make eval-analysis-fake` after T5 (no row missed). Test and scratch databases only.
+- Not verified: anything at real size (an archive with hours of recordings; the upload of a large archive through a five-minute link; the worker's disk). Migration 0030 on the development database. A restore into a second database. How the four new parts of Settings look: no screen was looked at by eye, at any width; no screen reader. An archive written by one version and restored by another is refused by design and so was not tried.
+- Live runs: none. Nothing in M19 calls a provider.
+- Not built, with reasons in D-105: a command line; encryption; expiry of an archive; restore across versions; export or deletion of one tool's data; the journeys and medication choices (no tables yet).
+- Departures from the plan: `POST /imports` is two steps; routes beside the plan's three (`GET /exports`, `GET /export-profiles`, `POST /imports/{id}/complete`, `POST /delete-everything`); `exports` has six more columns; no import command (v1), only the routes (v2).
+- For the owner: items 94 to 103 under "Needs the owner".
 
 ### M18 Atlas views (2026-12-09), branch `m18-atlas-views`, merged into `main` on the owner's word
 
@@ -575,6 +610,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-09 (M19 Export and restore)
+
+- Done: M19-T1 to T5 on the branch `m19-export`, one commit each, then the records (D-105).
+- Verified by: `make verify` before every commit (last: 1021 backend, 212 web); `make e2e` on the scratch stack (26 passed); the three replayed scorecards. Test and scratch databases only. The development database and the running dev stack were not touched; migration 0030 has only run on test and scratch databases.
+- Live runs: none.
+- Seen: an empty JSON column is stored in two ways today, as nothing and as the JSON value null (`runs.raw_output`, `evidence.life_area_weights`), depending on whether the code set it. No query tells them apart except `pipeline/chat.py`, where both give the same answer. The export keeps the difference.
+- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
+- Not merged. Next: the owner's review of M19; then M20 Therapy hub, which is past the Stage D gate and needs the owner's word.
+
 ### 2026-12-09 (M18 Atlas views)
 
 - Done: M18-T1 to T5 on the branch `m18-atlas-views`, one commit each, then the records (D-104).
@@ -658,15 +702,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Fixed in passing: a race in the first talk-page test, which read the reply before it had finished arriving and failed once under load.
 - Not verified: see the M11 report.
 - Next: the owner's review; then M12.
-
-### 2026-12-07 (M10, unattended under D-089)
-
-- Done: M10 (D-094), merged into `main`.
-- Verified by: `make verify` (424 backend, 89 web) and `make e2e-scratch` (12 passed).
-- Live runs on the scratch database: `chat_one` six times (about $0.32 in all) and the four fixtures once ($0.33). The embedding provider answered again. Night's total so far about $4.00 of $15.
-- Mistake: one `alembic upgrade head` ran against the default database (see Known issues, first entry).
-- Not verified: see the M10 report.
-- Next: M11.
 
 ## Known issues
 
