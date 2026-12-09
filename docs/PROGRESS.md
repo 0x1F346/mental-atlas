@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and M16 to M19 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
-- Current task: none. M19 Export and restore (T1 to T5, D-105) is built on the branch `m19-export` and stopped for the owner's review. Not merged, not pushed.
-- Next step for Claude Code: none until the owner has looked at M19. After that: M20 Therapy hub (plan v2 section 11), which is Stage E and past the Stage D gate; it needs the owner's word.
-- Next step for the owner: review M19 (items 94 to 103); to try it, `make migrate` (to 0030) and restart `make dev`. Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: none. M19 Export and restore (T1 to T5, D-105) was merged into `main` on 2026-12-09 on the owner's word. Not pushed.
+- Next step for Claude Code: M20 Therapy hub (plan v2 section 11). It is Stage E, and the Stage D gate (one pattern card backed by two or more sources) has not opened: start it only on the owner's word, as M13 to M19 were.
+- Next step for the owner: `make migrate` (to 0030) and restart `make dev` to see M19; items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -115,7 +115,7 @@ In order. Nothing below has been done unless marked.
 91. A region now packs down to 6 map units between landmarks (from 14), and the map zooms past 600% when it is that crowded (D-104, T4). It changes nothing for a region with fewer than about 250 landmarks. Confirm, or ask for another answer to crowding (larger Self, for one).
 92. Decide whether the tray should do more than show: today an unsorted item can be read with its quotes; giving it a type or deleting it is not offered there (D-104, T3).
 93. Themes are not given to Ljós (only patterns, tensions and blind spots are). Say if they should be (D-104, T5).
-94. Review M19 on the branch `m19-export` and read D-105: every choice of T1 to T5. To try it on the dev stack: `make migrate` (to 0030), then restart `make dev`. Claude Code did not touch the development database or the running stack. It is all in Settings: Export, Restore from an export, Delete everything.
+94. M19 was merged on 2026-12-09 on the owner's word. Still open: read D-105, every choice of T1 to T5. To try it on the dev stack: `make migrate` (to 0030), then restart `make dev`. Claude Code did not touch the development database or the running stack. It is all in Settings: Export, Restore from an export, Delete everything.
 95. Read the new wording, none of which the owner has seen: the four parts of Settings named above; the lines a refused restore gives (`web/src/settings/RestoreSection.tsx`); the three profiles' names and descriptions and the words for each status in a curated export's Markdown (`backend/atlas/export/profiles.py`: "stated: I have said this myself", "observed: my therapist has named this; I have not", "hypothesis: a guess the AI drew; nobody has said it").
 96. A full export is not encrypted and holds everything: what you deleted, the record of your edits, every recording. The newest one stays in the bucket until a later one takes its place or everything is deleted. Say if it should be removed once downloaded or after a time, or locked with a passphrase.
 97. "Delete everything" also removes the record of your edits and the log of exports, and keeps your sign-in. It does not reach an export you downloaded, your own backups and the bucket's earlier versions (30 days each), or what a provider has kept. Confirm, or say what should differ.
@@ -165,7 +165,7 @@ Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more 
 - [x] M16 All inputs and bulk import (merged 2026-12-09, D-102; the backlog is the owner's to import)
 - [x] M17 Analysis jobs (merged 2026-12-09, D-103; T7 decided: rule 6 unchanged)
 - [x] M18 Atlas views (merged 2026-12-09, D-104)
-- [x] M19 Export and restore (built on the branch `m19-export`, D-105; for the owner's review, not merged)
+- [x] M19 Export and restore (merged 2026-12-09, D-105)
 
 Stage E. Therapy hub. Gate: one real session prepared with a brief.
 
@@ -226,7 +226,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
-### M19 Export and restore (branch `m19-export`, D-105; for review)
+### M19 Export and restore (branch `m19-export`, D-105; merged 2026-12-09)
 
 - [x] M19-T1: Full export: one zip with a manifest, one JSON Lines file per table, the vocabulary file and every file a row names; written by the worker from one snapshot; `exports` (migration 0030); `POST /exports`, `GET /exports`, `GET /exports/{id}`; "Export" in Settings.
 - [x] M19-T2: Restore into an empty space, all or nothing: `POST /imports`, `POST /imports/{id}/complete`; "Restore from an export" in Settings. The round-trip test covers every table and compares the rows.
@@ -367,7 +367,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Milestone reports
 
-### M19 Export and restore (2026-12-09), branch `m19-export`, for the owner's review
+### M19 Export and restore (2026-12-09), branch `m19-export`, merged into `main` on the owner's word
 
 - Built, one commit per task, T1 to T5: the full export and its log (T1, migration 0030); restore into an empty space (T2); curated profiles (T3); delete everything (T4); flags for what the owner deleted, rejected and changed, and their absence from curated exports (T5). Choices in D-105. No vocabulary change.
 - Done when ("an export restores into an empty instance with matching row counts"): met on invented data, three ways.
@@ -617,7 +617,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Live runs: none.
 - Seen: an empty JSON column is stored in two ways today, as nothing and as the JSON value null (`runs.raw_output`, `evidence.life_area_weights`), depending on whether the code set it. No query tells them apart except `pipeline/chat.py`, where both give the same answer. The export keeps the difference.
 - Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
-- Not merged. Next: the owner's review of M19; then M20 Therapy hub, which is past the Stage D gate and needs the owner's word.
+- Merged into `main` the same day on the owner's word (`make verify` on `main`: 1021 backend, 212 web); not pushed. Next: M20 Therapy hub, which is past the Stage D gate and needs the owner's word to start.
 
 ### 2026-12-09 (M18 Atlas views)
 
@@ -709,6 +709,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - With live providers the themes job makes one small naming call after a commit or a change by the owner whenever a theme has no name from the model yet. The naming prompt is a draft; it has met a live model only on the scorecard's two invented graphs, and nobody has read the names (items 81 and 82).
 - Theme clustering was tuned on the scorecard's own two small graphs (resolution 0.5, D-103). On a real atlas the themes may be too coarse or too fine.
 - M18 (merged into `main`) has no migration; a dev stack started before it must be restarted to serve it.
+- M19 (merged into `main`) adds migration 0030 (`exports`). The development database has not had it: until `make migrate` is run and `make dev` restarted, the Export part of Settings fails on the dev stack.
 - A soft-deleted concept hides the patterns, tensions and blind spots that cite it at once, on the map, in the lists and from Ljós; a deleted statement or source changes them only when the jobs have run again, a moment later. A theme loses the deleted member at once and is hidden when fewer than three are left.
 - A territory is a convex outline around its members and is not cut at its region's border, so a theme near a border can reach over it. Two themes whose members lie mixed together overlap. Not looked at by eye (D-104).
 - On a crowded map, names can still overlap each other: labels are chosen by evidence and zoom, not by room (D-104, T4). A landmark placed on top of another before M18-T4 stays a dot until `make relayout`.
