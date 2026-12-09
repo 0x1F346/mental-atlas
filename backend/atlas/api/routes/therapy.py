@@ -14,14 +14,22 @@ from sqlalchemy import select
 
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
-from atlas.api.routes.insights import InsightOut, insight_out
+from atlas.api.routes.insights import InsightOut, cited_out, insight_out
 from atlas.api.routes.map import GraphDep
-from atlas.db.models import HomeworkItem, Insight, Segment, Source, TherapyAppointment
+from atlas.db.models import (
+    HomeworkItem,
+    Insight,
+    Segment,
+    Source,
+    TherapyAppointment,
+    TherapyFlag,
+)
+from atlas.domain.generated.vocabulary import SpeakerRole
 from atlas.graph.store import GraphStore
 from atlas.insights import brief as brief_job
 from atlas.insights import runner as insights
 from atlas.logging import get_logger
-from atlas.therapy import appointments, homework
+from atlas.therapy import appointments, flags, homework
 from atlas.therapy.errors import TherapyError
 
 router = APIRouter(tags=["therapy"])
@@ -221,6 +229,137 @@ def write_brief(body: BriefText, db: DbDep, graph: GraphDep) -> BriefOut:
     except TherapyError as error:
         raise _refused(error) from error
     return _brief_out(db, graph, row)
+
+
+# --- Things to bring to therapy -----------------------------------------------------
+
+FlagKind = Literal["node", "edge", "statement", "derived", "insight"]
+
+
+class FlagPut(BaseModel):
+    target_kind: FlagKind
+    target_id: uuid.UUID
+    # For a line of a summary: which line, counted from 0.
+    part: int | None = Field(default=None, ge=0)
+    # Left out: the note on an existing flag is kept.
+    note: str | None = None
+
+
+class FlagEdit(BaseModel):
+    note: str | None = None
+    # True once it has been brought up: the flag leaves the list.
+    resolved: bool | None = None
+
+    @model_validator(mode="after")
+    def something(self) -> "FlagEdit":
+        if self.note is None and self.resolved is None:
+            raise ValueError("give a note or say it is done")
+        return self
+
+
+class FlagOut(BaseModel):
+    id: uuid.UUID
+    target_kind: FlagKind
+    target_id: uuid.UUID
+    part: int | None
+    # The owner's own words on why. Content: never logged.
+    note: str
+    created_at: datetime.datetime
+    # What it points at, as it is now: a concept's name, a quote, a summary's line.
+    text: str
+    status_line: str | None = None
+    is_hypothesis: bool = False
+    speaker_role: SpeakerRole | None = None
+    # Where to open it: a concept on the map, a line in a transcript, a session's page.
+    node_id: uuid.UUID | None = None
+    edge_id: uuid.UUID | None = None
+    source_id: uuid.UUID | None = None
+    segment_id: uuid.UUID | None = None
+
+
+class FlagList(BaseModel):
+    # Still to be brought up, oldest first. A flag on something deleted is not listed.
+    flags: list[FlagOut]
+
+
+def _flag_out(db: DbDep, graph: GraphStore, row: TherapyFlag, there: flags.Target) -> FlagOut:
+    out = FlagOut(
+        id=row.id,
+        target_kind=row.target_kind,
+        target_id=row.target_id,
+        part=row.part,
+        note=row.note,
+        created_at=row.created_at,
+        text="",
+    )
+    if there.paragraph is not None and there.insight is not None:
+        out.text = there.paragraph.text
+        out.is_hypothesis = there.paragraph.label == "hypothesis"
+        out.source_id = there.insight.source_id
+        return out
+    shown = cited_out(db, graph, list(there.refs))[there.refs[0]]
+    out.text, out.status_line, out.is_hypothesis = (
+        shown.text,
+        shown.status_line,
+        shown.is_hypothesis,
+    )
+    out.speaker_role, out.source_id, out.segment_id = (
+        shown.speaker_role,
+        shown.source_id,
+        shown.segment_id,
+    )
+    if row.target_kind == "node":
+        out.node_id = row.target_id
+    elif row.target_kind == "edge":
+        edge = graph.edge(row.target_id)
+        out.edge_id, out.node_id = row.target_id, edge.from_id if edge is not None else None
+    return out
+
+
+@router.get("/therapy/flags")
+def list_flags(db: DbDep, graph: GraphDep) -> FlagList:
+    return FlagList(
+        flags=[_flag_out(db, graph, row, there) for row, there in flags.open_flags(db, graph)]
+    )
+
+
+@router.put("/therapy/flags")
+def put_flag(body: FlagPut, auth: AuthDep, db: DbDep, graph: GraphDep) -> FlagOut:
+    """Flag one thing to bring to therapy. Flagging it again changes nothing but the
+    note, when one is given."""
+    try:
+        row = flags.put(
+            db,
+            graph,
+            auth.user_id,
+            kind=body.target_kind,
+            target_id=body.target_id,
+            part=body.part,
+            note=body.note,
+        )
+    except TherapyError as error:
+        raise _refused(error) from error
+    there = flags.target(db, graph, row.target_kind, row.target_id, row.part)
+    assert there is not None
+    log.info("therapy.flagged", flag_id=str(row.id), kind=row.target_kind)
+    return _flag_out(db, graph, row, there)
+
+
+@router.patch("/therapy/flags/{flag_id}", status_code=204)
+def edit_flag(flag_id: uuid.UUID, body: FlagEdit, db: DbDep) -> None:
+    try:
+        flags.change(db, flags.get(db, flag_id), note=body.note, resolved=body.resolved)
+    except TherapyError as error:
+        raise _refused(error) from error
+
+
+@router.delete("/therapy/flags/{flag_id}", status_code=204)
+def delete_flag(flag_id: uuid.UUID, db: DbDep) -> None:
+    try:
+        flags.remove(db, flags.get(db, flag_id))
+    except TherapyError as error:
+        raise _refused(error) from error
+    log.info("therapy.unflagged", flag_id=str(flag_id))
 
 
 # --- Homework -----------------------------------------------------------------

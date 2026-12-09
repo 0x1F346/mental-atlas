@@ -28,6 +28,7 @@ from atlas.db.models import (
     Statement,
     StatementReview,
     TherapyAppointment,
+    TherapyFlag,
     TopicPreference,
     Transcript,
     Trial,
@@ -198,6 +199,12 @@ def _add_the_rest(
                 due_on=NOW.date(),
                 state="proposed",
                 origin="intention",
+            ),
+            TherapyFlag(
+                user_id=user_id,
+                target_kind="statement",
+                target_id=statement.id,
+                note="An invented why.",
             ),
         ]
     )

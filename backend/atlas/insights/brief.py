@@ -33,8 +33,8 @@ from atlas.domain.generated.vocabulary import (
     Status,
 )
 from atlas.graph.store import GraphStore
-from atlas.insights.body import DERIVED, HOMEWORK, NODE, STATEMENT, Paragraph, Ref
-from atlas.therapy import homework
+from atlas.insights.body import DERIVED, EDGE, HOMEWORK, NODE, STATEMENT, Paragraph, Ref
+from atlas.therapy import flags, homework
 
 KIND = "session_brief"
 # The parts of a brief, in the order they are shown.
@@ -160,6 +160,52 @@ def open_homework(session: Session) -> list[Paragraph]:
     ]
 
 
+def _flag_words(graph: GraphStore, ref: Ref) -> tuple[str, str | None]:
+    """What a flagged thing is called in the brief, and its label when it is a guess
+    or an observation. A statement is shown by its quote, so it needs no name here."""
+    if ref.kind == NODE:
+        node = graph.node(ref.id)
+        if node is not None:
+            guess = node.status == Status.HYPOTHESIS.value
+            lead = "To bring up, a guess from what was said" if guess else "To bring up"
+            return f"{lead}: \u201c{node.name}\u201d.", Status.HYPOTHESIS.value if guess else None
+    if ref.kind == EDGE:
+        edge = graph.edge(ref.id)
+        first = graph.node(edge.from_id) if edge is not None else None
+        second = graph.node(edge.to_id) if edge is not None else None
+        if edge is not None and first is not None and second is not None:
+            guess = edge.status == Status.HYPOTHESIS.value
+            lead = "To bring up, a guess from what was said" if guess else "To bring up"
+            return (
+                f"{lead}: how \u201c{first.name}\u201d and \u201c{second.name}\u201d go together.",
+                Status.HYPOTHESIS.value if guess else None,
+            )
+    return "To bring up: something that was said.", None
+
+
+def flagged(session: Session, graph: GraphStore) -> list[Paragraph]:
+    """What the owner flagged to bring to therapy, oldest first, each with their note."""
+    found = {item.id: item for item in derived.load(session, graph)}
+    paragraphs = []
+    for flag, there in flags.open_flags(session, graph):
+        label: str | None
+        if there.paragraph is not None:
+            text = f"To bring up, from a session summary: {there.paragraph.text}"
+            label = there.paragraph.label
+        elif flag.target_kind == DERIVED:
+            item = found[flag.target_id]
+            what = FOUND_WORDS.get(item.type, "pattern")
+            guess = item.status == Status.HYPOTHESIS.value
+            lead = f"a possible {what}, a guess" if guess else f"a {what} seen in what was said"
+            text, label = f"To bring up, {lead}: {item.name}.", item.status
+        else:
+            text, label = _flag_words(graph, there.refs[0])
+        if flag.note:
+            text = f"{text} My note: {flag.note}"
+        paragraphs.append(Paragraph(text=text, cited=there.refs, section=FLAGGED, label=label))
+    return paragraphs
+
+
 def build(
     session: Session, graph: GraphStore, appointment: TherapyAppointment, now: datetime.datetime
 ) -> tuple[Period, list[Paragraph]]:
@@ -169,5 +215,6 @@ def build(
         *came_up(session, graph, span),
         *newly_found(session, graph, span),
         *open_homework(session),
+        *flagged(session, graph),
     ]
     return span, paragraphs

@@ -470,6 +470,10 @@ function stubJobs(answers: [number, unknown][]) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (request: Request) => {
+      // The panel also reads what is flagged for therapy; that is no part of the change.
+      if (request.url.endsWith('/therapy/flags')) {
+        return new Response(JSON.stringify({ flags: [] }), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
       calls.push(request.clone())
       const [status, body] = nth(answers, Math.min(calls.length - 1, answers.length - 1))
       return new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })

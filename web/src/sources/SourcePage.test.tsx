@@ -91,9 +91,11 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
 })
 
-afterEach(() => {
-  // Unmount first: a page still loading must not reach the real network.
+afterEach(async () => {
+  // Unmount first, and let a request already on its way finish against the stub:
+  // nothing may reach the real network.
   cleanup()
+  await new Promise((done) => setTimeout(done, 0))
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

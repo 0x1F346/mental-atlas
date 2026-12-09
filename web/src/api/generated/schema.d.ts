@@ -1310,6 +1310,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/therapy/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Flags */
+        get: operations["list_flags_api_v1_therapy_flags_get"];
+        /**
+         * Put Flag
+         * @description Flag one thing to bring to therapy. Flagging it again changes nothing but the
+         *     note, when one is given.
+         */
+        put: operations["put_flag_api_v1_therapy_flags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/therapy/flags/{flag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Flag */
+        delete: operations["delete_flag_api_v1_therapy_flags__flag_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Flag */
+        patch: operations["edit_flag_api_v1_therapy_flags__flag_id__patch"];
+        trace?: never;
+    };
     "/api/v1/topics": {
         parameters: {
             query?: never;
@@ -2285,6 +2325,80 @@ export interface components {
              */
             status: "queued" | "running" | "done" | "failed";
         };
+        /** FlagEdit */
+        FlagEdit: {
+            /** Note */
+            note?: string | null;
+            /** Resolved */
+            resolved?: boolean | null;
+        };
+        /** FlagList */
+        FlagList: {
+            /** Flags */
+            flags: components["schemas"]["FlagOut"][];
+        };
+        /** FlagOut */
+        FlagOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edge Id */
+            edge_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Hypothesis
+             * @default false
+             */
+            is_hypothesis: boolean;
+            /** Node Id */
+            node_id?: string | null;
+            /** Note */
+            note: string;
+            /** Part */
+            part: number | null;
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            speaker_role?: components["schemas"]["SpeakerRole"] | null;
+            /** Status Line */
+            status_line?: string | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "node" | "edge" | "statement" | "derived" | "insight";
+            /** Text */
+            text: string;
+        };
+        /** FlagPut */
+        FlagPut: {
+            /** Note */
+            note?: string | null;
+            /** Part */
+            part?: number | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "node" | "edge" | "statement" | "derived" | "insight";
+        };
         /**
          * GreetingOut
          * @description The return greeting, built from facts. It never says how long the owner was away.
@@ -2460,6 +2574,8 @@ export interface components {
         InsightParagraph: {
             /** Cited */
             cited: components["schemas"]["InsightCited"][];
+            /** Index */
+            index: number;
             /** Label */
             label: string | null;
             /** Section */
@@ -6851,6 +6967,130 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["BriefOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_flags_api_v1_therapy_flags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_flag_api_v1_therapy_flags_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_flag_api_v1_therapy_flags__flag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_flag_api_v1_therapy_flags__flag_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

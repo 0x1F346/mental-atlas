@@ -43,7 +43,7 @@ export default function BriefPage() {
       setBrief(found)
       if (found.pending) timer = setTimeout(load, POLL_MS)
     }
-    load()
+    load().catch(() => !cancelled && setError('Could not load the brief.'))
     return () => {
       cancelled = true
       clearTimeout(timer)
@@ -75,7 +75,17 @@ export default function BriefPage() {
       </main>
     )
   }
-  if (!brief) return <main className="page therapy-page" aria-busy="true" />
+  if (!brief) {
+    return (
+      <main className="page therapy-page" aria-busy={!error}>
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
+      </main>
+    )
+  }
 
   const when = formatWhen(brief.appointment.at)
   const paragraphs = brief.built?.paragraphs ?? []

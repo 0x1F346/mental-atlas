@@ -515,6 +515,20 @@ class HomeworkItem(Row):
     done_at: Mapped[datetime.datetime | None]
 
 
+class TherapyFlag(Row):
+    """The owner's mark on something to bring to therapy. It points at the thing and
+    copies none of it; `part` is the line, when the thing is a line of a summary."""
+
+    __tablename__ = "therapy_flags"
+
+    target_kind: Mapped[str]
+    target_id: Mapped[uuid.UUID]
+    part: Mapped[int | None]
+    # The owner's own words on why. Content: never logged.
+    note: Mapped[str] = mapped_column(default="", server_default="")
+    resolved_at: Mapped[datetime.datetime | None]
+
+
 class Insight(Row):
     """Something written for the owner from the atlas: a session's summary, the brief
     before a session (plan v2 section 6B). Derived: it is written under a run and goes

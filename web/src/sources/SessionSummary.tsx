@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap, type InsightParagraph, type SummaryState } from '../api/client'
+import BringToTherapy from '../therapy/BringToTherapy'
 
 const ROLE_LABELS = { self: 'Me', therapist: 'Therapist', other: 'Other' } as const
 const POLL_MS = 2000
@@ -26,7 +27,8 @@ export default function SessionSummary({ sourceId }: { sourceId: string }) {
       setState(result.data)
       if (result.data.pending) timer = setTimeout(load, POLL_MS)
     }
-    load()
+    // A summary that cannot be read is not shown; the page around it still works.
+    load().catch(() => undefined)
     return () => {
       cancelled = true
       clearTimeout(timer)
@@ -57,7 +59,7 @@ export default function SessionSummary({ sourceId }: { sourceId: string }) {
         rests on.
       </p>
       {paragraphs.map((paragraph, index) => (
-        <SummaryParagraph key={index} paragraph={paragraph} />
+        <SummaryParagraph key={index} paragraph={paragraph} insightId={summary?.id ?? ''} />
       ))}
       {heldBack > 0 && (
         <p className="muted" data-testid="summary-held-back">
@@ -86,7 +88,7 @@ export default function SessionSummary({ sourceId }: { sourceId: string }) {
   )
 }
 
-function SummaryParagraph({ paragraph }: { paragraph: InsightParagraph }) {
+function SummaryParagraph({ paragraph, insightId }: { paragraph: InsightParagraph; insightId: string }) {
   const count = paragraph.cited.length
   return (
     <div className="summary-paragraph">
@@ -109,6 +111,7 @@ function SummaryParagraph({ paragraph }: { paragraph: InsightParagraph }) {
           ))}
         </ul>
       </details>
+      {insightId && <BringToTherapy kind="insight" id={insightId} part={paragraph.index} name="this paragraph" />}
     </div>
   )
 }

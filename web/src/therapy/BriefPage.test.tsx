@@ -7,9 +7,11 @@ import { briefAsText, sectionsOf } from './brief'
 import BriefPage from './BriefPage'
 import { formatWhen } from './labels'
 
-afterEach(() => {
-  // Unmount first: a page still loading must not reach the real network.
+afterEach(async () => {
+  // Unmount first, and let a request already on its way finish against the stub:
+  // nothing may reach the real network.
   cleanup()
+  await new Promise((done) => setTimeout(done, 0))
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
@@ -26,18 +28,20 @@ function cited(kind: Cited['kind'], id: string, text: string, more: Partial<Cite
 const SAID: Partial<Cited> = { speaker_role: 'self', source_id: 's1', segment_id: 'g1' }
 const PARAGRAPHS: InsightParagraph[] = [
   {
+    index: 0,
     text: '“dread” came up twice.',
     section: 'since',
     label: null,
     cited: [cited('node', 'n1', 'dread'), cited('statement', 't1', 'Dread again on Sunday night.', SAID)],
   },
   {
+    index: 1,
     text: 'A possible tension, a guess: wanting rest and fearing it.',
     section: 'found',
     label: 'hypothesis',
     cited: [cited('derived', 'd1', 'wanting rest and fearing it', { is_hypothesis: true })],
   },
-  { text: 'Write down one thing each evening', section: 'homework', label: null, cited: [cited('homework', 'h1', 'Write down one thing each evening')] },
+  { index: 2, text: 'Write down one thing each evening', section: 'homework', label: null, cited: [cited('homework', 'h1', 'Write down one thing each evening')] },
 ]
 const BUILT = {
   id: 'i1',

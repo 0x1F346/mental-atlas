@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -6,7 +6,13 @@ import HomePage from '../home/HomePage'
 import { formatDay, formatWhen, fromLocalInput, toLocalInput } from './labels'
 import TherapyPage from './TherapyPage'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(async () => {
+  // Unmount first, and let a request already on its way finish against the stub:
+  // nothing may reach the real network.
+  cleanup()
+  await new Promise((done) => setTimeout(done, 0))
+  vi.unstubAllGlobals()
+})
 
 const AHEAD = new Date(Date.now() + 2 * 24 * 3600 * 1000).toISOString()
 const PAST = new Date(Date.now() - 9 * 24 * 3600 * 1000).toISOString()

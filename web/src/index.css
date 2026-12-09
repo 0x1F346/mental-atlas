@@ -4267,3 +4267,63 @@ a.line-chip:focus-visible {
   margin: 0.3rem 0 0;
   font-size: 0.9rem;
 }
+
+/* --- "Bring to therapy" and the list of what is flagged (M20-T6) ------------- */
+
+.bring {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+button.bring-button {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+button.bring-button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent-line);
+}
+
+button.bring-button.flagged {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.panel-bring {
+  margin: 0.25rem 0 0;
+  padding: 0 1.25rem;
+}
+
+.derived-card .bring,
+.summary-paragraph .bring,
+.noted-item .bring {
+  margin-top: 0.5rem;
+}
+
+.flag-kind {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.flag-kind .tag {
+  margin-left: 0.5rem;
+}
+
+.flag-text {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.flag-open {
+  margin-left: 0.25rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}

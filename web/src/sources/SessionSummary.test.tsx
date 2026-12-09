@@ -4,9 +4,11 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import SessionSummary from './SessionSummary'
 
-afterEach(() => {
-  // Unmount first: a summary still loading must not reach the real network.
+afterEach(async () => {
+  // Unmount first, and let a request already on its way finish against the stub:
+  // nothing may reach the real network.
   cleanup()
+  await new Promise((done) => setTimeout(done, 0))
   vi.unstubAllGlobals()
 })
 
@@ -35,12 +37,15 @@ const SUMMARY = {
   held_back: 0,
   paragraphs: [
     {
+      index: 0,
       text: 'You talked about sleeping badly.',
       section: null,
       label: null,
       cited: [cited('t1', 'self', 'I slept badly all week.'), cited('t3', 'self', 'It was a long week.')],
     },
     {
+      // Its place among the stored paragraphs: the one before it is held back.
+      index: 2,
       text: 'Your therapist observed that you seem worn down.',
       section: null,
       label: null,
@@ -49,14 +54,24 @@ const SUMMARY = {
   ],
 }
 
+/** What was flagged for therapy in the test that is running. */
+const flagged: object[] = []
+
 /** Answer the summary route with each state in turn (the last one repeats), and keep what was sent. */
 function stub(...states: object[]) {
   const sent: string[] = []
+  flagged.length = 0
   let reads = 0
   vi.stubGlobal(
     'fetch',
     vi.fn(async (request: Request) => {
-      sent.push(`${request.method} ${new URL(request.url).pathname.replace('/api/v1', '')}`)
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      if (path === '/therapy/flags') {
+        if (request.method === 'PUT') flagged.push((await request.json()) as object)
+        const body = request.method === 'PUT' ? { id: 'f1', ...flagged[flagged.length - 1] } : { flags: [] }
+        return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
+      sent.push(`${request.method} ${path}`)
       const state = request.method === 'POST' ? { summary: null, pending: true } : states[Math.min(reads++, states.length - 1)]
       return new Response(JSON.stringify(state), {
         status: request.method === 'POST' ? 202 : 200,
@@ -143,4 +158,17 @@ test('a refusal to queue is said', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Write a summary' }))
 
   expect(await screen.findByRole('alert')).toHaveTextContent('The summary could not be asked for.')
+})
+
+test('a paragraph is flagged for therapy by its place in the stored summary', async () => {
+  stub({ summary: SUMMARY, pending: false })
+  show()
+
+  const buttons = await screen.findAllByRole('button', { name: 'Bring to therapy: this paragraph' })
+  expect(buttons).toHaveLength(2)
+  await waitFor(() => expect(buttons[1]).toBeEnabled())
+  fireEvent.click(buttons[1] as HTMLElement)
+
+  await waitFor(() => expect(flagged).toEqual([{ target_kind: 'insight', target_id: 'i1', part: 2 }]))
+  expect(await screen.findByRole('button', { name: 'Flagged for therapy: this paragraph' })).toBeInTheDocument()
 })

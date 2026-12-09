@@ -5,6 +5,7 @@ import { api, unwrap, type Appointment, type Homework, type Source } from '../ap
 import { Icon } from '../icons'
 import { formatDate, formatTime, STATUS_LABELS } from '../sources/labels'
 import Appointments from './Appointments'
+import FlagList from './FlagList'
 import HomeworkList from './HomeworkList'
 
 interface Hub {
@@ -50,6 +51,7 @@ export default function TherapyPage() {
       {hub && (
         <>
           <Appointments appointments={hub.appointments} sessions={hub.sessions} onChange={refresh} />
+          <FlagList />
           <HomeworkList homework={hub.homework} onChange={refresh} />
           <section aria-labelledby="sessions-heading" className="therapy-section">
             <h2 id="sessions-heading">Sessions</h2>

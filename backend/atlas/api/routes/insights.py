@@ -53,6 +53,8 @@ class InsightCited(BaseModel):
 
 
 class InsightParagraph(BaseModel):
+    # Its place among the stored paragraphs, held-back ones counted: what a flag names.
+    index: int
     text: str
     section: str | None
     # `hypothesis` or `observed` when the paragraph is a claim nobody stated.
@@ -149,7 +151,9 @@ def cited_out(db: Session, graph: GraphStore, refs: list[Ref]) -> dict[Ref, Insi
 def insight_out(db: Session, graph: GraphStore, insight: Insight) -> InsightOut:
     paragraphs: list[Paragraph] = body.from_json(insight.body)
     shown = cited_out(db, graph, body.all_cited(paragraphs))
-    visible = [p for p in paragraphs if all(ref in shown for ref in p.cited)]
+    visible = [
+        (index, p) for index, p in enumerate(paragraphs) if all(ref in shown for ref in p.cited)
+    ]
     run = db.get(Run, insight.run_id)
     return InsightOut(
         id=insight.id,
@@ -161,9 +165,13 @@ def insight_out(db: Session, graph: GraphStore, insight: Insight) -> InsightOut:
         model=run.model if run is not None else None,
         paragraphs=[
             InsightParagraph(
-                text=p.text, section=p.section, label=p.label, cited=[shown[r] for r in p.cited]
+                index=index,
+                text=p.text,
+                section=p.section,
+                label=p.label,
+                cited=[shown[r] for r in p.cited],
             )
-            for p in visible
+            for index, p in visible
         ],
         held_back=len(paragraphs) - len(visible),
     )
