@@ -10,13 +10,14 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from sqlalchemy import DateTime, delete, func, literal, or_, select, update
+from sqlalchemy import DateTime, delete, func, insert, literal, or_, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db.live import all_rows
 from atlas.db.models import (
     Edge,
     Evidence,
+    ItemEdit,
     LifeArea,
     MediaFile,
     Node,
@@ -328,10 +329,63 @@ def retract_source(session: Session, source_id: uuid.UUID) -> Retraction:
         )
         if key
     ]
+    _rehome_edit_log(session, source_id)
     session.execute(delete(Source).where(Source.id == source_id))
     session.flush()
     session.expire_all()
     return total
+
+
+def _rehome_edit_log(session: Session, source_id: uuid.UUID) -> None:
+    """Keep the owner's edit log of every concept and relationship that outlives the
+    source about to be deleted.
+
+    A log row hangs from the source whose run made the item, so that a reprocess can
+    put the owner's edits back and deleting the source removes its content (D-065).
+    An item other sources still support has by now been handed to one of their runs;
+    its log follows it there, or hangs from no source when no run holds the item.
+    The log is append only and the application may not update it, so each row is
+    written again as it was, under the same id, in place of the old one. The log of
+    an item that went with the source is left to go with it.
+    """
+    for kind, model in ((NODE, Node), (EDGE, Edge)):
+        entries = session.scalars(
+            select(ItemEdit).where(ItemEdit.source_id == source_id, ItemEdit.target_kind == kind)
+        ).all()
+        if not entries:
+            continue
+        homes = {
+            item_id: None if home == source_id else home
+            for item_id, home in session.execute(
+                all_rows(
+                    select(model.id, Run.source_id)
+                    .outerjoin(Run, Run.id == model.run_id)
+                    .where(model.id.in_({entry.target_id for entry in entries}))
+                )
+            )
+        }
+        kept = [
+            {
+                "id": entry.id,
+                "user_id": entry.user_id,
+                "created_at": entry.created_at,
+                "target_kind": entry.target_kind,
+                "target_id": entry.target_id,
+                "source_id": homes[entry.target_id],
+                "fingerprint": entry.fingerprint,
+                "action": entry.action,
+                "before": entry.before,
+                "after": entry.after,
+                "reason": entry.reason,
+                "edited_at": entry.edited_at,
+            }
+            for entry in entries
+            if entry.target_id in homes
+        ]
+        if not kept:
+            continue
+        session.execute(delete(ItemEdit).where(ItemEdit.id.in_([row["id"] for row in kept])))
+        session.execute(insert(ItemEdit), kept)
 
 
 def redate_source(session: Session, source_id: uuid.UUID) -> int:
