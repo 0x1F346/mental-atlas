@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session
 
 from atlas.db.models import Export, Job
 from atlas.db.session import get_engine, set_current_user, user_session
-from atlas.export import archive, restore
+from atlas.export import archive, profiles, restore
 from atlas.export.errors import Refused
 from atlas.pipeline import queue
 from atlas.providers.base import BlobStore
@@ -40,20 +40,30 @@ def file_key(user_id: uuid.UUID, export: Export, day: datetime.date) -> str:
     return f"exports/{user_id}/{export.id}/{name}-{day.isoformat()}.zip"
 
 
-def request(session: Session, user_id: uuid.UUID, kind: str) -> Export:
+def request(
+    session: Session,
+    user_id: uuid.UUID,
+    kind: str,
+    profile: str | None = None,
+    options: dict[str, Any] | None = None,
+) -> Export:
     """Log an export and queue the job that writes it."""
-    export = Export(user_id=user_id, kind=kind)
+    export = Export(user_id=user_id, kind=kind, profile=profile, options=options or {})
     session.add(export)
     session.flush()
     queue.enqueue_item(session, user_id, {"action": EXPORT, "export_id": str(export.id)})
     return export
 
 
-def in_progress(session: Session, kind: str) -> bool:
+def in_progress(session: Session, kind: str, profile: str | None = None) -> bool:
     return (
         session.scalar(
             select(Export.id)
-            .where(Export.kind == kind, Export.status.in_(["queued", "running"]))
+            .where(
+                Export.kind == kind,
+                Export.profile.is_not_distinct_from(profile),
+                Export.status.in_(["queued", "running"]),
+            )
             .limit(1)
         )
         is not None
@@ -121,8 +131,15 @@ def _export(user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workd
         export.error = None
 
     path = workdir / "archive.zip"
-    with snapshot_session(user_id) as session:
-        written = archive.write_full(session, user_id, blobs, path, workdir)
+    if export.profile is not None:
+        if export.profile not in profiles.PROFILES:
+            raise Refused("unknown_profile")
+        # A curated export reads the atlas as every reader does: live rows only.
+        with user_session(user_id) as session:
+            counts = profiles.write(session, export.profile, export.options, path)
+    else:
+        with snapshot_session(user_id) as session:
+            counts = archive.write_full(session, user_id, blobs, path, workdir).counts()
     key = file_key(user_id, export, datetime.datetime.now(datetime.UTC).date())
     blobs.upload_from(path, key, ARCHIVE_MIME)
 
@@ -148,7 +165,7 @@ def _export(user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workd
         export.status = "done"
         export.file_key = key
         export.bytes = path.stat().st_size
-        export.counts = written.counts()
+        export.counts = counts
         export.finished_at = func.now()
     for old in replaced:
         blobs.delete(old)

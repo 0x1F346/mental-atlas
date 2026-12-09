@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { ApiFailure, api, unwrap, type ExportRecord } from '../api/client'
+import { ApiFailure, api, unwrap, type ExportProfile, type ExportRecord, type Schemas } from '../api/client'
 
 const POLL_MS = 1500
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -19,9 +19,25 @@ function standing(row: ExportRecord): string {
   return row.bytes === null ? 'Ready.' : `Ready, ${fileSize(row.bytes)}.`
 }
 
-/** Export (plan v2 section 9.13): ask for the archive of everything and fetch it. */
+/** What an export holds, in a few words: everything, or a profile and the choices made for it. */
+function holding(row: ExportRecord): string {
+  if (row.kind === 'full') return 'Everything'
+  const quotes = row.include_quotes ? 'with quotes' : 'no quotes'
+  const people = row.include_people ? 'with other people' : 'no other people'
+  return `${row.profile_name ?? row.profile}, ${quotes}, ${people}`
+}
+
+type Ask = Schemas['ExportIn']
+/** A full export holds everything: there is nothing to choose. */
+const EVERYTHING: Ask = { kind: 'full', include_quotes: false, include_people: false }
+
+/** Export (plan v2 section 9.13): the archive of everything, or one curated profile to share. */
 export default function ExportSection() {
   const [rows, setRows] = useState<ExportRecord[] | null>(null)
+  const [profiles, setProfiles] = useState<ExportProfile[]>([])
+  const [profile, setProfile] = useState('')
+  const [quotes, setQuotes] = useState(false)
+  const [people, setPeople] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [asking, setAsking] = useState(false)
 
@@ -39,24 +55,36 @@ export default function ExportSection() {
       .GET('/api/v1/exports')
       .then((result) => !cancelled && setRows(unwrap(result)))
       .catch(() => !cancelled && setError('Could not load your exports.'))
+    api
+      .GET('/api/v1/export-profiles')
+      .then((result) => {
+        if (cancelled) return
+        const offered = unwrap(result)
+        setProfiles(offered)
+        setProfile(offered[0]?.key ?? '')
+      })
+      .catch(() => !cancelled && setError('Could not load your exports.'))
     return () => {
       cancelled = true
     }
   }, [])
 
   // While one is being written, ask again until it is not.
-  const writing = rows?.some((row) => row.status === 'queued' || row.status === 'running') ?? false
+  const unfinished = rows?.filter((row) => row.status === 'queued' || row.status === 'running') ?? []
+  const writing = unfinished.length > 0
+  const writingFull = unfinished.some((row) => row.kind === 'full')
+  const writingProfile = unfinished.some((row) => row.kind === 'curated' && row.profile === profile)
   useEffect(() => {
     if (!writing) return
     const timer = setInterval(() => void load(), POLL_MS)
     return () => clearInterval(timer)
   }, [writing, load])
 
-  async function ask() {
+  async function ask(body: Ask) {
     setAsking(true)
     setError(null)
     try {
-      unwrap(await api.POST('/api/v1/exports', { body: { kind: 'full' } }))
+      unwrap(await api.POST('/api/v1/exports', { body }))
       await load()
     } catch (failure) {
       setError(failure instanceof ApiFailure ? failure.message : 'The export could not be started.')
@@ -90,15 +118,53 @@ export default function ExportSection() {
           {error}
         </p>
       )}
-      <button type="button" onClick={ask} disabled={asking || writing}>
-        {writing ? 'Writing the export…' : 'Export everything'}
+      <button type="button" onClick={() => ask(EVERYTHING)} disabled={asking || writingFull}>
+        {writingFull ? 'Writing the export…' : 'Export everything'}
       </button>
+
+      {profiles.length > 0 && (
+        <div className="item-form export-curated" role="group" aria-labelledby="curated-heading">
+          <h3 id="curated-heading">A part of it, to share</h3>
+          <p className="muted">
+            A curated export holds one part of your map and nothing else in this space. It leaves out quotes and other
+            people unless you choose them here, and it says of every item whether you stated it, your therapist named
+            it, or it is a guess. It cannot be restored from.
+          </p>
+          <label className="field">
+            <span>Part</span>
+            <select value={profile} onChange={(event) => setProfile(event.target.value)}>
+              {profiles.map((offered) => (
+                <option key={offered.key} value={offered.key}>
+                  {offered.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <p className="muted">{profiles.find((offered) => offered.key === profile)?.about}</p>
+          <label className="inline">
+            <input type="checkbox" checked={quotes} onChange={(event) => setQuotes(event.target.checked)} />
+            Include quotes
+          </label>
+          <label className="inline">
+            <input type="checkbox" checked={people} onChange={(event) => setPeople(event.target.checked)} />
+            Include other people
+          </label>
+          <button
+            type="button"
+            onClick={() => ask({ kind: 'curated', profile, include_quotes: quotes, include_people: people })}
+            disabled={asking || writingProfile || !profile}
+          >
+            {writingProfile ? 'Writing the export…' : 'Export this part'}
+          </button>
+        </div>
+      )}
       {rows && rows.length > 0 && (
         <ul className="settings-list export-list" aria-label="Exports">
           {rows.map((row) => (
             <li key={row.id} className="export-row">
               <span>
                 <span className="export-when">{when.format(new Date(row.requested_at))}</span>{' '}
+                <span className="export-holding">{holding(row)}.</span>{' '}
                 <span className="muted" role={row.status === 'failed' ? 'alert' : undefined}>
                   {standing(row)}
                 </span>

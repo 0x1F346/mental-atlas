@@ -284,6 +284,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/export-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Profiles
+         * @description The curated profiles: named parts of the atlas that can be exported to share.
+         */
+        get: operations["list_profiles_api_v1_export_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/exports": {
         parameters: {
             query?: never;
@@ -1899,10 +1919,22 @@ export interface components {
         /** ExportIn */
         ExportIn: {
             /**
-             * Kind
-             * @constant
+             * Include People
+             * @default false
              */
-            kind: "full";
+            include_people: boolean;
+            /**
+             * Include Quotes
+             * @default false
+             */
+            include_quotes: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "full" | "curated";
+            /** Profile */
+            profile?: string | null;
         };
         /** ExportOut */
         ExportOut: {
@@ -1921,11 +1953,19 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Include People */
+            include_people: boolean;
+            /** Include Quotes */
+            include_quotes: boolean;
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            kind: "full";
+            kind: "full" | "curated";
+            /** Profile */
+            profile: string | null;
+            /** Profile Name */
+            profile_name: string | null;
             /**
              * Requested At
              * Format: date-time
@@ -2545,6 +2585,15 @@ export interface components {
             what_helps?: string[];
             /** What To Avoid */
             what_to_avoid?: string[];
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /** About */
+            about: string;
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
         };
         /** PromptOut */
         PromptOut: {
@@ -4148,6 +4197,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EvidenceOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_profiles_api_v1_export_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"][];
                 };
             };
             /** @description Client Error */

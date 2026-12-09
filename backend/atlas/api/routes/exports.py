@@ -6,7 +6,7 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -16,7 +16,7 @@ from atlas.api.routes.items import JobOut
 from atlas.api.routes.sources import UploadTarget
 from atlas.db.ids import new_id
 from atlas.db.models import Export
-from atlas.export import restore, work
+from atlas.export import profiles, restore, work
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
@@ -25,18 +25,43 @@ router = APIRouter(tags=["exports"])
 log = get_logger("atlas.api.exports")
 
 ProvidersDep = Annotated[Providers, Depends(get_providers)]
-ExportKind = Literal["full"]
+ExportKind = Literal["full", "curated"]
 ExportStatus = Literal["queued", "running", "done", "failed"]
 
 
 class ExportIn(BaseModel):
     # `full`: everything this space holds, in one archive it can be restored from.
+    # `curated`: one named profile of the atlas, made to be shared.
     kind: ExportKind
+    # The profile of a curated export. See GET /export-profiles.
+    profile: str | None = None
+    # A curated export holds no quotes and no other people unless these say so.
+    include_quotes: bool = False
+    include_people: bool = False
+
+    @model_validator(mode="after")
+    def fits(self) -> "ExportIn":
+        if (self.kind == "curated") != (self.profile is not None):
+            raise ValueError("a curated export names a profile, and a full one does not")
+        if self.kind == "full" and (self.include_quotes or self.include_people):
+            raise ValueError("a full export holds everything; it takes no choices")
+        return self
+
+
+class ProfileOut(BaseModel):
+    key: str
+    name: str
+    about: str
 
 
 class ExportOut(BaseModel):
     id: uuid.UUID
     kind: ExportKind
+    # Of a curated export: its profile, by key and by name, and the choices made.
+    profile: str | None
+    profile_name: str | None
+    include_quotes: bool
+    include_people: bool
     status: ExportStatus
     # A code, set when the export failed.
     error: str | None
@@ -51,9 +76,15 @@ class ExportOut(BaseModel):
 
 
 def _out(export: Export, download_url: str | None = None) -> ExportOut:
+    known = profiles.PROFILES.get(export.profile or "")
+    options = profiles.Options.of(export.options)
     return ExportOut(
         id=export.id,
         kind=export.kind,
+        profile=export.profile,
+        profile_name=known.name if known else export.profile,
+        include_quotes=options.include_quotes,
+        include_people=options.include_people,
         status=export.status,
         error=export.error,
         requested_at=export.requested_at,
@@ -67,11 +98,27 @@ def _out(export: Export, download_url: str | None = None) -> ExportOut:
 @router.post("/exports", status_code=202)
 def request_export(body: ExportIn, db: DbDep, auth: AuthDep) -> ExportOut:
     """Ask for an export. The worker writes it; ask again with GET to see how it stands."""
-    if work.in_progress(db, body.kind):
-        raise ApiError(409, "export_in_progress", "An export is already being written.")
-    export = work.request(db, auth.user_id, body.kind)
-    log.info("export.queued", export_id=export.id, kind=export.kind)
+    if body.profile is not None and body.profile not in profiles.PROFILES:
+        raise ApiError(422, "unknown_profile", "There is no such profile.")
+    if work.in_progress(db, body.kind, body.profile):
+        raise ApiError(409, "export_in_progress", "This export is already being written.")
+    options = (
+        {"include_quotes": body.include_quotes, "include_people": body.include_people}
+        if body.kind == "curated"
+        else {}
+    )
+    export = work.request(db, auth.user_id, body.kind, body.profile, options)
+    log.info("export.queued", export_id=export.id, kind=export.kind, profile=export.profile)
     return _out(export)
+
+
+@router.get("/export-profiles")
+def list_profiles() -> list[ProfileOut]:
+    """The curated profiles: named parts of the atlas that can be exported to share."""
+    return [
+        ProfileOut(key=profile.key, name=profile.name, about=profile.about)
+        for profile in profiles.PROFILES.values()
+    ]
 
 
 @router.get("/exports")

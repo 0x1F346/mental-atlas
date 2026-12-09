@@ -2354,6 +2354,15 @@ button.play:hover:not(:disabled) {
   flex-wrap: wrap;
 }
 
+.export-curated {
+  margin-top: 1.25rem;
+}
+
+.export-curated h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
 .export-when {
   font-variant-numeric: tabular-nums;
 }

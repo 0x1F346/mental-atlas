@@ -1833,10 +1833,34 @@
       },
       "ExportIn": {
         "properties": {
+          "include_people": {
+            "default": false,
+            "title": "Include People",
+            "type": "boolean"
+          },
+          "include_quotes": {
+            "default": false,
+            "title": "Include Quotes",
+            "type": "boolean"
+          },
           "kind": {
-            "const": "full",
+            "enum": [
+              "full",
+              "curated"
+            ],
             "title": "Kind",
             "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
           }
         },
         "required": [
@@ -1901,10 +1925,43 @@
             "title": "Id",
             "type": "string"
           },
+          "include_people": {
+            "title": "Include People",
+            "type": "boolean"
+          },
+          "include_quotes": {
+            "title": "Include Quotes",
+            "type": "boolean"
+          },
           "kind": {
-            "const": "full",
+            "enum": [
+              "full",
+              "curated"
+            ],
             "title": "Kind",
             "type": "string"
+          },
+          "profile": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile"
+          },
+          "profile_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Name"
           },
           "requested_at": {
             "format": "date-time",
@@ -1925,6 +1982,10 @@
         "required": [
           "id",
           "kind",
+          "profile",
+          "profile_name",
+          "include_quotes",
+          "include_people",
           "status",
           "error",
           "requested_at",
@@ -3455,6 +3516,29 @@
           }
         },
         "title": "PlanSections",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "about"
+        ],
+        "title": "ProfileOut",
         "type": "object"
       },
       "PromptOut": {
@@ -7136,6 +7220,42 @@
         "summary": "Edge Evidence",
         "tags": [
           "map"
+        ]
+      }
+    },
+    "/api/v1/export-profiles": {
+      "get": {
+        "description": "The curated profiles: named parts of the atlas that can be exported to share.",
+        "operationId": "list_profiles_api_v1_export_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileOut"
+                  },
+                  "title": "Response List Profiles Api V1 Export Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Profiles",
+        "tags": [
+          "exports"
         ]
       }
     },
