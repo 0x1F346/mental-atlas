@@ -284,7 +284,9 @@ def test_extracting_again_leaves_a_trial_alone_and_retracting_the_source_removes
     assert signed_in.delete(f"{API}/sources/{source_id}").status_code == 204
     with user_session(account[0]) as session:
         assert session.scalar(select(func.count()).select_from(Trial)) == 0
-        assert session.scalar(with_trials(select(func.count()).select_from(Run))) == 0
+        # No run of the source is left. A run of an analysis job belongs to no source.
+        of_sources = select(func.count()).select_from(Run).where(Run.source_id.is_not(None))
+        assert session.scalar(with_trials(of_sources)) == 0
 
 
 def test_a_failed_trial_fails_itself_and_not_its_source(

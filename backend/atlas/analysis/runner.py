@@ -49,8 +49,10 @@ def run_kind(kind: str) -> str:
     return f"{RUN_PREFIX}{kind}"
 
 
-def enqueue(session: Session, user_id: uuid.UUID) -> int:
+def enqueue(session: Session, user_id: uuid.UUID, settings: Settings) -> int:
     """Queue every analysis job that has none waiting. Returns how many were queued."""
+    if not settings.analysis_jobs:
+        return 0
     waiting = set(
         session.scalars(
             select(Job.payload[KIND_KEY].astext).where(

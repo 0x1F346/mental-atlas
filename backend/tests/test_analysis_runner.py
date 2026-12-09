@@ -127,8 +127,10 @@ def _counts(session: Session) -> dict[str, int]:
 def test_several_commits_leave_one_waiting_job_of_a_kind(
     db: Session, user_id: uuid.UUID, counting: Counting
 ) -> None:
-    assert runner.enqueue(db, user_id) == 1
-    assert runner.enqueue(db, user_id) == 0
+    assert runner.enqueue(db, user_id, get_settings()) == 1
+    assert runner.enqueue(db, user_id, get_settings()) == 0
+    off = get_settings().model_copy(update={"analysis_jobs": False})
+    assert runner.enqueue(db, user_id, off) == 0
     waiting = db.scalars(select(Job).where(Job.status == "queued")).all()
     assert [job.payload for job in waiting] == [{"action": "analyse", "kind": "counting"}]
 
@@ -153,7 +155,7 @@ def test_a_job_that_fails_leaves_the_earlier_output_in_place(
     run_pipeline(providers)
     with user_session(account[0]) as session:
         (before,) = [run.id for run in analysis_runs(session)]
-        runner.enqueue(session, account[0])
+        runner.enqueue(session, account[0], get_settings())
     counting.fail = True
     run_pipeline(providers)
     with user_session(account[0]) as session:

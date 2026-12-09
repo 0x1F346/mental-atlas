@@ -250,8 +250,19 @@ def fake_empty_repair(request: ToolCall) -> dict[str, Any]:
     return {"concepts": [], "relationships": [], "unsorted": []}
 
 
+def fake_theme_names(request: ToolCall) -> dict[str, Any]:
+    """A theme is named after the member that sorts first. Says nothing about naming."""
+    return {
+        "themes": [
+            {"key": key, "name": f"Around {sorted(names, key=str.lower)[0]}"}
+            for key, names in request.context["keys"].items()
+        ]
+    }
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
+        "name_themes": fake_theme_names,
         "speaker_roles": fake_speaker_roles,
         "statements": fake_statements,
         "statements_repair": fake_empty_repair,

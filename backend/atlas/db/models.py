@@ -632,6 +632,39 @@ class UserSettings(Row):
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
+# --- Derived by the analysis jobs (M17) ---------------------------------------
+#
+# Patterns, tensions and blind spots are rows of `nodes` and `edges` with derived types.
+
+
+class Theme(Row):
+    """A cluster of concepts inside one life area. Derived: written again by each run
+    of the themes job; one that overlaps an earlier theme by half or more keeps that
+    theme's id, name and colour. A grouping nobody stated, so always a hypothesis."""
+
+    __tablename__ = "themes"
+
+    life_area: Mapped[str]
+    name: Mapped[str]
+    # Who worded the name: the model, or code when the model gave none that could be kept.
+    name_source: Mapped[str]
+    # A place in the palette, kept for as long as the theme lives.
+    colour: Mapped[int] = mapped_column(SmallInteger)
+    status: Mapped[str] = mapped_column(default="hypothesis", server_default="hypothesis")
+    run_id: Mapped[uuid.UUID] = mapped_column(_fk("runs.id"))
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class ThemeMember(Row):
+    """One concept in a theme: what the theme cites."""
+
+    __tablename__ = "theme_members"
+
+    theme_id: Mapped[uuid.UUID] = mapped_column(_fk("themes.id"))
+    node_id: Mapped[uuid.UUID] = mapped_column(_fk("nodes.id"))
+    run_id: Mapped[uuid.UUID] = mapped_column(_fk("runs.id"))
+
+
 # --- Layer 4: regions -------------------------------------------------------
 
 

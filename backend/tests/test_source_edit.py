@@ -33,7 +33,8 @@ def test_a_new_date_moves_first_and_last_seen(signed_in: TestClient, providers: 
     response = signed_in.patch(f"{API}/sources/{source_id}", json={"occurred_at": LATER})
     assert response.status_code == 200
     assert response.json()["occurred_at"].startswith("2026-05-20")
-    assert run_pipeline(providers) == 1  # The job that moves the atlas rows.
+    # The job that moves the atlas rows, and the analysis job it queues (M17).
+    assert run_pipeline(providers) == 2
 
     after = next(
         item

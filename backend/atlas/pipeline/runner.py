@@ -452,7 +452,7 @@ def _run_item_job(
                 brief.rebuild(session, claimed.user_id, None)
                 curiosity.plan(session, claimed.user_id, None)
                 # ... and what was derived from it is worked out again (M17).
-                analysis.enqueue(session, claimed.user_id)
+                analysis.enqueue(session, claimed.user_id, settings)
             job.status = "succeeded"
             job.error = None
             job.locked_at = job.locked_by = None

@@ -200,5 +200,5 @@ def place_stage(ctx: StageContext) -> Outcome:
     # ... and what he may be curious about is worked out again (M15).
     candidates = curiosity.plan(ctx.session, ctx.user_id, ctx.run.id)
     # ... and the analysis jobs that rest on the atlas are queued (M17).
-    analysis.enqueue(ctx.session, ctx.user_id)
+    analysis.enqueue(ctx.session, ctx.user_id, ctx.settings)
     return Next(None, usage={"placed": placed, "notes_linked": linked, "candidates": candidates})
