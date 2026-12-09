@@ -15,6 +15,7 @@ from pathlib import Path
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
+from atlas.analysis import runner as analysis
 from atlas.companion import brief, curiosity
 from atlas.db import atlas_store
 from atlas.db.live import with_trials
@@ -321,12 +322,16 @@ def _is_item_job(claimed: ClaimedJob) -> bool:
 def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) -> None:
     """An owner's change to one item: applied, logged and recomputed in one transaction."""
     started = _now()
+    run_id: uuid.UUID | None = None
     with metering.collecting() as uses:
-        if _action(claimed) == READ_PAGE:
+        action = _action(claimed)
+        if action == READ_PAGE:
             _run_page_job(claimed, providers, settings, started)
+        elif action == analysis.ACTION:
+            run_id = _run_analysis_job(claimed, providers, settings, started)
         else:
             _run_item_job(claimed, providers, settings, started)
-    _store_uses(claimed.user_id, None, None, uses)
+    _store_uses(claimed.user_id, None, run_id, uses)
 
 
 def _action(claimed: ClaimedJob) -> str | None:
@@ -370,6 +375,49 @@ def _run_page_job(
     log.info("page.finished", job_id=claimed.job_id, entry_id=entry_id, duration_ms=elapsed_ms)
 
 
+def _run_analysis_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> uuid.UUID | None:
+    """One kind of analysis over the atlas as it is now (M17). Its output is derived:
+    it changes no concept, so nothing Ljós is given is written again. Returns the run
+    it made, or None when it failed and left the earlier output in place."""
+    kind = ""
+    try:
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id, with_for_update=True)
+            if job is None or job.status != "running":
+                return None
+            kind = str(job.payload.get(analysis.KIND_KEY, ""))
+            run = analysis.run(session, claimed.user_id, kind, providers, settings)
+            run_id, counts = run.id, dict(run.usage or {})
+            job.status = "succeeded"
+            job.error = None
+            job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, analysis.UnknownAnalysis):
+            code, retryable = error.code, False
+        elif isinstance(error, StageError):
+            code, retryable = error.code, error.retryable
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        log.error(
+            "analysis.failed", job_id=claimed.job_id, kind=kind, code=code, error=error,
+            will_retry=again,
+        )  # fmt: skip
+        return None
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info(
+        "analysis.finished",
+        job_id=claimed.job_id,
+        kind=kind,
+        run_id=run_id,
+        duration_ms=elapsed_ms,
+        **counts,
+    )
+    return run_id
+
+
 def _run_item_job(
     claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
 ) -> None:
@@ -403,6 +451,8 @@ def _run_item_job(
                 # and so is what he may be curious about.
                 brief.rebuild(session, claimed.user_id, None)
                 curiosity.plan(session, claimed.user_id, None)
+                # ... and what was derived from it is worked out again (M17).
+                analysis.enqueue(session, claimed.user_id)
             job.status = "succeeded"
             job.error = None
             job.locked_at = job.locked_by = None
