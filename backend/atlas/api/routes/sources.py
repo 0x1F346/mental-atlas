@@ -22,6 +22,7 @@ from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerR
 from atlas.logging import get_logger
 from atlas.pipeline import bulk, queue, sources
 from atlas.pipeline import models as model_choice
+from atlas.pipeline.ingest import MAX_VOICES
 from atlas.pipeline.sources import DuplicateSource
 from atlas.pipeline.speakers import apply_roles, valid_assignment
 from atlas.pipeline.stages import STATUS_DURING, Stage
@@ -68,12 +69,17 @@ class SourceCreate(BaseModel):
     # Extract through the provider's batch interface: half the price, and the answers
     # can take up to a day. For a backlog; not for something the owner waits for.
     bulk: bool | None = None
+    # How many voices a recording has, when it is not what its kind implies: a therapy
+    # session with a third person in the room is 3.
+    voices: int | None = Field(default=None, ge=1, le=MAX_VOICES)
 
     @model_validator(mode="after")
     def one_input(self) -> "SourceCreate":
         given = [self.text is not None, self.content_type is not None, self.test_data is not None]
         if sum(given) != 1:
             raise ValueError("give exactly one of text, content_type or test_data")
+        if self.voices is not None and self.content_type is None:
+            raise ValueError("voices goes with a recording")
         if (self.kind is SourceKind.TEST_DATA) != (self.test_data is not None):
             raise ValueError("the kind test_data goes with test_data, and with nothing else")
         return self
@@ -371,6 +377,7 @@ def create_source(
     )
     _choice(settings, source, body.models)
     bulk.mark(source, bool(body.bulk))
+    sources.set_voices(source, body.voices)
     ttl = settings.signed_link_ttl_seconds
     upload = UploadTarget(
         url=providers.blobs.signed_upload_url(media.storage_key, content_type, ttl),

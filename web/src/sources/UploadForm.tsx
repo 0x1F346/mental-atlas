@@ -24,6 +24,7 @@ export default function UploadForm() {
   const navigate = useNavigate()
   const [mode, setMode] = useState<Mode>('file')
   const [kind, setKind] = useState<Kind>('therapy_session')
+  const [thirdVoice, setThirdVoice] = useState(false)
   const [title, setTitle] = useState('')
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10))
   const [names, setNames] = useState('')
@@ -102,6 +103,7 @@ export default function UploadForm() {
         title: common.title,
         occurredAt: common.occurred_at,
         expectedNames: common.expected_names,
+        voices: kind === 'therapy_session' && thirdVoice ? 3 : undefined,
         models,
       })
       navigate(`/sources/${source.id}`)
@@ -155,6 +157,12 @@ export default function UploadForm() {
               </option>
             ))}
           </select>
+        </label>
+      )}
+      {mode === 'file' && kind === 'therapy_session' && (
+        <label className="inline">
+          <input type="checkbox" checked={thirdVoice} onChange={(e) => setThirdVoice(e.target.checked)} />
+          A third person speaks in this recording
         </label>
       )}
       <label>

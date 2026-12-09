@@ -12,7 +12,7 @@ from atlas.db.ids import new_id
 from atlas.db.models import Conversation, MediaFile, Run, Source
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.pipeline import queue
-from atlas.pipeline.ingest import TEST_DATA_MIME
+from atlas.pipeline.ingest import MAX_VOICES, TEST_DATA_MIME, VOICES_KEY
 from atlas.pipeline.stages import EXTRACTION_STAGES, PIPELINE_VERSION, STATUS_DURING, Stage
 from atlas.providers.base import BlobStore
 
@@ -32,6 +32,16 @@ STAGE_ORDER: tuple[Stage, ...] = (
     Stage.EMBED,
     Stage.PLACE,
 )
+
+
+def set_voices(source: Source, voices: int | None) -> None:
+    """Say how many voices a recording has. None leaves it to the source's kind."""
+    metadata = {k: v for k, v in source.metadata_.items() if k != VOICES_KEY}
+    if voices is not None:
+        if not 1 <= voices <= MAX_VOICES:
+            raise ValueError("a recording has one to three voices")
+        metadata[VOICES_KEY] = voices
+    source.metadata_ = metadata
 
 
 class DuplicateSource(Exception):

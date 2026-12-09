@@ -90,6 +90,7 @@ def _create(
                 expected_names=[],
                 mime_type=item.content_type,
             )
+            sources.set_voices(source, item.voices)
             media.sha256, media.bytes = sha256, size
             blobs.upload_from(item.file, media.storage_key, item.content_type)
             sources.start(session, source)

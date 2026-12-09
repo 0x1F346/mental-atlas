@@ -32,6 +32,8 @@ class Item:
     text: str | None = None
     file: Path | None = None
     content_type: str | None = None
+    # How many voices a recording has, when it is not what its kind implies.
+    voices: int | None = None
 
 
 @dataclass(frozen=True)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from sqlalchemy import delete, select
 
-from atlas.db.models import MediaFile, Node, Segment, Speaker, Transcript
+from atlas.db.models import MediaFile, Node, Segment, Source, Speaker, Transcript
 from atlas.domain.generated.vocabulary import NodeType, RecordState, SourceKind
 from atlas.pipeline import turns
 from atlas.pipeline.runner import StageContext
@@ -142,10 +142,21 @@ def key_terms(ctx: StageContext) -> list[str]:
     return unique[:MAX_KEY_TERMS]
 
 
-def expected_speakers(kind: str) -> int | None:
-    if kind == SourceKind.THERAPY_SESSION.value:
+# Where a recording keeps how many voices the owner said it has, in `sources.metadata`.
+VOICES_KEY = "voices"
+# The owner, the therapist and one more (D-102): a third voice, and no fourth.
+MAX_VOICES = 3
+
+
+def expected_speakers(source: Source) -> int | None:
+    """How many voices the transcriber is told to listen for: what the owner said of
+    this recording, or else what its kind implies."""
+    said = source.metadata_.get(VOICES_KEY)
+    if isinstance(said, int) and 1 <= said <= MAX_VOICES:
+        return said
+    if source.kind == SourceKind.THERAPY_SESSION.value:
         return 2
-    if kind == SourceKind.VOICE_NOTE.value:
+    if source.kind == SourceKind.VOICE_NOTE.value:
         return 1
     return None
 
@@ -185,7 +196,7 @@ def transcribe_stage(ctx: StageContext) -> Outcome:
             job_id = ctx.providers.transcriber.submit(
                 audio_path,
                 key_terms=terms,
-                num_speakers=expected_speakers(ctx.source.kind),
+                num_speakers=expected_speakers(ctx.source),
             )
             metering.record(
                 metering.ProviderUse(

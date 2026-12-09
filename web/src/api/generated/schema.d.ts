@@ -2665,6 +2665,8 @@ export interface components {
             text?: string | null;
             /** Title */
             title: string;
+            /** Voices */
+            voices?: number | null;
         };
         /** SourceCreated */
         SourceCreated: {

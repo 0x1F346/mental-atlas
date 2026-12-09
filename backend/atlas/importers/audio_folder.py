@@ -4,7 +4,8 @@
 
 A file with no date in its name is left out and reported. The title is the name
 without its date. Every recording of one run is of one kind, which the owner names:
-a therapy session (two voices expected) or a voice note (one). They are not stored
+a therapy session (two voices expected, or three when the owner says so) or a voice
+note (one). They are not stored
 as `archive`, because what kind a recording is decides how its voices are read.
 """
 
@@ -32,7 +33,9 @@ TYPES = {
 KINDS = (SourceKind.THERAPY_SESSION, SourceKind.VOICE_NOTE)
 
 
-def read(path: Path, kind: SourceKind = SourceKind.THERAPY_SESSION) -> Iterator[Item | Skipped]:
+def read(
+    path: Path, kind: SourceKind = SourceKind.THERAPY_SESSION, voices: int | None = None
+) -> Iterator[Item | Skipped]:
     for file in files(path, frozenset(TYPES)):
         key = key_of(path, file)
         named = date_in_name(file.stem)
@@ -42,4 +45,12 @@ def read(path: Path, kind: SourceKind = SourceKind.THERAPY_SESSION) -> Iterator[
         when, rest = named
         title = rest or f"Recording of {when.date().isoformat()}"
         content_type = TYPES.get(file.suffix.lower()) or mimetypes.guess_type(file.name)[0]
-        yield Item(key, title[:TITLE_CHARS], when, kind, file=file, content_type=content_type)
+        yield Item(
+            key,
+            title[:TITLE_CHARS],
+            when,
+            kind,
+            file=file,
+            content_type=content_type,
+            voices=voices,
+        )

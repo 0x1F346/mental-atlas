@@ -9,6 +9,8 @@
                     through the provider's batch interface (half price, within a day)
     --kind KIND     text: archive (default) or journal; audio: therapy_session
                     (default) or voice_note
+    --voices N      audio: how many voices each recording has, up to 3, when it is not
+                    what the kind implies (a session with a third person is 3)
     --since DATE, --until DATE, --title WORDS
                     take only the items dated in that range, or titled with those words
     --email EMAIL   the user to import for (default: the seeded user)
@@ -31,13 +33,18 @@ from atlas.domain.generated.vocabulary import SourceKind
 from atlas.importers import audio_folder, claude_export, text_folder
 from atlas.importers.base import Item, Skipped
 from atlas.importers.run import Choice, Report, import_items
+from atlas.pipeline.ingest import MAX_VOICES
 from atlas.providers.registry import get_providers
 from atlas.settings import get_settings
 
 TEXT_KINDS = (SourceKind.ARCHIVE, SourceKind.JOURNAL)
 
 
-def items(fmt: str, path: Path, kind: str | None) -> Iterator[Item | Skipped]:
+def items(
+    fmt: str, path: Path, kind: str | None, voices: int | None = None
+) -> Iterator[Item | Skipped]:
+    if voices is not None and fmt != "audio":
+        raise ValueError("voices goes with recordings")
     if fmt == "text":
         chosen = SourceKind(kind) if kind else SourceKind.ARCHIVE
         if chosen not in TEXT_KINDS:
@@ -47,7 +54,7 @@ def items(fmt: str, path: Path, kind: str | None) -> Iterator[Item | Skipped]:
         chosen = SourceKind(kind) if kind else SourceKind.THERAPY_SESSION
         if chosen not in audio_folder.KINDS:
             raise ValueError("audio is imported as therapy_session or voice_note")
-        return audio_folder.read(path, chosen)
+        return audio_folder.read(path, chosen, voices)
     if kind:
         raise ValueError("a claude.ai export is always imported as archive")
     return claude_export.read(path)
@@ -74,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--direct", action="store_true")
     parser.add_argument("--kind", default=None)
+    parser.add_argument("--voices", type=int, choices=range(1, MAX_VOICES + 1), default=None)
     parser.add_argument("--since", type=datetime.date.fromisoformat, default=None)
     parser.add_argument("--until", type=datetime.date.fromisoformat, default=None)
     parser.add_argument("--title", default=None)
@@ -84,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write("no such file or folder\n")
         return 1
     try:
-        found = items(args.format, args.path, args.kind)
+        found = items(args.format, args.path, args.kind, args.voices)
     except ValueError as error:
         sys.stderr.write(f"{error}\n")
         return 1
