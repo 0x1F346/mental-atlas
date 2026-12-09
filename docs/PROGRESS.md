@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106).
-- Current task: none. M20 Therapy hub (T1 to T7, D-106) is built on the branch `m20-therapy-hub` and stopped for the owner's review. Not merged, not pushed.
-- Next step for Claude Code: none until the owner has looked at M20. After that: M21 Medication and supplements (plan v2 section 11; Stage F, which has no gate and can swap with Stage G), on the owner's word.
-- Next step for the owner: review M20 (items 104 to 115); to try it, `make migrate` (to 0036) and restart `make dev`. The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: none. M20 Therapy hub (T1 to T7, D-106) was merged into `main` on 2026-12-09 on the owner's word. Not pushed.
+- Next step for Claude Code: M21 Medication and supplements (plan v2 section 11; Stage F, no gate). On 2026-12-09 the owner asked for M21 to M25 to be built unattended, one branch and one pull request each; the terms are in the prompt the owner pastes and are to be logged as a decision when that session starts.
+- Next step for the owner: `make migrate` (to 0036) and restart `make dev` to see M20; items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -125,7 +125,7 @@ In order. Nothing below has been done unless marked.
 101. A curated export leaves out derived items (themes, patterns, tensions, blind spots), unsorted items, dates and evidence counts. Journeys and medication have no tables yet; their choice comes with M21 and M25. Say if any of the first should be in.
 102. There is no command for export or restore (v1 mentions one); both are done in the browser. Nothing was tried at real size: an archive with hours of recordings has only met a few invented bytes. The worker needs disk for the archive and one file beside it; a restore uploads the archive through the browser first.
 103. `CLAUDE.md` does not mention M19 (no new make command). Nothing to confirm unless you want the three new routes or the Settings parts named there.
-104. M20 Therapy hub is built on `m20-therapy-hub` and waits for your review. Nothing is merged or pushed. Read D-106, every choice of T1 to T7. To see it on the dev stack: `make migrate` (to 0036), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+104. M20 was merged on 2026-12-09 on the owner's word. Still open: read D-106, every choice of T1 to T7. To see it on the dev stack: `make migrate` (to 0036), then restart `make dev`. Claude Code did not touch the development database or the running stack.
 105. The Stage E gate is yours: prepare one real session with a brief (plan v2 section 11). Add the appointment on `/therapy`, open "Brief", read it, edit it, print it.
 106. Read the two new prompts, both drafts: `backend/atlas/insights/prompts/session_summary_v1.md` and `backend/atlas/insights/prompts/homework_suggestions_v1.md`. With live providers, after each commit of a therapy session two calls go to Anthropic: the session's committed statements (for the summary) and the therapist's turns of the transcript (for homework suggestions). `ATLAS_INSIGHT_JOBS=false` in the local env file switches both off; `ATLAS_INSIGHT_MODEL` chooses the model (default: the extraction model).
 107. No live run was made for M20, and there is no live scorecard for the summary or the suggestions. Whether a real model keeps to the two prompts is unknown; code drops what breaks the rules, so a bad answer shows as a short or missing summary, not a wrong one. Say if a live check on the invented sessions (a few cents) is wanted, or a scorecard.
@@ -181,7 +181,7 @@ Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more 
 
 Stage E. Therapy hub. Gate: one real session prepared with a brief.
 
-- [x] M20 Therapy hub (built on the branch `m20-therapy-hub`, D-106; for the owner's review, not merged)
+- [x] M20 Therapy hub (merged 2026-12-09, D-106; the gate, one real session prepared with a brief, is the owner's)
 
 Stage F. Body and time. No gate. F and G can swap.
 
@@ -238,7 +238,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
-### M20 Therapy hub (branch `m20-therapy-hub`, D-106; for review)
+### M20 Therapy hub (branch `m20-therapy-hub`, D-106; merged 2026-12-09)
 
 - [x] M20-T1: `therapy_appointments` and `homework_items` (migration 0031), their routes, the `/therapy` page, "Therapy" in the navigation, and what is due on home. Nothing says "late".
 - [x] M20-T2: The transcript gaps from D-025: the recording on the session's page with a timeline of who speaks and "Play from" on each line; quotes marked in the transcript; concept chips under a line; counts of what was drawn. `GET /sources/{id}/drawn`.
@@ -391,7 +391,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Milestone reports
 
-### M20 Therapy hub (2026-12-09), branch `m20-therapy-hub`, for the owner's review
+### M20 Therapy hub (2026-12-09), branch `m20-therapy-hub`, merged into `main` on the owner's word
 
 - Built, one commit per task, T1 to T6 of plan v2 section 11, and a seventh the M12 guardrail test called for ("points outward", section 8.7). Two more commits fix earlier tasks: T2's concept chips became a group of links, and the navigation wraps on a phone now that its first group has five tools. Choices in D-106. No vocabulary change.
 - T1: appointments and homework, the `/therapy` page, what is due on home. T2: the recording with a speaker timeline, marked quotes, concept chips and counts on a session's page. T3: `insights` and a summary of each session. T4: the brief, built by code, edited by the owner, printed from the browser. T5: homework proposed from the owner's intentions and the therapist's suggestions. T6: "Bring to therapy". T7: Ljós and an appointment within a week.
@@ -656,7 +656,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen: a web test that removes its fetch stub while a request is still being built lets that request reach the network (the client reads `fetch` when it sends, a few steps after it is called). Five test files now unmount, wait one tick, then remove the stub. Other test files have the same shape and have not failed.
 - Seen: the browser tests caught what the component tests could not: with a fifth tool the navigation's first group did not fit at 390 px and four older specs failed. The group wraps now.
 - Unfinished: nothing of T1 to T7. Not verified: see the milestone report.
-- Not merged. Next: the owner's review of M20; then M21 Medication and supplements on the owner's word.
+- Merged into `main` the same day on the owner's word (`make verify` on `main`: 1140 backend, 246 web); not pushed. Two prompt files the owner's editor had reformatted on opening were left uncommitted and set aside in a git stash, not merged. Next: M21 to M25 unattended, when the owner pastes the prompt.
 
 ### 2026-12-09 (M19 Export and restore)
 
@@ -744,7 +744,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Known issues
 
-- M20 (on `m20-therapy-hub`, not merged) adds migrations 0031 to 0036. The development database has had 0030 at most: until `make migrate` is run and `make dev` restarted on the branch, `/therapy` and a session's summary fail on the dev stack.
+- M20 (merged into `main`) adds migrations 0031 to 0036. The development database has had 0030 at most: until `make migrate` is run and `make dev` restarted, `/therapy` and a session's summary fail on the dev stack.
 - With live providers, each commit of a therapy session makes two small model calls (the summary, the homework suggestions). Both prompts are drafts no real model has met. `ATLAS_INSIGHT_JOBS=false` switches both off.
 - Ljós's guard refuses a reply that names a therapy session to come when no appointment within a week is entered and the owner's last message did not speak of therapy. If the owner spoke of a session two messages ago, a reply that picks it up is refused and, the second time, replaced by the fixed line.
 - Ljós is told how many days off an appointment is counted in UTC, so near midnight it can be a day off for the owner. He is told to say "coming up", not a day.
