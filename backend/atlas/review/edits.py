@@ -1003,19 +1003,42 @@ def kept_drafts(
     A reprocess from the concepts stage keeps the statement rows, so it works from
     them: a statement the owner deleted is left out, and one they edited carries the
     edit. Until the run has written its statements the drafts are unchanged.
+
+    A statement with no row is one that was never written (rejected in review, or not
+    committed yet) and stays a draft; unless the log shows the owner deleted it, in
+    which case it was purged since and must not come back.
     """
     rows = {
         str(row.id): row
         for row in session.scalars(all_rows(select(Statement).where(Statement.run_id == run_id)))
     }
+    missing = [draft["id"] for draft in drafts if draft["id"] not in rows]
+    purged = _deleted_by_owner(session, missing) if missing else set()
     kept = []
     for draft in drafts:
         row = rows.get(draft["id"])
         if row is None:
-            kept.append(draft)
+            if draft["id"] not in purged:
+                kept.append(draft)
         elif row.deleted_at is None:
             kept.append({**draft, **snapshot(session, Target.STATEMENT, row)})
     return kept
+
+
+def _deleted_by_owner(session: Session, statement_ids: list[str]) -> set[str]:
+    """Which of these statements the log says the owner deleted. A statement is only
+    ever deleted by name, never as part of deleting something else, and the log
+    outlives a purge (D-071)."""
+    return {
+        str(target_id)
+        for target_id in session.scalars(
+            select(ItemEdit.target_id).where(
+                ItemEdit.action == Action.DELETE.value,
+                ItemEdit.target_kind == Target.STATEMENT.value,
+                ItemEdit.target_id.in_([uuid.UUID(value) for value in statement_ids]),
+            )
+        )
+    }
 
 
 def reapply(session: Session, source_id: uuid.UUID, run_ids: Iterable[uuid.UUID]) -> int:
