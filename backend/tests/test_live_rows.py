@@ -33,6 +33,7 @@ ALLOWED_ALL_ROWS = {
     "pipeline/commit.py": "checks whether a run already wrote its rows, deleted ones included",
     "review/edits.py": "restores, lists and purges deleted items; re-applies deletes",
     "api/routes/items.py": "names the deleted items in the deleted list",
+    "export/archive.py": "the full export holds everything, deleted rows included (plan v2 6A)",
 }
 
 

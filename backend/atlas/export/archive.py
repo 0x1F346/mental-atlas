@@ -1,0 +1,145 @@
+"""Write a full export: one archive that holds everything (M19-T1).
+
+    manifest.json            what this is, and how many rows of each table it holds
+    vocabulary/atlas.yaml    the vocabulary the rows were written under
+    tables/<table>.jsonl     one file per table, one row per line
+    files.jsonl              one line per file: its key, content type and size
+    files/<key>              the original media, the derived audio, the raw provider
+                             responses and the photographed journal pages
+
+Everything is read in one snapshot, so the tables agree with each other however long
+the writing takes. Deleted rows, the runs of trials and what the analysis jobs
+derived are all here: the archive is the whole of what the instance holds.
+"""
+
+import datetime
+import json
+import uuid
+import zipfile
+from dataclasses import dataclass, field
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from alembic.config import Config
+from alembic.script import ScriptDirectory
+from sqlalchemy import Table, select
+from sqlalchemy.orm import Session
+
+from atlas.db.live import all_rows, with_derived, with_trials
+from atlas.domain.generated.vocabulary import VOCABULARY_VERSION
+from atlas.export import codec
+from atlas.export.tables import FILE_KEYS, NOT_EXPORTED, exported_columns, exported_tables, model_of
+from atlas.providers.base import BlobStore
+from atlas.settings import REPO_ROOT
+
+FORMAT = "mental-atlas-export"
+FORMAT_VERSION = 1
+MANIFEST = "manifest.json"
+VOCABULARY = "vocabulary/atlas.yaml"
+FILE_INDEX = "files.jsonl"
+BATCH = 500
+
+
+def table_path(name: str) -> str:
+    return f"tables/{name}.jsonl"
+
+
+def file_path(key: str) -> str:
+    return f"files/{key}"
+
+
+@lru_cache
+def schema_revision() -> str:
+    """The migration this code expects the database to be at."""
+    config = Config(str(REPO_ROOT / "backend" / "alembic.ini"))
+    return ScriptDirectory.from_config(config).get_current_head() or ""
+
+
+@dataclass
+class Written:
+    """What one archive holds. Counts only."""
+
+    tables: dict[str, int] = field(default_factory=dict)
+    files: int = 0
+    # Files a row names that object storage does not hold, such as an upload never finished.
+    files_missing: int = 0
+    file_bytes: int = 0
+
+    def counts(self) -> dict[str, Any]:
+        return {
+            "tables": self.tables,
+            "files": self.files,
+            "files_missing": self.files_missing,
+            "file_bytes": self.file_bytes,
+        }
+
+
+def rows(session: Session, table: Table) -> Any:
+    """Every row of one table, oldest first, as dictionaries ready for JSON."""
+    columns = exported_columns(table)
+    model = model_of(table)
+    statement = select(*(attribute for _, attribute in columns)).order_by(model.id)
+    # The whole table: deleted rows, the runs of trials and derived items included.
+    statement = all_rows(with_trials(with_derived(statement)))
+    names = [name for name, _ in columns]
+    for row in session.execute(statement.execution_options(yield_per=BATCH)):
+        yield {name: codec.encode(value) for name, value in zip(names, row, strict=True)}
+
+
+def write_full(
+    session: Session, user_id: uuid.UUID, blobs: BlobStore, path: Path, workdir: Path
+) -> Written:
+    """Write the archive to `path`. `workdir` holds one file at a time on its way in."""
+    written = Written()
+    keys: set[str] = set()
+    with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+        for table in exported_tables():
+            count = 0
+            with archive.open(table_path(table.name), "w") as out:
+                for row in rows(session, table):
+                    for column in FILE_KEYS.get(table.name, ()):
+                        if row[column]:
+                            keys.add(row[column])
+                    out.write(json.dumps(row, ensure_ascii=False).encode() + b"\n")
+                    count += 1
+            written.tables[table.name] = count
+
+        index: list[dict[str, Any]] = []
+        scratch = workdir / "file"
+        for key in sorted(keys):
+            info = blobs.head(key)
+            if info is None:
+                written.files_missing += 1
+                continue
+            blobs.download_to(key, scratch)
+            # Recordings are compressed already: stored as they are.
+            archive.write(scratch, file_path(key), compress_type=zipfile.ZIP_STORED)
+            size = scratch.stat().st_size
+            index.append({"key": key, "content_type": info.content_type, "bytes": size})
+            written.files += 1
+            written.file_bytes += size
+        scratch.unlink(missing_ok=True)
+        archive.writestr(FILE_INDEX, "".join(json.dumps(line) + "\n" for line in index))
+
+        vocabulary = REPO_ROOT / "ontology" / "atlas.yaml"
+        if vocabulary.exists():
+            archive.write(vocabulary, VOCABULARY)
+        manifest = {
+            "format": FORMAT,
+            "format_version": FORMAT_VERSION,
+            "kind": "full",
+            "exported_at": datetime.datetime.now(datetime.UTC).isoformat(),
+            "schema_revision": schema_revision(),
+            "vocabulary_version": VOCABULARY_VERSION,
+            "user_id": str(user_id),
+            "tables": {name: {"rows": count} for name, count in written.tables.items()},
+            "not_exported": NOT_EXPORTED,
+            "files": {
+                "count": written.files,
+                "missing": written.files_missing,
+                "bytes": written.file_bytes,
+            },
+        }
+        archive.writestr(MANIFEST, json.dumps(manifest, indent=2) + "\n")
+    return written

@@ -5,9 +5,10 @@ import { api, unwrap, type Settings } from '../api/client'
 import { SOURCE_KINDS, type SourceKind } from '../api/generated/vocabulary'
 import { useItemChange } from '../map/useItemChange'
 import { KIND_LABELS } from '../sources/labels'
+import ExportSection from './ExportSection'
 import TopicsSection from './TopicsSection'
 
-/** Review before commit per source kind, what Ljós asks about, and purging deleted items for good. */
+/** Review before commit per source kind, what Ljós asks about, export, and purging deleted items for good. */
 export default function SettingsPage() {
   const [settings, setSettings] = useState<Settings | null>(null)
   const [deleted, setDeleted] = useState<number | null>(null)
@@ -88,6 +89,8 @@ export default function SettingsPage() {
       </section>
 
       <TopicsSection />
+
+      <ExportSection />
 
       <section aria-labelledby="purge-heading" className="settings-section">
         <h2 id="purge-heading">Deleted items</h2>

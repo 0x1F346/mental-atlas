@@ -2345,6 +2345,19 @@ button.play:hover:not(:disabled) {
   font-size: 1.15rem;
 }
 
+/* Export (M19). */
+.export-row {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.export-when {
+  font-variant-numeric: tabular-nums;
+}
+
 /* What Ljós asks about (M15). */
 .topic-row {
   display: flex;
