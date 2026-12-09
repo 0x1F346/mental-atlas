@@ -111,3 +111,42 @@ def test_nothing_is_picked_up_from_a_conversation_in_which_a_crisis_was_seen(
         )
     assert greeted(signed_in)["kind"] == "hello"
     assert offered(signed_in)["kind"] != "thread"
+
+
+# --- F-33: a guess is not named, and "you told me" is for what the owner said -----
+
+
+def set_status(user_id: uuid.UUID, node_id: uuid.UUID, status: str) -> None:
+    with user_session(user_id) as session:
+        session.execute(update(Node).where(Node.id == node_id).values(status=status))
+
+
+def test_he_does_not_say_you_told_me_about_what_only_the_therapist_named(
+    signed_in: TestClient, owner: uuid.UUID, providers: Providers
+) -> None:
+    talked(signed_in, providers, owner, days_ago=3)
+    now = today(owner)
+    event(owner, "the scan", now - DAY, status="observed")
+    assert greeted(signed_in)["kind"] == "hello"
+
+    audition = event(owner, "the audition", now - DAY)
+    found = greeted(signed_in)
+    assert found["kind"] == "event" and [c["id"] for c in found["cited"]] == [str(audition)]
+
+
+def test_a_guess_new_on_the_map_is_not_named_in_the_greeting(
+    signed_in: TestClient, owner: uuid.UUID, providers: Providers
+) -> None:
+    talked(signed_in, providers, owner)
+    signed_in.get(f"{API}/map")
+    guess = concept(owner, "people-pleasing", evidence=5)
+    set_status(owner, guess, "hypothesis")
+    # A guess alone is not announced: the line could not say that it is one.
+    assert greeted(signed_in)["kind"] == "hello"
+
+    relief = concept(owner, "relief")
+    found = greeted(signed_in)
+    assert found["kind"] == "new_on_map"
+    # The one that is named is the one the owner stated, though the guess has more quotes.
+    assert "relief" in found["text"] and "people-pleasing" not in found["text"]
+    assert [c["id"] for c in found["cited"]] == [str(relief)]

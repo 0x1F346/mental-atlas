@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from atlas.companion import conversations, guard, threads, topics
 from atlas.db.models import CompanionState, Conversation, ConversationTurn, Node
-from atlas.domain.generated.vocabulary import NodeType, RecordState
+from atlas.domain.generated.vocabulary import NodeType, RecordState, Status
 
 VERSION = "greeting_v1"
 EVENT, THREAD, NEW, HELLO, CHOICE, CATCH_UP = (
@@ -97,7 +97,9 @@ def _past_plan(session: Session, today: datetime.date, since: datetime.date) -> 
         select(Node).where(
             Node.type == NodeType.EVENT.value,
             Node.state == RecordState.ACTIVE.value,
-            Node.status != "hypothesis",
+            # "You told me" is true only of what the owner has named: not of a guess,
+            # and not of something only the therapist has named (rule 11).
+            Node.status == Status.STATED.value,
             Node.is_system.is_(False),
         )
     ).all()
@@ -143,9 +145,12 @@ def _new_on_map(session: Session, seen_at: datetime.datetime | None) -> Greeting
     # He does not point at what the owner has put off limits.
     closed = topics.closed_nodes(session, [node.id for node in nodes])
     nodes = [node for node in nodes if node.id not in closed]
-    if not nodes:
+    # A guess is not named here: the line has no room to say that it is one (rule 11).
+    # It still counts among what is new, and the map shows it with its label.
+    known = [node for node in nodes if node.status != Status.HYPOTHESIS.value]
+    if not known:
         return None
-    first = nodes[0]
+    first = known[0]
     text = (
         NEW_ONE_LINE.format(name=first.name)
         if len(nodes) == 1
