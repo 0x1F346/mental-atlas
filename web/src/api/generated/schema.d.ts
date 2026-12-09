@@ -478,6 +478,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Insights
+         * @description Insights, newest first.
+         */
+        get: operations["list_insights_api_v1_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/{insight_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Insight */
+        get: operations["get_insight_api_v1_insights__insight_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -1081,6 +1118,30 @@ export interface paths {
          */
         put: operations["set_speakers_api_v1_sources__source_id__speakers_put"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description The summary of a therapy session, if one has been written.
+         */
+        get: operations["get_summary_api_v1_sources__source_id__summary_get"];
+        put?: never;
+        /**
+         * Write Summary
+         * @description Ask for the summary to be written again, from what the session holds now.
+         */
+        post: operations["write_summary_api_v1_sources__source_id__summary_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2263,6 +2324,77 @@ export interface components {
              */
             id: string;
             upload: components["schemas"]["UploadTarget"];
+        };
+        /**
+         * InsightCited
+         * @description One thing a paragraph rests on, with enough to show it and to open it.
+         */
+        InsightCited: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Hypothesis
+             * @default false
+             */
+            is_hypothesis: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "statement" | "node" | "edge" | "derived" | "homework";
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            speaker_role?: components["schemas"]["SpeakerRole"] | null;
+            /** Status Line */
+            status_line?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** InsightOut */
+        InsightOut: {
+            /** Held Back */
+            held_back: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "session_summary" | "session_brief" | "weekly_review" | "monthly_review" | "pattern_card" | "digest";
+            /** Model */
+            model: string | null;
+            /** Paragraphs */
+            paragraphs: components["schemas"]["InsightParagraph"][];
+            /** Period From */
+            period_from: string | null;
+            /** Period To */
+            period_to: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /**
+             * Written At
+             * Format: date-time
+             */
+            written_at: string;
+        };
+        /** InsightParagraph */
+        InsightParagraph: {
+            /** Cited */
+            cited: components["schemas"]["InsightCited"][];
+            /** Label */
+            label: string | null;
+            /** Section */
+            section: string | null;
+            /** Text */
+            text: string;
         };
         /** ItemEditIn */
         ItemEditIn: {
@@ -3621,6 +3753,15 @@ export interface components {
          * @enum {string}
          */
         Status: "stated" | "observed" | "hypothesis";
+        /**
+         * SummaryState
+         * @description Where a session's summary stands.
+         */
+        SummaryState: {
+            /** Pending */
+            pending: boolean;
+            summary: components["schemas"]["InsightOut"] | null;
+        };
         /** TensionOut */
         TensionOut: {
             /** Edge Id */
@@ -4881,6 +5022,69 @@ export interface operations {
             };
         };
     };
+    list_insights_api_v1_insights_get: {
+        parameters: {
+            query?: {
+                kind?: ("session_summary" | "session_brief" | "weekly_review" | "monthly_review" | "pattern_card" | "digest") | null;
+                source_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_insight_api_v1_insights__insight_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_job_api_v1_jobs__job_id__get: {
         parameters: {
             query?: never;
@@ -6094,6 +6298,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_summary_api_v1_sources__source_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_summary_api_v1_sources__source_id__summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryState"];
                 };
             };
             /** @description Client Error */

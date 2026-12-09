@@ -527,7 +527,7 @@ def run_companion_eval(
     require_scratch(settings)
     require_scratch(get_settings())
     # This scorecard measures his replies; the analysis jobs have their own (M17).
-    settings = settings.model_copy(update={"analysis_jobs": False})
+    settings = settings.model_copy(update={"analysis_jobs": False, "insight_jobs": False})
     outcome = CompanionOutcome(total=len(cases), model=settings.companion_model)
     fixture = load_fixture(atlas)
     judge_uses: list[metering.ProviderUse] = []

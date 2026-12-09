@@ -260,8 +260,23 @@ def fake_theme_names(request: ToolCall) -> dict[str, Any]:
     }
 
 
+def fake_session_summary(request: ToolCall) -> dict[str, Any]:
+    """A summary made from who spoke and what kind of statement each was, never from
+    the words. Says nothing about how well a model summarises."""
+    shown = request.context["shown"]
+    own = [s["handle"] for s in shown if s["role"] == "self"]
+    theirs = [s["handle"] for s in shown if s["role"] == "therapist"]
+    paragraphs = []
+    if own:
+        paragraphs.append({"text": "You talked about what has been on your mind.", "cites": own})
+    if theirs:
+        paragraphs.append({"text": "Your therapist shared what they had noticed.", "cites": theirs})
+    return {"paragraphs": paragraphs}
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
+        "session_summary": fake_session_summary,
         "name_themes": fake_theme_names,
         "speaker_roles": fake_speaker_roles,
         "statements": fake_statements,

@@ -10,6 +10,7 @@ from atlas.api.routes import (
     drawn,
     exports,
     home,
+    insights,
     items,
     journal,
     noted,
@@ -56,6 +57,7 @@ def create_app() -> FastAPI:
     app.include_router(journal.router, prefix=API_PREFIX)
     app.include_router(exports.router, prefix=API_PREFIX)
     app.include_router(therapy.router, prefix=API_PREFIX)
+    app.include_router(insights.router, prefix=API_PREFIX)
     app.include_router(items.router, prefix=API_PREFIX)
     app.include_router(noted.router, prefix=API_PREFIX)
     app.include_router(settings.router, prefix=API_PREFIX)

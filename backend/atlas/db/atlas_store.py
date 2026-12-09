@@ -17,6 +17,7 @@ from atlas.db.live import DERIVED_EDGE_TYPES, DERIVED_NODE_TYPES, all_rows, with
 from atlas.db.models import (
     Edge,
     Evidence,
+    Insight,
     ItemEdit,
     LifeArea,
     MediaFile,
@@ -360,6 +361,10 @@ def retract_source(session: Session, source_id: uuid.UUID) -> Retraction:
         if key
     ]
     _rehome_edit_log(session, source_id)
+    # A summary written about the source goes with it, and so does the run that wrote it.
+    session.execute(
+        delete(Run).where(Run.id.in_(select(Insight.run_id).where(Insight.source_id == source_id)))
+    )
     session.execute(delete(Source).where(Source.id == source_id))
     session.flush()
     session.expire_all()

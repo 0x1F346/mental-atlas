@@ -1,0 +1,174 @@
+"""The insight job runner (M20-T3).
+
+An insight job is an item job: it belongs to no source's pipeline, though a session's
+summary is about one source. One run:
+
+1. takes a lock, so two workers never write the same insight at once;
+2. opens a `runs` row of kind `insight.<kind>`;
+3. writes the insight under that run, from live rows only;
+4. removes the insight it replaces, with the run that wrote it.
+
+All of it is one transaction. A run that fails leaves the earlier insight in place.
+"""
+
+import datetime
+import uuid
+from typing import Any
+
+from sqlalchemy import delete, func, select, text
+from sqlalchemy.orm import Session
+
+from atlas.db.models import Insight, Job, Run, Source
+from atlas.domain.generated.vocabulary import VOCABULARY_VERSION
+from atlas.insights import body, summary
+from atlas.pipeline import queue
+from atlas.providers.base import Providers
+from atlas.settings import Settings
+
+# The item job that writes one insight.
+ACTION = "insight"
+KIND_KEY = "kind"
+SOURCE_KEY = "source_id"
+RUN_PREFIX = "insight."
+# Raise when a job's behaviour changes in a way that should replace earlier output.
+INSIGHT_VERSION = 1
+
+
+class UnknownInsight(Exception):
+    """The job names a kind of insight there is not. `code` is safe to log."""
+
+    code = "insight_unknown"
+
+
+def run_kind(kind: str) -> str:
+    return f"{RUN_PREFIX}{kind}"
+
+
+def _jobs(kind: str, subject: tuple[str, uuid.UUID], statuses: tuple[str, ...]) -> Any:
+    key, subject_id = subject
+    return select(Job.id).where(
+        Job.stage == queue.ITEM_STAGE,
+        Job.status.in_(statuses),
+        Job.payload["action"].astext == ACTION,
+        Job.payload[KIND_KEY].astext == kind,
+        Job.payload[key].astext == str(subject_id),
+    )
+
+
+def pending(session: Session, kind: str, subject: tuple[str, uuid.UUID]) -> bool:
+    """Whether a job for this insight is waiting or being worked on."""
+    return session.scalar(_jobs(kind, subject, ("queued", "running")).limit(1)) is not None
+
+
+def enqueue_summary(
+    session: Session, user_id: uuid.UUID, source: Source, settings: Settings, *, asked: bool = False
+) -> bool:
+    """Queue the summary of a therapy session, unless one is already waiting. After a
+    commit it is queued only while insight jobs are switched on; the owner asking for
+    it queues it either way. Returns whether a job was queued."""
+    if not summary.is_session(source) or not (asked or settings.insight_jobs):
+        return False
+    subject = (SOURCE_KEY, source.id)
+    if session.scalar(_jobs(summary.KIND, subject, ("queued",)).limit(1)) is not None:
+        return False
+    queue.enqueue_item(
+        session, user_id, {"action": ACTION, KIND_KEY: summary.KIND, SOURCE_KEY: str(source.id)}
+    )
+    return True
+
+
+def _lock(session: Session, user_id: uuid.UUID, key: str) -> None:
+    # Held until the transaction ends. A second worker waits, then replaces this output.
+    session.execute(
+        text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"{user_id}:{key}"},
+    )
+
+
+def _open(session: Session, user_id: uuid.UUID, kind: str) -> Run:
+    run = Run(
+        user_id=user_id,
+        source_id=None,
+        kind=run_kind(kind),
+        pipeline_version=INSIGHT_VERSION,
+        schema_version=VOCABULARY_VERSION,
+    )
+    session.add(run)
+    session.flush()
+    return run
+
+
+def _close(session: Session, run: Run, counts: dict[str, int]) -> Run:
+    run.status = "succeeded"
+    run.finished_at = session.scalar(select(func.now())) or datetime.datetime.now(datetime.UTC)
+    run.usage = counts or None
+    session.flush()
+    return run
+
+
+def _replace(session: Session, earlier: list[Insight]) -> None:
+    """Remove the insights a run replaces, each with the run that wrote it."""
+    runs = [insight.run_id for insight in earlier]
+    if runs:
+        # The insight goes with its run.
+        session.execute(delete(Run).where(Run.id.in_(runs)))
+        session.flush()
+        session.expire_all()
+
+
+def run(
+    session: Session,
+    user_id: uuid.UUID,
+    payload: dict[str, Any],
+    providers: Providers,
+    settings: Settings,
+) -> Run | None:
+    """Write one insight from the atlas as it is now. Worker only. Returns the run, or
+    None when what the insight is about is no longer there."""
+    kind = str(payload.get(KIND_KEY, ""))
+    if kind == summary.KIND:
+        return _summarise(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
+    raise UnknownInsight(kind)
+
+
+def _summarise(
+    session: Session,
+    user_id: uuid.UUID,
+    source_id: uuid.UUID,
+    providers: Providers,
+    settings: Settings,
+) -> Run | None:
+    source = session.get(Source, source_id)
+    if source is None or not summary.is_session(source):
+        return None
+    _lock(session, user_id, f"{run_kind(summary.KIND)}:{source_id}")
+    this = _open(session, user_id, summary.KIND)
+    written = summary.write(session, source, providers.extraction, settings)
+    earlier = list(
+        session.scalars(
+            select(Insight).where(Insight.kind == summary.KIND, Insight.source_id == source_id)
+        )
+    )
+    _replace(session, earlier)
+    stored = body.store(
+        session,
+        user_id,
+        this,
+        summary.KIND,
+        written.paragraphs,
+        source_id=source_id,
+        period_from=source.occurred_at,
+        period_to=source.occurred_at,
+    )
+    this.model = written.model
+    this.prompt_version = summary.version() if written.model else None
+    return _close(
+        session,
+        this,
+        {
+            "paragraphs": len(written.paragraphs),
+            "dropped": len(written.dropped),
+            "stored": int(stored is not None),
+            "replaced": len(earlier),
+        },
+    )

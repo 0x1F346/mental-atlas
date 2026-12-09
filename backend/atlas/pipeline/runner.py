@@ -25,6 +25,7 @@ from atlas.domain.generated.vocabulary import VOCABULARY_VERSION, SourceStatus
 from atlas.domain.rules import RuleViolation
 from atlas.export import work
 from atlas.export.errors import Refused
+from atlas.insights import runner as insights
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
@@ -333,6 +334,8 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
             _run_export_job(claimed, providers, settings, started)
         elif action == analysis.ACTION:
             run_id = _run_analysis_job(claimed, providers, settings, started)
+        elif action == insights.ACTION:
+            run_id = _run_insight_job(claimed, providers, settings, started)
         else:
             _run_item_job(claimed, providers, settings, started)
     _store_uses(claimed.user_id, None, run_id, uses)
@@ -462,6 +465,52 @@ def _run_analysis_job(
     elapsed_ms = int((_now() - started).total_seconds() * 1000)
     log.info(
         "analysis.finished",
+        job_id=claimed.job_id,
+        kind=kind,
+        run_id=run_id,
+        duration_ms=elapsed_ms,
+        **counts,
+    )
+    return run_id
+
+
+def _run_insight_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> uuid.UUID | None:
+    """Write one insight from the atlas as it is now (M20). It reads the atlas and
+    writes none of it, so nothing Ljós is given is written again. Returns the run it
+    made, or None when it failed or had nothing to write about."""
+    kind = ""
+    run_id: uuid.UUID | None = None
+    counts: dict[str, int] = {}
+    try:
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id, with_for_update=True)
+            if job is None or job.status != "running":
+                return None
+            kind = str(job.payload.get(insights.KIND_KEY, ""))
+            run = insights.run(session, claimed.user_id, dict(job.payload), providers, settings)
+            if run is not None:
+                run_id, counts = run.id, dict(run.usage or {})
+            job.status = "succeeded"
+            job.error = None
+            job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, insights.UnknownInsight):
+            code, retryable = error.code, False
+        elif isinstance(error, StageError):
+            code, retryable = error.code, error.retryable
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        log.error(
+            "insight.failed", job_id=claimed.job_id, kind=kind, code=code, error=error,
+            will_retry=again,
+        )  # fmt: skip
+        return None
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info(
+        "insight.finished",
         job_id=claimed.job_id,
         kind=kind,
         run_id=run_id,

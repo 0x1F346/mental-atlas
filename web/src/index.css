@@ -4089,3 +4089,52 @@ a.line-chip:focus-visible {
     margin: 0 0 0 -0.5rem;
   }
 }
+
+/* --- A session's summary (M20-T3) ------------------------------------------- */
+
+.session-summary h2 {
+  margin: 0;
+}
+
+.summary-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.summary-paragraph p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.summary-paragraph summary {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--text-3);
+}
+
+.summary-cited {
+  list-style: none;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0 0 0 0.9rem;
+  border-left: 2px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.summary-cited li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.95rem;
+  color: var(--text-2);
+}
+
+.summary-cited .to-transcript {
+  padding: 0.35rem 0;
+}

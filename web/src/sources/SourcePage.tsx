@@ -16,6 +16,7 @@ import {
 import { TYPE_LABELS, typeColour } from '../map/appearance'
 import ModelPicker from './ModelPicker'
 import { modelName, overrides, type ModelChoice } from './models'
+import SessionSummary from './SessionSummary'
 import SessionPlayer, { type PlayerHandle, type TimelineTurn } from './SessionPlayer'
 import SourceEdit from './SourceEdit'
 import { pieces } from './spans'
@@ -272,6 +273,8 @@ export default function SourcePage() {
           </div>
         </section>
       )}
+
+      {source.kind === 'therapy_session' && source.status === 'ready' && <SessionSummary sourceId={source.id} />}
 
       {transcript && transcript.segments.length > 0 && (
         <section aria-label="Transcript" className="transcript-section">

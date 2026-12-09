@@ -503,6 +503,25 @@ class HomeworkItem(Row):
     done_at: Mapped[datetime.datetime | None]
 
 
+class Insight(Row):
+    """Something written for the owner from the atlas: a session's summary, the brief
+    before a session (plan v2 section 6B). Derived: it is written under a run and goes
+    with it. `body` is paragraphs, each with the ids it cites; `cited` is all of them.
+    The table refuses an insight that cites nothing."""
+
+    __tablename__ = "insights"
+
+    kind: Mapped[str]
+    period_from: Mapped[datetime.datetime | None]
+    period_to: Mapped[datetime.datetime | None]
+    # Content: never logged.
+    body: Mapped[Json]
+    cited: Mapped[list[Any]] = mapped_column(JSONB)
+    run_id: Mapped[uuid.UUID] = mapped_column(_fk("runs.id"))
+    # The session a summary is about.
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
+
+
 # --- Layer 2: statements ----------------------------------------------------
 
 
