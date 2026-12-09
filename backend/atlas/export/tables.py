@@ -45,6 +45,33 @@ SELF_REFERENCES: dict[str, tuple[str, ...]] = {
 }
 
 
+# What a full export says about a table that holds more than its live rows (plan v2
+# section 6A): rows the owner deleted, and the record of what they decided and changed.
+# The manifest carries these, so whoever reads an archive knows which rows the app
+# itself hides. None of the three is ever in a curated export.
+SOFT_DELETED_ROWS = "soft_deleted_rows"
+REVIEW_RECORD = "review_record"
+EDIT_LOG = "edit_log"
+FLAG_MEANINGS: dict[str, str] = {
+    SOFT_DELETED_ROWS: (
+        "Holds rows the owner deleted: the ones with deleted_at set. They are kept so "
+        "they can be restored, and no reader in the app sees them."
+    ),
+    REVIEW_RECORD: (
+        "The owner's verdict on each proposed item. An item they rejected exists nowhere else."
+    ),
+    EDIT_LOG: "Every edit, delete, restore, merge and split, with before and after values.",
+}
+FLAGS: dict[str, tuple[str, ...]] = {
+    "statements": (SOFT_DELETED_ROWS,),
+    "nodes": (SOFT_DELETED_ROWS,),
+    "edges": (SOFT_DELETED_ROWS,),
+    "evidence": (SOFT_DELETED_ROWS,),
+    "review_decisions": (REVIEW_RECORD,),
+    "item_edits": (EDIT_LOG,),
+}
+
+
 def exported_tables() -> list[Table]:
     """Every exported table, in an order in which each can be inserted after the last."""
     return [table for table in Base.metadata.sorted_tables if table.name not in NOT_EXPORTED]

@@ -30,7 +30,16 @@ from sqlalchemy.orm import Session
 from atlas.db.live import all_rows, with_derived, with_trials
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION
 from atlas.export import codec
-from atlas.export.tables import FILE_KEYS, NOT_EXPORTED, exported_columns, exported_tables, model_of
+from atlas.export.tables import (
+    FILE_KEYS,
+    FLAG_MEANINGS,
+    FLAGS,
+    NOT_EXPORTED,
+    SOFT_DELETED_ROWS,
+    exported_columns,
+    exported_tables,
+    model_of,
+)
 from atlas.providers.base import BlobStore
 from atlas.settings import REPO_ROOT
 
@@ -66,14 +75,29 @@ class Written:
     """What one archive holds. Counts only."""
 
     tables: dict[str, int] = field(default_factory=dict)
+    # Of those rows, how many the owner had deleted, for the tables that keep such rows.
+    deleted: dict[str, int] = field(default_factory=dict)
     files: int = 0
     # Files a row names that object storage does not hold, such as an upload never finished.
     files_missing: int = 0
     file_bytes: int = 0
 
+    def table_entries(self) -> dict[str, dict[str, Any]]:
+        """What the manifest says of each table: its rows, and its flags if it has any."""
+        entries: dict[str, dict[str, Any]] = {}
+        for name, count in self.tables.items():
+            entry: dict[str, Any] = {"rows": count}
+            if name in self.deleted:
+                entry["deleted_rows"] = self.deleted[name]
+            if name in FLAGS:
+                entry["flags"] = list(FLAGS[name])
+            entries[name] = entry
+        return entries
+
     def counts(self) -> dict[str, Any]:
         return {
             "tables": self.tables,
+            "deleted": self.deleted,
             "files": self.files,
             "files_missing": self.files_missing,
             "file_bytes": self.file_bytes,
@@ -116,7 +140,8 @@ def write_full(
     keys: set[str] = set()
     with zipfile.ZipFile(path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
         for table in exported_tables():
-            count = 0
+            keeps_deleted = SOFT_DELETED_ROWS in FLAGS.get(table.name, ())
+            count = deleted = 0
             with archive.open(table_path(table.name), "w") as out:
                 for row in rows(session, table):
                     for column in FILE_KEYS.get(table.name, ()):
@@ -124,7 +149,10 @@ def write_full(
                             keys.add(row[column])
                     out.write(json.dumps(row, ensure_ascii=False).encode() + b"\n")
                     count += 1
+                    deleted += keeps_deleted and row["deleted_at"] is not None
             written.tables[table.name] = count
+            if keeps_deleted:
+                written.deleted[table.name] = deleted
 
         index: list[dict[str, Any]] = []
         scratch = workdir / "file"
@@ -154,7 +182,8 @@ def write_full(
             "schema_revision": schema_revision(),
             "vocabulary_version": VOCABULARY_VERSION,
             "user_id": str(user_id),
-            "tables": {name: {"rows": count} for name, count in written.tables.items()},
+            "tables": written.table_entries(),
+            "flags": FLAG_MEANINGS,
             "not_exported": NOT_EXPORTED,
             "files": {
                 "count": written.files,

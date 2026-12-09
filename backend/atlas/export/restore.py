@@ -28,7 +28,14 @@ from sqlalchemy.orm import Session
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION
 from atlas.export import archive, codec
 from atlas.export.errors import Refused
-from atlas.export.tables import FILE_KEYS, SELF_REFERENCES, exported_columns, exported_tables
+from atlas.export.tables import (
+    FILE_KEYS,
+    FLAGS,
+    SELF_REFERENCES,
+    SOFT_DELETED_ROWS,
+    exported_columns,
+    exported_tables,
+)
 from atlas.providers.base import BlobStore
 
 USERS = "users"
@@ -193,6 +200,13 @@ def restore(
         }
         if counts != expected or stored != {n: c for n, c in expected.items() if n != USERS}:
             raise Refused("archive_incomplete")
+        # What the owner had deleted is still deleted: as many such rows as the manifest says.
+        for table in exported_tables():
+            if SOFT_DELETED_ROWS not in FLAGS.get(table.name, ()):
+                continue
+            still_deleted = archive.count(session, table, table.c.deleted_at.is_not(None))
+            if still_deleted != manifest["tables"][table.name].get("deleted_rows"):
+                raise Refused("archive_incomplete")
 
         files = 0
         scratch = workdir / "file"
