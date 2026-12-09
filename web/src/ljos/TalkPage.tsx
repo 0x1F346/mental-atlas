@@ -282,6 +282,9 @@ export default function TalkPage() {
             type="button"
             className="quiet small"
             aria-expanded={checkingIn}
+            // Not while the page is still loading: the greeting and the turns arrive
+            // above the form and would move it under the owner's finger.
+            disabled={loading}
             onClick={() => {
               setCheckedIn(false)
               setCheckingIn((open) => !open)

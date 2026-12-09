@@ -531,3 +531,17 @@ test('not now in the owner\'s own words is shown as noted, and the button goes',
   expect(await screen.findByText(/Noted: not now for Love\./)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
 })
+
+test('the check-in cannot be opened until the page has loaded, so nothing moves it', async () => {
+  let arrive: (response: Response) => void = () => {}
+  stub({
+    'GET /conversations': () => json([]),
+    'GET /companion': () => new Promise<Response>((resolve) => (arrive = resolve)),
+  })
+  show('/talk')
+  const open = await screen.findByRole('button', { name: 'Check in' })
+  expect(open).toBeDisabled()
+  arrive(json({ onboarding_stage: 'met', greeting: { kind: 'hello', text: 'Good to see you.', cited: [], choice: false } }))
+  expect(await screen.findByText('Good to see you.')).toBeInTheDocument()
+  expect(open).toBeEnabled()
+})
