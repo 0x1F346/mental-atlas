@@ -2728,6 +2728,8 @@ a.quiet-link {
   }
 
   .nav-layer {
+    /* A layer with more tools than fit on one line wraps (five since M20). */
+    flex-wrap: wrap;
     padding-left: 0.4rem;
     margin-left: 0.2rem;
   }
