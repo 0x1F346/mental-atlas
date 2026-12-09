@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and now M16 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
-- Current task: none. M18 Atlas views (T1 to T5, D-104) is built on the branch `m18-atlas-views` and stopped for the owner's review. Not merged, not pushed. M17 is merged into `main`.
-- Next step for Claude Code: wait for the owner's review of M18. After a merge: M19 Export and restore (plan v2 section 11).
-- Next step for the owner: review M18 (items 87 to 93) and say whether to merge; restart `make dev` to see it (no new migration); items 79, 81 and 83 to 86 (M17). Then, as before: items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: none. M18 Atlas views (T1 to T5, D-104) was merged into `main` on 2026-12-09 on the owner's word. Not pushed.
+- Next step for Claude Code: M19 Export and restore (plan v2 section 11).
+- Next step for the owner: restart `make dev` to see M18 (no new migration); items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17). Then, as before: items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -108,7 +108,7 @@ In order. Nothing below has been done unless marked.
 84. A tension is never stored as "stated": where you named the conflict yourself it is still a hypothesis. Say if it should carry "stated".
 85. A concept you spoke against is not a blind spot. Say if it should be.
 86. The scorecard's targets were chosen by Claude Code (D-103, T6). Confirm or change. `CLAUDE.md` does not list `make eval-analysis-fake`; say if it should (Claude Code did not change the file).
-87. Review M18 on the branch `m18-atlas-views` and read D-104: every choice of T1 to T5. To see it: check out the branch and restart `make dev` (no migration). Themes and patterns appear only once the analysis jobs have run, which needs the worker restarted on M17's code and one commit or change.
+87. M18 was merged on 2026-12-09 on the owner's word. Still open: read D-104, every choice of T1 to T5. To see it: restart `make dev` (no migration). Themes and patterns appear only once the analysis jobs have run, which needs the worker restarted on M17's code and one commit or change.
 88. Read the new wording, none of which the owner has seen: the cards and the page `/atlas/patterns` ("Worked out from what is on your map…", "These two seem to pull against each other.", "This has been said both ways.", "It has come up in N sources."); the page `/atlas/unsorted`; the row "Inferred" in the map's filters; the chip under a reply ("Pattern: … (a guess)", "Blind spot: … (an observation)").
 89. Read `backend/atlas/companion/prompts/grounding_v4.md`: version 3 with one added rule for the [D] handles (a draft). It tells Ljós he never has to bring one up, to word it as a guess, and never to say "blind spot" to you. With live providers, the names of up to three patterns, tensions or blind spots that rest on what a message found now go to the conversation model with their labels.
 90. No live run was made for M18. Whether a real model keeps to the new rule is unknown; `make eval-companion` has no case for a derived item. Say if a case and a live run (a few cents) are wanted.
@@ -154,7 +154,7 @@ Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more 
 
 - [x] M16 All inputs and bulk import (merged 2026-12-09, D-102; the backlog is the owner's to import)
 - [x] M17 Analysis jobs (merged 2026-12-09, D-103; T7 decided: rule 6 unchanged)
-- [ ] M18 Atlas views (built on the branch `m18-atlas-views`, D-104; for the owner's review)
+- [x] M18 Atlas views (merged 2026-12-09, D-104)
 - [ ] M19 Export and restore
 
 Stage E. Therapy hub. Gate: one real session prepared with a brief.
@@ -216,7 +216,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
-### M18 Atlas views (branch `m18-atlas-views`, D-104; not merged)
+### M18 Atlas views (branch `m18-atlas-views`, D-104; merged 2026-12-09)
 
 - [x] M18-T1: Territories and routes in `GET /map` and the renderer: a theme as a shaded, dashed area with its name and label; a pattern as a dotted line through its steps with arrowheads; both can be switched off.
 - [x] M18-T2: `GET /patterns`, `/patterns/{id}`, `/tensions`, `/blind-spots`; the page `/atlas/patterns` with a card for each; markers for tensions and blind spots on the map; a marker or a route opens its card beside the map.
@@ -347,7 +347,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Milestone reports
 
-### M18 Atlas views (2026-12-09), branch `m18-atlas-views`, stopped for the owner's review
+### M18 Atlas views (2026-12-09), branch `m18-atlas-views`, merged into `main` on the owner's word
 
 - Built, one commit per task, T1 to T5: territories and routes (T1); pattern cards, tension and blind spot markers and cards (T2); the unsorted tray (T3); closer packing and deeper zoom for a crowded map (T4); derived items in Ljós's retrieval with their labels (T5). Choices in D-104. No migration and no vocabulary change.
 - Done when ("one pattern card is backed by events from two or more sources and opens to its quotes"): met on invented data. In a browser on the scratch stack (`e2e/atlas_views.spec.ts`): the card "dread, then going quiet, then relief" says "Seen in 2 events, from 2 sources", carries its hypothesis label, and opens to quotes from two sittings. The same through the API: `test_a_pattern_card_is_backed_by_two_sources_and_opens_to_its_quotes`. Not met on the owner's atlas, which Claude Code does not read: it needs the backlog in and the analysis jobs run.
@@ -582,7 +582,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Live runs: none.
 - Seen: `test_a_conversation_runs_and_its_turns_are_stored` fails when `tests/test_memory.py` runs before it in the same process (Known issues). It was so before M18; the full suite runs them in the other order and passes.
 - Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
-- Next: the owner's review of M18; after a merge, M19 Export and restore.
+- Merged into `main` the same day on the owner's word (`make verify` on `main`: 960 backend, 199 web); not pushed. Next: M19 Export and restore.
 
 ### 2026-12-09 (M17 Analysis jobs)
 
@@ -673,7 +673,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - M17 (merged into `main`) needs `make migrate` to 0029 and a restart of `make dev`; the worker that is running has the old code and runs no analysis job.
 - With live providers the themes job makes one small naming call after a commit or a change by the owner whenever a theme has no name from the model yet. The naming prompt is a draft; it has met a live model only on the scorecard's two invented graphs, and nobody has read the names (items 81 and 82).
 - Theme clustering was tuned on the scorecard's own two small graphs (resolution 0.5, D-103). On a real atlas the themes may be too coarse or too fine.
-- M18 is on the branch `m18-atlas-views`, not merged. It has no migration; a dev stack must be restarted to serve it.
+- M18 (merged into `main`) has no migration; a dev stack started before it must be restarted to serve it.
 - A soft-deleted concept hides the patterns, tensions and blind spots that cite it at once, on the map, in the lists and from Ljós; a deleted statement or source changes them only when the jobs have run again, a moment later. A theme loses the deleted member at once and is hidden when fewer than three are left.
 - A territory is a convex outline around its members and is not cut at its region's border, so a theme near a border can reach over it. Two themes whose members lie mixed together overlap. Not looked at by eye (D-104).
 - On a crowded map, names can still overlap each other: labels are chosen by evidence and zoom, not by room (D-104, T4). A landmark placed on top of another before M18-T4 stays a dot until `make relayout`.
