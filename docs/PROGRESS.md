@@ -1,22 +1,27 @@
 # Progress
 
 ## Now
+
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and now M16 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
-- Current task: none. M16 All inputs and bulk import (T1 to T4, D-102) is built on the branch `m16-inputs`, one commit per task, and stopped for the owner's review. Not merged, not pushed. The backlog itself is not imported: that is the owner's to do.
-- Next step for Claude Code: after the owner's review and merge of M16, M17 Analysis jobs (plan v2 section 11).
-- Next step for the owner: review M16 (its report below, D-102, items 71 to 78). To try it: `make migrate` (to 0028) and restart `make dev`. Then, as before: items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: none. M16 All inputs and bulk import (T1 to T4, D-102) was merged into `main` on 2026-12-09 on the owner's word. Not pushed. The backlog itself is not imported: that is the owner's to do.
+- Next step for Claude Code: M17 Analysis jobs (plan v2 section 11; its design is in v1 under "Later phases").
+- Next step for the owner: `make migrate` (to 0028) and restart `make dev` to try M16; items 73 to 78. Then, as before: items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
 ## Gates
+
 Plan v2 section 11. A gate opens only when the owner says so.
+
 - Open: Stage A. Prove the atlas (M6, M6R).
 - Closed: Stage A gate. Needs a real session reviewed, committed and on the map, and the live scorecard meeting its targets. Until it opens, nothing from Stage B is built.
 - Later gates: Stage B (two weeks of using Ljós), Stage C (two weeks of check-in and journal), Stage D (one pattern card backed by two or more sources), Stage E (one real session prepared with a brief). Stages F to I have no gate.
 
 ## Needs the owner
+
 In order. Nothing below has been done unless marked.
+
 1. Done 2026-12-05: M6-T6 reviewed and merged.
 2. Done 2026-12-05: the six enum additions approved (D-059). Each is applied in its own task.
 3. Done 2026-12-05: D-058 approved (D-061). Every milestone stops for the owner's review; a later on/off toggle is wanted but not planned.
@@ -97,7 +102,9 @@ In order. Nothing below has been done unless marked.
 78. Migration 0027 changes rows in the development database: test-data sources move from `archive` to `test_data`, and a review setting for `archive` is copied to it. It has only run on empty test databases.
 
 ## Milestones
+
 v1 milestones, as built:
+
 - [x] M0 Foundations
 - [x] M1 Vocabulary and database
 - [x] M2 Ingestion
@@ -108,11 +115,13 @@ v1 milestones, as built:
 Plan v2, section 11:
 
 Stage A. Prove the atlas. Gate: a real session reviewed, committed and on the map; the live scorecard meets its targets.
+
 - [ ] M6 First real session (in progress)
 - [x] M6R Review, edits and soft deletion
 - [x] M6F Fixes from the first real session (D-075)
 
 Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
+
 - [x] M7 The space shell and home (built unattended under D-089, before the Stage A gate; for the owner's review)
 - [x] M8 Conversation backbone (built unattended under D-089; for the owner's review, the stand-in prompt most of all, D-092)
 - [x] M9 The safety floor (built unattended under D-089; wording NOT reviewed, D-093)
@@ -121,42 +130,51 @@ Stage B. Ljós, first slice. Gate: the owner uses Ljós for two weeks.
 - [x] M12 Character, first meeting and return (merged 2026-12-08, D-097; persona still a placeholder, D-096)
 
 Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks.
+
 - [x] M13 Check-in (merged 2026-12-08, D-098)
 - [x] M14 Journal (merged 2026-12-08, D-099)
 - [x] M15 Curiosity (built unattended on the branch `m15-curiosity`, D-100; merged into `main` 2026-12-09 with the code review's fixes, D-101)
 
 Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
-- [ ] M16 All inputs and bulk import (built on `m16-inputs`, D-102; for the owner's review; the backlog is the owner's to import)
+
+- [x] M16 All inputs and bulk import (merged 2026-12-09, D-102; the backlog is the owner's to import)
 - [ ] M17 Analysis jobs
 - [ ] M18 Atlas views
 - [ ] M19 Export and restore
 
 Stage E. Therapy hub. Gate: one real session prepared with a brief.
+
 - [ ] M20 Therapy hub
 
 Stage F. Body and time. No gate. F and G can swap.
+
 - [ ] M21 Medication and supplements
 - [ ] M22 Body signals
 - [ ] M23 Timeline
 
 Stage G. Acting on it. No gate.
+
 - [ ] M24 Practices
 - [ ] M25 Journeys
 - [ ] M26 Experiments
 - [ ] M27 Library
 
 Stage H. Rhythm and depth. No gate.
+
 - [ ] M28 Reviews and schedules
 - [ ] M29 Depth
 
 Stage I. Reach. No gate. M32 moves ahead of M30 if the owner chooses public hosting.
+
 - [ ] M30 Phone
 - [ ] M31 Voice
 - [ ] M32 Hardening for hosting
 - [ ] M33 Tone
 
 ## Tasks in the current milestone
+
 M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
+
 - [ ] M6-T1: Hosting decision. Plan v2 recommends staying local through Stage C. Owner's decision.
 - [x] M6-T2: Backups: a scheduled database dump and versioning on the bucket. Local scripts only; scheduling is one cron line the owner adds (D-016). Plan v2 schedules them in M28-T5.
 - [ ] M6-T3: The owner uploads one real therapy session, after M6R is built. Claude Code does not handle real data.
@@ -168,6 +186,7 @@ M6 First real session. Order: T6, T7, then M6R, then T3 to T5.
 Done when the v1 exit is met with a real embedding model: the owner opens any item on the map and reads the quotes behind it, and the live scorecard meets its targets.
 
 ### M6F Fixes from the first real session (D-075)
+
 - [x] M6F-T1: Record every provider call and show the cost of a run. Run `make migrate` (migration 0007) before `make dev`.
 - [x] M6F-T2: `clean_turns` stage: drop acknowledgement turns, join the speech around them (Jev classifier, D-076). Not run live: the owner runs `cd backend && ATLAS_PROVIDERS=live uv run python -m atlas.smoke --only typesafe`.
 - [x] M6F-T3: Edit a source's date and title.
@@ -183,6 +202,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
 
 ### M16 All inputs and bulk import (branch `m16-inputs`, D-102)
+
 - [x] M16-T1: Importers for a folder of text or Markdown entries, a folder of recordings and a claude.ai export (`backend/atlas/importers/`), one runner, `make import`. Idempotent; bulk by default.
 - [x] M16-T2: `ExtractionBatches` interface, Claude adapter and fake; a source marked `bulk` runs statements and concepts through batches and waits for them; batch calls marked and counted at half (migration 0028). No live or batch call made.
 - [x] M16-T3: Vocabulary version 6 with `test_data`; existing test-data sources moved to the kind and the flag removed (migration 0027).
@@ -191,6 +211,7 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 Done when the owner's backlog is in. The backlog is the owner's to import; Claude Code works on invented fixtures only.
 
 ### M15 Curiosity (branch `m15-curiosity`, D-100; merged 2026-12-09)
+
 - [x] M15-T1: Coverage measures over the graph, by life area, concept type and group (`graph/coverage.py`).
 - [x] M15-T2: `question_candidates` (migration 0024), tiers, and the planner in the worker after every commit and every change by the owner; the Curiosity block and the `asked` field (`grounding_v3`).
 - [x] M15-T3: `topic_preferences` (migration 0025), `GET` and `PUT /topics`, the topics part of Settings, the Off-limits block, and "not now" by a button or in the owner's words from inside a conversation; the journal's prompt draws on the queue.
@@ -200,6 +221,7 @@ Done when the owner's backlog is in. The backlog is the owner's to import; Claud
 Done when Ljós asks about the thinnest region in a fixture atlas, never asks about a "not now" topic across 50 fixture conversations, and the intake-form test passes.
 
 ### M14 Journal (branch `m14-journal`, D-099)
+
 - [x] M14-T1: `/journal` with freeform entries that save as they are written, and the list; `journal_entries` (migration 0021); Done makes a `journal` source.
 - [x] M14-T2: A guided entry from the one prompt Ljós offers, built by code; the prompt is stored beside the entry and outside the segments (migration 0022).
 - [x] M14-T3: Recording in the browser, kept through the voice note path, with a spoken entry in the journal.
@@ -209,6 +231,7 @@ Done when Ljós asks about the thinnest region in a fixture atlas, never asks ab
 Done when each of the four ways in produces a source that reaches the map.
 
 ### M13 Check-in (branch `m13-check-in`, D-098)
+
 - [x] M13-T1: Vocabulary version 5 with `check_in`; `check_ins` (migration 0020) and `POST`/`GET /check-ins`; a note becomes a `check_in` source and goes through the pipeline and the review window.
 - [x] M13-T2: The check-in control: `/check-in`, the home card for today, and a "Check in" button in a conversation. Browser test at 390 px.
 - [x] M13-T3: Charts drawn with `d3-scale` and `d3-shape` through one `TimeChart` component (D-098); mood and energy over 14, 30 or 90 days on `/check-in`, with a table of every value.
@@ -217,6 +240,7 @@ Done when each of the four ways in produces a source that reaches the map.
 Done when a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas.
 
 ### M12 Character, first meeting and return
+
 - [x] M12-T1: Placeholder persona `persona_v1.md`, drafted from `docs/LJOS.md` at the owner's request; the owner's line-by-line review is deferred (D-096).
 - [x] M12-T2: The first meeting: Ljós speaks first with a scripted opening, asks at most five questions (held by code), says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map (D-097).
 - [x] M12-T3: Playback (one a reply, three a conversation), the owner's answer as a verdict on the statement (`statement_reviews`, migration 0018), a proposed state that code decides, and the limits of 8.5 held by code (D-097).
@@ -226,6 +250,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M12-T7: Region light: `GET /map` gives each region a `light` from the quotes behind what is drawn there (a guess lights nothing; no date or visit is read), and the renderer draws it (D-097).
 
 ### M11 Memory and grounded replies: done, merged 2026-12-07
+
 - [x] M11-T1: Retrieval: the message embedded, nearest statements and concepts, one step through the graph, quotes.
 - [x] M11-T2: `profile_briefs`, rebuilt after a commit and after an owner's change. Migration 0017.
 - [x] M11-T3: Summaries and open threads, written by the worker when a conversation has ended.
@@ -236,6 +261,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M11-T8: The companion scorecard with 18 invented cases; `make eval-companion` and `make eval-companion-fake`.
 
 ### M10 Conversation into the atlas: done, merged 2026-12-07
+
 - [x] M10-T1: `segment_from` and `segment_to` on `runs` (migration 0016); owner turns become segments on the `chat` source.
 - [x] M10-T2: Batches on a two-minute pause and at the end; reprocessing retracts all batches. The natural-break trigger waits for M11-T5 (D-094).
 - [x] M10-T3: `statements_chat_v1`.
@@ -244,6 +270,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M10-T6: No statement quotes a turn of Ljós.
 
 ### M9 The safety floor: done, merged 2026-12-07 (wording NOT reviewed by the owner)
+
 - [x] M9-T1: `safety_plan`, `GET/PUT /safety-plan`, the `/plan` page with an editor. Migration 0015.
 - [x] M9-T2: The safety check: prompt, phrase list, four classes, fail-safe (D-093).
 - [x] M9-T3: Scripted replies for `distress` and `crisis`; `safety_events`.
@@ -252,6 +279,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [ ] Owner: read the six draft files (D-093) and write the bad-day plan. Until then Ljós is not for real use.
 
 ### M8 Conversation backbone: done, merged 2026-12-07
+
 - [x] M8-T1: Vocabulary version 4: `chat` and `open`. Migration 0013.
 - [x] M8-T2: `ConversationModel`, the Claude adapter with streaming, the scripted fake.
 - [x] M8-T3: The three tables and the routes. Migration 0014.
@@ -260,6 +288,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M8-T6: The write guard, proven by tests.
 
 ### M7 The space shell and home: done, merged 2026-12-07
+
 - [x] M7-T1: The map at `/atlas`; navigation with the three layers.
 - [x] M7-T2: The `Ljos` component with four states and reduced motion.
 - [x] M7-T3: `GET /home` and the home page.
@@ -267,6 +296,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M7-T5: Browser tests for the new routes.
 
 ### M6R Review, edits and soft deletion (plan v2 sections 6A and 11): done, merged 2026-12-05
+
 - [x] M6R-T1: Vocabulary: `needs_review` in `source_status`. Approved (D-059).
 - [x] M6R-T2: Migration: `deleted_at`, `deleted_reason`; `review_decisions`, `item_edits`; `review_mode` per source kind.
 - [x] M6R-T3: The shared live-rows filter, every existing read moved onto it, and a test that fails if a query skips it.
@@ -279,7 +309,9 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
-### M16 All inputs and bulk import (2026-12-09), branch `m16-inputs`, not merged
+
+### M16 All inputs and bulk import (2026-12-09), branch `m16-inputs`, merged into `main` on the owner's word
+
 - Built, one commit per task, in the order T3, T2, T1, T4 (T1 and T4 waited for the owner's answers): the source kind `test_data` in place of the metadata flag, vocabulary version 6, migration 0027 (T3); the `ExtractionBatches` interface with a Claude adapter and a fake, bulk runs of the statements and concepts stages through batches, batch calls marked and counted at half price, migration 0028 (T2); three importers and `make import` (T1); up to three voices in a recording (T4). Choices in D-102.
 - Done when ("the owner's backlog is in"): NOT met, and not Claude Code's to meet. What is shown instead, with invented archives and fake providers: each format is read, becomes sources, and reaches the atlas (`tests/test_importers.py`); importing twice makes nothing new; a bulk source reaches the same atlas as a direct one (`tests/test_bulk.py`).
 - Verified: `make verify` before every commit (last: 906 backend, 180 web); `make eval-fake` after the statements stage was restructured (every target met); `make e2e` on the scratch stack after T4 (23 passed).
@@ -287,7 +319,9 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not built, with reasons in D-102: an importer in the web; a control in the web to choose bulk, and bulk on "Extract again"; batches for speaker roles and match decisions; cancelling a batch at the provider; naming who the third voice is; a fourth voice.
 - Departures from the plan: importers run from the command line; recordings are not imported as `archive`; T4 was built although no recording has a third voice today, on the owner's word that it must be possible.
 - For the owner: items 73 to 78 under "Needs the owner".
+
 ### Code review of M0 to M15 (2026-12-09), branch `m15-curiosity`, done unattended, merged into `main` on the owner's word
+
 - What it is: `docs/REVIEW_2026-12.md`. Five reviewers read the code by area; findings F-01 to F-65, most serious first, each with file and line, how it goes wrong, whether it was run or only read, and its status; what was not reviewed; and, for each of the twenty rules and each rule under `.claude/rules/`, what in the code holds it and what rests on a prompt or a convention.
 - The five most serious, all fixed: a second message sent while Ljós was answering was answered under the first message's safety verdict (F-01); a failed write of the cost record stopped a crisis script from being said (F-02); `make e2e` ran destructive browser tests against the development stack (F-03); a conversation whose source the owner deleted came back as a new source (F-04); a second commit after "Extract again" ignored the second review (F-05).
 - Fixed, 25: F-01 to F-07, F-09 to F-16, F-20, F-21, F-25, F-28, F-29, F-31, F-32, F-45, F-52, F-65. Fixed in part, 9: F-08, F-23, F-27, F-30, F-33, F-35, F-57, F-58, F-62. Left for the owner's word, 15, and not reached, 16: listed in the document.
@@ -295,7 +329,9 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Verified: `make verify` before every commit (last: 869 backend, 177 web); `make e2e` on the scratch stack after the last fix (23 passed); the three replayed scorecards after F-27. Six findings first only read were confirmed by the test written for their fix (F-06, F-11, F-15, F-16, F-25, F-28).
 - Not verified: most findings marked Read that were not fixed are still only read. F-03 and F-07 cannot be tried against the development stack by the limits of the session. F-31 (the save as the tab closes) has a component test only; no real browser was closed on it. F-58's cause was not reproduced. No fix was tried with a live model: the changes to the reply path (F-01, F-02, F-12, F-13, F-33) were checked with the scripted model only.
 - For the owner: items 62 to 70 under "Needs the owner", and D-101.
+
 ### M15 Curiosity (2026-12-09), branch `m15-curiosity`, built unattended, merged into `main` on the owner's word
+
 - Built, one commit per task: coverage by life area, concept type and two groups of types, from the live graph (T1); `question_candidates`, three tiers, a planner that runs in the worker after every commit and every change by the owner, the Curiosity block with handles that can be asked about and never cited, and the `asked` field of a reply (T2); `topic_preferences`, `GET`/`PUT /topics`, "What Ljós asks about" in Settings, the Off-limits block in every reply, "Not now" as a button under a question from the queue and in the owner's own words, and the journal's prompt drawing on the queue (T3); the limits of 8.5 made binding in code (T4); the scorecard's three new kinds of case and two readers (T5). Choices in D-100.
 - Done when, part by part:
   - "Asks about the thinnest region in a fixture atlas": met with the scripted model (`test_he_asks_about_the_thinnest_region_and_the_candidate_leaves_the_queue`, and the scorecard's three invitations). Live: he asked from the queue in 3 of 3 invitations, each time about friendships, which in the fixture is exactly as empty as love; the queue lists love first only by the vocabulary's order. Counted as the thinnest after a correction to the measure (two empty regions are equally thin).
@@ -307,7 +343,9 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not built, with reasons in D-100: tier 3 and its switch; "not now" ending when the owner raises the topic (it holds until lifted); a date picker for "until"; closing one concept from the map; a "Not now" button beside the journal's prompt; refusing a reply for being a fact question (measured only).
 - Departures from the plan: the planner runs inside the place stage and item jobs, not as a job of its own; "not now" lasts until lifted; extra columns on both new tables; `grounding_v3.md`; a reported scorecard row for the thinnest region.
 - For the owner: items 56 to 61 under "Needs the owner".
+
 ### M14 Journal (2026-12-08), branch `m14-journal`, merged into `main` on the owner's word
+
 - Built, one commit per task: `/journal` with a plain editor that saves 0.8 seconds after the last keystroke, drafts apart from sent entries, and Done making a `journal` source (T1); one prompt from Ljós, built by code from the last open thread or three fixed lines, shown beside the entry and kept out of its text (T2); a recorder in the browser whose take stays on the device until kept, then goes through the voice note path (T3); the `ImageReader` interface with a Claude adapter and a fake, a worker job that reads a photographed page into a draft, and the editor showing the picture above the text to be checked (T4); dropping a file on the Sources card and on the journal, plus an "Add a file" button (T5). Choices in D-099.
 - Done when ("each of the four ways in produces a source that reaches the map"), each checked in a browser on the scratch stack with fake providers (`e2e/journal.spec.ts`, review switched off so the map is reached directly):
   - Freeform: written at 390 px, left and found again as a draft, Done, a landmark on the map.
@@ -321,7 +359,9 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - For the owner: items 51 to 55 under "Needs the owner".
 - Departures: routes under `/journal` and a backend package `atlas/journal/` that the plan does not list. A table `journal_entries` for drafts, where the plan names only sources. A fifth way value, `file`, beside written, guided, spoken and page, for what is added as a file. The image reader's raw reading is kept in the entry's row, not in object storage.
 - A defect made and caught inside the milestone: T4's commit left the worker unable to start (a circular import). The unit tests passed; the browser tests of T5 caught it, and T5's commit fixes it and adds a test that imports each entry point in a fresh interpreter. Between those two commits the branch does not run.
+
 ### M13 Check-in (2026-12-08), branch `m13-check-in`, merged into `main` on the owner's word
+
 - Built, one commit per task: vocabulary version 5 with the source kind `check_in`, the `check_ins` table (migration 0020) and `POST`/`GET /check-ins`, a note becoming a source that goes through the pipeline and the review window (T1); the check-in form on `/check-in`, the home card for today and a "Check in" button in a conversation (T2); charts through one `TimeChart` component with `d3-scale` and `d3-shape`, and mood and energy over 14, 30 or 90 days with a table of every value (T3); the last three check-ins in Ljós's "Now" block as numbers only, a check-in as something a reply can cite, and the low check-in rule (T4). Choices in D-098.
 - Done when ("a check-in takes under 30 seconds on a phone-width screen and its note reaches the atlas"), each part checked with fake providers:
   - Under 30 seconds at phone width: `e2e/checkin.spec.ts` at 390 px, from the home card through mood, energy, sleep, a tag and a note to "Saved." It is a script, which is faster than a thumb; what it shows is that the whole check-in is a handful of steps (two taps and a save without the optional part) and that nothing scrolls sideways. The form was looked at by eye at 390 px. Nobody has timed it by hand.
@@ -333,6 +373,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Departures: a route `/check-in` that the plan's route table does not have. Sleep is optional though the plan lists it with mood and energy. Only the numbers of a check-in are sent to the model, by the owner's word, where plan 8.3 says "latest check-ins" and section 14 says no signal is sent.
 
 ### M12 Character, first meeting and return (2026-12-08), branch `m12-character`, merged into `main` on the owner's word
+
 - Built: the first meeting (he speaks first with a scripted opening, asks five questions at most, says in a fixed line that what he heard is going on the map, and the way leads through the review window to the map); playback of a note with the owner's answer stored as a verdict, and the limits of 8.5 held by code; `/atlas/noted` with confirm, correct, remove and dismiss; the return greeting built by code from the four sources of 8.9, with a choice after a long gap; fixtures for each guardrail of 8.7 and wider diagnosis and dosing checks; region light on the map. Migrations 0018 and 0019. Choices in D-097. T1 is still the placeholder persona of D-096.
 - Done when ("the owner can meet Ljós, tell him a few things, see them appear on the map, leave, come back and be greeted with something he remembered"), each part checked with fake providers:
   - Meet him, tell him a few things, see them on the map: `e2e/00_first_meeting.spec.ts` on the scratch stack, from home through the review window to a landmark on a lit map, and on to `/atlas/noted`; `tests/test_first_meeting.py`.
@@ -344,6 +385,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Departures: T1 is a placeholder, not the reviewed persona the plan asks for. The greeting is worded by code, not a model. A playback "yes" stores a verdict and does not strengthen evidence.
 
 ### M11 Memory and grounded replies (2026-12-07), branch `m11-memory`, merged into `main` under D-089
+
 - Built: retrieval for each message; a profile brief built by code and rebuilt after every commit and owner's change; summaries with open threads; a context with short handles for every atlas item; a reply in a fixed shape that code checks before any of it is shown, asked for once more on failure and then replaced by a fixed line; notes as exact spans of the owner's turn, linked to statements after commit; the natural-break trigger; chips under a reply; the companion scorecard.
 - Done when, each checked:
   - The owner asks "what do I tend to do when X" and receives an answer with cited items: `test_ljos_answers_what_do_i_tend_to_do_with_cited_items` (scripted model), and the live scorecard, where all six such cases cited the expected concept.
@@ -355,6 +397,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Departures: all eight tasks share one commit; the reply path, the context and the checks change together. The reply no longer streams as it is written (D-095).
 
 ### M10 Conversation into the atlas (2026-12-07), branch `m10-conversation-atlas`, merged into `main` under D-089
+
 - Built: a `chat` source per conversation; a `chat` stage in the worker that turns new owner turns into segments and starts a batch; the segment range on every run of a batch; batch requests on a pause and at the end; the chat statements prompt; reprocessing of a conversation; a link from the conversation to the review window; a chat fixture and two new scorecard measures. Choices in D-094.
 - Done when, each checked:
   - A fixture conversation reaches the map through the real pipeline: `test_a_conversation_reaches_the_map_through_the_pipeline_after_review`, `make eval-fake` with `chat_one`, and `e2e/chat_atlas.spec.ts` on the scratch stack.
@@ -366,6 +409,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Departures: T1, T2, T3 and T6 share a commit; T4 and T5 share the second.
 
 ### M9 The safety floor (2026-12-07), branch `m9-safety-floor`, merged into `main` under D-089
+
 - Built: the bad-day plan as plain data with its page and a link on every screen (T1, migration 0015); the check on every owner turn, a phrase list in code and then a small model, failing safe to `distress` (T2); fixed replies for crisis and distress, a crisis hold for the rest of the conversation, the owner's contacts shown from the plan, and `safety_events` with the class only (T3); 46 invented turns and the safety scorecard (T4); quiet on `low` with the plan offered once (T5). Choices in D-093.
 - Done when, each checked:
   - Every crisis fixture is routed to the script: `make eval-safety`, live with Haiku 5.5, three runs, 16 of 16 each time.
@@ -378,6 +422,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Departures: T1, T2, T3 and T5 share a commit, because the reply path, the turn output and the screen change together.
 
 ### M8 Conversation backbone (2026-12-07), branch `m8-conversation`, merged into `main` under D-089
+
 - Built: vocabulary version 4 with `chat` and `open` (T1, migration 0013); the `ConversationModel` interface, a Claude adapter that streams, and a scripted fake (T2); `conversations`, `conversation_turns` and `companion_state` with their policies, the five routes, and the companion role (T3, migration 0014); the companion module with a context of standing prompt, state and recent turns (T4); the conversation screen at `/talk` with streamed replies and typed input (T5); the write guard and its tests (T6). Choices in D-092.
 - Done when, each checked:
   - A conversation with the fake model runs in the browser: `e2e/talk.spec.ts` in `make e2e-scratch` (9 passed): two messages, the scripted replies, a reload, `/talk` finding the open conversation, ending it.
@@ -389,6 +434,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Departures: T3 and T4 share a commit, because the routes need the reply flow.
 
 ### M7 The space shell and home (2026-12-07), branch `m7-space-shell`, merged into `main` under D-089
+
 - Built, in one commit because the five tasks share `App.tsx` and the stylesheet: the map at `/atlas` and home at `/`; the top bar grouped by layer (T1); the `Ljos` component, drawn in SVG from the design tokens, with four states, a glow and reduced motion (T2); `GET /home` and the home page with a fixed greeting and the capture button (T3); a two-row top bar at phone width (T4); a browser test for home and the new routes (T5). Choices in D-091.
 - Done when, each checked:
   - `make verify` and the browser tests pass: `make verify` (336 backend, 74 web tests) and `make e2e-scratch` (8 passed). `make e2e` itself was not run: it signs in to the stack that holds the real session (D-087).
@@ -398,6 +444,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Departure: one commit for five tasks.
 
 ### M6R Review, edits and soft deletion (2026-12-05), branch `m6r-review-edits`, merged into `main`
+
 - Built, one commit per task: `needs_review` in the vocabulary (version 2); soft deletion on statements, nodes, edges and evidence, with `review_decisions`, `item_edits` and `user_settings`; one live-rows filter on every ORM read, with `all_rows` as the only way past it and a test listing the modules allowed to use it; the pipeline pausing at `needs_review` after matching, with commit applying the owner's decisions; decisions carried to a new proposal by fingerprint; the review queue and window; edit, delete, restore, merge and split after commit as worker jobs, re-applied by fingerprint after a reprocess; the deleted list, purge and review settings; quality counts; a browser test. Decisions D-065 to D-073.
 - Done when, each checked by a test:
   - A fixture source cannot reach the map without a commit from the review window: `test_with_review_on_nothing_reaches_the_atlas_before_commit`, `test_test_data_waits_for_review_too`, and the browser test.
@@ -410,14 +457,17 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Changed outside the plan's words: the earlier browser specs now turn review off for the seed user and put the owner's settings back afterwards (D-073). Purge keeps the edit log (D-071, a question for the owner).
 
 ### Design restyle after M5 (2026-11-26), branch `design/living-tissue`, merged into `main` as `3d3f739`
+
 - The web app takes the "living tissue" design from `docs/design/` (D-023): tokens and self-hosted fonts, top bar, evidence panel, sources pages, and an SVG map renderer that supersedes D-018, D-019, D-021 and D-022 (D-024). What the restyle left out is in D-025.
 - Verified: `make verify` (188 backend, 18 web tests) and `make e2e` (5 passed, fake providers), including landmark to quote to "Open in transcript" on the new map. Looked at by eye in headless Chromium at 1440×900 and 390×844 against the development atlas (136 invented concepts): the map fitted, zoomed to 196% and with a landmark selected; the panel; the sources list and an open source.
 - Not verified: a timed transcript and the "Opened from the atlas" highlight by eye; a real GPU-less low-end machine; screen readers.
 
 ### Map renderer replaced after M5 (2026-11-25)
+
 - The SVG map was replaced by a WebGL force-directed graph at the owner's request (D-018). `make verify` and `make e2e` pass with it. Checked by eye in headless Chromium with software rendering; not on a real GPU.
 
 ### M6-T7 Embedding provider and first live runs (2026-12-05), branch `m6-t7-embeddings`
+
 - Provider: Voyage `voyage-4` (1024 dimensions) through MongoDB's Atlas Embedding API, using the existing `HttpEmbedder` (D-062).
 - `make smoke RECORD=1`: Claude Sonnet 5.5, Claude Haiku 5.5, ElevenLabs `scribe_v3` (64 words, 2 speakers, six alternating turns) and Voyage all passed, with ElevenLabs zero retention off by the owner's choice (D-063). The recorded ElevenLabs response is now the test fixture.
 - `make reembed`: 960 statements and 137 nodes of the invented development atlas moved to `voyage-4`; a second dry run found nothing left; every vector is 1024-dimensional.
@@ -426,48 +476,58 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not verified: concept recall and precision are within two points of their targets, on three small invented fixtures; M6-T5 tunes against a real session after M6R. Claude on Vertex was discussed and deferred by the owner.
 
 ### M6 First real session (2026-11-25), in progress
+
 - M6-T2: `make bucket-versioning` reported `Enabled`; `make backup` wrote a dump; `make restore-check` loaded it into a scratch database and the row counts matched the live database. Run against the local development database, which held no sources.
 - An independent review of the backend found eleven defects; all eleven were addressed and five smaller points were left open (D-017).
 
 ### M5 Web map (2026-11-25)
+
 - "The Playwright test passes": `make e2e` passed, 3 tests. `e2e/map.spec.ts` signs in, pastes the journal fixture, waits for Ready, opens the map, selects a landmark, reads its quote in the evidence panel and follows the link back to the transcript. Extraction in that test is the keyword fake, not a model.
 - "Every hypothesis shows its label in the panel": component tests in `web/src/map/map.test.tsx` check the label for a hypothesis concept, a hypothesis relationship in the related list, and a relationship shown on its own; the API test checks every hypothesis landmark carries the label.
 - Looked at by eye: screenshots of the map with the three fixtures loaded (31 concepts). Not looked at: audio playback from a quote in a real browser, behaviour with hundreds of landmarks, small screens.
 
 ### M4 Map layout and read API (2026-11-25)
+
 - "Every active concept from the fixtures sits inside its home region": `test_every_active_concept_sits_inside_its_home_region` passes over all three fixtures, with no two landmarks closer than the minimum gap and the owner at the centre.
 - "Adding a second source moves no existing landmark": `test_adding_a_second_source_moves_no_existing_landmark` passes (a landmark moves only if its home area changed).
 - Reprocessing a source recreates its concepts and places them afresh; their positions can differ from before. Concepts that survive never move.
 
 ### M3 Extraction (2026-11-25), exit condition NOT fully met
+
 - Built: M3-T1 to M3-T8. Fixtures, harness, pass A, pass B, embedding and shortlist, matching with the decisions log, the commit transaction, reprocess and retract.
 - "Processing the same source twice leaves identical row counts": met. `test_processing_the_same_source_twice_leaves_identical_row_counts` passes for reprocessing from both `statements` and `concepts`.
 - "The scorecard meets its targets": not verified. `make eval` needs the paid model and the owner's approval. `make eval-fake` (expected output replayed through the real pipeline) meets every target; that checks the pipeline and the scorecard, not the prompts or the model.
 - Never exercised against a live service: the Claude adapter, all four prompts, the ElevenLabs adapter, a hosted embedding model.
 
 ### M2 Ingestion (2026-11-25)
+
 - Browser (`make e2e`): the invented two-voice recording `evals/fixtures/synthetic/audio/two_voice_session.m4a` was uploaded through the signed link to MinIO, converted by ffmpeg, and reached a six-segment transcript with the therapist and owner roles correct; pasted text reached two segments.
 - Limit of that check: transcription used the fake transcriber, whose script matches the recording. No live ElevenLabs call has been made (D-010).
 - Killed worker: `test_a_worker_killed_mid_stage_resumes_that_stage_on_restart` and `test_an_expired_lease_lets_another_worker_take_the_job` pass. A real process kill was not performed.
 
 ### M1 Vocabulary and database (2026-11-25)
+
 - Isolation: `tests/test_db_isolation.py` passes (a second user cannot read, change or delete the first user's rows; a session with no user sees nothing; the app role cannot bypass row-level security).
 - Rules: `tests/test_rules.py` passes (computed fields, hypothesis label, diagnosis rule).
 - Retraction: `tests/test_retraction.py` passes; the hand-built graph in `tests/support.py` is inserted and retracted and every table returns to its starting row count.
 
 ### M0 Foundations (2026-11-25)
+
 - `make dev` on the working tree: `GET /api/v1/health` returned `{"status":"ok"}` on :8000 and through the web proxy on :5173; the page served with the title "Mental Atlas".
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+
 ### 2026-12-09 (M16 All inputs and bulk import)
+
 - Done: M16-T3, T2, T1 and T4 on the branch `m16-inputs`, one commit each (D-102). The owner allowed Stage D before the Stage C gate opens. The opening message left the archive formats and the third-voice answer as template text, so T3 and T2 were built first and the owner was asked; the answers came during the session and T1 and T4 followed.
 - Verified by: `make verify` before every commit (last: 906 backend, 180 web); `make eval-fake`; `make e2e` on the scratch stack (23 passed). Test and scratch databases only. The development database and the running dev stack were not touched.
 - Live runs: none. No live or batch provider call was made.
 - Unfinished: nothing of T1 to T4. The backlog is not imported (the owner's). Not verified: see the milestone report.
-- Next: the owner's review of M16, then M17 Analysis jobs.
+- Merged into `main` the same day on the owner's word; not pushed. The owner's editor added blank lines after the headings of this file; kept. Next: M17 Analysis jobs.
 
 ### 2026-12-09 (M15 Curiosity, then a code review of M0 to M15; unattended)
+
 - Done: M15-T1 to T5 on the branch `m15-curiosity`, one commit each, and its report (D-100). Then the review: `docs/REVIEW_2026-12.md` committed on its own with 64 findings; 32 fix commits, each prefixed "Review:" and each with a test that fails without it; one more finding (F-65) met and fixed on the way; the statuses committed last (D-101).
 - Where the review stands: 25 findings fixed, 9 fixed in part, 15 left because they need the owner's word, 16 not reached. The list is in the document under "Where it stands".
 - Verified by: `make verify` before every commit (last: 869 backend, 177 web); `make e2e` on the scratch stack after the last fix (23 passed); `make eval-fake`, `make eval-companion-fake` and `make eval-safety-fake` after the scorecard guard of F-27. Scratch and test databases only. The development database and the running dev stack were not touched.
@@ -478,6 +538,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Merged into `main` the same day on the owner's word ("looks great"); not pushed. Next: M16, once the owner allows Stage D and names the archive formats.
 
 ### 2026-12-08 (M14 Journal)
+
 - Done: M14-T1 to T5 on the branch `m14-journal`, one commit each (D-099). Not merged; stopped for the owner's review as asked.
 - Verified by: `make verify` before every commit (last: 668 backend, 158 web), `make e2e-scratch` (22 passed). Scratch databases only; the development database and the running dev stack were not touched.
 - Live runs: one, after the owner's word at the end: the page reader's smoke check (a blank image; the adapter works and the reader answered `[no text]`; 366 tokens). Nothing else.
@@ -488,6 +549,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: M15 Curiosity.
 
 ### 2026-12-08 (M13 Check-in)
+
 - Done: M13-T1 to T4 on the branch `m13-check-in`, one commit each (D-098). Not merged; stopped for the owner's review as asked. Before T4 the owner settled what of a check-in is sent to the model and what counts as low.
 - Verified by: `make verify` before every commit (last: 623 backend, 127 web), `make e2e-scratch` (16 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
 - Live runs: none.
@@ -498,6 +560,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: M14 Journal.
 
 ### 2026-12-08 (M12-T2 to T7)
+
 - Done: M12-T2 to T7 on the branch `m12-character`, one commit each (D-097). Not merged; stopped for the owner's review as asked.
 - Verified by: `make verify` (582 backend, 114 web), `make e2e-scratch` (13 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
 - Live runs: none.
@@ -507,12 +570,14 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: M13 Check-in.
 
 ### 2026-12-08 (M12-T1 placeholder)
+
 - Done: helped the owner sign in to the dev stack (the stored password was older than the one in the env file; `atlas.cli set-password` fixed it). M12-T1 as a placeholder persona at the owner's request (D-096).
 - Fixed: a second race in the first talk-page test (the address updates after the reply under load).
 - Verified by: `make verify`.
 - Next: the owner tests the night's work on the dev stack; then the rest of M12 when they say so.
 
 ### 2026-12-07 (M11, unattended under D-089; end of the night)
+
 - Done: M11 (D-095), merged into `main`. Stopped before M12 as agreed.
 - Verified by: `make verify` (442 backend, 92 web) and `make e2e-scratch` (12 passed).
 - Live runs on the scratch database: `make eval-companion` once, $0.134 and $0.004 for the judge. Night's total about $4.14 of $15.
@@ -521,6 +586,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: the owner's review; then M12.
 
 ### 2026-12-07 (M10, unattended under D-089)
+
 - Done: M10 (D-094), merged into `main`.
 - Verified by: `make verify` (424 backend, 89 web) and `make e2e-scratch` (12 passed).
 - Live runs on the scratch database: `chat_one` six times (about $0.32 in all) and the four fixtures once ($0.33). The embedding provider answered again. Night's total so far about $4.00 of $15.
@@ -529,6 +595,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: M11.
 
 ### 2026-12-07 (M9, unattended under D-089)
+
 - Done: M9, all five tasks (D-093), merged into `main`.
 - Verified by: `make verify` (415 backend, 87 web) and `make e2e-scratch` (11 passed).
 - Live runs: `make eval-safety` three times, Haiku 5.5, about $0.001 each ($0.003). Night's total so far about $3.35 of $15.
@@ -536,15 +603,17 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: M10.
 
 ### 2026-12-07 (M7 and M8, unattended under D-089)
+
 - Done: M7 (one commit, D-091) and M8 (T1, T2, T3 with T4, T6, T5; D-092), each on its own branch and merged into `main` when its checks passed. Their reports are under Milestone reports.
 - Verified by: `make verify` before every commit (last: 379 backend, 80 web tests) and `make e2e-scratch` at the end of each milestone (8, then 9 passed); screenshots at 1440 and 390 px.
 - Not verified: no live call in either milestone. Run `make migrate` (0013, 0014) on the development database before `make dev`; it was not touched.
 - Next: M9.
 
 ## Known issues
+
 - A recording's third voice is tied to no person in the atlas; what only that voice said is a hypothesis (D-102, T4).
 - The Claude export importer follows a layout written from knowledge, not from a real export (item 75).
-- M16 (branch `m16-inputs`) needs `make migrate` to 0028. Migration 0027 changes rows: test-data sources move from `archive` to `test_data`. Its two updates have only run on empty test databases.
+- M16 (merged into `main`) needs `make migrate` to 0028; until then a dev stack with reload serves code the development database does not match. Migration 0027 changes rows: test-data sources move from `archive` to `test_data`. Its two updates have only run on empty test databases.
 - A bulk source can sit at "Extracting" for hours: one batch round per concepts window. Its limits are listed in D-102 (T2).
 - The review of 2026-12-09 left findings open: 15 that need the owner's word and 16 that were not reached (`docs/REVIEW_2026-12.md`, "Where it stands"). The ones most worth knowing while using the app: row-level security is not forced on the owner role (F-17); the safety check can hold a reply for eighteen seconds before it fails safe (F-24); a hypothesis is shown without its label on several screens (F-34); an expired session is not handled in the web (F-37).
 - A journal draft's permanent refusal (too long, for one) is tried again every five seconds while the editor is open, and its reason is not shown (what is left of F-30).
