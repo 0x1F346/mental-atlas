@@ -953,6 +953,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{source_id}/drawn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Drawn */
+        get: operations["get_drawn_api_v1_sources__source_id__drawn_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources/{source_id}/reprocess": {
         parameters: {
             query?: never;
@@ -1777,6 +1794,22 @@ export interface components {
             title: string;
             /** Type */
             type: string | null;
+        };
+        /** DrawnOut */
+        DrawnOut: {
+            /** Concepts */
+            concepts: number;
+            /** Relationships */
+            relationships: number;
+            /** Segments */
+            segments: components["schemas"]["SegmentDrawn"][];
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Statements */
+            statements: number;
         };
         /**
          * Echo
@@ -2920,6 +2953,22 @@ export interface components {
             week_of: string;
         };
         /**
+         * QuoteSpan
+         * @description Where one statement's quote sits in its transcript line, counted in characters
+         *     from the start of the line's text.
+         */
+        QuoteSpan: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+            /**
+             * Statement Id
+             * Format: uuid
+             */
+            statement_id: string;
+        };
+        /**
          * Reason
          * @description The review classes (section 6A), for a rejection, an edit or a delete.
          * @enum {string}
@@ -3254,6 +3303,18 @@ export interface components {
         SearchIn: {
             /** Q */
             q: string;
+        };
+        /** SegmentDrawn */
+        SegmentDrawn: {
+            /** Concepts */
+            concepts: components["schemas"]["NodeSummary"][];
+            /** Quotes */
+            quotes: components["schemas"]["QuoteSpan"][];
+            /**
+             * Segment Id
+             * Format: uuid
+             */
+            segment_id: string;
         };
         /** SegmentOut */
         SegmentOut: {
@@ -5799,6 +5860,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SourceOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_drawn_api_v1_sources__source_id__drawn_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawnOut"];
                 };
             };
             /** @description Client Error */

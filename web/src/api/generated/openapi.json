@@ -1101,6 +1101,43 @@
         "title": "DeletedItemOut",
         "type": "object"
       },
+      "DrawnOut": {
+        "properties": {
+          "concepts": {
+            "title": "Concepts",
+            "type": "integer"
+          },
+          "relationships": {
+            "title": "Relationships",
+            "type": "integer"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/SegmentDrawn"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "statements": {
+            "title": "Statements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "source_id",
+          "statements",
+          "concepts",
+          "relationships",
+          "segments"
+        ],
+        "title": "DrawnOut",
+        "type": "object"
+      },
       "Echo": {
         "description": "A second place the same concept is drawn, in another life area the owner chose.",
         "properties": {
@@ -4169,6 +4206,31 @@
         "title": "QualityWeek",
         "type": "object"
       },
+      "QuoteSpan": {
+        "description": "Where one statement's quote sits in its transcript line, counted in characters\nfrom the start of the line's text.",
+        "properties": {
+          "end": {
+            "title": "End",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "integer"
+          },
+          "statement_id": {
+            "format": "uuid",
+            "title": "Statement Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_id",
+          "start",
+          "end"
+        ],
+        "title": "QuoteSpan",
+        "type": "object"
+      },
       "Reason": {
         "description": "The review classes (section 6A), for a rejection, an edit or a delete.",
         "enum": [
@@ -5174,6 +5236,36 @@
           "q"
         ],
         "title": "SearchIn",
+        "type": "object"
+      },
+      "SegmentDrawn": {
+        "properties": {
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/NodeSummary"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteSpan"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "segment_id": {
+            "format": "uuid",
+            "title": "Segment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "segment_id",
+          "quotes",
+          "concepts"
+        ],
+        "title": "SegmentDrawn",
         "type": "object"
       },
       "SegmentOut": {
@@ -9388,6 +9480,49 @@
           }
         },
         "summary": "Complete Upload",
+        "tags": [
+          "sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/drawn": {
+      "get": {
+        "operationId": "get_drawn_api_v1_sources__source_id__drawn_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DrawnOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Drawn",
         "tags": [
           "sources"
         ]
