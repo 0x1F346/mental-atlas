@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -53,7 +53,8 @@ REPROCESSABLE = frozenset(
 class SourceCreate(BaseModel):
     kind: SourceKind
     title: str = Field(min_length=1, max_length=200)
-    occurred_at: datetime.datetime
+    # With its time zone: a time without one would be read as the server's.
+    occurred_at: AwareDatetime
     expected_names: list[str] = Field(default_factory=list, max_length=200)
     # Either pasted text, or the content type of a file the browser will upload.
     text: str | None = Field(default=None, min_length=1)
