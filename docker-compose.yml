@@ -1,5 +1,6 @@
 # Local infrastructure only. The API, worker and web app run on the host (see Makefile).
-# Credentials here are for local development and are not secrets.
+# Credentials here are for local development and are not secrets, so every port is
+# published on this machine only (127.0.0.1), never on the network.
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -8,7 +9,7 @@ services:
       POSTGRES_PASSWORD: atlas_owner
       POSTGRES_DB: atlas
     ports:
-      - "${ATLAS_PG_PORT:-54329}:5432"
+      - "127.0.0.1:${ATLAS_PG_PORT:-54329}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
@@ -26,8 +27,8 @@ services:
       MINIO_ROOT_USER: atlas
       MINIO_ROOT_PASSWORD: atlas-local-secret
     ports:
-      - "${ATLAS_S3_PORT:-9100}:9000"
-      - "${ATLAS_S3_CONSOLE_PORT:-9101}:9001"
+      - "127.0.0.1:${ATLAS_S3_PORT:-9100}:9000"
+      - "127.0.0.1:${ATLAS_S3_CONSOLE_PORT:-9101}:9001"
     volumes:
       - miniodata:/data
 
