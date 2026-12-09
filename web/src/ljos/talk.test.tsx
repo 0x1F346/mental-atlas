@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
@@ -122,6 +122,68 @@ test('when the reply fails, what was written so far gives way to the stored line
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
   expect(await screen.findByText('A fixed line.')).toBeInTheDocument()
   expect(screen.queryByText(/Half a/)).toBeNull()
+})
+
+/** A reply stream that gives `events` and then breaks, as a dropped connection does. */
+function broken(events: unknown[]) {
+  const lines = events.map((event) => new TextEncoder().encode(JSON.stringify(event) + '\n'))
+  const body = new ReadableStream<Uint8Array>({
+    pull(controller) {
+      const next = lines.shift()
+      if (next) controller.enqueue(next)
+      else controller.error(new Error('the connection dropped'))
+    },
+  })
+  return new Response(body, { status: 200, headers: { 'content-type': 'application/x-ndjson' } })
+}
+
+test('when the reply stream breaks, the page does not say the message is still in the box', async () => {
+  let sent = false
+  stub({
+    // What the server holds: nothing before the message, the owner's turn after it.
+    'GET /conversations/c1': () => json({ ...OPEN, turns: sent ? [turn(0, 'owner', 'Hello.')] : [] }),
+    'POST /conversations/c1/turns': () => {
+      sent = true
+      return broken([{ type: 'delta', text: 'Half a ' }])
+    },
+  })
+  show('/talk/c1')
+  const box = await screen.findByLabelText('Write to Ljós')
+  fireEvent.change(box, { target: { value: 'Hello.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  const alert = await screen.findByRole('alert')
+  expect(alert).toHaveTextContent('Your message was kept')
+  expect(alert).not.toHaveTextContent('still in the box')
+  expect(box).toHaveValue('')
+  // The stored turn is shown, though its event never arrived.
+  expect(await screen.findByText('Hello.')).toBeInTheDocument()
+  expect(screen.queryByText(/Half a/)).toBeNull()
+})
+
+test('a reply that never comes is said, and one that gave way to a newer message is not', async () => {
+  let code = 'reply_failed'
+  const calls = stub({
+    'GET /conversations/c1': () => json({ ...OPEN, turns: [] }),
+    'POST /conversations/c1/turns': () =>
+      ndjson([
+        { type: 'owner_turn', turn: turn(0, 'owner', 'Hello.') },
+        { type: 'failed', code },
+      ]),
+  })
+  show('/talk/c1')
+  const box = await screen.findByLabelText('Write to Ljós')
+  fireEvent.change(box, { target: { value: 'Hello.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(await screen.findByRole('alert')).toHaveTextContent('Your message was kept')
+
+  code = 'superseded'
+  fireEvent.change(box, { target: { value: 'And more.' } })
+  fireEvent.keyDown(box, { key: 'Enter' })
+  await waitFor(() => expect(calls.filter((call) => call.startsWith('POST'))).toHaveLength(2))
+  // Long enough for the whole of the second stream to have been read.
+  await act(() => new Promise((resolve) => setTimeout(resolve, 30)))
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(box).toHaveValue('')
 })
 
 test('a message that is refused stays in the box', async () => {
