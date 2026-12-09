@@ -13,6 +13,7 @@ from typing import Any
 import anthropic
 
 from atlas.providers import metering
+from atlas.providers.anthropic_model import TRANSPORT_ERRORS, broke_midway
 from atlas.providers.base import ImageReadFailed, ImageReading, ImageReadRequest
 
 MEDIA_TYPES = frozenset({"image/jpeg", "image/png", "image/gif", "image/webp"})
@@ -31,7 +32,7 @@ def _failure(error: Exception) -> ImageReadFailed:
     if isinstance(error, anthropic.APIStatusError):
         if error.status_code in (401, 403):
             return ImageReadFailed("model_auth_failed")
-        if error.status_code == 429 or error.status_code >= 500:
+        if error.status_code == 429 or error.status_code >= 500 or broke_midway(error):
             return ImageReadFailed("model_unavailable", retryable=True)
         return ImageReadFailed("model_rejected_request")
     return ImageReadFailed("model_unavailable", retryable=True)
@@ -71,7 +72,7 @@ class AnthropicImageReader:
         try:
             with self._client.messages.stream(**params) as stream:
                 message: Any = stream.get_final_message()
-        except anthropic.APIError as error:
+        except (anthropic.APIError, *TRANSPORT_ERRORS) as error:
             raise _failure(error) from error
         usage = {name: int(getattr(message.usage, name, 0) or 0) for name in _USAGE}
         # Reported before the checks: a refused or cut-off reading is still paid for.

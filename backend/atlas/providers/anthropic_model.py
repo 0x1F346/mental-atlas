@@ -10,6 +10,7 @@ import json
 from typing import Any
 
 import anthropic
+import httpx2
 
 from atlas.pipeline.stages import StageError
 from atlas.providers import metering
@@ -18,6 +19,16 @@ from atlas.providers.base import ToolCall, ToolResult
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 MIN_MAX_TOKENS = 16000
 # Constraints structured outputs does not accept; code enforces them after the call.
+# Errors the SDK does not wrap: a connection that drops while a response is being read.
+TRANSPORT_ERRORS = (anthropic.APIConnectionError, httpx2.TransportError)
+
+
+def broke_midway(error: anthropic.APIStatusError) -> bool:
+    """An error event inside a stream that had begun: the response's own status is 200,
+    so the status says nothing, and the fault is the provider's, not the request's."""
+    return error.status_code < 400
+
+
 _UNSUPPORTED = frozenset({"minimum", "maximum", "minItems", "maxItems", "minLength", "maxLength"})
 
 
@@ -90,10 +101,10 @@ class AnthropicExtractionModel:
         except anthropic.RateLimitError as error:
             raise StageError("model_unavailable", retryable=True) from error
         except anthropic.APIStatusError as error:
-            if error.status_code >= 500:
+            if error.status_code >= 500 or broke_midway(error):
                 raise StageError("model_unavailable", retryable=True) from error
             raise StageError("model_rejected_request") from error
-        except anthropic.APIConnectionError as error:
+        except TRANSPORT_ERRORS as error:
             raise StageError("model_unavailable", retryable=True) from error
 
         usage = {
