@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { api, unwrap, type BlindSpot, type Pattern, type PatternDetail, type Tension } from '../api/client'
 import { Icon, typeIcon, type IconName } from '../icons'
+import BringToTherapy from '../therapy/BringToTherapy'
 import { TYPE_LABELS, typeColour } from '../map/appearance'
 import StatusLine from '../map/StatusLine'
 import type { EvidenceItem } from '../map/types'
@@ -167,6 +168,7 @@ export function PatternCard({ pattern, detail: given, startOpen = false, onOpen 
           ))}
         </ul>
       )}
+      <BringToTherapy kind="derived" id={pattern.id} name={pattern.name} />
     </article>
   )
 }
@@ -193,6 +195,7 @@ export function TensionCard({ tension, onOpen }: { tension: Tension; onOpen?: Op
           <Icon name="arrow" size={15} />
         </ToQuotes>
       )}
+      <BringToTherapy kind="derived" id={tension.id} name={tension.name} />
     </article>
   )
 }
@@ -209,6 +212,7 @@ export function BlindSpotCard({ spot, onOpen }: { spot: BlindSpot; onOpen?: Open
         See the quotes
         <Icon name="arrow" size={15} />
       </ToQuotes>
+      <BringToTherapy kind="derived" id={spot.id} name={spot.name} />
     </article>
   )
 }

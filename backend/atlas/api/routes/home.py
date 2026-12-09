@@ -1,9 +1,11 @@
 """Everything the home page needs in one document (plan v2 sections 7 and 9.1).
 
-For now: Ljós's state, how brightly he glows, and the check-in card. His glow shows
-what he knows, as the share of the owner's life areas that hold at least one concept.
-It never measures how the owner is doing or how often they visit (rule 17). The cards
-for what is due and what the atlas surfaced arrive with the tools that feed them.
+For now: Ljós's state, how brightly he glows, the check-in card and what is due for
+therapy (an appointment within a week, homework with a date in the next three days).
+His glow shows what he knows, as the share of the owner's life areas that hold at
+least one concept. It never measures how the owner is doing or how often they visit
+(rule 17), and a card never says that something is late. The card for what the atlas
+surfaced arrives with the tools that feed it.
 """
 
 import datetime
@@ -18,6 +20,7 @@ from atlas.api.routes.conversations import GreetingOut, greeting_out
 from atlas.db.models import CheckIn, CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
 from atlas.signals import check_ins
+from atlas.therapy import appointments, homework
 
 router = APIRouter(tags=["home"])
 
@@ -38,6 +41,8 @@ class HomeCard(BaseModel):
     kind: Literal["check_in", "due", "surfaced"]
     title: str
     detail: str | None = None
+    # When the thing is, for the browser to word in the owner's own time zone.
+    at: datetime.datetime | None = None
     # Where the card leads, as a path in the web app.
     href: str
 
@@ -85,8 +90,23 @@ def checked_in_since(db: DbDep, day_start: datetime.datetime | None) -> bool:
     return db.scalar(select(CheckIn.id).where(CheckIn.at >= day_start).limit(1)) is not None
 
 
+def due_cards(db: DbDep, now: datetime.datetime, today: datetime.date | None) -> list[HomeCard]:
+    """What is due for therapy: the next appointment if it is within a week, and the
+    homework whose date is nearest. Homework whose date has passed is not shown."""
+    cards = []
+    appointment = appointments.coming_up(db, now)
+    if appointment is not None:
+        cards.append(HomeCard(kind="due", title="Therapy", at=appointment.at, href="/therapy"))
+    item = homework.due_soon(db, today or now.date())
+    if item is not None:
+        cards.append(HomeCard(kind="due", title="For therapy", detail=item.text, href="/therapy"))
+    return cards
+
+
 @router.get("/home")
-def get_home(db: DbDep, day_start: datetime.datetime | None = None) -> HomeOut:
+def get_home(
+    db: DbDep, day_start: datetime.datetime | None = None, today: datetime.date | None = None
+) -> HomeOut:
     glow = GLOW_FLOOR + (1 - GLOW_FLOOR) * lit_share(db)
     stage = db.scalar(select(CompanionState.onboarding_stage))
     met = stage not in (None, "new")
@@ -100,5 +120,8 @@ def get_home(db: DbDep, day_start: datetime.datetime | None = None) -> HomeOut:
             met=met,
         ),
         greeting=greeting_out(db) if stage == "met" else None,
-        cards=[] if checked_in_since(db, day_start) else [CHECK_IN_CARD],
+        cards=[
+            *([] if checked_in_since(db, day_start) else [CHECK_IN_CARD]),
+            *(due_cards(db, now, today) if now is not None else []),
+        ],
     )

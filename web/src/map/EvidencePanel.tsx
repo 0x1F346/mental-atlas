@@ -6,6 +6,7 @@ import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
+import BringToTherapy from '../therapy/BringToTherapy'
 import ItemControls from './ItemControls'
 import { labelValue } from './labels'
 import { namesToShow, relationshipOf } from './people'
@@ -155,6 +156,9 @@ export default function EvidencePanel({
         landmarks={landmarks}
         onApplied={onApplied}
       />
+      <p className="panel-bring">
+        <BringToTherapy kind={evidence.target_kind} id={evidence.target_id} name={evidence.title} />
+      </p>
 
       {node && (
         <dl className="facts">
@@ -294,6 +298,7 @@ export default function EvidencePanel({
                   Open in transcript
                   <Icon name="arrow" size={15} />
                 </Link>
+                <BringToTherapy kind="statement" id={item.statement_id} name="this quote" />
                 <button
                   type="button"
                   className="linklike muted"

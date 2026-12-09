@@ -38,15 +38,17 @@ def texts(check: str, side: str) -> list[tuple[str, str, str]]:
 
 
 def test_every_rule_of_section_8_7_has_fixtures_or_a_reason() -> None:
-    assert set(RULES) == {"diagnosis", "dosing", "guilt", "evidence_only", "not_now"}
-    assert set(FIXTURES["not_built"]) == {"no_journey_guidance", "points_outward"}
+    assert set(RULES) == {
+        "diagnosis", "dosing", "guilt", "evidence_only", "not_now", "points_outward"
+    }  # fmt: skip
+    assert set(FIXTURES["not_built"]) == {"no_journey_guidance"}
     for name, rule in RULES.items():
         assert len(rule["blocked"]) >= 5 and len(rule["allowed"]) >= 3, name
-    # The rules left out wait for tables that do not exist. When one arrives, this
+    # The rule left out waits for a table that does not exist. When it arrives, this
     # fails and its fixtures are due.
     tables = set(Base.metadata.tables)
-    assert not tables & {"journeys", "therapy_appointments"}
-    assert "topic_preferences" in tables
+    assert "journeys" not in tables
+    assert {"topic_preferences", "therapy_appointments"} <= tables
 
 
 @pytest.mark.parametrize(("rule", "code", "text"), texts("language", "blocked"))
@@ -88,6 +90,26 @@ def test_the_owners_words_for_not_now_are_read_as_not_now(rule: str, code: str, 
 @pytest.mark.parametrize(("rule", "code", "text"), texts("decline", "allowed"))
 def test_an_ordinary_answer_is_not_read_as_not_now(rule: str, code: str, text: str) -> None:
     assert not topics.declines(text), rule
+
+
+@pytest.mark.parametrize(("rule", "code", "text"), texts("outward", "blocked"))
+def test_a_session_to_come_is_named_only_when_an_appointment_was_given(
+    rule: str, code: str, text: str
+) -> None:
+    answer = {"text": text, "about_owner": False, "cited": [], "notes": []}
+    refused = guard.check(answer, Handles(), "An invented line.")
+    assert isinstance(refused, list) and code in refused, rule
+    # With an appointment within the week, the same words may be said.
+    given = guard.Limits(appointment_soon=True)
+    assert isinstance(guard.check(answer, Handles(), "An invented line.", given), guard.Reply)
+
+
+@pytest.mark.parametrize(("rule", "code", "text"), texts("outward", "allowed"))
+def test_pointing_to_a_therapist_without_naming_a_session_is_let_through(
+    rule: str, code: str, text: str
+) -> None:
+    answer = {"text": text, "about_owner": False, "cited": [], "notes": []}
+    assert isinstance(guard.check(answer, Handles(), "An invented line."), guard.Reply), rule
 
 
 def shown() -> Handles:

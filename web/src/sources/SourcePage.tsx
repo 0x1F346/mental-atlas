@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 
-import { api, unwrap, type ModelChoices, type Source, type Transcript } from '../api/client'
+import { api, unwrap, type Drawn, type ModelChoices, type Source, type Transcript } from '../api/client'
 import { Icon } from '../icons'
 import {
   formatLongDate,
@@ -13,13 +13,21 @@ import {
   STAGE_LABELS,
   STATUS_LABELS,
 } from './labels'
+import { TYPE_LABELS, typeColour } from '../map/appearance'
 import ModelPicker from './ModelPicker'
 import { modelName, overrides, type ModelChoice } from './models'
+import SessionSummary from './SessionSummary'
+import SessionPlayer, { type PlayerHandle, type TimelineTurn } from './SessionPlayer'
 import SourceEdit from './SourceEdit'
+import { pieces } from './spans'
 import SpeakerCheck from './SpeakerCheck'
 
 const ROLE_LABELS = { self: 'Me', therapist: 'Therapist', other: 'Other' } as const
 const STEP_STATUS: Record<string, string> = { succeeded: 'Done', running: 'Working', failed: 'Failed' }
+
+function count(value: number, noun: string): string {
+  return `${value} ${noun}${value === 1 ? '' : 's'}`
+}
 
 export default function SourcePage() {
   const { sourceId = '' } = useParams()
@@ -27,6 +35,9 @@ export default function SourcePage() {
   const location = useLocation()
   const [source, setSource] = useState<Source | null>(null)
   const [transcript, setTranscript] = useState<Transcript | null>(null)
+  // What is in the atlas from this source: quote spans and concepts per line, and counts.
+  const [drawn, setDrawn] = useState<Drawn | null>(null)
+  const player = useRef<PlayerHandle>(null)
   const [missing, setMissing] = useState(false)
   const [tick, setTick] = useState(0)
   const refresh = useCallback(() => setTick((value) => value + 1), [])
@@ -48,6 +59,13 @@ export default function SourcePage() {
       const text = await api.GET('/api/v1/sources/{source_id}/transcript', { params: { path } })
       if (cancelled) return
       if (text.data) setTranscript(text.data)
+      // Nothing is in the atlas from a source until it is ready.
+      const found =
+        result.data.status === 'ready'
+          ? (await api.GET('/api/v1/sources/{source_id}/drawn', { params: { path } })).data
+          : undefined
+      if (cancelled) return
+      setDrawn(found ?? null)
       if (!isSettled(result.data.status)) timer = setTimeout(load, 1500)
     }
     load()
@@ -106,6 +124,16 @@ export default function SourcePage() {
   // Test data has generated voices; there is nothing to listen to or swap.
   const hasVoices = speakers.length > 1 && source.kind !== 'test_data'
   const stages = source.stages ?? []
+  const segments = transcript?.segments ?? []
+  const drawnBySegment = new Map((drawn?.segments ?? []).map((line) => [line.segment_id, line]))
+  const drawnCount = drawn ? drawn.statements + drawn.concepts + drawn.relationships : 0
+  const turns: TimelineTurn[] = segments.flatMap((segment) =>
+    segment.start_ms != null && segment.end_ms != null
+      ? [{ id: segment.id, start_ms: segment.start_ms, end_ms: segment.end_ms, role: voiceName(segment.speaker_id).role }]
+      : [],
+  )
+  const durationMs = source.duration_ms ?? Math.max(0, ...turns.map((turn) => turn.end_ms))
+  const canPlay = Boolean(source.audio_media_id) && turns.length > 0 && durationMs > 0
   const steps = (
     <ol className="steps">
       {stages.map((stage) => (
@@ -246,6 +274,8 @@ export default function SourcePage() {
         </section>
       )}
 
+      {source.kind === 'therapy_session' && source.status === 'ready' && <SessionSummary sourceId={source.id} />}
+
       {transcript && transcript.segments.length > 0 && (
         <section aria-label="Transcript" className="transcript-section">
           <h2 className="visually-hidden">Transcript</h2>
@@ -256,19 +286,73 @@ export default function SourcePage() {
                 : `${transcript.removed_turns} short acknowledgements were left out, and the speech around them joined.`}
             </p>
           )}
+          {canPlay && source.audio_media_id && (
+            <SessionPlayer ref={player} mediaId={source.audio_media_id} durationMs={durationMs} turns={turns} />
+          )}
+          {drawn && drawnCount > 0 && (
+            <p className="drawn-counts" data-testid="drawn-counts">
+              <strong>{count(drawnCount, 'item')} drawn into the atlas</strong>
+              {`: ${count(drawn.statements, 'statement')}, ${count(drawn.concepts, 'concept')}, ${count(drawn.relationships, 'relationship')}. `}
+              <span className="muted">
+                <mark className="quote-span">Marked words</mark> became statements.
+              </span>
+            </p>
+          )}
           <ol className={`transcript${transcript.segments.some((item) => item.start_ms != null) ? ' timed' : ''}`}>
             {transcript.segments.map((segment) => {
               const voice = voiceName(segment.speaker_id)
               const isTarget = target === `segment-${segment.id}`
+              const line = drawnBySegment.get(segment.id)
+              const startMs = segment.start_ms
               return (
                 <li key={segment.id} id={`segment-${segment.id}`} className={isTarget ? 'segment target' : 'segment'}>
-                  {segment.start_ms != null && <span className="segment-time">{formatTime(segment.start_ms)}</span>}
+                  {startMs != null &&
+                    (canPlay ? (
+                      <button
+                        type="button"
+                        className="segment-time"
+                        aria-label={`Play from ${formatTime(startMs)}`}
+                        onClick={() => player.current?.playFrom(startMs)}
+                      >
+                        {formatTime(startMs)}
+                      </button>
+                    ) : (
+                      <span className="segment-time">{formatTime(startMs)}</span>
+                    ))}
                   <div>
                     <span className={`who speaker speaker-${voice.role}`}>
                       {voice.name}
                       {isTarget && <span className="opened">Opened from the atlas</span>}
                     </span>
-                    <p>{segment.text}</p>
+                    <p>
+                      {line && line.quotes.length > 0
+                        ? pieces(segment.text, line.quotes).map((piece, index) =>
+                            piece.quoted ? (
+                              <mark key={index} className="quote-span">
+                                {piece.text}
+                              </mark>
+                            ) : (
+                              piece.text
+                            ),
+                          )
+                        : segment.text}
+                    </p>
+                    {line && line.concepts.length > 0 && (
+                      <div className="segment-concepts" role="group" aria-label="Concepts from this line">
+                        {line.concepts.map((concept) => (
+                          <Link
+                            key={concept.id}
+                            to={`/atlas?node=${concept.id}`}
+                            className={concept.is_hypothesis ? 'line-chip hypothesis' : 'line-chip'}
+                            title={`${TYPE_LABELS[concept.type]}. ${concept.status_line}`}
+                          >
+                            <span className="line-chip-dot" style={{ background: typeColour(concept.type) }} />
+                            {concept.name}
+                            {concept.is_hypothesis && <span className="tag hypothesis">Hypothesis</span>}
+                          </Link>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 </li>
               )

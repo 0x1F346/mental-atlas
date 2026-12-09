@@ -1,0 +1,230 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+import SourcePage from './SourcePage'
+import { pieces } from './spans'
+
+// Invented words only.
+const SOURCE = {
+  id: 's1',
+  kind: 'therapy_session',
+  title: 'An invented session',
+  occurred_at: '2026-04-02T09:00:00Z',
+  status: 'ready',
+  language: null,
+  created_at: '2026-04-02T10:00:00Z',
+  audio_media_id: 'm1',
+  duration_ms: 100_000,
+  stages: [],
+  models: {},
+}
+const TRANSCRIPT = {
+  source_id: 's1',
+  removed_turns: 0,
+  speakers: [
+    { id: 'v1', label: 'speaker_0', role: 'self', method: 'model', confidence: 0.9, first_start_ms: 0 },
+    { id: 'v2', label: 'speaker_1', role: 'therapist', method: 'model', confidence: 0.9, first_start_ms: 40_000 },
+  ],
+  segments: [
+    { id: 'g1', idx: 0, speaker_id: 'v1', start_ms: 0, end_ms: 40_000, start_char: 0, end_char: 38, text: 'Invented line. I slept badly all week.' },
+    { id: 'g2', idx: 1, speaker_id: 'v2', start_ms: 40_000, end_ms: 65_000, start_char: 39, end_char: 60, text: 'That sounds wearing.' },
+    { id: 'g3', idx: 2, speaker_id: 'v1', start_ms: 65_000, end_ms: 100_000, start_char: 61, end_char: 70, text: 'It was.' },
+  ],
+}
+function chip(id: string, name: string, more: object = {}) {
+  return { id, type: 'feeling', kind: null, name, status: 'stated', status_line: 'You said this', is_hypothesis: false, labels: {}, ...more }
+}
+const DRAWN = {
+  source_id: 's1',
+  statements: 2,
+  concepts: 2,
+  relationships: 1,
+  segments: [
+    { segment_id: 'g1', quotes: [{ statement_id: 't1', start: 15, end: 38 }], concepts: [chip('n1', 'tiredness')] },
+    {
+      segment_id: 'g2',
+      quotes: [{ statement_id: 't2', start: 0, end: 20 }],
+      concepts: [chip('n2', 'being worn down', { status: 'hypothesis', status_line: 'A guess', is_hypothesis: true })],
+    },
+  ],
+}
+
+function stub(source: object = SOURCE, drawn: object = DRAWN) {
+  const asked: string[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      asked.push(path)
+      const body =
+        path === '/sources/s1'
+          ? source
+          : path === '/sources/s1/transcript'
+            ? TRANSCRIPT
+            : path === '/sources/s1/drawn'
+              ? drawn
+              : path === '/media/m1/link'
+                ? { url: 'https://files.invalid/m1', mime_type: 'audio/mpeg', expires_in: 600 }
+                : {}
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  return asked
+}
+
+function show() {
+  render(
+    <MemoryRouter initialEntries={['/sources/s1']}>
+      <Routes>
+        <Route path="/sources/:sourceId" element={<SourcePage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+let play: ReturnType<typeof vi.spyOn>
+
+beforeEach(() => {
+  // jsdom has no audio; the element still keeps its source and its position.
+  play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+  vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined)
+})
+
+afterEach(async () => {
+  // Unmount first, and let a request already on its way finish against the stub:
+  // nothing may reach the real network.
+  cleanup()
+  await new Promise((done) => setTimeout(done, 0))
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+test('pieces cuts a line at its quotes and joins the ones that overlap', () => {
+  expect(pieces('abcdefghij', [])).toEqual([{ text: 'abcdefghij', quoted: false }])
+  expect(
+    pieces('abcdefghij', [
+      { start: 6, end: 8 },
+      { start: 1, end: 4 },
+      { start: 3, end: 5 },
+    ]),
+  ).toEqual([
+    { text: 'a', quoted: false },
+    { text: 'bcde', quoted: true },
+    { text: 'f', quoted: false },
+    { text: 'gh', quoted: true },
+    { text: 'ij', quoted: false },
+  ])
+  // A span past the end of the line is cut to it; an empty one is left out.
+  expect(pieces('abc', [{ start: 2, end: 9 }, { start: 1, end: 1 }])).toEqual([
+    { text: 'ab', quoted: false },
+    { text: 'c', quoted: true },
+  ])
+})
+
+test('a ready session shows what was drawn: counts, marked quotes and concept chips', async () => {
+  stub()
+  show()
+
+  const counts = await screen.findByTestId('drawn-counts')
+  expect(counts).toHaveTextContent('5 items drawn into the atlas: 2 statements, 2 concepts, 1 relationship.')
+
+  const first = document.getElementById('segment-g1') as HTMLElement
+  expect(first.querySelector('p')).toHaveTextContent('Invented line. I slept badly all week.')
+  expect(first.querySelector('mark')).toHaveTextContent(/^I slept badly all week\.$/)
+  const tired = within(first).getByRole('link', { name: 'tiredness' })
+  expect(tired).toHaveAttribute('href', '/atlas?node=n1')
+
+  // A guess says that it is one, on the chip itself.
+  const second = document.getElementById('segment-g2') as HTMLElement
+  expect(within(second).getByRole('link', { name: /being worn down/ })).toHaveTextContent('Hypothesis')
+  expect(tired).not.toHaveTextContent('Hypothesis')
+
+  // The third line gave nothing: no mark and no chips.
+  const third = document.getElementById('segment-g3') as HTMLElement
+  expect(third.querySelector('mark')).toBeNull()
+  expect(within(third).queryByRole('group')).toBeNull()
+  // A line of the transcript is the only list item in it.
+  expect(within(screen.getByRole('region', { name: 'Transcript' })).getAllByRole('listitem')).toHaveLength(3)
+})
+
+test('the recording has a timeline of who speaks, and plays from a line', async () => {
+  stub()
+  show()
+
+  const timeline = await screen.findByRole('slider', { name: 'Position in the recording' })
+  const turns = [...timeline.querySelectorAll('.timeline-turn')] as HTMLElement[]
+  expect(turns.map((turn) => turn.className)).toEqual([
+    'timeline-turn timeline-self',
+    'timeline-turn timeline-therapist',
+    'timeline-turn timeline-self',
+  ])
+  expect(turns.map((turn) => [turn.style.left, turn.style.width])).toEqual([
+    ['0%', '40%'],
+    ['40%', '25%'],
+    ['65%', '35%'],
+  ])
+  expect(screen.getByTestId('player-time')).toHaveTextContent('0:00 / 1:40')
+
+  fireEvent.click(screen.getByRole('button', { name: 'Play from 0:40' }))
+
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(1))
+  const audio = document.querySelector('audio') as HTMLAudioElement
+  expect(audio.src).toBe('https://files.invalid/m1')
+  expect(audio.currentTime).toBe(40)
+  expect(await screen.findByRole('button', { name: 'Pause' })).toBeInTheDocument()
+  expect(screen.getByTestId('player-time')).toHaveTextContent('0:40 / 1:40')
+  expect(timeline).toHaveAttribute('aria-valuenow', '40')
+
+  // The link is asked for once and kept while it lasts.
+  fireEvent.click(screen.getByRole('button', { name: 'Play from 1:05' }))
+  await waitFor(() => expect(play).toHaveBeenCalledTimes(2))
+  expect(audio.currentTime).toBe(65)
+})
+
+test('the arrow keys move along the timeline', async () => {
+  const asked = stub()
+  show()
+
+  const timeline = await screen.findByRole('slider', { name: 'Position in the recording' })
+  fireEvent.keyDown(timeline, { key: 'ArrowRight' })
+  fireEvent.keyDown(timeline, { key: 'ArrowRight' })
+  expect(screen.getByTestId('player-time')).toHaveTextContent('0:10 / 1:40')
+  fireEvent.keyDown(timeline, { key: 'End' })
+  expect(timeline).toHaveAttribute('aria-valuenow', '100')
+  fireEvent.keyDown(timeline, { key: 'Home' })
+  expect(timeline).toHaveAttribute('aria-valuenow', '0')
+  // Moving while paused plays nothing and asks for no link.
+  expect(play).not.toHaveBeenCalled()
+  expect(asked).not.toContain('/media/m1/link')
+})
+
+test('a recording that cannot be played says so', async () => {
+  stub()
+  play.mockRejectedValue(new Error('no'))
+  show()
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Play' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('The recording could not be played.')
+  expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
+})
+
+test('a text source has no player, and its times are not buttons', async () => {
+  stub({ ...SOURCE, audio_media_id: null })
+  show()
+
+  await screen.findByTestId('drawn-counts')
+  expect(screen.queryByRole('slider')).toBeNull()
+  expect(screen.queryByRole('button', { name: /Play/ })).toBeNull()
+})
+
+test('a source that is not ready asks for nothing drawn and shows no counts', async () => {
+  const asked = stub({ ...SOURCE, status: 'needs_review' })
+  show()
+
+  await screen.findByText('Invented line. I slept badly all week.')
+  expect(asked).not.toContain('/sources/s1/drawn')
+  expect(screen.queryByTestId('drawn-counts')).toBeNull()
+  expect(document.querySelector('mark')).toBeNull()
+})

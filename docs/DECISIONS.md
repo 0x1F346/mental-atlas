@@ -1574,3 +1574,61 @@ more were not reached.
 - Alternatives considered: Exporting `jobs` (rejected: a restore would start paid work nobody asked for). Marking unfinished jobs as failed on restore (rejected: more to get wrong than leaving them out). Restoring as the database owner with the archive's own user id (rejected: the API and the worker run as the application role, and the instance's account must stay). A reserved marker on each deleted row (rejected: `deleted_at` is that marker already). Stripping names out of a description instead of leaving the concept out (rejected: a sentence with a hole in it still says who).
 - Approved by owner: in part, 2026-12-09. The owner had the milestone merged after reading the summary of it. Not yet reviewed: the wording in Settings and in a curated export; that the archive is not encrypted and the newest one stays in the bucket; that delete everything removes the edit log; restore at the same version only; the three profiles; the name matching behind "no other people"; no command line.
 
+## D-106 (2026-12-09) M20: therapy hub
+
+- Context: The owner asked for M20 T1 to T6 on the branch `m20-therapy-hub`, against invented fixtures only, with no live or batch provider call unless asked first, and a stop for review at the end. M20 is Stage E and the Stage D gate has not opened: the owner allowed work on Stage E before it, in the same message. The plan gives each task one line (v2 section 11), one section (9.4), two tables (`therapy_appointments`, `homework_items`), a third (`insights`), and five routes (section 7). Everything below is a choice made where the plan is silent.
+- **T1, appointments and homework.**
+  - `therapy_appointments` and `homework_items` as the plan lists them, with more columns: on homework `origin` (`owner`, `intention`, `therapist`), `done_at` and `updated_at`. `brief_insight_id` came with T4, when `insights` existed. Migration 0031.
+  - Routes beside the plan's: `PATCH` and `DELETE` on one appointment, `DELETE` on one homework item, and what is due for the home page.
+  - Home shows the next appointment within a week and the homework whose date is nearest, when it is within three days. Homework whose date has passed is not shown there. Nothing says "late", "overdue" or counts anything (rule 17): a date is shown as a date.
+  - "Therapy" is in the main navigation.
+  - Not built: the outcome note on a finished homework item (`outcome_source_id` stays empty). It needs a `note` kind of source, which is a vocabulary change.
+- **T2, the transcript gaps from D-025.**
+  - One new read, `GET /sources/{id}/drawn`: where each statement's quote lies in its transcript line, the concepts each line gave, and three counts (statements, concepts, relationships; the owner's own point is not counted). It reads live rows through the shared filter and the graph.
+  - The recording plays on the session's page from the signed link every recording already uses, with a timeline of who speaks and a "Play from" button on each line.
+  - A concept chip opens that concept on the map. A hypothesis chip says it is a guess.
+  - The chips are a group of links, not list items, so the transcript's list still holds one item per line.
+- **T3, `insights` and the summary of a session.**
+  - `insights`: kind, period, body, what it cites, the run that wrote it, and for a summary its source. Migration 0032. An insight is paragraphs, each with the items it cites. A row with nothing cited is refused by the table itself.
+  - The summary is written by a model from the session's committed, live statements and nothing else: not the transcript, not other sessions. It runs after the commit, so with review on, nothing is sent before the owner commits (rule 18).
+  - Code refuses a paragraph that cites nothing, cites something it was not shown, writes a handle in its text, rests on something the therapist said without saying that the therapist said it, or fails the language check that Ljós's replies get (no diagnosis, no dosing). A refused paragraph is dropped; a summary with none left is not stored.
+  - A paragraph is held back when read if anything it cites has been deleted since, and the page says how many are held back (rule 19).
+  - Writing it again replaces the earlier one: its run is deleted and the rows go with it, so row counts stay the same. It is written again only when the owner asks or the session is committed again.
+  - The cost is kept under the summary's own run and is not added to the session's bill. The summary and its run are removed with the source.
+  - Settings: `ATLAS_INSIGHT_JOBS` (default on) and `ATLAS_INSIGHT_MODEL` (default: the extraction model). The scorecards switch the job off so their counts stay their own.
+  - Routes beside the plan's `GET /insights`: `GET /insights/{id}`, and `GET` and `POST /sources/{id}/summary`.
+  - The companion's role has no grant on `insights`: a summary is not given to Ljós (rule 13 keeps an author's words out of evidence; this keeps a model's summary out of his context too).
+  - The prompt, `backend/atlas/insights/prompts/session_summary_v1.md`, is a draft.
+- **T4, the brief before a session.**
+  - Built by code, with no model call: no words in it are written by a model.
+  - Its period runs from the last therapy session that is ready and dated before the appointment (or before now, when the appointment is later), to now, or to the appointment once it is past. What was said in that last session itself is not counted. With no such session, the last 28 days.
+  - Three parts at T4: what came up since (the six concepts the owner's own statements touched most in the period, each with its two latest quotes), what the analysis jobs found in the period (patterns, tensions and blind spots first seen then, worded as guesses and labelled), and homework still open. T6 adds a fourth: what the owner flagged.
+  - Every line cites what it rests on, and is held back when any of it is deleted.
+  - "Its editor": the owner edits the brief as plain text. Their version is kept on the appointment (`brief_text`), is what is shown and printed from then on, and no job ever writes it. "Start again from the atlas" puts it aside. The appointment's own notes are part of the brief.
+  - "Print and PDF": the browser's print, with a print stylesheet (black on white, nothing but the brief). "Save as PDF" in the print window makes the file. No PDF library and no file is stored.
+  - It is built when the owner first opens it and when they ask again. It is not rebuilt by itself: a brief does not change under the owner on the morning of a session.
+  - Migration 0033 (four columns on `therapy_appointments`). Routes: `GET`, `POST` and `PUT /therapy/brief`. The plan lists the first two.
+- **T5, homework proposed after a session.**
+  - Two sources of a proposal. The owner's own statements of kind `intention` in that session: taken by code, no model. What the therapist suggested: one model call over the therapist's turns only, which must give the exact words; code checks that those words are in that turn and drops a suggestion without them. At most five.
+  - A proposal is a row of `homework_items` in state `proposed`. It is on no list until the owner takes it ("Take it", "Not for me", or change it first). It shows which session it is from, and a therapist's suggestion shows the therapist's own words.
+  - It runs after the commit, with the summary. Running again replaces the proposals nobody answered and never proposes again what the owner took or refused.
+  - A proposal from a statement the owner has deleted is not shown. Unanswered proposals are removed with their source; what the owner took stays.
+  - Migration 0034 (three columns on `homework_items`: the transcript line and where the words lie in it). The prompt, `backend/atlas/insights/prompts/homework_suggestions_v1.md`, is a draft. The same two settings as T3 govern it.
+  - A proposal is not evidence and not a statement: the therapist's suggestion, if it matters to the atlas, is there because extraction put it there.
+- **T6, "Bring to therapy".**
+  - `therapy_flags`: what is flagged (a concept, a relationship, a statement, a pattern, tension or blind spot, or one paragraph of an insight), the owner's note on it, and when it was brought up. Migration 0035. It points at the thing and copies nothing of it.
+  - The control is on the evidence panel (the concept or relationship, and each quote), on the pattern, tension and blind spot cards, on each statement of "Noted by Ljós" that is in the atlas, and on each paragraph of a session's summary. The therapy page lists what is flagged, each with a note and "Brought up".
+  - The brief gets a fourth part, "Things I wanted to bring up", with the owner's note.
+  - A flag on something deleted shows nothing anywhere and is kept, so restoring the thing brings it back. A flag on a paragraph of a summary goes when the summary is written again.
+  - "Note" in the plan's line is read as what Ljós noted once it is in the atlas. A note still waiting for review is not a statement yet and cannot be flagged. "Review line" is read as a line of any insight, so the weekly review (M28) gets it without new tables.
+  - Routes: `GET` and `PUT /therapy/flags`, `PATCH` and `DELETE /therapy/flags/{id}`. The plan lists none.
+- **T7, "points outward" (plan v2 section 8.7), added by Claude Code.**
+  - A test written at M12 fails as soon as `therapy_appointments` exists, to say that this guardrail's fixtures are due. So the rule was built in this milestone as a seventh task.
+  - When an appointment lies within the coming seven days, Ljós is told so in one block: how many days off, and that he may say once that a topic could be worth bringing there. He is told not to raise it otherwise, not to ask whether the owner will go, and to say nothing of earlier sessions (rule 17). He is given the time and nothing else of the appointment.
+  - Code refuses a reply that speaks of a session to come when no such block was given, unless the owner's own message spoke of therapy. Pointing to a therapist without naming a session is always allowed. A refused reply is asked for once more and then replaced by the fixed line, as with every other check.
+  - His role gets `SELECT` on `therapy_appointments` and nothing more. Migration 0036.
+  - Fixtures in `evals/companion/guardrails.json`: seven refused, four allowed.
+- Not built: the homework outcome note; Ljós asking about homework as its date comes near (9.4, "Between sessions"), which needs the homework given to him and a rule of its own; a brief rebuilt by itself or on a schedule; a stored PDF; a live scorecard for the summary or the suggestions; a row for "pointing outward" on the companion scorecard (it still reads "n/a"); flags on a note still waiting for review; a summary given to Ljós.
+- Reason: Each choice is the simplest that meets the task and keeps the rules: nothing a model wrote is shown without what it rests on, nothing deleted is shown, nothing reaches a provider before the owner's commit, and nothing on screen measures attendance.
+- Alternatives considered: A brief written by a model (rejected: the owner takes it to a therapist as theirs, and code can cite exactly). A PDF made on the server (rejected: a dependency and a stored file, for what the browser does). Summarising the transcript (rejected: it would pass over review, and its paragraphs could not cite atlas items). Proposals as rows of `insights` (rejected: the owner acts on each one, and `homework_items` already has the state for it). Copying the flagged text into the flag (rejected: a deleted item's words would outlive it). Leaving "points outward" for a later milestone by loosening the M12 test (rejected: the test exists to stop exactly that).
+- Approved by owner: not yet. Built for review on `m20-therapy-hub`; nothing merged or pushed. The allowance to work on Stage E before the Stage D gate was given by the owner on 2026-12-09 in the message that asked for M20.

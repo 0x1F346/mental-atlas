@@ -401,6 +401,42 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Homework */
+        get: operations["list_homework_api_v1_homework_get"];
+        put?: never;
+        /** Create Homework */
+        post: operations["create_homework_api_v1_homework_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/homework/{homework_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Homework */
+        delete: operations["delete_homework_api_v1_homework__homework_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Homework */
+        patch: operations["edit_homework_api_v1_homework__homework_id__patch"];
+        trace?: never;
+    };
     "/api/v1/imports": {
         parameters: {
             query?: never;
@@ -436,6 +472,43 @@ export interface paths {
          *     ask GET /jobs/{id} how it went.
          */
         post: operations["complete_import_api_v1_imports__import_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Insights
+         * @description Insights, newest first.
+         */
+        get: operations["list_insights_api_v1_insights_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/insights/{insight_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Insight */
+        get: operations["get_insight_api_v1_insights__insight_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -917,6 +990,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{source_id}/drawn": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Drawn */
+        get: operations["get_drawn_api_v1_sources__source_id__drawn_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources/{source_id}/reprocess": {
         parameters: {
             query?: never;
@@ -1034,6 +1124,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sources/{source_id}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Summary
+         * @description The summary of a therapy session, if one has been written.
+         */
+        get: operations["get_summary_api_v1_sources__source_id__summary_get"];
+        put?: never;
+        /**
+         * Write Summary
+         * @description Ask for the summary to be written again, from what the session holds now.
+         */
+        post: operations["write_summary_api_v1_sources__source_id__summary_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sources/{source_id}/transcript": {
         parameters: {
             query?: never;
@@ -1129,6 +1243,111 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/therapy/appointments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Appointments */
+        get: operations["list_appointments_api_v1_therapy_appointments_get"];
+        put?: never;
+        /** Create Appointment */
+        post: operations["create_appointment_api_v1_therapy_appointments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/therapy/appointments/{appointment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Appointment */
+        delete: operations["delete_appointment_api_v1_therapy_appointments__appointment_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Appointment */
+        patch: operations["edit_appointment_api_v1_therapy_appointments__appointment_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/therapy/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Brief
+         * @description The brief for an appointment; without one named, for the next appointment.
+         */
+        get: operations["get_brief_api_v1_therapy_brief_get"];
+        /**
+         * Write Brief
+         * @description Keep the owner's own version of the brief, or put it aside.
+         */
+        put: operations["write_brief_api_v1_therapy_brief_put"];
+        /**
+         * Build Brief
+         * @description Ask the worker to build the brief from the atlas as it is now. The owner's own
+         *     version is left as it is.
+         */
+        post: operations["build_brief_api_v1_therapy_brief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/therapy/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Flags */
+        get: operations["list_flags_api_v1_therapy_flags_get"];
+        /**
+         * Put Flag
+         * @description Flag one thing to bring to therapy. Flagging it again changes nothing but the
+         *     note, when one is given.
+         */
+        put: operations["put_flag_api_v1_therapy_flags_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/therapy/flags/{flag_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Flag */
+        delete: operations["delete_flag_api_v1_therapy_flags__flag_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Flag */
+        patch: operations["edit_flag_api_v1_therapy_flags__flag_id__patch"];
         trace?: never;
     };
     "/api/v1/topics": {
@@ -1320,6 +1539,58 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** AppointmentCreate */
+        AppointmentCreate: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Notes For Session
+             * @default
+             */
+            notes_for_session: string;
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /**
+         * AppointmentEdit
+         * @description A change to an appointment. Give at least one field. `source_id: null` takes
+         *     the recording off the appointment; leaving it out keeps what is there.
+         */
+        AppointmentEdit: {
+            /** At */
+            at?: string | null;
+            /** Notes For Session */
+            notes_for_session?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+        };
+        /** AppointmentList */
+        AppointmentList: {
+            /** Appointments */
+            appointments: components["schemas"]["AppointmentOut"][];
+        };
+        /** AppointmentOut */
+        AppointmentOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notes For Session */
+            notes_for_session: string;
+            /** Source Id */
+            source_id: string | null;
+            /** Source Title */
+            source_title: string | null;
+        };
         /** AreaTopic */
         AreaTopic: {
             key: components["schemas"]["LifeArea"];
@@ -1366,6 +1637,40 @@ export interface components {
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
+        };
+        /** BriefAsk */
+        BriefAsk: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+        };
+        /**
+         * BriefOut
+         * @description The brief for one appointment (plan v2 section 9.4, "Before a session").
+         */
+        BriefOut: {
+            appointment: components["schemas"]["AppointmentOut"];
+            built: components["schemas"]["InsightOut"] | null;
+            /** Built At */
+            built_at: string | null;
+            /** Edited At */
+            edited_at: string | null;
+            /** Pending */
+            pending: boolean;
+            /** Text */
+            text: string | null;
+        };
+        /** BriefText */
+        BriefText: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+            /** Text */
+            text: string | null;
         };
         /** CheckInCreate */
         CheckInCreate: {
@@ -1653,6 +1958,22 @@ export interface components {
             title: string;
             /** Type */
             type: string | null;
+        };
+        /** DrawnOut */
+        DrawnOut: {
+            /** Concepts */
+            concepts: number;
+            /** Relationships */
+            relationships: number;
+            /** Segments */
+            segments: components["schemas"]["SegmentDrawn"][];
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Statements */
+            statements: number;
         };
         /**
          * Echo
@@ -2004,6 +2325,80 @@ export interface components {
              */
             status: "queued" | "running" | "done" | "failed";
         };
+        /** FlagEdit */
+        FlagEdit: {
+            /** Note */
+            note?: string | null;
+            /** Resolved */
+            resolved?: boolean | null;
+        };
+        /** FlagList */
+        FlagList: {
+            /** Flags */
+            flags: components["schemas"]["FlagOut"][];
+        };
+        /** FlagOut */
+        FlagOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edge Id */
+            edge_id?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Hypothesis
+             * @default false
+             */
+            is_hypothesis: boolean;
+            /** Node Id */
+            node_id?: string | null;
+            /** Note */
+            note: string;
+            /** Part */
+            part: number | null;
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            speaker_role?: components["schemas"]["SpeakerRole"] | null;
+            /** Status Line */
+            status_line?: string | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "node" | "edge" | "statement" | "derived" | "insight";
+            /** Text */
+            text: string;
+        };
+        /** FlagPut */
+        FlagPut: {
+            /** Note */
+            note?: string | null;
+            /** Part */
+            part?: number | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /**
+             * Target Kind
+             * @enum {string}
+             */
+            target_kind: "node" | "edge" | "statement" | "derived" | "insight";
+        };
         /**
          * GreetingOut
          * @description The return greeting, built from facts. It never says how long the owner was away.
@@ -2026,6 +2421,8 @@ export interface components {
         };
         /** HomeCard */
         HomeCard: {
+            /** At */
+            at?: string | null;
             /** Detail */
             detail?: string | null;
             /** Href */
@@ -2045,6 +2442,63 @@ export interface components {
             greeting?: components["schemas"]["GreetingOut"] | null;
             ljos: components["schemas"]["LjosOut"];
         };
+        /** HomeworkCreate */
+        HomeworkCreate: {
+            /** Due On */
+            due_on?: string | null;
+            /** Text */
+            text: string;
+        };
+        /**
+         * HomeworkEdit
+         * @description A change to one item. Give at least one field. `due_on: null` takes the date
+         *     off; leaving it out keeps what is there.
+         */
+        HomeworkEdit: {
+            /** Due On */
+            due_on?: string | null;
+            /** State */
+            state?: ("open" | "done" | "dropped") | null;
+            /** Text */
+            text?: string | null;
+        };
+        /** HomeworkList */
+        HomeworkList: {
+            /** Homework */
+            homework: components["schemas"]["HomeworkOut"][];
+        };
+        /** HomeworkOut */
+        HomeworkOut: {
+            /** Done At */
+            done_at: string | null;
+            /** Due On */
+            due_on: string | null;
+            /** From Quote */
+            from_quote?: string | null;
+            /** From Segment Id */
+            from_segment_id?: string | null;
+            /** From Source Id */
+            from_source_id: string | null;
+            /** From Source Title */
+            from_source_title?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "owner" | "intention" | "therapist";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "proposed" | "open" | "done" | "dropped";
+            /** Text */
+            text: string;
+        };
         /** ImportOut */
         ImportOut: {
             /**
@@ -2053,6 +2507,81 @@ export interface components {
              */
             id: string;
             upload: components["schemas"]["UploadTarget"];
+        };
+        /**
+         * InsightCited
+         * @description One thing a paragraph rests on, with enough to show it and to open it.
+         */
+        InsightCited: {
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Is Hypothesis
+             * @default false
+             */
+            is_hypothesis: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "statement" | "node" | "edge" | "derived" | "homework";
+            /** Segment Id */
+            segment_id?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            speaker_role?: components["schemas"]["SpeakerRole"] | null;
+            /** Status Line */
+            status_line?: string | null;
+            /** Text */
+            text: string;
+        };
+        /** InsightOut */
+        InsightOut: {
+            /** Held Back */
+            held_back: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "session_summary" | "session_brief" | "weekly_review" | "monthly_review" | "pattern_card" | "digest";
+            /** Model */
+            model: string | null;
+            /** Paragraphs */
+            paragraphs: components["schemas"]["InsightParagraph"][];
+            /** Period From */
+            period_from: string | null;
+            /** Period To */
+            period_to: string | null;
+            /** Source Id */
+            source_id: string | null;
+            /**
+             * Written At
+             * Format: date-time
+             */
+            written_at: string;
+        };
+        /** InsightParagraph */
+        InsightParagraph: {
+            /** Cited */
+            cited: components["schemas"]["InsightCited"][];
+            /** Index */
+            index: number;
+            /** Label */
+            label: string | null;
+            /** Section */
+            section: string | null;
+            /** Text */
+            text: string;
         };
         /** ItemEditIn */
         ItemEditIn: {
@@ -2743,6 +3272,22 @@ export interface components {
             week_of: string;
         };
         /**
+         * QuoteSpan
+         * @description Where one statement's quote sits in its transcript line, counted in characters
+         *     from the start of the line's text.
+         */
+        QuoteSpan: {
+            /** End */
+            end: number;
+            /** Start */
+            start: number;
+            /**
+             * Statement Id
+             * Format: uuid
+             */
+            statement_id: string;
+        };
+        /**
          * Reason
          * @description The review classes (section 6A), for a rejection, an edit or a delete.
          * @enum {string}
@@ -3078,6 +3623,18 @@ export interface components {
             /** Q */
             q: string;
         };
+        /** SegmentDrawn */
+        SegmentDrawn: {
+            /** Concepts */
+            concepts: components["schemas"]["NodeSummary"][];
+            /** Quotes */
+            quotes: components["schemas"]["QuoteSpan"][];
+            /**
+             * Segment Id
+             * Format: uuid
+             */
+            segment_id: string;
+        };
         /** SegmentOut */
         SegmentOut: {
             /** End Char */
@@ -3383,6 +3940,15 @@ export interface components {
          * @enum {string}
          */
         Status: "stated" | "observed" | "hypothesis";
+        /**
+         * SummaryState
+         * @description Where a session's summary stands.
+         */
+        SummaryState: {
+            /** Pending */
+            pending: boolean;
+            summary: components["schemas"]["InsightOut"] | null;
+        };
         /** TensionOut */
         TensionOut: {
             /** Edge Id */
@@ -4427,6 +4993,7 @@ export interface operations {
         parameters: {
             query?: {
                 day_start?: string | null;
+                today?: string | null;
             };
             header?: never;
             path?: never;
@@ -4441,6 +5008,134 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_homework_api_v1_homework_get: {
+        parameters: {
+            query?: {
+                state?: ("proposed" | "open" | "done" | "dropped") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_homework_api_v1_homework_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_homework_api_v1_homework__homework_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_homework_api_v1_homework__homework_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"];
                 };
             };
             /** @description Client Error */
@@ -4501,6 +5196,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_insights_api_v1_insights_get: {
+        parameters: {
+            query?: {
+                kind?: ("session_summary" | "session_brief" | "weekly_review" | "monthly_review" | "pattern_card" | "digest") | null;
+                source_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_insight_api_v1_insights__insight_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                insight_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InsightOut"];
                 };
             };
             /** @description Client Error */
@@ -5506,6 +6264,37 @@ export interface operations {
             };
         };
     };
+    get_drawn_api_v1_sources__source_id__drawn_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DrawnOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     reprocess_api_v1_sources__source_id__reprocess_post: {
         parameters: {
             query?: never;
@@ -5709,6 +6498,68 @@ export interface operations {
             };
         };
     };
+    get_summary_api_v1_sources__source_id__summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_summary_api_v1_sources__source_id__summary_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SummaryState"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_transcript_api_v1_sources__source_id__transcript_get: {
         parameters: {
             query?: never;
@@ -5893,6 +6744,353 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TensionOut"][];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_appointments_api_v1_therapy_appointments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_appointment_api_v1_therapy_appointments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_appointment_api_v1_therapy_appointments__appointment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_appointment_api_v1_therapy_appointments__appointment_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                appointment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointmentEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppointmentOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_brief_api_v1_therapy_brief_get: {
+        parameters: {
+            query?: {
+                appointment_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_brief_api_v1_therapy_brief_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    build_brief_api_v1_therapy_brief_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefAsk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_flags_api_v1_therapy_flags_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_flag_api_v1_therapy_flags_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagPut"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlagOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_flag_api_v1_therapy_flags__flag_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_flag_api_v1_therapy_flags__flag_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                flag_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

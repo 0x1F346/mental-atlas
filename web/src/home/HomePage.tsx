@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { api, unwrap, type Home } from '../api/client'
 import GreetingLine from '../ljos/GreetingLine'
 import Ljos from '../ljos/Ljos'
+import { formatWhen, localToday } from '../therapy/labels'
 
 // Shown when the home document cannot be read; otherwise the greeting comes with it.
 const GREETING = 'Good to see you.'
@@ -20,7 +21,7 @@ export default function HomePage() {
     const dayStart = new Date()
     dayStart.setHours(0, 0, 0, 0)
     api
-      .GET('/api/v1/home', { params: { query: { day_start: dayStart.toISOString() } } })
+      .GET('/api/v1/home', { params: { query: { day_start: dayStart.toISOString(), today: localToday() } } })
       .then((result) => {
         if (!cancelled) setHome(unwrap(result))
       })
@@ -48,10 +49,11 @@ export default function HomePage() {
         </Link>
       )}
       <ul className="home-cards" aria-label="For today">
-        {cards.map((card) => (
-          <li key={card.kind}>
+        {cards.map((card, index) => (
+          <li key={`${card.kind}:${index}`}>
             <Link to={card.href} className="home-card">
               <span className="home-card-title">{card.title}</span>
+              {card.at && <span className="home-card-detail">{formatWhen(card.at)}</span>}
               {card.detail && <span className="home-card-detail">{card.detail}</span>}
             </Link>
           </li>

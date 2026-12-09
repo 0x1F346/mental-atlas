@@ -181,7 +181,7 @@ def run_eval(
 ) -> EvalResult:
     require_scratch(settings)
     # This scorecard measures extraction; the analysis jobs have their own (M17).
-    settings = settings.model_copy(update={"analysis_jobs": False})
+    settings = settings.model_copy(update={"analysis_jobs": False, "insight_jobs": False})
     fixtures = [load_fixture(name) for name in fixture_names]
     providers = build_providers(settings) if live else oracle_providers(fixtures)
     total = Tally()

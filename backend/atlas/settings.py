@@ -92,6 +92,12 @@ class Settings(BaseSettings):
     analysis_jobs: bool = True
     # The model that names a theme from its concepts' names (M17). Unset: `small_model`.
     analysis_model: str | None = None
+    # Whether a therapy session's summary is queued when the session is committed (M20).
+    # The scorecards switch it off, as they do the analysis jobs. The owner asking for
+    # a summary on the session's page queues it either way.
+    insight_jobs: bool = True
+    # The model that writes a session's summary (M20). Unset: `extraction_model`.
+    insight_model: str | None = None
     transcription_model: str = "scribe_v3"
     # "direct" waits for the transcript in one request; "poll" submits and asks again later.
     transcription_mode: Literal["direct", "poll"] = "direct"

@@ -464,6 +464,90 @@ class JournalEntry(Row):
     read_prompt_version: Mapped[str | None]
 
 
+# --- Therapy hub (M20) --------------------------------------------------------
+
+
+class TherapyAppointment(Row):
+    """When the owner sees their therapist (plan v2 section 9.4). `source_id` is the
+    recording of that session once it is uploaded; the notes are the owner's own."""
+
+    __tablename__ = "therapy_appointments"
+
+    at: Mapped[datetime.datetime]
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    # Content: never logged.
+    notes_for_session: Mapped[str] = mapped_column(default="", server_default="")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    # The brief the worker built from the atlas, and when it last built one (also
+    # when it found nothing to say).
+    brief_insight_id: Mapped[uuid.UUID | None] = mapped_column(_fk("insights.id", "SET NULL"))
+    brief_built_at: Mapped[datetime.datetime | None]
+    # The owner's own version of the brief, once they have edited it. Content: never logged.
+    brief_text: Mapped[str | None]
+    brief_edited_at: Mapped[datetime.datetime | None]
+
+
+class HomeworkItem(Row):
+    """Something the owner means to do between sessions. The owner's own list: an
+    item is written by them, or proposed to them and theirs once they accept it."""
+
+    __tablename__ = "homework_items"
+
+    # Content: never logged.
+    text: Mapped[str]
+    # Where a proposed item came from: the session, and the statement if it rests on one.
+    from_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    from_statement_id: Mapped[uuid.UUID | None] = mapped_column(_fk("statements.id", "SET NULL"))
+    # For a therapist's suggestion: the transcript line it rests on, and where the
+    # therapist's words are in that line.
+    from_segment_id: Mapped[uuid.UUID | None] = mapped_column(_fk("segments.id", "SET NULL"))
+    from_quote_start: Mapped[int | None]
+    from_quote_end: Mapped[int | None]
+    due_on: Mapped[datetime.date | None]
+    # proposed (waiting for the owner), open, done or dropped.
+    state: Mapped[str] = mapped_column(default="open", server_default="open")
+    # The owner's words on how it went, once they are a source. Nothing sets it yet.
+    outcome_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    # Who it came from: the owner wrote it, or it was proposed from something the owner
+    # said they meant to do, or from something the therapist suggested.
+    origin: Mapped[str] = mapped_column(default="owner", server_default="owner")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    done_at: Mapped[datetime.datetime | None]
+
+
+class TherapyFlag(Row):
+    """The owner's mark on something to bring to therapy. It points at the thing and
+    copies none of it; `part` is the line, when the thing is a line of a summary."""
+
+    __tablename__ = "therapy_flags"
+
+    target_kind: Mapped[str]
+    target_id: Mapped[uuid.UUID]
+    part: Mapped[int | None]
+    # The owner's own words on why. Content: never logged.
+    note: Mapped[str] = mapped_column(default="", server_default="")
+    resolved_at: Mapped[datetime.datetime | None]
+
+
+class Insight(Row):
+    """Something written for the owner from the atlas: a session's summary, the brief
+    before a session (plan v2 section 6B). Derived: it is written under a run and goes
+    with it. `body` is paragraphs, each with the ids it cites; `cited` is all of them.
+    The table refuses an insight that cites nothing."""
+
+    __tablename__ = "insights"
+
+    kind: Mapped[str]
+    period_from: Mapped[datetime.datetime | None]
+    period_to: Mapped[datetime.datetime | None]
+    # Content: never logged.
+    body: Mapped[Json]
+    cited: Mapped[list[Any]] = mapped_column(JSONB)
+    run_id: Mapped[uuid.UUID] = mapped_column(_fk("runs.id"))
+    # The session a summary is about.
+    source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id"))
+
+
 # --- Layer 2: statements ----------------------------------------------------
 
 

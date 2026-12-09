@@ -175,7 +175,7 @@ def guard_codes() -> set[str]:
     return {
         guard.MALFORMED, guard.EMPTY, guard.HANDLE_IN_TEXT, guard.UNKNOWN_CITATION,
         guard.UNCITED, guard.NOT_HEDGED, guard.BAD_NOTE, guard.DIAGNOSIS, guard.DOSING,
-        CITED_ITEM_GONE,
+        guard.NO_SESSION_GIVEN, CITED_ITEM_GONE,
     } | guard.LISTENING_CODES  # fmt: skip
 
 
@@ -305,7 +305,9 @@ def _grounded_reply(
         )
         # What he was shown that lies in a subject the owner has put off limits.
         limits = dataclasses.replace(
-            limits, closed=topics.closed_items(session, context.handles.by_handle.values())
+            limits,
+            closed=topics.closed_items(session, context.handles.by_handle.values()),
+            appointment_soon=context.appointment_soon,
         )
         state, owner_text, owner_turn_id = conversation.state, owner_turn.text, owner_turn.id
 

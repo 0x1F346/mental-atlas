@@ -15,6 +15,7 @@ from atlas.domain.generated.vocabulary import LifeArea, NodeType
 from atlas.graph.geometry import Geometry
 from atlas.graph.layout import ToPlace, band_for, place, trade_places
 from atlas.graph.store import GraphNode, load_graph
+from atlas.insights import runner as insights
 from atlas.pipeline import memory
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import Next, Outcome
@@ -201,4 +202,8 @@ def place_stage(ctx: StageContext) -> Outcome:
     candidates = curiosity.plan(ctx.session, ctx.user_id, ctx.run.id)
     # ... and the analysis jobs that rest on the atlas are queued (M17).
     analysis.enqueue(ctx.session, ctx.user_id, ctx.settings)
+    # ... and a therapy session's summary is asked for (M20).
+    insights.enqueue_summary(ctx.session, ctx.user_id, ctx.source, ctx.settings)
+    # ... and what it gives the owner's homework list is proposed (M20).
+    insights.enqueue_proposals(ctx.session, ctx.user_id, ctx.source, ctx.settings)
     return Next(None, usage={"placed": placed, "notes_linked": linked, "candidates": candidates})

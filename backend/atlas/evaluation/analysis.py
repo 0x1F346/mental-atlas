@@ -284,7 +284,7 @@ def run_analysis_eval(
     history: Path | None = None,
 ) -> AnalysisOutcome:
     require_scratch(settings)
-    settings = settings.model_copy(update={"analysis_jobs": True})
+    settings = settings.model_copy(update={"analysis_jobs": True, "insight_jobs": False})
     outcome = AnalysisOutcome(model=settings.analysis_model or settings.small_model)
     calls: list[ProviderCall] = []
     try:

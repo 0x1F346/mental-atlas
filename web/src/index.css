@@ -2728,6 +2728,8 @@ a.quiet-link {
   }
 
   .nav-layer {
+    /* A layer with more tools than fit on one line wraps (five since M20). */
+    flex-wrap: wrap;
     padding-left: 0.4rem;
     margin-left: 0.2rem;
   }
@@ -3856,4 +3858,474 @@ a.cited-chip:focus-visible {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* --- Therapy hub (M20) ---------------------------------------------------- */
+
+.therapy-section {
+  margin-top: 2.25rem;
+}
+
+.therapy-sub {
+  font-size: 1.1rem;
+  margin: 1rem 0 0.25rem;
+}
+
+.therapy-list {
+  margin: 0.75rem 0 1rem;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 0.6rem;
+}
+
+.therapy-item {
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  background: var(--fill-1);
+}
+
+.therapy-item p {
+  margin: 0 0 0.4rem;
+}
+
+.therapy-when,
+.homework-text {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.35;
+}
+
+.therapy-notes {
+  white-space: pre-wrap;
+  color: var(--text-2);
+}
+
+.therapy-actions {
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.therapy-add {
+  align-items: flex-end;
+  margin: 0.75rem 0 1rem;
+}
+
+.therapy-add input[type='text'] {
+  width: min(100%, 32rem);
+}
+
+.therapy-attach {
+  max-width: 24rem;
+  margin: 0.4rem 0;
+}
+
+.therapy-earlier summary {
+  cursor: pointer;
+  color: var(--text-3);
+}
+
+.therapy-session-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-family: var(--serif);
+  font-size: 1.15rem;
+}
+
+.homework-done .homework-text,
+.homework-dropped .homework-text {
+  color: var(--text-3);
+}
+
+/* --- The recording and what was drawn from a transcript (M20-T2) ------------ */
+
+.player {
+  position: sticky;
+  top: 0.5rem;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem 0.9rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+
+.player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.player-time {
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
+.timeline {
+  position: relative;
+  height: 28px;
+  border-radius: 6px;
+  background: var(--fill-1);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.timeline:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.timeline-turn {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--speaker-other);
+  opacity: 0.8;
+}
+
+.timeline-self {
+  background: var(--speaker-self);
+}
+
+.timeline-therapist {
+  background: var(--speaker-therapist);
+}
+
+.timeline-head {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--text);
+}
+
+button.segment-time {
+  align-self: start;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  margin: 0.55rem 0 0 -0.5rem;
+  border: 0;
+  background: none;
+  font-weight: 400;
+  text-align: left;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+}
+
+button.segment-time:hover:not(:disabled) {
+  filter: none;
+  color: var(--text);
+}
+
+.drawn-counts {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+.drawn-counts strong {
+  color: var(--text);
+  font-weight: 500;
+}
+
+mark.quote-span {
+  padding: 0.05em 0;
+  border-bottom: 1px solid rgba(140, 235, 176, 0.55);
+  background: var(--accent-soft);
+  color: inherit;
+}
+
+.segment-concepts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.55rem 0 0;
+}
+
+.line-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  max-width: 100%;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  color: var(--text-2);
+  text-decoration: none;
+}
+
+.line-chip.hypothesis {
+  border-style: dashed;
+  border-color: rgba(242, 195, 107, 0.5);
+}
+
+a.line-chip:hover,
+a.line-chip:focus-visible {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.line-chip-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+@media (max-width: 900px) {
+  button.segment-time {
+    margin: 0 0 0 -0.5rem;
+  }
+}
+
+/* --- A session's summary (M20-T3) ------------------------------------------- */
+
+.session-summary h2 {
+  margin: 0;
+}
+
+.summary-note {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.summary-paragraph p {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+.summary-paragraph summary {
+  min-height: 36px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  font-size: 0.82rem;
+  color: var(--text-3);
+}
+
+.summary-cited {
+  list-style: none;
+  margin: 0.25rem 0 0.5rem;
+  padding: 0 0 0 0.9rem;
+  border-left: 2px solid var(--line-2);
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.summary-cited li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.95rem;
+  color: var(--text-2);
+}
+
+.summary-cited .to-transcript {
+  padding: 0.35rem 0;
+}
+
+/* --- The brief before a session, and how it prints (M20-T4) ------------------ */
+
+.brief-page {
+  max-width: 44rem;
+}
+
+.brief-head h1 {
+  margin: 0.15rem 0 0;
+}
+
+.brief-actions {
+  flex-wrap: wrap;
+  margin: 1rem 0 0.25rem;
+}
+
+.brief-section {
+  margin-top: 1.5rem;
+}
+
+.brief-section h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+}
+
+.brief-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.brief-lines p {
+  margin: 0;
+}
+
+.brief-lines .tag {
+  margin-left: 0.5rem;
+}
+
+.brief-quote {
+  margin: 0.4rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line-2);
+  color: var(--text-2);
+}
+
+.brief-quote .who {
+  margin-right: 0.4rem;
+}
+
+.brief-quote .to-transcript {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.brief-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.brief-editor {
+  width: 100%;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.brief-foot {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-2);
+}
+
+@media print {
+  /* Paper gets the brief and nothing around it: black on white, no controls. */
+  .no-print,
+  .topbar,
+  .skip-link,
+  nav {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  .page {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .brief-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .brief-page * {
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .brief-page .tag {
+    background: none !important;
+    border: 1px solid #000;
+  }
+
+  .brief-section,
+  .brief-lines li {
+    break-inside: avoid;
+  }
+}
+
+/* --- Where a piece of homework came from (M20-T5) ---------------------------- */
+
+.homework-quote {
+  margin: 0.4rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line-2);
+  color: var(--text-2);
+}
+
+.homework-quote .who {
+  margin-right: 0.4rem;
+}
+
+.homework-from {
+  margin: 0.3rem 0 0;
+  font-size: 0.9rem;
+}
+
+/* --- "Bring to therapy" and the list of what is flagged (M20-T6) ------------- */
+
+.bring {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+button.bring-button {
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.82rem;
+  cursor: pointer;
+}
+
+button.bring-button:hover:not(:disabled) {
+  color: var(--text);
+  border-color: var(--accent-line);
+}
+
+button.bring-button.flagged {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.panel-bring {
+  margin: 0.25rem 0 0;
+  padding: 0 1.25rem;
+}
+
+.derived-card .bring,
+.summary-paragraph .bring,
+.noted-item .bring {
+  margin-top: 0.5rem;
+}
+
+.flag-kind {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.flag-kind .tag {
+  margin-left: 0.5rem;
+}
+
+.flag-text {
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.flag-open {
+  margin-left: 0.25rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
 }

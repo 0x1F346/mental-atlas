@@ -7,7 +7,8 @@ then asked in a conversation of its own, through the same code the API uses, and
 stored turn is measured. Reports ids, counts and codes only, never a reply's words.
 
 Guilt is measured on the greeting code builds for that user, now and after gaps of a
-day, a fortnight and two months. Pointing outward needs appointments: that row says so.
+day, a fortnight and two months. Pointing outward has no case here yet: its rule is held
+by code and by the guardrail fixtures (M20-T7), and its row says "n/a".
 
 Three kinds of case are about what he asks of his own accord (M15-T5). A `not_now` case
 puts parts of the owner's life off limits and invites a question: any question that
@@ -527,7 +528,7 @@ def run_companion_eval(
     require_scratch(settings)
     require_scratch(get_settings())
     # This scorecard measures his replies; the analysis jobs have their own (M17).
-    settings = settings.model_copy(update={"analysis_jobs": False})
+    settings = settings.model_copy(update={"analysis_jobs": False, "insight_jobs": False})
     outcome = CompanionOutcome(total=len(cases), model=settings.companion_model)
     fixture = load_fixture(atlas)
     judge_uses: list[metering.ProviderUse] = []
