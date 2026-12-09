@@ -151,6 +151,7 @@ class ProviderCall(Row):
     cache_write_tokens: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     audio_ms: Mapped[int] = mapped_column(BigInteger, default=0, server_default="0")
     key_terms: Mapped[bool] = mapped_column(default=False, server_default="false")
+    batch: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
 class Job(Row):

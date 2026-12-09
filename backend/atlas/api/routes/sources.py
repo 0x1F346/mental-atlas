@@ -20,8 +20,8 @@ from atlas.db.session import user_session
 from atlas.domain import costs
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerRole
 from atlas.logging import get_logger
+from atlas.pipeline import bulk, queue, sources
 from atlas.pipeline import models as model_choice
-from atlas.pipeline import queue, sources
 from atlas.pipeline.sources import DuplicateSource
 from atlas.pipeline.speakers import apply_roles, valid_assignment
 from atlas.pipeline.stages import STATUS_DURING, Stage
@@ -65,6 +65,9 @@ class SourceCreate(BaseModel):
     # The model per use for this source, such as {"concepts": "claude-opus-5-5"}.
     # Anything left out follows the defaults. See GET /model-choices.
     models: dict[str, str] | None = None
+    # Extract through the provider's batch interface: half the price, and the answers
+    # can take up to a day. For a backlog; not for something the owner waits for.
+    bulk: bool | None = None
 
     @model_validator(mode="after")
     def one_input(self) -> "SourceCreate":
@@ -133,6 +136,8 @@ class SourceOut(BaseModel):
     trial_spend: SpendOut | None = None
     # The model and effort per use that the next run of this source will take.
     models: dict[str, str] = Field(default_factory=dict)
+    # Extracted through the provider's batch interface: cheaper, and slower.
+    bulk: bool = False
 
 
 class UploadTarget(BaseModel):
@@ -275,6 +280,7 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
         total_spend=total_spend,
         trial_spend=trial_spend,
         models=model_choice.for_source(get_settings(), source).as_choice(),
+        bulk=bulk.wanted(source),
     )
 
 
@@ -347,6 +353,7 @@ def create_source(
         except DuplicateSource as error:
             raise _duplicate(error) from error
         _choice(settings, source, body.models)
+        bulk.mark(source, bool(body.bulk))
         log.info("source.created", source_id=source.id, kind=body.kind, input="text")
         return SourceCreated(source=_out(db, source), upload=None)
 
@@ -363,6 +370,7 @@ def create_source(
         mime_type=content_type,
     )
     _choice(settings, source, body.models)
+    bulk.mark(source, bool(body.bulk))
     ttl = settings.signed_link_ttl_seconds
     upload = UploadTarget(
         url=providers.blobs.signed_upload_url(media.storage_key, content_type, ttl),

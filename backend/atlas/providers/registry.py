@@ -4,6 +4,7 @@ from atlas.providers.base import BlobStore, Providers
 from atlas.providers.fakes import (
     FakeBlobStore,
     FakeEmbedder,
+    FakeExtractionBatches,
     FakeExtractionModel,
     FakeImageReader,
     FakeTranscriber,
@@ -31,10 +32,12 @@ def build_providers(settings: Settings) -> Providers:
 
     from atlas.pipeline.fake_extraction import default_handlers
 
+    extraction = FakeExtractionModel(default_handlers())
     return Providers(
         blobs=blobs,
         transcriber=FakeTranscriber(),
-        extraction=FakeExtractionModel(default_handlers()),
+        extraction=extraction,
+        batches=FakeExtractionBatches(extraction),
         embedder=FakeEmbedder(),
         turn_classifier=FakeTurnClassifier(),
         conversation=ScriptedConversationModel(),

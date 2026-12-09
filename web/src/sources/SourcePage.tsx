@@ -171,7 +171,15 @@ export default function SourcePage() {
               {steps}
             </details>
           ) : (
-            steps
+            <>
+              {steps}
+              {source.bulk && source.status === 'extracting' && (
+                <p className="muted">
+                  Extracted in bulk, at half the price. The answers come back in batches and can take up to a
+                  day.
+                </p>
+              )}
+            </>
           )}
           {source.total_spend && source.total_spend.calls > 0 && (
             <p className="source-meta source-cost" data-testid="source-cost">

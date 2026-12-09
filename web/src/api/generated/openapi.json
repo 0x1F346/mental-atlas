@@ -4371,6 +4371,17 @@
       },
       "SourceCreate": {
         "properties": {
+          "bulk": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bulk"
+          },
           "content_type": {
             "anyOf": [
               {
@@ -4533,6 +4544,11 @@
               }
             ],
             "title": "Audio Media Id"
+          },
+          "bulk": {
+            "default": false,
+            "title": "Bulk",
+            "type": "boolean"
           },
           "created_at": {
             "format": "date-time",

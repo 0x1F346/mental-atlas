@@ -2641,6 +2641,8 @@ export interface components {
         };
         /** SourceCreate */
         SourceCreate: {
+            /** Bulk */
+            bulk?: boolean | null;
             /** Content Type */
             content_type?: string | null;
             /** Expected Names */
@@ -2689,6 +2691,11 @@ export interface components {
         SourceOut: {
             /** Audio Media Id */
             audio_media_id?: string | null;
+            /**
+             * Bulk
+             * @default false
+             */
+            bulk: boolean;
             /**
              * Created At
              * Format: date-time

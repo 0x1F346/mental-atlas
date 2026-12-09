@@ -26,6 +26,8 @@ class ProviderUse:
     audio_ms: int = 0
     # Transcription with key terms is billed at a higher rate.
     key_terms: bool = False
+    # Answered through the provider's batch interface, at its lower price.
+    batch: bool = False
 
 
 _collected: ContextVar[list[ProviderUse] | None] = ContextVar("atlas_provider_uses", default=None)
@@ -37,7 +39,9 @@ def record(use: ProviderUse) -> None:
         uses.append(use)
 
 
-def record_model_call(provider: str, model: str, purpose: str, usage: dict[str, int]) -> None:
+def record_model_call(
+    provider: str, model: str, purpose: str, usage: dict[str, int], *, batch: bool = False
+) -> None:
     """Report a language-model call from the usage counts its response carried."""
     record(
         ProviderUse(
@@ -48,6 +52,7 @@ def record_model_call(provider: str, model: str, purpose: str, usage: dict[str, 
             output_tokens=usage.get("output_tokens", 0),
             cache_read_tokens=usage.get("cache_read_input_tokens", 0),
             cache_write_tokens=usage.get("cache_creation_input_tokens", 0),
+            batch=batch,
         )
     )
 

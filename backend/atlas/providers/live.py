@@ -2,7 +2,7 @@
 
 from atlas.providers.anthropic_conversation import AnthropicConversationModel
 from atlas.providers.anthropic_image import AnthropicImageReader
-from atlas.providers.anthropic_model import AnthropicExtractionModel
+from atlas.providers.anthropic_model import AnthropicExtractionBatches, AnthropicExtractionModel
 from atlas.providers.base import BlobStore, Embedder, KeepEveryTurn, Providers, TurnClassifier
 from atlas.providers.elevenlabs import ElevenLabsTranscriber
 from atlas.providers.embeddings_http import HttpEmbedder
@@ -61,4 +61,5 @@ def build_live_providers(settings: Settings, blobs: BlobStore) -> Providers:
         turn_classifier=build_turn_classifier(settings),
         conversation=AnthropicConversationModel(key.get_secret_value() if key else None),
         image_reader=AnthropicImageReader(key.get_secret_value() if key else None),
+        batches=AnthropicExtractionBatches(key.get_secret_value() if key else None),
     )
