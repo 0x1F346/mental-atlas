@@ -103,7 +103,7 @@ In order. Nothing below has been done unless marked.
 79. Review M17 on the branch `m17-analysis` and read D-103: every choice of T1 to T6. Then say whether to merge it.
 80. M17-T7, your decision: leave D-013 rule 6 as it is, or relax it. Nothing was changed. Claude Code has no real data to judge by. What the fixtures show: an undated event told again in a later source is a second event, and the patterns job counts the two as two occasions, so one occasion told in two sources can become a pattern.
 81. Read the theme-naming prompt, `backend/atlas/analysis/prompts/name_themes_v1.md` (a draft). With live providers the themes job sends the names and types of a theme's concepts and its life area to Anthropic after a commit, when a theme needs a name. `ATLAS_ANALYSIS_JOBS=false` in the local env file switches all four jobs off.
-82. The naming call has never met a live model. `make eval-analysis` would run it on the two invented graphs (a few small calls to the small model, about a cent). Say if it should be run.
+82. Done 2026-12-09 by Claude Code on the owner's word: `make eval-analysis` ran live once on the two invented graphs and met every target. Haiku 5.5 named all 4 themes and every name passed the code's check (none fell back to a code-worded name); cost shown as $0.000. The scorecard does not judge the names and nobody has read them.
 83. Theme clustering merges at a resolution of 0.5, a value tuned on the scorecard's own two fixtures, and a theme needs three concepts. Expect to change both once themes are on screen with your own atlas (M18).
 84. A tension is never stored as "stated": where you named the conflict yourself it is still a hypothesis. Say if it should carry "stated".
 85. A concept you spoke against is not a blind spot. Say if it should be.
@@ -552,7 +552,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 - Done: M17-T1 to T6 on the branch `m17-analysis`, one commit each, then the records (D-103). T7 left to the owner, as asked.
 - Verified by: `make verify` before every commit (last: 948 backend, 180 web); `make eval-analysis-fake`, `make eval-fake`, `make eval-companion-fake`; `make e2e` on the scratch stack (23 passed). Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none. No live or batch provider call was made.
+- Live runs: `make eval-analysis` once, on the owner's word after the build: every target met, 4 themes named by Haiku 5.5, cost under a tenth of a cent. Nothing else live.
 - Unfinished: nothing of T1 to T6. Not merged: stopped for the owner's review. Not verified: see the milestone report.
 - Next: the owner's review (items 79 to 86), then M18 Atlas views.
 
