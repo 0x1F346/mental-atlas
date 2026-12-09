@@ -25,7 +25,7 @@ from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
-from atlas.pipeline.queue import ITEM_STAGE, READ_PAGE, REDATE, ClaimedJob
+from atlas.pipeline.queue import ITEM_STAGE, READ_PAGE, REDATE, REFRESH, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
@@ -386,6 +386,9 @@ def _run_item_job(
                 moved = atlas_store.redate_source(session, uuid.UUID(job.payload["source_id"]))
                 job.payload = {**job.payload, "moved": moved}
                 action, kind = REDATE, "source"
+            elif job.payload.get("action") == REFRESH:
+                # Nothing of its own to do: the rebuild below is the job.
+                action, kind = REFRESH, "companion"
             elif job.payload.get("action") == edits.PURGE:
                 counts = edits.purge(session)
                 job.payload = {**job.payload, "purged": counts}
