@@ -224,6 +224,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/delete-everything": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Everything
+         * @description Delete everything this space holds, for good: every row and every file. The
+         *     account stays, signed in to an empty space. It cannot be undone, and it does not
+         *     reach copies outside the space. The worker does it; ask GET /jobs/{id} how it went.
+         */
+        post: operations["delete_everything_api_v1_delete_everything_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deleted": {
         parameters: {
             query?: never;
@@ -1601,6 +1623,11 @@ export interface components {
             opening?: ("first_meeting" | "greeting" | "pick_up" | "catch_up") | null;
             /** State */
             state?: ("listening" | "curious" | "playful" | "quiet") | null;
+        };
+        /** DeleteEverythingIn */
+        DeleteEverythingIn: {
+            /** Password */
+            password: string;
         };
         /** DeletedItemOut */
         DeletedItemOut: {
@@ -4117,6 +4144,39 @@ export interface operations {
                 };
                 content: {
                     "application/x-ndjson": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_everything_api_v1_delete_everything_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeleteEverythingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

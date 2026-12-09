@@ -5,17 +5,19 @@ import datetime
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
-from pydantic import BaseModel, model_validator
+from fastapi import APIRouter, Depends, Request
+from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.api.deps import AuthDep, DbDep, SettingsDep
 from atlas.api.errors import ApiError
+from atlas.api.routes.auth import login_limiter
 from atlas.api.routes.items import JobOut
 from atlas.api.routes.sources import UploadTarget
+from atlas.api.security import verify_password
 from atlas.db.ids import new_id
-from atlas.db.models import Export
+from atlas.db.models import Export, User
 from atlas.export import profiles, restore, work
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
@@ -189,4 +191,32 @@ def complete_import(
         raise ApiError(409, "restore_in_progress", "An export is already being restored.")
     job = work.request_restore(db, auth.user_id, import_id)
     log.info("import.queued", import_id=import_id, job_id=job.id)
+    return JobOut(id=job.id, status="queued", error=None)
+
+
+class DeleteEverythingIn(BaseModel):
+    # The owner's password, asked for again: a signed-in browser left open is not enough.
+    password: str = Field(min_length=1)
+
+
+@router.post("/delete-everything", status_code=202)
+def delete_everything(
+    body: DeleteEverythingIn, request: Request, db: DbDep, auth: AuthDep
+) -> JobOut:
+    """Delete everything this space holds, for good: every row and every file. The
+    account stays, signed in to an empty space. It cannot be undone, and it does not
+    reach copies outside the space. The worker does it; ask GET /jobs/{id} how it went."""
+    client = request.client.host if request.client else "unknown"
+    if login_limiter.blocked(client):
+        raise ApiError(429, "too_many_attempts", "Too many attempts. Wait a minute.")
+    login_limiter.record_attempt(client)
+    user = db.get(User, auth.user_id)
+    if user is None or not verify_password(user.password_hash, body.password):
+        log.warning("erase.wrong_password")
+        raise ApiError(403, "wrong_password", "That is not your password. Nothing was deleted.")
+    login_limiter.forgive(client)
+    if work.erase_in_progress(db):
+        raise ApiError(409, "erase_in_progress", "Everything is already being deleted.")
+    job = work.request_erase(db, auth.user_id)
+    log.info("erase.queued", job_id=job.id)
     return JobOut(id=job.id, status="queued", error=None)

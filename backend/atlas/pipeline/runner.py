@@ -382,10 +382,11 @@ def _run_page_job(
 def _run_export_job(
     claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
 ) -> None:
-    """Write an export, or restore one into an empty space (M19). An export reads
-    everything and changes nothing; a restore brings back what was derived as it was. So
-    neither has the page Ljós is given written again, and neither queues any work. Both
-    can take long: the lease is kept alive."""
+    """Write an export, restore one into an empty space, or delete everything (M19).
+    An export reads everything and changes nothing; a restore brings back what was
+    derived as it was; after a delete there is nothing to derive from. So none of them
+    has the page Ljós is given written again, and none queues any work. All can take
+    long: the lease is kept alive."""
     payload: dict[str, object] = {}
     try:
         with (
@@ -397,7 +398,9 @@ def _run_export_job(
                 if job is None or job.status != "running":
                     return
                 payload = dict(job.payload)
-            result = work.run(claimed.user_id, payload, providers.blobs, Path(workdir))
+            result = work.run(
+                claimed.user_id, claimed.job_id, payload, providers.blobs, Path(workdir)
+            )
             with user_session(claimed.user_id) as session:
                 job = session.get(Job, claimed.job_id, with_for_update=True)
                 if job is not None and job.status == "running":

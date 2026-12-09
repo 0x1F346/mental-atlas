@@ -12,15 +12,17 @@ from sqlalchemy.orm import Session
 
 from atlas.db.models import Export, Job
 from atlas.db.session import get_engine, set_current_user, user_session
-from atlas.export import archive, profiles, restore
+from atlas.export import archive, erase, profiles, restore
 from atlas.export.errors import Refused
 from atlas.pipeline import queue
 from atlas.providers.base import BlobStore
 
-# The item jobs: one writes an export, one restores an uploaded export into an empty space.
+# The item jobs: one writes an export, one restores an uploaded export into an empty
+# space, one deletes everything.
 EXPORT = "export"
 RESTORE = "restore_archive"
-ACTIONS = frozenset({EXPORT, RESTORE})
+ERASE = "erase_everything"
+ACTIONS = frozenset({EXPORT, RESTORE, ERASE})
 ARCHIVE_MIME = "application/zip"
 
 
@@ -79,13 +81,17 @@ def request_restore(session: Session, user_id: uuid.UUID, import_id: uuid.UUID) 
     return queue.enqueue_item(session, user_id, {"action": RESTORE, "import_id": str(import_id)})
 
 
-def restore_in_progress(session: Session) -> bool:
+def request_erase(session: Session, user_id: uuid.UUID) -> Job:
+    return queue.enqueue_item(session, user_id, {"action": ERASE})
+
+
+def _waiting(session: Session, *actions: str) -> bool:
     return (
         session.scalar(
             select(Job.id)
             .where(
                 Job.stage == queue.ITEM_STAGE,
-                Job.payload["action"].astext == RESTORE,
+                Job.payload["action"].astext.in_(actions),
                 Job.status.in_(["queued", "running"]),
             )
             .limit(1)
@@ -94,12 +100,29 @@ def restore_in_progress(session: Session) -> bool:
     )
 
 
+def restore_in_progress(session: Session) -> bool:
+    """A restore is waiting or running; or everything is about to be deleted, which
+    would take a restore with it."""
+    return _waiting(session, RESTORE, ERASE)
+
+
+def erase_in_progress(session: Session) -> bool:
+    return _waiting(session, ERASE)
+
+
 def run(
-    user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: Path
+    user_id: uuid.UUID,
+    job_id: uuid.UUID,
+    payload: dict[str, Any],
+    blobs: BlobStore,
+    workdir: Path,
 ) -> dict[str, Any]:
     """Do one job of this package. Returns counts to keep on the job."""
     if payload.get("action") == RESTORE:
         return _restore(user_id, payload, blobs, workdir)
+    if payload.get("action") == ERASE:
+        with user_session(user_id) as session:
+            return {"erased": erase.erase(session, user_id, blobs, job_id)}
     _export(user_id, payload, blobs, workdir)
     return {}
 
@@ -178,6 +201,8 @@ def failed(
     if payload.get("action") == RESTORE:
         # Nothing was restored, and the uploaded copy is not kept waiting.
         blobs.delete(upload_key(user_id, uuid.UUID(payload["import_id"])))
+        return
+    if payload.get("action") == ERASE:
         return
     export = session.get(Export, uuid.UUID(payload["export_id"]))
     if export is not None:

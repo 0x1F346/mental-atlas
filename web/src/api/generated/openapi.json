@@ -866,6 +866,20 @@
         "title": "ConversationStart",
         "type": "object"
       },
+      "DeleteEverythingIn": {
+        "properties": {
+          "password": {
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "DeleteEverythingIn",
+        "type": "object"
+      },
       "DeletedItemOut": {
         "properties": {
           "also_deleted": {
@@ -7108,6 +7122,48 @@
         "summary": "Add Turn",
         "tags": [
           "conversations"
+        ]
+      }
+    },
+    "/api/v1/delete-everything": {
+      "post": {
+        "description": "Delete everything this space holds, for good: every row and every file. The\naccount stays, signed in to an empty space. It cannot be undone, and it does not\nreach copies outside the space. The worker does it; ask GET /jobs/{id} how it went.",
+        "operationId": "delete_everything_api_v1_delete_everything_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteEverythingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Everything",
+        "tags": [
+          "exports"
         ]
       }
     },

@@ -5,6 +5,7 @@ import { api, unwrap, type Settings } from '../api/client'
 import { SOURCE_KINDS, type SourceKind } from '../api/generated/vocabulary'
 import { useItemChange } from '../map/useItemChange'
 import { KIND_LABELS } from '../sources/labels'
+import DeleteEverythingSection from './DeleteEverythingSection'
 import ExportSection from './ExportSection'
 import RestoreSection from './RestoreSection'
 import TopicsSection from './TopicsSection'
@@ -128,6 +129,8 @@ export default function SettingsPage() {
           </div>
         )}
       </section>
+
+      <DeleteEverythingSection />
     </main>
   )
 }
