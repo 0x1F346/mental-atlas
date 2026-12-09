@@ -1022,6 +1022,67 @@ a.button-link:hover {
   pointer-events: none;
 }
 
+.route-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.route-hit:focus {
+  outline: none;
+}
+
+.route-hit:focus-visible,
+.route-group.active .route-hit {
+  stroke: rgba(242, 195, 107, 0.18);
+}
+
+.route-group.active .route {
+  stroke-opacity: 1;
+  stroke-width: 2.2;
+}
+
+/* A tension or a blind spot: a small badge where the concepts it rests on are drawn. */
+.marker {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px dashed var(--pollen-text);
+  border-radius: 50%;
+  background: rgba(4, 19, 24, 0.92);
+  color: var(--pollen-text);
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k)));
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.marker.status-observed {
+  border-style: double;
+  border-width: 3px;
+}
+
+/* Beside the one landmark it rests on, not on top of it. */
+.marker.marker-blind_spot.beside {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k))) translate(18px, -18px);
+}
+
+.marker.marker-tension.beside {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k))) translate(-18px, -18px);
+}
+
+.marker.selected,
+.marker:hover {
+  background: var(--pollen-text);
+  color: #041318;
+}
+
 /* Still readable: a dark region is unexplored, not hidden. */
 .region-name.dark {
   color: #8fa8a2;
@@ -3651,4 +3712,98 @@ a.cited-chip:focus-visible {
 
 .mood-chart-table thead th {
   color: var(--text-3);
+}
+
+/* Cards for what the analysis jobs found (M18). */
+.derived-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin: 0.75rem 0 2rem;
+  align-items: start;
+}
+
+.derived-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.derived-card p,
+.derived-card h3,
+.derived-card h4 {
+  margin: 0;
+}
+
+.derived-card .kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pollen-text);
+}
+
+.pattern-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pattern-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pattern-steps .then {
+  color: var(--pollen-text);
+  display: inline-flex;
+}
+
+.concept-chip {
+  text-decoration: none;
+}
+
+.derived-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.derived-card .to-quotes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pattern-events {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pattern-events .quotes {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.derived-panel .derived-card {
+  border: 0;
+  background: none;
+  padding: 0;
 }

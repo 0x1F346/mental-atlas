@@ -7,6 +7,9 @@ export type Landmark = Schemas['Landmark']
 export type Region = Schemas['Region']
 export type Territory = Schemas['Territory']
 export type Route = Schemas['Route']
+export type Marker = Schemas['Marker']
+/** What an analysis job found and the map can open: a pattern, a tension or a blind spot. */
+export type DerivedKind = 'pattern' | Marker['kind']
 export type NodeDetail = Schemas['NodeDetail']
 export type Relationship = Schemas['RelationshipOut']
 export type Evidence = Schemas['EvidenceOut']
@@ -37,6 +40,11 @@ export interface MapRendererProps {
   hideTerritories?: boolean
   /** Patterns are drawn as routes through their steps unless this is set. */
   hideRoutes?: boolean
+  /** Tensions and blind spots are marked unless this is set. */
+  hideMarkers?: boolean
+  /** The pattern, tension or blind spot whose card is open. */
+  selectedDerivedId?: string | null
+  onSelectDerived?: (kind: DerivedKind, id: string) => void
   selectedEdgeId: string | null
   /** Relationships of the selected landmark; empty until one is selected. */
   lines: RelationshipLine[]

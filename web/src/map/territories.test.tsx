@@ -61,6 +61,20 @@ const MAP: MapDocument = {
       anchor: [330, 280],
     },
   ],
+  markers: [
+    { id: 'm1', kind: 'tension', name: 'dread and relief', ...GUESS, node_ids: ['dread', 'relief'], x: 330, y: 340 },
+    {
+      id: 'm2',
+      kind: 'blind_spot',
+      name: 'stray',
+      status: 'observed',
+      status_line: 'Observed: your therapist has said this; you have not.',
+      is_hypothesis: false,
+      node_ids: ['stray'],
+      x: 460,
+      y: 460,
+    },
+  ],
   routes: [
     { id: 'p1', name: 'dread, then going quiet, then relief', ...GUESS, step_ids: ['dread', 'going quiet', 'relief'], event_count: 2 },
   ],
@@ -98,8 +112,8 @@ test('a theme is a shaded area with its name and its label', () => {
 
 test('a pattern is a line through its steps in order, named with its label', () => {
   const { container } = renderMap()
-  const route = screen.getByRole('img', { name: 'Pattern: dread, then going quiet, then relief (hypothesis)' })
-  expect(route).toHaveAttribute('data-route', 'p1')
+  const route = screen.getByRole('button', { name: 'Pattern: dread, then going quiet, then relief (hypothesis)' })
+  expect(container.querySelector('path.route')).toHaveAttribute('data-route', 'p1')
   expect(route.getAttribute('d')).toMatch(/^M300,300/)
   // One arrowhead for each leg, turned the way the leg runs.
   expect(container.querySelectorAll('.route-arrow')).toHaveLength(2)
@@ -133,6 +147,42 @@ test('a map without themes or patterns draws neither', () => {
   expect(container.querySelector('path.territory, path.route')).toBeNull()
 })
 
+test('tensions and blind spots are marked with their labels and can be chosen', () => {
+  const onSelectDerived = vi.fn()
+  renderMap({ onSelectDerived, selectedDerivedId: 'm2' })
+  const tension = screen.getByRole('button', { name: 'Tension: dread and relief (hypothesis)' })
+  const spot = screen.getByRole('button', { name: 'Blind spot: stray (observed)' })
+  expect(tension).toHaveClass('marker-tension', 'status-hypothesis')
+  expect(tension).not.toHaveClass('beside')
+  // At its one concept, a marker sits beside the landmark.
+  expect(spot).toHaveClass('marker-blind_spot', 'beside', 'selected')
+  expect(spot).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(tension)
+  expect(onSelectDerived).toHaveBeenLastCalledWith('tension', 'm1')
+  fireEvent.click(screen.getByRole('button', { name: 'Pattern: dread, then going quiet, then relief (hypothesis)' }))
+  expect(onSelectDerived).toHaveBeenLastCalledWith('pattern', 'p1')
+})
+
+test('a marker goes when a concept it rests on is hidden, or when markers are switched off', () => {
+  const { container, unmount } = renderMap({ hiddenIds: new Set(['relief']) })
+  expect(container.querySelector('[data-marker="m1"]')).toBeNull()
+  expect(container.querySelector('[data-marker="m2"]')).not.toBeNull()
+  unmount()
+  expect(renderMap({ hideMarkers: true }).container.querySelector('.marker')).toBeNull()
+})
+
+const TENSION = {
+  id: 'm1',
+  name: 'dread and relief',
+  ...GUESS,
+  found_at: null,
+  sides: [
+    { id: 'dread', type: 'feeling', kind: null, name: 'dread', status: 'stated', status_line: 'Stated: you have said this yourself.', is_hypothesis: false, labels: {} },
+    { id: 'relief', type: 'feeling', kind: null, name: 'relief', status: 'stated', status_line: 'Stated: you have said this yourself.', is_hypothesis: false, labels: {} },
+  ],
+  edge_id: null,
+}
+
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
   return { ...actual, api: { GET: vi.fn(), POST: vi.fn() } }
@@ -141,13 +191,13 @@ vi.mock('../api/client', async () => {
 test('themes and patterns can be switched off from the toolbar', async () => {
   const { api } = await import('../api/client')
   vi.mocked(api.GET).mockImplementation(((path: string) =>
-    Promise.resolve({ data: path === '/api/v1/map' ? MAP : [], response: new Response() })) as never)
+    Promise.resolve({ data: path === '/api/v1/map' ? MAP : path === '/api/v1/tensions' ? [TENSION] : [], response: new Response() })) as never)
   const { container } = render(
     <MemoryRouter>
       <MapPage />
     </MemoryRouter>,
   )
-  const group = await screen.findByRole('group', { name: 'Inferred themes and patterns' })
+  const group = await screen.findByRole('group', { name: 'Inferred' })
   const themes = within(group).getByRole('button', { name: 'Themes · 1' })
   const patterns = within(group).getByRole('button', { name: 'Patterns · 1' })
   expect(themes).toHaveAttribute('aria-pressed', 'true')
@@ -157,4 +207,15 @@ test('themes and patterns can be switched off from the toolbar', async () => {
   expect(container.querySelector('path.route')).not.toBeNull()
   fireEvent.click(patterns)
   await waitFor(() => expect(container.querySelector('path.route')).toBeNull())
+
+  // Choosing a marker opens its card, lights what it rests on, and leads to the quotes.
+  fireEvent.click(screen.getByRole('button', { name: 'Tension: dread and relief (hypothesis)' }))
+  const panel = await screen.findByRole('complementary', { name: 'Tension' })
+  expect(await within(panel).findByTestId('status-line')).toHaveTextContent('Hypothesis:')
+  expect(screen.getByRole('button', { name: 'Feeling: stray (stated)' })).toHaveClass('dimmed')
+  expect(screen.getByRole('button', { name: 'Feeling: dread (stated)' })).not.toHaveClass('dimmed')
+  fireEvent.click(within(panel).getByRole('button', { name: 'Close the panel' }))
+  expect(screen.queryByRole('complementary', { name: 'Tension' })).toBeNull()
+  fireEvent.click(within(group).getByRole('button', { name: 'Tensions and blind spots · 2' }))
+  await waitFor(() => expect(container.querySelector('.marker')).toBeNull())
 })

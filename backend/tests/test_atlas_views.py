@@ -108,3 +108,77 @@ def test_a_deleted_concept_takes_its_route_off_the_map_at_once(
     for territory in in_territory:
         kept = [t for t in after["territories"] if t["id"] == territory["id"]]
         assert len(territory["member_ids"]) > 3 or not kept
+
+
+def test_a_pattern_card_is_backed_by_two_sources_and_opens_to_its_quotes(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    """The milestone's done-when."""
+    fixture = build(signed_in, providers)
+    cards = signed_in.get(f"{API}/patterns").json()
+    assert {tuple(s["name"] for s in card["steps"]) for card in cards} == {
+        tuple(pattern["steps"]) for pattern in fixture["expected"]["patterns"]
+    }
+    for card in cards:
+        assert card["is_hypothesis"] and card["status_line"].startswith("Hypothesis")
+        assert card["event_count"] >= 2 and card["source_count"] >= 2 and card["found_at"]
+        detail = signed_in.get(f"{API}/patterns/{card['id']}").json()
+        assert [s["id"] for s in detail["steps"]] == [s["id"] for s in card["steps"]]
+        expected = next(
+            p for p in fixture["expected"]["patterns"]
+            if p["steps"] == [s["name"] for s in card["steps"]]
+        )  # fmt: skip
+        assert sorted(e["event"]["name"] for e in detail["events"]) == sorted(expected["events"])
+        # Every event opens to quotes, and between them they come from two sources or more.
+        assert all(event["quotes"] for event in detail["events"])
+        quotes = [quote for event in detail["events"] for quote in event["quotes"]]
+        assert all(q["quote"] and q["source_title"] and q["segment_id"] for q in quotes)
+        assert len({q["source_id"] for q in quotes}) == card["source_count"] >= 2
+        for event in detail["events"]:
+            assert len({q["id"] for q in event["quotes"]}) == len(event["quotes"])
+    assert signed_in.get(f"{API}/patterns/{uuid.uuid4()}").status_code == 404
+
+
+def test_tensions_and_blind_spots_are_listed_and_marked_with_their_labels(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    fixture = build(signed_in, providers)
+    tensions = signed_in.get(f"{API}/tensions").json()
+    assert {tuple(sorted(s["name"] for s in t["sides"])) for t in tensions} == {
+        tuple(sorted(sides)) for sides in fixture["expected"]["tensions"]
+    }
+    # A derived item is a hypothesis or an observation, never stated, and says which.
+    assert all(t["status"] in ("hypothesis", "observed") for t in tensions)
+    assert all(t["status_line"].lower().startswith(t["status"]) for t in tensions)
+    two_sided = [t for t in tensions if len(t["sides"]) == 2]
+    assert two_sided and all(t["edge_id"] for t in two_sided)
+    assert all(t["edge_id"] is None for t in tensions if len(t["sides"]) == 1)
+    # The relationship opens to quotes.
+    opened = signed_in.get(f"{API}/edges/{two_sided[0]['edge_id']}/evidence").json()
+    assert opened["items"]
+
+    spots = signed_in.get(f"{API}/blind-spots").json()
+    assert sorted(s["concept"]["name"] for s in spots) == sorted(fixture["expected"]["blind_spots"])
+    assert all(s["status"] == s["concept"]["status"] != "stated" for s in spots)
+    assert all(s["source_count"] >= 2 for s in spots)
+
+    document = map_of(signed_in)
+    marks = {mark["id"]: mark for mark in document["landmarks"]}
+    markers = {marker["id"]: marker for marker in document["markers"]}
+    assert set(markers) == {t["id"] for t in tensions} | {s["id"] for s in spots}
+    for spot in spots:
+        marker = markers[spot["id"]]
+        concept = marks[spot["concept"]["id"]]
+        assert marker["kind"] == "blind_spot" and marker["node_ids"] == [concept["id"]]
+        assert (marker["x"], marker["y"]) == (round(concept["x"], 2), round(concept["y"], 2))
+        assert marker["status_line"] == spot["status_line"]
+    for tension in two_sided:
+        marker = markers[tension["id"]]
+        first, second = (marks[i] for i in marker["node_ids"])
+        assert marker["kind"] == "tension"
+        assert marker["x"] == round((first["x"] + second["x"]) / 2, 2)
+
+
+def test_an_empty_atlas_has_no_derived_items(signed_in: TestClient) -> None:
+    for path in ("patterns", "tensions", "blind-spots"):
+        assert signed_in.get(f"{API}/{path}").json() == []

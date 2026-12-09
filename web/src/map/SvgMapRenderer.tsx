@@ -172,6 +172,9 @@ export default function SvgMapRenderer({
   highlightIds = null,
   hideTerritories = false,
   hideRoutes = false,
+  hideMarkers = false,
+  selectedDerivedId = null,
+  onSelectDerived,
   onSelectNode,
   onSelectEdge,
 }: MapRendererProps) {
@@ -315,6 +318,10 @@ export default function SvgMapRenderer({
           }),
     [map.routes, byId, hiddenIds, hideRoutes],
   )
+  const markers = useMemo(
+    () => (hideMarkers ? [] : map.markers.filter((marker) => marker.node_ids.every((id) => !hiddenIds.has(id)))),
+    [map.markers, hiddenIds, hideMarkers],
+  )
   const mycelium = useMemo(() => myceliumPaths(map.regions, map.size), [map.regions, map.size])
 
   function clearOnBackground(event: MouseEvent<HTMLDivElement>) {
@@ -384,16 +391,26 @@ export default function SvgMapRenderer({
       <svg className="map-svg strands">
         <g ref={strandsRef}>
           {routes.map(({ route, path }) => (
-            <path
-              key={route.id}
-              d={path}
-              className={`route status-${route.status}`}
-              data-route={route.id}
-              role="img"
-              aria-label={derivedLabel('Pattern', route)}
-            >
-              <title>{derivedLabel('Pattern', route)}</title>
-            </path>
+            <g key={route.id} className={`route-group${route.id === selectedDerivedId ? ' active' : ''}`}>
+              <path d={path} className={`route status-${route.status}`} data-route={route.id} aria-hidden="true" />
+              <path
+                d={path}
+                className="route-hit"
+                role="button"
+                tabIndex={0}
+                aria-label={derivedLabel('Pattern', route)}
+                aria-pressed={route.id === selectedDerivedId}
+                onClick={() => onSelectDerived?.('pattern', route.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    onSelectDerived?.('pattern', route.id)
+                  }
+                }}
+              >
+                <title>{derivedLabel('Pattern', route)}</title>
+              </path>
+            </g>
           ))}
           {selected &&
             shownLines.map(({ line, from, other }) => {
@@ -462,6 +479,25 @@ export default function SvgMapRenderer({
             </span>
           )),
         )}
+        {markers.map((marker) => {
+          const label = derivedLabel(marker.kind === 'tension' ? 'Tension' : 'Blind spot', marker)
+          const chosen = marker.id === selectedDerivedId
+          return (
+            <button
+              key={marker.id}
+              type="button"
+              className={`marker marker-${marker.kind} status-${marker.status}${marker.node_ids.length === 1 ? ' beside' : ''}${chosen ? ' selected' : ''}`}
+              style={{ left: `${marker.x * scale}px`, top: `${marker.y * scale}px` }}
+              aria-label={label}
+              aria-pressed={chosen}
+              title={label}
+              data-marker={marker.id}
+              onClick={() => onSelectDerived?.(marker.kind, marker.id)}
+            >
+              <Icon name={marker.kind} size={13} />
+            </button>
+          )
+        })}
         {selected &&
           shownLines
             .filter(({ line }) => line.isHypothesis)

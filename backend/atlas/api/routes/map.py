@@ -117,6 +117,21 @@ class Route(BaseModel):
     event_count: int
 
 
+class Marker(BaseModel):
+    """A tension or a blind spot, marked where the concepts it rests on are drawn."""
+
+    id: uuid.UUID
+    kind: Literal["tension", "blind_spot"]
+    name: str
+    status: Status
+    status_line: str
+    is_hypothesis: bool
+    # The sides of a tension, or the one concept a blind spot concerns.
+    node_ids: list[uuid.UUID]
+    x: float
+    y: float
+
+
 class MapDocument(BaseModel):
     layout_version: int
     size: float
@@ -124,6 +139,7 @@ class MapDocument(BaseModel):
     landmarks: list[Landmark]
     territories: list[Territory] = []
     routes: list[Route] = []
+    markers: list[Marker] = []
 
 
 class NodeSummary(BaseModel):
@@ -235,7 +251,7 @@ def _home(node: GraphNode) -> LifeArea:
     return LifeArea(node.life_area) if node.life_area else LifeArea.SELF
 
 
-def _summary(node: GraphNode) -> NodeSummary:
+def summary_of(node: GraphNode) -> NodeSummary:
     status = Status(node.status)
     return NodeSummary(
         id=node.id,
@@ -275,7 +291,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
     for node in graph.nodes():
         if node.id not in positions:
             continue
-        summary = _summary(node)
+        summary = summary_of(node)
         if not summary.is_hypothesis:
             drawn_in = {_home(node), *(echo.area for echo in echoes.get(node.id, []))}
             for area in drawn_in:
@@ -312,7 +328,40 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         landmarks=landmarks,
         territories=_territories(db, graph, positions),
         routes=_routes(db, graph, positions),
+        markers=_markers(db, graph, positions),
     )
+
+
+def _markers(
+    db: Session, graph: GraphStore, positions: dict[uuid.UUID, tuple[float, float]]
+) -> list[Marker]:
+    """Tensions and blind spots whose every concept is on the map. A tension between
+    two concepts sits halfway between them; the rest sit at their one concept."""
+    found = []
+    for kind, link in (
+        (NodeType.TENSION, RelationshipType.BETWEEN),
+        (NodeType.BLIND_SPOT, RelationshipType.CONCERNS),
+    ):
+        for item in derived.load(db, graph, kind.value):
+            cited = item.cited(link.value)
+            if not cited or any(node_id not in positions for node_id in cited):
+                continue
+            points = [positions[node_id] for node_id in cited]
+            status = Status(item.status)
+            found.append(
+                Marker(
+                    id=item.id,
+                    kind=kind.value,
+                    name=item.name,
+                    status=status,
+                    status_line=rules.status_line(status),
+                    is_hypothesis=status is Status.HYPOTHESIS,
+                    node_ids=cited,
+                    x=round(sum(x for x, _ in points) / len(points), 2),
+                    y=round(sum(y for _, y in points) / len(points), 2),
+                )
+            )
+    return found
 
 
 def _territories(
@@ -413,7 +462,7 @@ def search(body: SearchIn, db: DbDep, graph: GraphDep) -> list[SearchHit]:
         hits.append(
             (
                 (_RANK[matched], starts, node.name.casefold()),
-                SearchHit(**_summary(node).model_dump(), matched=matched, alias=other_name),
+                SearchHit(**summary_of(node).model_dump(), matched=matched, alias=other_name),
             )
         )
     hits.sort(key=lambda hit: hit[0])
@@ -431,9 +480,9 @@ def get_connections(first: uuid.UUID, second: uuid.UUID, graph: GraphDep) -> Con
     found = graph.connections(first, second)
     ends = {first, second}
     return ConnectionsOut(
-        first=_summary(one),
-        second=_summary(other),
-        between=[_summary(node) for node in found.nodes],
+        first=summary_of(one),
+        second=summary_of(other),
+        between=[summary_of(node) for node in found.nodes],
         edges=[
             ConnectionEdge(
                 edge_id=edge.id,
@@ -475,11 +524,11 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
                 evidence_count=neighbour.edge.evidence_count,
                 valid_from=neighbour.edge.valid_from,
                 valid_to=neighbour.edge.valid_to,
-                other=_summary(neighbour.node),
+                other=summary_of(neighbour.node),
             )
         )
     return NodeDetail(
-        **_summary(node).model_dump(),
+        **summary_of(node).model_dump(),
         description=node.description,
         attributes=node.attributes,
         aliases=[alias for alias in aliases if alias != node.name],
@@ -494,7 +543,7 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
     )
 
 
-def _evidence(
+def quotes_behind(
     db: Session, kind: Literal["node", "edge"], target_id: uuid.UUID
 ) -> list[EvidenceItem]:
     rows = db.execute(
@@ -551,7 +600,7 @@ def node_evidence(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> EvidenceOut
         status=status,
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
-        items=_evidence(db, "node", node.id),
+        items=quotes_behind(db, "node", node.id),
     )
 
 
@@ -575,5 +624,5 @@ def edge_evidence(edge_id: uuid.UUID, db: DbDep, graph: GraphDep) -> EvidenceOut
         status=status,
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
-        items=_evidence(db, "edge", edge.id),
+        items=quotes_behind(db, "edge", edge.id),
     )

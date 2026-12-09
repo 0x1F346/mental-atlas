@@ -55,6 +55,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/blind-spots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Blind Spots
+         * @description What has come up in two or more sources and the owner has not said themselves.
+         *     Each is an observation or a hypothesis, never more.
+         */
+        get: operations["list_blind_spots_api_v1_blind_spots_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/check-ins": {
         parameters: {
             query?: never;
@@ -566,6 +587,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patterns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Patterns
+         * @description Recurring sequences, each seen in events from two or more sources.
+         */
+        get: operations["list_patterns_api_v1_patterns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patterns/{pattern_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Pattern
+         * @description One pattern with the events behind it and their quotes.
+         */
+        get: operations["get_pattern_api_v1_patterns__pattern_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review": {
         parameters: {
             query?: never;
@@ -926,6 +987,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Tensions
+         * @description Things that pull against each other, or one thing said both ways.
+         */
+        get: operations["list_tensions_api_v1_tensions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/topics": {
         parameters: {
             query?: never;
@@ -1100,6 +1181,26 @@ export interface components {
             life_area: string;
             /** Name */
             name: string;
+        };
+        /** BlindSpotOut */
+        BlindSpotOut: {
+            concept: components["schemas"]["NodeSummary"];
+            /** Found At */
+            found_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Name */
+            name: string;
+            /** Source Count */
+            source_count: number;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
         };
         /** CheckInCreate */
         CheckInCreate: {
@@ -1861,6 +1962,11 @@ export interface components {
             landmarks: components["schemas"]["Landmark"][];
             /** Layout Version */
             layout_version: number;
+            /**
+             * Markers
+             * @default []
+             */
+            markers: components["schemas"]["Marker"][];
             /** Regions */
             regions: components["schemas"]["Region"][];
             /**
@@ -1875,6 +1981,35 @@ export interface components {
              * @default []
              */
             territories: components["schemas"]["Territory"][];
+        };
+        /**
+         * Marker
+         * @description A tension or a blind spot, marked where the concepts it rests on are drawn.
+         */
+        Marker: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tension" | "blind_spot";
+            /** Name */
+            name: string;
+            /** Node Ids */
+            node_ids: string[];
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
         };
         /** Me */
         Me: {
@@ -2159,6 +2294,63 @@ export interface components {
             target: string;
             /** Until */
             until?: string | null;
+        };
+        /** PatternDetail */
+        PatternDetail: {
+            /** Event Count */
+            event_count: number;
+            /** Events */
+            events: components["schemas"]["PatternEvent"][];
+            /** Found At */
+            found_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Name */
+            name: string;
+            /** Source Count */
+            source_count: number;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            /** Steps */
+            steps: components["schemas"]["NodeSummary"][];
+        };
+        /**
+         * PatternEvent
+         * @description One event a pattern was seen in, with the quotes that place its steps there.
+         */
+        PatternEvent: {
+            event: components["schemas"]["NodeSummary"];
+            /** Quotes */
+            quotes: components["schemas"]["EvidenceItem"][];
+        };
+        /** PatternOut */
+        PatternOut: {
+            /** Event Count */
+            event_count: number;
+            /** Found At */
+            found_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Name */
+            name: string;
+            /** Source Count */
+            source_count: number;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            /** Steps */
+            steps: components["schemas"]["NodeSummary"][];
         };
         /** PlanSections */
         PlanSections: {
@@ -2934,6 +3126,27 @@ export interface components {
          * @enum {string}
          */
         Status: "stated" | "observed" | "hypothesis";
+        /** TensionOut */
+        TensionOut: {
+            /** Edge Id */
+            edge_id: string | null;
+            /** Found At */
+            found_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Name */
+            name: string;
+            /** Sides */
+            sides: components["schemas"]["NodeSummary"][];
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+        };
         /**
          * Territory
          * @description A theme, drawn as a shaded area around its members. A grouping nobody stated:
@@ -3279,6 +3492,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_blind_spots_api_v1_blind_spots_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlindSpotOut"][];
                 };
             };
             /** @description Client Error */
@@ -4296,6 +4538,66 @@ export interface operations {
             };
         };
     };
+    list_patterns_api_v1_patterns_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_pattern_api_v1_patterns__pattern_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pattern_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatternDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     review_queue_api_v1_review_get: {
         parameters: {
             query?: never;
@@ -5056,6 +5358,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatementReviewOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_tensions_api_v1_tensions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TensionOut"][];
                 };
             };
             /** @description Client Error */

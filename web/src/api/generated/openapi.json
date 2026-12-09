@@ -96,6 +96,61 @@
         "title": "AskedOut",
         "type": "object"
       },
+      "BlindSpotOut": {
+        "properties": {
+          "concept": {
+            "$ref": "#/components/schemas/NodeSummary"
+          },
+          "found_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_count": {
+            "title": "Source Count",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "found_at",
+          "concept",
+          "source_count"
+        ],
+        "title": "BlindSpotOut",
+        "type": "object"
+      },
       "CheckInCreate": {
         "properties": {
           "at": {
@@ -2250,6 +2305,14 @@
             "title": "Layout Version",
             "type": "integer"
           },
+          "markers": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Marker"
+            },
+            "title": "Markers",
+            "type": "array"
+          },
           "regions": {
             "items": {
               "$ref": "#/components/schemas/Region"
@@ -2285,6 +2348,68 @@
           "landmarks"
         ],
         "title": "MapDocument",
+        "type": "object"
+      },
+      "Marker": {
+        "description": "A tension or a blind spot, marked where the concepts it rests on are drawn.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "kind": {
+            "enum": [
+              "tension",
+              "blind_spot"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "node_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Node Ids",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "number"
+          },
+          "y": {
+            "title": "Y",
+            "type": "number"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "node_ids",
+          "x",
+          "y"
+        ],
+        "title": "Marker",
         "type": "object"
       },
       "Me": {
@@ -2983,6 +3108,163 @@
           "origin"
         ],
         "title": "OtherTopic",
+        "type": "object"
+      },
+      "PatternDetail": {
+        "properties": {
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PatternEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "found_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_count": {
+            "title": "Source Count",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/NodeSummary"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "found_at",
+          "steps",
+          "event_count",
+          "source_count",
+          "events"
+        ],
+        "title": "PatternDetail",
+        "type": "object"
+      },
+      "PatternEvent": {
+        "description": "One event a pattern was seen in, with the quotes that place its steps there.",
+        "properties": {
+          "event": {
+            "$ref": "#/components/schemas/NodeSummary"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/EvidenceItem"
+            },
+            "title": "Quotes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "event",
+          "quotes"
+        ],
+        "title": "PatternEvent",
+        "type": "object"
+      },
+      "PatternOut": {
+        "properties": {
+          "event_count": {
+            "title": "Event Count",
+            "type": "integer"
+          },
+          "found_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_count": {
+            "title": "Source Count",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/NodeSummary"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "found_at",
+          "steps",
+          "event_count",
+          "source_count"
+        ],
+        "title": "PatternOut",
         "type": "object"
       },
       "PlanSections": {
@@ -5165,6 +5447,73 @@
         "title": "Status",
         "type": "string"
       },
+      "TensionOut": {
+        "properties": {
+          "edge_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edge Id"
+          },
+          "found_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Found At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "sides": {
+            "items": {
+              "$ref": "#/components/schemas/NodeSummary"
+            },
+            "title": "Sides",
+            "type": "array"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "found_at",
+          "sides",
+          "edge_id"
+        ],
+        "title": "TensionOut",
+        "type": "object"
+      },
       "Territory": {
         "description": "A theme, drawn as a shaded area around its members. A grouping nobody stated:\nit carries its label wherever it is shown.",
         "properties": {
@@ -5926,6 +6275,42 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/api/v1/blind-spots": {
+      "get": {
+        "description": "What has come up in two or more sources and the owner has not said themselves.\nEach is an observation or a hypothesis, never more.",
+        "operationId": "list_blind_spots_api_v1_blind_spots_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BlindSpotOut"
+                  },
+                  "title": "Response List Blind Spots Api V1 Blind Spots Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Blind Spots",
+        "tags": [
+          "atlas"
         ]
       }
     },
@@ -7290,6 +7675,86 @@
         ]
       }
     },
+    "/api/v1/patterns": {
+      "get": {
+        "description": "Recurring sequences, each seen in events from two or more sources.",
+        "operationId": "list_patterns_api_v1_patterns_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PatternOut"
+                  },
+                  "title": "Response List Patterns Api V1 Patterns Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Patterns",
+        "tags": [
+          "atlas"
+        ]
+      }
+    },
+    "/api/v1/patterns/{pattern_id}": {
+      "get": {
+        "description": "One pattern with the events behind it and their quotes.",
+        "operationId": "get_pattern_api_v1_patterns__pattern_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pattern_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Pattern Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatternDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Pattern",
+        "tags": [
+          "atlas"
+        ]
+      }
+    },
     "/api/v1/review": {
       "get": {
         "description": "Sources waiting for the owner's review, oldest first.",
@@ -8349,6 +8814,42 @@
         "summary": "Review Statement",
         "tags": [
           "noted"
+        ]
+      }
+    },
+    "/api/v1/tensions": {
+      "get": {
+        "description": "Things that pull against each other, or one thing said both ways.",
+        "operationId": "list_tensions_api_v1_tensions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TensionOut"
+                  },
+                  "title": "Response List Tensions Api V1 Tensions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Tensions",
+        "tags": [
+          "atlas"
         ]
       }
     },
