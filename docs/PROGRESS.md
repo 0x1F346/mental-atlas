@@ -2,10 +2,10 @@
 
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
-- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C).
-- Current task: none. M15 Curiosity (T1 to T5, D-100) and the code review of M0 to M15 with its 32 fixes (`docs/REVIEW_2026-12.md`, D-101), done unattended on 2026-12-09, were merged into `main` on 2026-12-09 on the owner's word. Not pushed.
-- Next step for Claude Code: M16 All inputs and bulk import (plan v2 section 11), once the owner allows Stage D before the Stage C gate opens and has named the archive formats. The review's 16 findings that were not reached are ordinary work for any session (`docs/REVIEW_2026-12.md`, "Where it stands").
-- Next step for the owner: `make migrate` (to 0026) and restart `make dev` to try M15 and the fixes; answer items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), and now M16 (Stage D), allowed on 2026-12-09 before the Stage C gate opens (D-102).
+- Current task: M16 All inputs and bulk import, on the branch `m16-inputs` (not merged, not pushed). T3 and T2 are done and committed. T1 and T4 wait for the owner's answers (items 71 and 72).
+- Next step for Claude Code: M16-T1 once the archive formats are named, then M16-T4 once the third-voice question is answered; then the milestone report and stop for the owner's review.
+- Next step for the owner: answer items 71 and 72. Then, as before: `make migrate` (now to 0028 on this branch) and restart `make dev`; items 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -87,6 +87,10 @@ In order. Nothing below has been done unless marked.
 68. Search is now `POST /search`, so that the words do not travel in an address (F-21). A dev stack started before this serves the old route to a new page, or the reverse: restart `make dev`.
 69. New wording the owner has not seen: the Talk page's line after a reply that never arrived (`NO_REPLY` in `web/src/ljos/TalkPage.tsx`); the refusals `relationship_exists`, `link_exists` and `source_changed`; the wider and narrower "not now" phrases (`backend/atlas/companion/topics.py`).
 70. The greeting now names no guess and says "You told me about" only of what the owner has said; a concept that is new and only a guess is not announced (D-101, F-33). Say if a guess should be announced, with words that say it is one.
+71. M16-T1 needs the archive formats: for each format, what a file or folder looks like (or invented samples somewhere outside `data/`). The session's opening message left that line as its template text, so no importer was written.
+72. M16-T4 needs the answer to v1's open question: does any recording have a third voice, and if so who. The opening message left that line unfilled too.
+73. Read D-102: the choices of M16-T3 and T2, most of all that only statements, concepts and their repairs go through batches; that a declined request in a batch has no fallback model; and the known limits of a bulk run.
+74. The batch adapter has never met the live service. A live check would be one small batch of an invented request (a cent or less, but it can take up to an hour to come back). Say if it should be run.
 
 ## Milestones
 v1 milestones, as built:
@@ -118,7 +122,7 @@ Stage C. The daily loop. Gate: the owner uses check-in and journal for two weeks
 - [x] M15 Curiosity (built unattended on the branch `m15-curiosity`, D-100; merged into `main` 2026-12-09 with the code review's fixes, D-101)
 
 Stage D. The atlas becomes useful. Gate: one pattern card backed by two or more sources. Does not depend on Stage C.
-- [ ] M16 All inputs and bulk import
+- [ ] M16 All inputs and bulk import (in progress on `m16-inputs`: T3 and T2 done, T1 and T4 wait for the owner, D-102)
 - [ ] M17 Analysis jobs
 - [ ] M18 Atlas views
 - [ ] M19 Export and restore
@@ -173,6 +177,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M16 All inputs and bulk import (branch `m16-inputs`, D-102)
+- [ ] M16-T1: Importers for the owner's archive formats. Waits for the formats (item 71).
+- [x] M16-T2: `ExtractionBatches` interface, Claude adapter and fake; a source marked `bulk` runs statements and concepts through batches and waits for them; batch calls marked and counted at half (migration 0028). No live or batch call made.
+- [x] M16-T3: Vocabulary version 6 with `test_data`; existing test-data sources moved to the kind and the flag removed (migration 0027).
+- [ ] M16-T4: A third voice in a recording. Waits for the owner's answer (item 72).
+
+Done when the owner's backlog is in. The backlog is the owner's to import; Claude Code works on invented fixtures only.
 
 ### M15 Curiosity (branch `m15-curiosity`, D-100; merged 2026-12-09)
 - [x] M15-T1: Coverage measures over the graph, by life area, concept type and group (`graph/coverage.py`).
@@ -541,6 +553,8 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Next: M7.
 
 ## Known issues
+- M16 (branch `m16-inputs`) needs `make migrate` to 0028. Migration 0027 changes rows: test-data sources move from `archive` to `test_data`. Its two updates have only run on empty test databases.
+- A bulk source can sit at "Extracting" for hours: one batch round per concepts window. Its limits are listed in D-102 (T2).
 - The review of 2026-12-09 left findings open: 15 that need the owner's word and 16 that were not reached (`docs/REVIEW_2026-12.md`, "Where it stands"). The ones most worth knowing while using the app: row-level security is not forced on the owner role (F-17); the safety check can hold a reply for eighteen seconds before it fails safe (F-24); a hypothesis is shown without its label on several screens (F-34); an expired session is not handled in the web (F-37).
 - A journal draft's permanent refusal (too long, for one) is tried again every five seconds while the editor is open, and its reason is not shown (what is left of F-30).
 - The local Postgres and MinIO are published on this machine only from the next time their containers are created; the running ones still listen on every interface (F-07).
