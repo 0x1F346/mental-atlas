@@ -52,6 +52,10 @@ const HYPOTHESIS: Pick<Landmark, 'status' | 'status_line' | 'is_hypothesis' | 'n
 
 const MAP: MapDocument = {
   layout_version: 1,
+  unsorted_count: 0,
+  territories: [],
+  routes: [],
+  markers: [],
   size: 1000,
   regions: [
     { key: 'work', name: 'Work', anchor: [300, 700], polygon: [[200, 600], [400, 600], [400, 800], [200, 800]], light: 0.5 },

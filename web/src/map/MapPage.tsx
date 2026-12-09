@@ -6,6 +6,7 @@ import { NODE_TYPES, type NodeType } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
 import ConnectionPanel from './ConnectionPanel'
+import DerivedPanel from './DerivedPanel'
 import EvidencePanel from './EvidencePanel'
 import { GOAL_CATEGORIES, labelValue, TIME_STATUSES } from './labels'
 import Legend from './Legend'
@@ -14,6 +15,7 @@ import { CONNECTION_GROUPS, type ConnectionGroup, typesIn } from './relationship
 import SvgMapRenderer from './SvgMapRenderer'
 import type {
   Connections,
+  DerivedKind,
   Evidence,
   Landmark,
   MapDocument,
@@ -78,7 +80,10 @@ export default function MapPage() {
   // `?node=<id>` opens the map on that concept's evidence, as a chip under a reply does.
   const [params] = useSearchParams()
   const [nodeId, setNodeId] = useState<string | null>(params.get('node'))
-  const [edgeId, setEdgeId] = useState<string | null>(null)
+  // `&edge=<id>` opens one of that concept's relationships instead, as a tension card does.
+  const [edgeId, setEdgeId] = useState<string | null>(params.get('node') ? params.get('edge') : null)
+  // A pattern, tension or blind spot whose card is open in place of the evidence panel.
+  const [derived, setDerived] = useState<{ kind: DerivedKind; id: string } | null>(null)
   const [node, setNode] = useState<NodeDetail | null>(null)
   const [evidence, setEvidence] = useState<Evidence | null>(null)
   // A second concept, chosen to see what connects it to the selected one.
@@ -92,6 +97,10 @@ export default function MapPage() {
   // Connection kinds switched off: their strands and Related entries are not shown.
   const [hiddenGroups, setHiddenGroups] = useState<Set<ConnectionGroup>>(new Set())
   const [moreOpen, setMoreOpen] = useState(false)
+  // What the analysis jobs found, drawn over the map: themes as territories, patterns as routes.
+  const [showThemes, setShowThemes] = useState(true)
+  const [showPatterns, setShowPatterns] = useState(true)
+  const [showMarkers, setShowMarkers] = useState(true)
   // Bumped after an owner's change, to load the map and the panel again.
   const [version, setVersion] = useState(0)
   // `?arriving=<source id>`: the owner has just committed that source and came straight
@@ -182,14 +191,23 @@ export default function MapPage() {
   )
   const hiddenTypes = useMemo(() => typesIn(hiddenGroups), [hiddenGroups])
   const comparing = connections !== null && connections.first.id === nodeId && connections.second.id === compareId
+  const derivedIds = useMemo(() => {
+    if (!derived || !map) return null
+    const ids =
+      derived.kind === 'pattern'
+        ? map.routes.find((route) => route.id === derived.id)?.step_ids
+        : map.markers.find((marker) => marker.id === derived.id)?.node_ids
+    return ids ? new Set(ids) : null
+  }, [derived, map])
   const highlightIds = useMemo(
     () =>
-      comparing && connections
+      derivedIds ??
+      (comparing && connections
         ? new Set([connections.first.id, connections.second.id, ...connections.between.map((item) => item.id)])
         : found
           ? new Set(found.map((hit) => hit.id))
-          : null,
-    [comparing, connections, found],
+          : null),
+    [derivedIds, comparing, connections, found],
   )
   const lines: RelationshipLine[] = useMemo(
     () =>
@@ -227,6 +245,18 @@ export default function MapPage() {
     setEdgeId(null)
     setCompareId(null)
     setPicking(false)
+    setDerived(null)
+  }
+
+  function selectDerived(kind: DerivedKind, id: string) {
+    selectNode(null)
+    setDerived({ kind, id })
+  }
+
+  /** From a card: the quotes behind a concept, or behind one of its relationships. */
+  function openQuotes(id: string, edge?: string | null) {
+    selectNode(id)
+    setEdgeId(edge ?? null)
   }
 
   function applied(gone: boolean) {
@@ -252,6 +282,9 @@ export default function MapPage() {
   const categoriesPresent = GOAL_CATEGORIES.filter((value) =>
     map.landmarks.some((mark) => mark.labels?.category === value),
   )
+  const themeCount = map.territories.length
+  const patternCount = map.routes.length
+  const markerCount = map.markers.length
   const mainTypes = typesPresent.filter((type) => MAIN_TYPES.includes(type))
   const otherTypes = typesPresent.filter((type) => !MAIN_TYPES.includes(type))
   const otherChosen = otherTypes.filter((type) => filters.types.has(type)).length
@@ -280,6 +313,11 @@ export default function MapPage() {
             selectedNodeId={nodeId}
             compareNodeId={compareId}
             highlightIds={highlightIds}
+            hideTerritories={!showThemes}
+            hideRoutes={!showPatterns}
+            hideMarkers={!showMarkers}
+            selectedDerivedId={derived?.id ?? null}
+            onSelectDerived={selectDerived}
             selectedEdgeId={edgeId}
             lines={lines}
             onSelectNode={selectNode}
@@ -346,6 +384,31 @@ export default function MapPage() {
                 </button>
               ))}
             </div>
+            {themeCount + patternCount + markerCount > 0 && (
+              <div className="filter-row" role="group" aria-label="Inferred">
+                <span className="filter-label">Inferred</span>
+                {themeCount > 0 && (
+                  <button type="button" className="chip" aria-pressed={showThemes} onClick={() => setShowThemes(!showThemes)}>
+                    Themes · {themeCount}
+                  </button>
+                )}
+                {patternCount > 0 && (
+                  <button
+                    type="button"
+                    className="chip"
+                    aria-pressed={showPatterns}
+                    onClick={() => setShowPatterns(!showPatterns)}
+                  >
+                    Patterns · {patternCount}
+                  </button>
+                )}
+                {markerCount > 0 && (
+                  <button type="button" className="chip" aria-pressed={showMarkers} onClick={() => setShowMarkers(!showMarkers)}>
+                    Tensions and blind spots · {markerCount}
+                  </button>
+                )}
+              </div>
+            )}
             {timesPresent.length > 0 && (
               <div className="filter-row" role="group" aria-label="Filter by time">
                 <span className="filter-label">Time</span>
@@ -415,6 +478,12 @@ export default function MapPage() {
               <span className="map-count" data-testid="map-count">
                 {concepts - hidden.size} of {concepts} concepts
               </span>
+              <Link to="/atlas/patterns" className="map-deleted">
+                Patterns
+              </Link>
+              <Link to="/atlas/unsorted" className="map-deleted">
+                Unsorted{map.unsorted_count > 0 ? ` · ${map.unsorted_count}` : ''}
+              </Link>
               <Link to="/atlas/noted" className="map-deleted">
                 What Ljós noted
               </Link>
@@ -449,6 +518,9 @@ export default function MapPage() {
             }}
             onClose={() => setCompareId(null)}
           />
+        )}
+        {derived && (
+          <DerivedPanel kind={derived.kind} id={derived.id} onOpen={openQuotes} onClose={() => setDerived(null)} />
         )}
         {!comparing && evidence && nodeId && (
           <EvidencePanel

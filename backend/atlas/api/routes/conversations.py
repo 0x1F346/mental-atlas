@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.analysis import derived
 from atlas.api.deps import AuthDep, SettingsDep
 from atlas.api.errors import ApiError
 from atlas.companion import conversations, curiosity, greeting, topics
@@ -33,6 +34,7 @@ from atlas.db.models import (
     Statement,
 )
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
+from atlas.graph.store import load_graph
 from atlas.logging import get_logger
 from atlas.pipeline import chat
 from atlas.providers.base import Providers
@@ -62,10 +64,11 @@ CompanionDb = Annotated[Session, Depends(companion_db, scope="function")]
 
 
 class CitedOut(BaseModel):
-    """What a reply rests on: an atlas item, as a chip that opens its evidence, or a
-    check-in the owner made."""
+    """What a reply rests on: an atlas item, as a chip that opens its evidence, a
+    check-in the owner made, or something an analysis job worked out, which always
+    shows its label."""
 
-    kind: Literal["node", "edge", "statement", "check_in"]
+    kind: Literal["node", "edge", "statement", "check_in", "derived"]
     id: uuid.UUID
     label: str
     status: str | None = None
@@ -73,6 +76,8 @@ class CitedOut(BaseModel):
     node_id: uuid.UUID | None = None
     # When a cited check-in was made, for the chip to show in the owner's own time.
     at: datetime.datetime | None = None
+    # For a derived item: whether it is a pattern, a tension or a blind spot.
+    derived_type: Literal["pattern", "tension", "blind_spot"] | None = None
 
 
 class NoteOut(BaseModel):
@@ -233,6 +238,7 @@ def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
     """The cited items as they are now. Read through the live filter, so an item the
     owner has deleted since is simply not shown (rule 19)."""
     out: list[CitedOut] = []
+    holding: dict[uuid.UUID, derived.Item] | None = None
     for entry in cited:
         kind, item_id = entry.get("kind"), uuid.UUID(str(entry.get("id")))
         if kind == "node":
@@ -288,6 +294,18 @@ def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
             at = db.scalar(select(CheckIn.at).where(CheckIn.id == item_id))
             if at is not None:
                 out.append(CitedOut(kind="check_in", id=item_id, label="Your check-in", at=at))
+        elif kind == "derived":
+            # Shown only while everything it rests on is live, with its label.
+            if holding is None:
+                holding = {item.id: item for item in derived.load(db, load_graph(db))}
+            item = holding.get(item_id)
+            if item is not None:
+                out.append(
+                    CitedOut(
+                        kind="derived", id=item.id, label=item.name, status=item.status,
+                        derived_type=item.type,
+                    )
+                )  # fmt: skip
     return out
 
 

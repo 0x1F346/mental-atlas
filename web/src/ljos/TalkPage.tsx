@@ -14,6 +14,7 @@ const FAILED = 'That did not go through. What you wrote is still in the box.'
 // The message was taken and the reply did not arrive: the box is empty by then, and
 // writing the same words again would make a second turn. Draft wording.
 const NO_REPLY = 'Your message was kept, but the reply did not reach this page. Open the conversation again in a moment.'
+const DERIVED_NAMES = { pattern: 'Pattern', tension: 'Tension', blind_spot: 'Blind spot' } as const
 // When a cited check-in was made, in the owner's own time.
 const checkInTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
@@ -337,7 +338,15 @@ export default function TalkPage() {
               <ul className="turn-cited" aria-label="What this rests on">
                 {turn.cited.map((item) => (
                   <li key={`${item.kind}-${item.id}`}>
-                    {item.node_id ? (
+                    {item.kind === 'derived' && item.derived_type ? (
+                      // Worked out by analysis, never said: the chip always says what it is.
+                      <Link to="/atlas/patterns" className="cited-chip">
+                        {DERIVED_NAMES[item.derived_type]}: {item.label}
+                        <span className="cited-guess">
+                          {item.status === 'observed' ? ' (an observation)' : ' (a guess)'}
+                        </span>
+                      </Link>
+                    ) : item.node_id ? (
                       <Link to={`/atlas?node=${item.node_id}`} className="cited-chip">
                         {item.label}
                         {item.status === 'hypothesis' && <span className="cited-guess"> (a guess)</span>}

@@ -2,6 +2,8 @@
 
 The owner's message is embedded; the nearest statements and concepts are found; each
 concept is widened one step through `GraphStore`; and every concept comes with quotes.
+What the analysis jobs worked out about those concepts (a pattern, a tension, a blind
+spot) comes with them, each with its label (M18-T5).
 Reads go through the ORM, so the shared live filter applies: a soft-deleted item can
 never be retrieved (rule 19). Nothing here writes.
 """
@@ -13,9 +15,12 @@ from dataclasses import dataclass, field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from atlas.analysis import derived
+from atlas.companion import topics
+from atlas.companion.handles import NODE, Item
 from atlas.db.models import Evidence, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
-from atlas.graph.store import GraphEdge, GraphNode, load_graph
+from atlas.graph.store import GraphEdge, GraphNode, GraphStore, load_graph
 from atlas.pipeline.matching import cosine
 from atlas.providers.base import Embedder
 
@@ -23,6 +28,7 @@ NEAREST_STATEMENTS = 6
 NEAREST_NODES = 6
 NEIGHBOURS_PER_NODE = 3
 QUOTES_PER_NODE = 2
+DERIVED_ITEMS = 3
 # Below this, a neighbour in vector space is not about the message at all.
 MIN_SIMILARITY = 0.15
 
@@ -38,6 +44,18 @@ class Quote:
     stance: str | None = None
 
 
+@dataclass(frozen=True)
+class DerivedFound:
+    """A pattern, a tension or a blind spot that rests on a concept found for the
+    message. Nobody said it: it carries its label wherever it goes."""
+
+    id: uuid.UUID
+    type: str
+    name: str
+    # `hypothesis` or `observed`, never stated.
+    status: str
+
+
 @dataclass
 class Retrieved:
     nodes: list[GraphNode] = field(default_factory=list)
@@ -46,6 +64,7 @@ class Retrieved:
     quotes: dict[uuid.UUID, list[Quote]] = field(default_factory=dict)
     # Names of the nodes an edge joins, for showing it.
     names: dict[uuid.UUID, str] = field(default_factory=dict)
+    derived: list[DerivedFound] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
@@ -116,7 +135,32 @@ def retrieve(session: Session, embedder: Embedder, message: str) -> Retrieved:
     for node in found.nodes:
         found.names[node.id] = node.name
         found.quotes[node.id] = quotes_for(session, node.id)
+    found.derived = derived_about(session, graph, [node.id for node in found.nodes])
     return found
+
+
+def derived_about(
+    session: Session, graph: GraphStore, node_ids: list[uuid.UUID]
+) -> list[DerivedFound]:
+    """The derived items that rest on any of these concepts: the ones resting on most
+    of them first. One that touches a subject the owner has put off limits is left out
+    whole, since its name alone would bring the subject up."""
+    near = set(node_ids)
+    if not near:
+        return []
+    ranked = []
+    for item in derived.load(session, graph):
+        rests_on = {link.to_id for link in item.links}
+        if rests_on & near:
+            ranked.append((-len(rests_on & near), item.type, str(item.id), item, rests_on))
+    ranked.sort(key=lambda row: row[:3])
+    everything = {node_id for *_, rests_on in ranked for node_id in rests_on}
+    closed = topics.closed_items(session, [Item(NODE, node_id) for node_id in everything])
+    return [
+        DerivedFound(item.id, item.type, item.name, item.status)
+        for *_, item, rests_on in ranked
+        if not rests_on & closed
+    ][:DERIVED_ITEMS]
 
 
 def _quote(row: Statement, basis: str | None = None, stance: str | None = None) -> Quote:

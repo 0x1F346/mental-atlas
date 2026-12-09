@@ -10,6 +10,7 @@ from atlas.graph.layout import (
     MIDDLE,
     MIN_DISTANCE,
     RIM,
+    TIGHTEST,
     ToPlace,
     band_for,
     band_range,
@@ -87,6 +88,19 @@ def test_a_crowded_region_packs_closer_and_never_overlaps(area: LifeArea, count:
         positions = place(geometry, {}, items(count, area, band=band))
         assert all(inside(geometry, point, area) for point in positions.values())
         assert min_gap(list(positions.values())) >= gap - 0.01
+
+
+def test_a_region_past_a_few_hundred_landmarks_still_never_overlaps() -> None:
+    """M18-T4. At the old floor of 14 units a region was full at about 250 landmarks."""
+    geometry, area, count = Geometry(11), LifeArea.SELF, 420
+    gap = spacing(geometry, area, count)
+    assert TIGHTEST < gap < 14.0
+    positions = place(geometry, {}, items(count, area))
+    assert len(set(positions.values())) == count
+    assert all(inside(geometry, point, area) for point in positions.values())
+    assert min_gap(list(positions.values())) >= gap - 0.01
+    # A region that is not that full is spaced exactly as before.
+    assert spacing(geometry, area, 150) > 14.0 and spacing(geometry, area, 10) == MIN_DISTANCE
 
 
 def test_placement_is_deterministic() -> None:

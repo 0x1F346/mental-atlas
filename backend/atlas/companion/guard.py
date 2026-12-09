@@ -23,10 +23,12 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from atlas.analysis import derived
 from atlas.companion import handles as handle_kinds
 from atlas.companion.handles import EDGE, NODE, QUESTION, STATEMENT, Handles, Item
 from atlas.db.models import CheckIn, Edge, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
+from atlas.graph.store import load_graph
 from atlas.pipeline.quotes import locate_quote
 
 MAX_NOTES = 2
@@ -281,6 +283,12 @@ def question_kind(text: str, marked: object) -> str | None:
     return FOLLOW if marked == FOLLOW else NEW_TOPIC
 
 
+def a_guess(item: Item) -> bool:
+    """Whether a reply that rests on this must be worded as a guess: a hypothesis, and
+    anything an analysis job worked out, which nobody said as it stands (M18-T5)."""
+    return item.status == "hypothesis" or item.kind == handle_kinds.DERIVED
+
+
 def check(
     data: Any, handles: Handles, owner_text: str, limits: Limits | None = None
 ) -> Reply | list[str]:
@@ -307,7 +315,7 @@ def check(
     about_owner = bool(data.get("about_owner"))
     if about_owner and not cited:
         errors.append(UNCITED)
-    if any(item.status == "hypothesis" for item in cited) and not hedged(text):
+    if any(a_guess(item) for item in cited) and not hedged(text):
         errors.append(NOT_HEDGED)
 
     notes: list[Note] = []
@@ -363,7 +371,7 @@ def check(
         # A playback asks the owner something about the atlas, whatever its wording.
         if question == NEW_TOPIC or played:
             errors.append(QUIET_QUESTION)
-        if any(item.status == "hypothesis" for item in cited):
+        if any(a_guess(item) for item in cited):
             errors.append(QUIET_HYPOTHESIS)
     if question == NEW_TOPIC and limits.raised_new_topic:
         errors.append(SECOND_NEW_TOPIC)
@@ -403,4 +411,8 @@ def still_there(session: Session, items: list[Item]) -> bool:
             select(CheckIn.id).where(CheckIn.id.in_(ids(handle_kinds.CHECK_IN)))
         ),
     }
-    return all(set(rows) == ids(kind) for kind, rows in found.items())
+    if not all(set(rows) == ids(kind) for kind, rows in found.items()):
+        return False
+    worked_out = {item.id for item in items if item.kind == handle_kinds.DERIVED}
+    # A derived item holds only while every concept it rests on is live.
+    return not worked_out or derived.holding(session, load_graph(session), worked_out)

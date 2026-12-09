@@ -965,6 +965,7 @@ a.button-link:hover {
 }
 
 .region-name,
+.territory-name,
 .strand-tag {
   position: absolute;
   transform: translate(-50%, -50%) scale(calc(1 / var(--k)));
@@ -977,6 +978,109 @@ a.button-link:hover {
   font-style: italic;
   font-size: 19px;
   color: #cfe3dd;
+}
+
+/* A theme: a shaded area around its members. Dashed, because nobody stated it. */
+.territory {
+  fill: currentColor;
+  fill-opacity: 0.09;
+  stroke: currentColor;
+  stroke-opacity: 0.55;
+  stroke-width: 1.2;
+  stroke-dasharray: 5 5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.territory-name {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin-top: -10px;
+  font-size: 12px;
+  letter-spacing: 0.03em;
+  text-shadow: 0 1px 3px rgba(4, 19, 24, 0.9);
+}
+
+/* A pattern: a dotted line through its steps, in order. */
+.route {
+  fill: none;
+  stroke: var(--pollen-text);
+  stroke-opacity: 0.7;
+  stroke-width: 1.6;
+  stroke-dasharray: 1 6;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.route-arrow {
+  position: absolute;
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k))) rotate(var(--a, 0deg));
+  color: var(--pollen-text);
+  font-size: 15px;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.route-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.route-hit:focus {
+  outline: none;
+}
+
+.route-hit:focus-visible,
+.route-group.active .route-hit {
+  stroke: rgba(242, 195, 107, 0.18);
+}
+
+.route-group.active .route {
+  stroke-opacity: 1;
+  stroke-width: 2.2;
+}
+
+/* A tension or a blind spot: a small badge where the concepts it rests on are drawn. */
+.marker {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px dashed var(--pollen-text);
+  border-radius: 50%;
+  background: rgba(4, 19, 24, 0.92);
+  color: var(--pollen-text);
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k)));
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 4;
+}
+
+.marker.status-observed {
+  border-style: double;
+  border-width: 3px;
+}
+
+/* Beside the one landmark it rests on, not on top of it. */
+.marker.marker-blind_spot.beside {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k))) translate(18px, -18px);
+}
+
+.marker.marker-tension.beside {
+  transform: translate(-50%, -50%) scale(calc(1 / var(--k))) translate(-18px, -18px);
+}
+
+.marker.selected,
+.marker:hover {
+  background: var(--pollen-text);
+  color: #041318;
 }
 
 /* Still readable: a dark region is unexplored, not hidden. */
@@ -1423,6 +1527,19 @@ button.lm:hover .orb {
   border-radius: 3px;
   border: 1px solid rgba(140, 235, 176, 0.75);
   background: rgba(140, 235, 176, 0.2);
+}
+
+.legend-theme {
+  width: 16px;
+  height: 12px;
+  border-radius: 6px;
+  border: 1px dashed rgba(232, 217, 160, 0.8);
+  background: rgba(232, 217, 160, 0.12);
+}
+
+.legend-route {
+  width: 18px;
+  border-top: 2px dotted var(--pollen-text);
 }
 
 .legend-light.dark {
@@ -3595,4 +3712,126 @@ a.cited-chip:focus-visible {
 
 .mood-chart-table thead th {
   color: var(--text-3);
+}
+
+/* Cards for what the analysis jobs found (M18). */
+.derived-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin: 0.75rem 0 2rem;
+  align-items: start;
+}
+
+.derived-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.derived-card p,
+.derived-card h3,
+.derived-card h4 {
+  margin: 0;
+}
+
+.derived-card .kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pollen-text);
+}
+
+.pattern-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pattern-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pattern-steps .then {
+  color: var(--pollen-text);
+  display: inline-flex;
+}
+
+.concept-chip {
+  text-decoration: none;
+}
+
+.derived-sides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.derived-card .to-quotes {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pattern-events {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pattern-events .quotes {
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.derived-panel .derived-card {
+  border: 0;
+  background: none;
+  padding: 0;
+}
+
+/* The unsorted tray (M18). */
+.unsorted-group {
+  margin: 0 0 2rem;
+}
+
+.unsorted-group h2 {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.unsorted-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+  gap: 1rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  align-items: start;
+}
+
+.unsorted-item .quotes {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }

@@ -17,6 +17,7 @@ from atlas.api.routes import (
     sources,
     topics,
     trials,
+    views,
 )
 from atlas.api.routes import map as map_routes
 
@@ -45,6 +46,7 @@ def create_app() -> FastAPI:
     app.include_router(sources.router, prefix=API_PREFIX)
     app.include_router(trials.router, prefix=API_PREFIX)
     app.include_router(map_routes.router, prefix=API_PREFIX)
+    app.include_router(views.router, prefix=API_PREFIX)
     app.include_router(review.router, prefix=API_PREFIX)
     # Before the item routes, whose `/{kind}/{id}` paths would otherwise claim these.
     app.include_router(journal.router, prefix=API_PREFIX)

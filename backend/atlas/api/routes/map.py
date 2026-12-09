@@ -9,10 +9,20 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.analysis import derived, themes
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.companion.conversations import companion_state
-from atlas.db.models import Evidence, MapPosition, MediaFile, NodeAlias, Segment, Source, Statement
+from atlas.db.models import (
+    Evidence,
+    MapPosition,
+    MediaFile,
+    Node,
+    NodeAlias,
+    Segment,
+    Source,
+    Statement,
+)
 from atlas.db.seed import LIFE_AREA_NAMES
 from atlas.domain import rules
 from atlas.domain.generated.vocabulary import (
@@ -21,6 +31,7 @@ from atlas.domain.generated.vocabulary import (
     LifeArea,
     NodeType,
     NoticedBy,
+    RecordState,
     RelationshipType,
     SpeakerRole,
     StatementKind,
@@ -30,6 +41,7 @@ from atlas.domain.labels import labels_of
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.light import region_light
 from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
+from atlas.graph.territory import outline
 from atlas.pipeline.place import current_layout, sources_by_node
 
 router = APIRouter(tags=["map"])
@@ -83,11 +95,63 @@ class Landmark(BaseModel):
     echoes: list[Echo] = []
 
 
+class Territory(BaseModel):
+    """A theme, drawn as a shaded area around its members. A grouping nobody stated:
+    it carries its label wherever it is shown."""
+
+    id: uuid.UUID
+    name: str
+    life_area: LifeArea
+    # A place in the palette, kept for as long as the theme lives.
+    colour: int
+    status: Status
+    status_line: str
+    is_hypothesis: bool
+    member_ids: list[uuid.UUID]
+    polygon: list[list[float]]
+    # Where its name is written: above the shape, in the middle.
+    anchor: list[float]
+
+
+class Route(BaseModel):
+    """A pattern, drawn as a line through its steps in order. It may cross borders."""
+
+    id: uuid.UUID
+    name: str
+    status: Status
+    status_line: str
+    is_hypothesis: bool
+    # Landmarks, first step first.
+    step_ids: list[uuid.UUID]
+    # How many events it was seen in.
+    event_count: int
+
+
+class Marker(BaseModel):
+    """A tension or a blind spot, marked where the concepts it rests on are drawn."""
+
+    id: uuid.UUID
+    kind: Literal["tension", "blind_spot"]
+    name: str
+    status: Status
+    status_line: str
+    is_hypothesis: bool
+    # The sides of a tension, or the one concept a blind spot concerns.
+    node_ids: list[uuid.UUID]
+    x: float
+    y: float
+
+
 class MapDocument(BaseModel):
     layout_version: int
     size: float
     regions: list[Region]
     landmarks: list[Landmark]
+    territories: list[Territory] = []
+    routes: list[Route] = []
+    markers: list[Marker] = []
+    # How many items wait in the unsorted tray. They are kept off the map.
+    unsorted_count: int = 0
 
 
 class NodeSummary(BaseModel):
@@ -199,7 +263,7 @@ def _home(node: GraphNode) -> LifeArea:
     return LifeArea(node.life_area) if node.life_area else LifeArea.SELF
 
 
-def _summary(node: GraphNode) -> NodeSummary:
+def summary_of(node: GraphNode) -> NodeSummary:
     status = Status(node.status)
     return NodeSummary(
         id=node.id,
@@ -239,7 +303,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
     for node in graph.nodes():
         if node.id not in positions:
             continue
-        summary = _summary(node)
+        summary = summary_of(node)
         if not summary.is_hypothesis:
             drawn_in = {_home(node), *(echo.area for echo in echoes.get(node.id, []))}
             for area in drawn_in:
@@ -270,8 +334,107 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         for area in (*WEDGES, LifeArea.SELF)
     ]
     return MapDocument(
-        layout_version=layout.version, size=SIZE, regions=regions, landmarks=landmarks
+        layout_version=layout.version,
+        size=SIZE,
+        regions=regions,
+        landmarks=landmarks,
+        territories=_territories(db, graph, positions),
+        routes=_routes(db, graph, positions),
+        markers=_markers(db, graph, positions),
+        unsorted_count=db.scalar(
+            select(func.count())
+            .select_from(Node)
+            .where(Node.type == NodeType.UNSORTED.value, Node.state == RecordState.ACTIVE.value)
+        )
+        or 0,
     )
+
+
+def _markers(
+    db: Session, graph: GraphStore, positions: dict[uuid.UUID, tuple[float, float]]
+) -> list[Marker]:
+    """Tensions and blind spots whose every concept is on the map. A tension between
+    two concepts sits halfway between them; the rest sit at their one concept."""
+    found = []
+    for kind, link in (
+        (NodeType.TENSION, RelationshipType.BETWEEN),
+        (NodeType.BLIND_SPOT, RelationshipType.CONCERNS),
+    ):
+        for item in derived.load(db, graph, kind.value):
+            cited = item.cited(link.value)
+            if not cited or any(node_id not in positions for node_id in cited):
+                continue
+            points = [positions[node_id] for node_id in cited]
+            status = Status(item.status)
+            found.append(
+                Marker(
+                    id=item.id,
+                    kind=kind.value,
+                    name=item.name,
+                    status=status,
+                    status_line=rules.status_line(status),
+                    is_hypothesis=status is Status.HYPOTHESIS,
+                    node_ids=cited,
+                    x=round(sum(x for x, _ in points) / len(points), 2),
+                    y=round(sum(y for _, y in points) / len(points), 2),
+                )
+            )
+    return found
+
+
+def _territories(
+    db: Session, graph: GraphStore, positions: dict[uuid.UUID, tuple[float, float]]
+) -> list[Territory]:
+    """Themes as shapes around their members' home positions."""
+    found = []
+    for theme in themes.load(db, graph):
+        members = [node_id for node_id in theme.members if node_id in positions]
+        if len(members) < themes.MIN_MEMBERS:
+            continue
+        shape = outline([positions[node_id] for node_id in members])
+        status = Status(theme.status)
+        found.append(
+            Territory(
+                id=theme.id,
+                name=theme.name,
+                life_area=LifeArea(theme.life_area),
+                colour=theme.colour,
+                status=status,
+                status_line=rules.status_line(status),
+                is_hypothesis=status is Status.HYPOTHESIS,
+                member_ids=members,
+                polygon=[[x, y] for x, y in shape],
+                anchor=[
+                    round(sum(x for x, _ in shape) / len(shape), 1),
+                    min(y for _, y in shape),
+                ],
+            )
+        )
+    return found
+
+
+def _routes(
+    db: Session, graph: GraphStore, positions: dict[uuid.UUID, tuple[float, float]]
+) -> list[Route]:
+    """Patterns whose every step is on the map."""
+    found = []
+    for item in derived.load(db, graph, NodeType.PATTERN.value):
+        steps = item.cited(RelationshipType.HAS_STEP.value)
+        if len(steps) < 2 or any(step not in positions for step in steps):
+            continue
+        status = Status(item.status)
+        found.append(
+            Route(
+                id=item.id,
+                name=item.name,
+                status=status,
+                status_line=rules.status_line(status),
+                is_hypothesis=status is Status.HYPOTHESIS,
+                step_ids=steps,
+                event_count=len(item.cited(RelationshipType.SEEN_IN.value)),
+            )
+        )
+    return found
 
 
 class SearchIn(BaseModel):
@@ -317,7 +480,7 @@ def search(body: SearchIn, db: DbDep, graph: GraphDep) -> list[SearchHit]:
         hits.append(
             (
                 (_RANK[matched], starts, node.name.casefold()),
-                SearchHit(**_summary(node).model_dump(), matched=matched, alias=other_name),
+                SearchHit(**summary_of(node).model_dump(), matched=matched, alias=other_name),
             )
         )
     hits.sort(key=lambda hit: hit[0])
@@ -335,9 +498,9 @@ def get_connections(first: uuid.UUID, second: uuid.UUID, graph: GraphDep) -> Con
     found = graph.connections(first, second)
     ends = {first, second}
     return ConnectionsOut(
-        first=_summary(one),
-        second=_summary(other),
-        between=[_summary(node) for node in found.nodes],
+        first=summary_of(one),
+        second=summary_of(other),
+        between=[summary_of(node) for node in found.nodes],
         edges=[
             ConnectionEdge(
                 edge_id=edge.id,
@@ -379,11 +542,11 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
                 evidence_count=neighbour.edge.evidence_count,
                 valid_from=neighbour.edge.valid_from,
                 valid_to=neighbour.edge.valid_to,
-                other=_summary(neighbour.node),
+                other=summary_of(neighbour.node),
             )
         )
     return NodeDetail(
-        **_summary(node).model_dump(),
+        **summary_of(node).model_dump(),
         description=node.description,
         attributes=node.attributes,
         aliases=[alias for alias in aliases if alias != node.name],
@@ -398,7 +561,7 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
     )
 
 
-def _evidence(
+def quotes_behind(
     db: Session, kind: Literal["node", "edge"], target_id: uuid.UUID
 ) -> list[EvidenceItem]:
     rows = db.execute(
@@ -455,7 +618,7 @@ def node_evidence(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> EvidenceOut
         status=status,
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
-        items=_evidence(db, "node", node.id),
+        items=quotes_behind(db, "node", node.id),
     )
 
 
@@ -479,5 +642,5 @@ def edge_evidence(edge_id: uuid.UUID, db: DbDep, graph: GraphDep) -> EvidenceOut
         status=status,
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
-        items=_evidence(db, "edge", edge.id),
+        items=quotes_behind(db, "edge", edge.id),
     )

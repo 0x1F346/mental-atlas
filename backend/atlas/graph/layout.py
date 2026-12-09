@@ -15,7 +15,10 @@ from atlas.domain.generated.vocabulary import LifeArea
 from atlas.graph.geometry import CENTRE, INNER_RADIUS, OUTER_RADIUS, Geometry, Point
 
 MIN_DISTANCE = 36.0  # No two landmarks sit closer than this while their region has room.
-TIGHTEST = 14.0  # A crowded region packs closer, down to this.
+# A crowded region packs closer, down to this. At 14 a region held 250 to 350 landmarks
+# and the next one landed on top of another; at 6 it holds 1,400 to 1,900, and the map
+# lets the owner zoom in far enough to tell them apart (M18-T4).
+TIGHTEST = 6.0
 PACKING = 1.3  # Region area one landmark needs, in squares of its spacing.
 BAND_PACKING = 1.7  # The same inside one band, which is a thin strip and packs less well.
 BORDER_PULL_WEIGHT = 0.3  # A second area holding this much weight pulls the landmark.

@@ -68,6 +68,18 @@ export const AREA_COLOURS: Record<LifeArea, string> = {
   friendships: '#B8735C',
 }
 
+/** Tints for themes. A theme keeps its place in this list for as long as it lives. */
+const THEME_COLOURS = ['#E8D9A0', '#9AD0F5', '#F5B7A0', '#C9B6FF', '#A8E6C1', '#F0A8D0']
+
+export function themeColour(place: number): string {
+  return THEME_COLOURS[Math.abs(place) % THEME_COLOURS.length] ?? '#E8D9A0'
+}
+
+/** What a reader hears for a theme or a pattern: its kind, its name and its label. */
+export function derivedLabel(kind: string, item: { name: string; status: Status }): string {
+  return `${kind}: ${item.name} (${STATUS_LABELS[item.status].toLowerCase()})`
+}
+
 const MIN_DIAMETER = 28
 const MAX_DIAMETER = 66
 
@@ -75,6 +87,31 @@ const MAX_DIAMETER = 66
 export function landmarkDiameter(evidenceCount: number): number {
   const share = Math.min(1, Math.log2(Math.max(1, evidenceCount)) / 5)
   return Math.round(MIN_DIAMETER + (MAX_DIAMETER - MIN_DIAMETER) * share)
+}
+
+/** How far each landmark is from its nearest neighbour, in map units. */
+export function nearestDistances(landmarks: Pick<Landmark, 'id' | 'x' | 'y'>[]): Map<string, number> {
+  const nearest = new Map<string, number>(landmarks.map((mark) => [mark.id, Infinity]))
+  for (let i = 0; i < landmarks.length; i++) {
+    const a = landmarks[i] as Landmark
+    for (let j = i + 1; j < landmarks.length; j++) {
+      const b = landmarks[j] as Landmark
+      const distance = Math.hypot(a.x - b.x, a.y - b.y)
+      if (distance < (nearest.get(a.id) ?? Infinity)) nearest.set(a.id, distance)
+      if (distance < (nearest.get(b.id) ?? Infinity)) nearest.set(b.id, distance)
+    }
+  }
+  return nearest
+}
+
+/**
+ * The spacing of the most crowded part of the map, in map units: the distance to the
+ * nearest neighbour that only one landmark in twenty is closer than. Landmarks on top of
+ * each other are left out, since no zoom separates them.
+ */
+export function tightestSpacing(nearest: ReadonlyMap<string, number>): number {
+  const distances = [...nearest.values()].filter((d) => d >= 1 && Number.isFinite(d)).sort((a, b) => a - b)
+  return distances[Math.floor(distances.length / 20)] ?? Infinity
 }
 
 const FADE_DAYS = 120

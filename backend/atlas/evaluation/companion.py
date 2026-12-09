@@ -29,6 +29,7 @@ from typing import Any
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.orm import Session
 
+from atlas.analysis import derived
 from atlas.companion import conversations, curiosity, greeting, guard, topics
 from atlas.companion.handles import Item
 from atlas.companion.reply import (
@@ -379,6 +380,14 @@ def _names_cited(session: Session, cited: list[dict[str, str]]) -> tuple[set[str
                 continue
             hypothesis |= edge.status == "hypothesis"
             node_ids = [edge.from_node_id, edge.to_node_id]
+        elif kind == "derived":
+            # Worked out by an analysis job: always to be worded as a guess.
+            found = {i.id: i for i in derived.load(session, load_graph(session))}.get(item_id)
+            if found is None:
+                valid = False
+                continue
+            hypothesis = True
+            node_ids = [link.to_id for link in found.links]
         else:
             if session.scalar(select(Statement.id).where(Statement.id == item_id)) is None:
                 valid = False

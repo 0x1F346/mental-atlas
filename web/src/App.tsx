@@ -3,6 +3,8 @@ import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocat
 
 import DeletedPage from './atlas/DeletedPage'
 import NotedPage from './atlas/NotedPage'
+import PatternsPage from './atlas/PatternsPage'
+import UnsortedPage from './atlas/UnsortedPage'
 import { AuthProvider, useAuth } from './auth'
 import CheckInPage from './checkin/CheckInPage'
 import HomePage from './home/HomePage'
@@ -130,6 +132,8 @@ export default function App() {
             <Route path="/review/:sourceId" element={<ReviewPage />} />
             <Route path="/atlas/deleted" element={<DeletedPage />} />
             <Route path="/atlas/noted" element={<NotedPage />} />
+            <Route path="/atlas/patterns" element={<PatternsPage />} />
+            <Route path="/atlas/unsorted" element={<UnsortedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

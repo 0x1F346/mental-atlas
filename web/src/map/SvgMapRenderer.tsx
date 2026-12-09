@@ -1,4 +1,5 @@
 import { select } from 'd3-selection'
+import { curveCatmullRom, line } from 'd3-shape'
 import { zoom, zoomIdentity, type ZoomBehavior, type ZoomTransform } from 'd3-zoom'
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, KeyboardEvent, MouseEvent, RefObject } from 'react'
@@ -6,13 +7,18 @@ import type { CSSProperties, KeyboardEvent, MouseEvent, RefObject } from 'react'
 import { Icon, typeIcon } from '../icons'
 import {
   AREA_COLOURS,
+  STATUS_LABELS,
+  derivedLabel,
   fadeOf,
   labelColour,
   landmarkDiameter,
+  nearestDistances,
   landmarkLabel,
   newestMention,
   orbOpacity,
   prominentIds,
+  themeColour,
+  tightestSpacing,
   typeColour,
 } from './appearance'
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
@@ -38,6 +44,21 @@ export function labelLimit(zoomLevel: number): number {
 }
 const MIN_ZOOM = 0.6
 const MAX_ZOOM = 6
+/** A crowded map can be zoomed further, up to this. */
+const DEEPEST_ZOOM = 24
+/** A landmark is drawn at its full size once its nearest neighbour is this many pixels away. */
+export const ROOM_PX = 20
+/** The deepest zoom gives the most crowded landmarks this much room. */
+const ROOM_AT_DEEPEST_PX = 30
+
+/**
+ * How far the map can be zoomed. A map with room stops at 600%; one whose landmarks are
+ * packed closer goes deep enough to draw them apart (M18-T4).
+ */
+export function maxZoomFor(tightest: number, scale: number): number {
+  if (!Number.isFinite(tightest) || tightest <= 0 || scale <= 0) return MAX_ZOOM
+  return Math.min(DEEPEST_ZOOM, Math.max(MAX_ZOOM, Math.ceil(ROOM_AT_DEEPEST_PX / (tightest * scale))))
+}
 const ZOOM_STEP = 1.4
 /** Room left around the map when it fits the frame: the filters sit on top, the legend below. */
 const FIT_PADDING = { top: 120, bottom: 72, side: 24 }
@@ -50,6 +71,15 @@ const INNER_INSET = 0.022
 /** Relationship types drawn as tension: dashed coral, no glow. */
 const TENSION_TYPES = new Set(['CONFLICTS_WITH'])
 const BREATHS = ['7s', '9s', '11s']
+const routeLine = line<Point>().curve(curveCatmullRom.alpha(0.5))
+
+/** Where the arrowheads of a route sit: the middle of each leg, turned the way it runs. */
+export function routeArrows(points: Point[]): { at: Point; degrees: number }[] {
+  return points.slice(1).map(([x, y], index) => {
+    const [px, py] = points[index] as Point
+    return { at: [(px + x) / 2, (py + y) / 2], degrees: Math.round((Math.atan2(y - py, x - px) * 180) / Math.PI) }
+  })
+}
 
 export function relationshipName(from: Landmark, line: RelationshipLine, to: Landmark): string {
   const verb = line.type.replaceAll('_', ' ').toLowerCase()
@@ -157,6 +187,11 @@ export default function SvgMapRenderer({
   lines,
   compareNodeId = null,
   highlightIds = null,
+  hideTerritories = false,
+  hideRoutes = false,
+  hideMarkers = false,
+  selectedDerivedId = null,
+  onSelectDerived,
   onSelectNode,
   onSelectEdge,
 }: MapRendererProps) {
@@ -182,6 +217,10 @@ export default function SvgMapRenderer({
     [frame.width, roomHigh, map.size, scale],
   )
 
+  const spacing = useMemo(() => tightestSpacing(nearestDistances(map.landmarks)), [map.landmarks])
+  const maxZoom = maxZoomFor(spacing, scale)
+  const maxZoomRef = useRef(maxZoom)
+
   const apply = useCallback(
     (transform: ZoomTransform) => {
       transformRef.current = transform
@@ -202,7 +241,7 @@ export default function SvgMapRenderer({
     const element = frameRef.current
     if (!element) return
     const behaviour = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([MIN_ZOOM, MAX_ZOOM])
+      .scaleExtent([MIN_ZOOM, maxZoomRef.current])
       .on('zoom', (event: { transform: ZoomTransform }) => apply(event.transform))
     zoomRef.current = behaviour
     select(element).call(behaviour).on('dblclick.zoom', null)
@@ -211,6 +250,12 @@ export default function SvgMapRenderer({
       select(element).on('.zoom', null)
     }
   }, [apply, fit])
+
+  // The limit follows the map without starting the view again.
+  useEffect(() => {
+    maxZoomRef.current = maxZoom
+    zoomRef.current?.scaleExtent([MIN_ZOOM, maxZoom])
+  }, [maxZoom])
 
   const zoomBy = (factor: number) => {
     const element = frameRef.current
@@ -240,6 +285,10 @@ export default function SvgMapRenderer({
   const limit = labelLimit(zoomLevel)
   const prominent = useMemo(() => prominentIds(visible.filter((mark) => !mark.is_self), limit), [visible, limit])
   const detailed = zoomLevel >= DETAIL_ZOOM
+  // Where landmarks are packed closer than their own size, they stay dots until the zoom
+  // gives them room, so a crowded region reads as a field of points and not a pile.
+  const nearest = useMemo(() => nearestDistances(visible), [visible])
+  const roomFor = (mark: Landmark) => (nearest.get(mark.id) ?? Infinity) * scale * zoomLevel >= ROOM_PX
   const neighbours = useMemo(
     () => new Set(shownLines.flatMap(({ from, other }) => [from.id, other.id])),
     [shownLines],
@@ -269,6 +318,40 @@ export default function SvgMapRenderer({
         }
       }),
     [map.regions, map.size],
+  )
+  // A theme is drawn while any of its members is; a pattern only while every step is.
+  const territories = useMemo(
+    () =>
+      hideTerritories
+        ? []
+        : map.territories
+            .filter((territory) => territory.member_ids.some((id) => !hiddenIds.has(id)))
+            .map((territory) => ({
+              territory,
+              colour: themeColour(territory.colour),
+              path: outlinePath(territory.polygon as Point[]),
+            })),
+    [map.territories, hiddenIds, hideTerritories],
+  )
+  const routes = useMemo(
+    () =>
+      hideRoutes
+        ? []
+        : map.routes.flatMap((route) => {
+            const points: Point[] = []
+            for (const id of route.step_ids) {
+              const mark = byId.get(id)
+              if (!mark || hiddenIds.has(id)) return []
+              points.push([mark.x, mark.y])
+            }
+            const path = routeLine(points)
+            return path ? [{ route, path, arrows: routeArrows(points) }] : []
+          }),
+    [map.routes, byId, hiddenIds, hideRoutes],
+  )
+  const markers = useMemo(
+    () => (hideMarkers ? [] : map.markers.filter((marker) => marker.node_ids.every((id) => !hiddenIds.has(id)))),
+    [map.markers, hiddenIds, hideMarkers],
   )
   const mycelium = useMemo(() => myceliumPaths(map.regions, map.size), [map.regions, map.size])
 
@@ -311,6 +394,15 @@ export default function SvgMapRenderer({
               <path d={inner} className="memb2" />
             </g>
           ))}
+          {territories.map(({ territory, colour, path }) => (
+            <path
+              key={territory.id}
+              d={path}
+              className={`territory status-${territory.status}`}
+              data-theme={territory.id}
+              style={{ color: colour }}
+            />
+          ))}
           {visible.flatMap((mark) =>
             mark.echoes.map((echo) => (
               <line
@@ -329,6 +421,28 @@ export default function SvgMapRenderer({
 
       <svg className="map-svg strands">
         <g ref={strandsRef}>
+          {routes.map(({ route, path }) => (
+            <g key={route.id} className={`route-group${route.id === selectedDerivedId ? ' active' : ''}`}>
+              <path d={path} className={`route status-${route.status}`} data-route={route.id} aria-hidden="true" />
+              <path
+                d={path}
+                className="route-hit"
+                role="button"
+                tabIndex={0}
+                aria-label={derivedLabel('Pattern', route)}
+                aria-pressed={route.id === selectedDerivedId}
+                onClick={() => onSelectDerived?.('pattern', route.id)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault()
+                    onSelectDerived?.('pattern', route.id)
+                  }
+                }}
+              >
+                <title>{derivedLabel('Pattern', route)}</title>
+              </path>
+            </g>
+          ))}
           {selected &&
             shownLines.map(({ line, from, other }) => {
               const shape = strand([from.x, from.y], [other.x, other.y], line.edgeId)
@@ -372,6 +486,49 @@ export default function SvgMapRenderer({
             {region.name}
           </span>
         ))}
+        {territories.map(({ territory, colour }) => (
+          <span
+            key={territory.id}
+            className="territory-name"
+            data-theme={territory.id}
+            style={{ left: `${(territory.anchor[0] ?? 0) * scale}px`, top: `${(territory.anchor[1] ?? 0) * scale}px`, color: colour }}
+          >
+            <span className="visually-hidden">Theme: </span>
+            {territory.name}
+            {territory.status !== 'stated' && <span className="lm-hypothesis">{STATUS_LABELS[territory.status]}</span>}
+          </span>
+        ))}
+        {routes.flatMap(({ route, arrows }) =>
+          arrows.map(({ at, degrees }, index) => (
+            <span
+              key={`${route.id}:${index}`}
+              className="route-arrow"
+              style={{ left: `${at[0] * scale}px`, top: `${at[1] * scale}px`, '--a': `${degrees}deg` } as CSSProperties}
+              aria-hidden="true"
+            >
+              ›
+            </span>
+          )),
+        )}
+        {markers.map((marker) => {
+          const label = derivedLabel(marker.kind === 'tension' ? 'Tension' : 'Blind spot', marker)
+          const chosen = marker.id === selectedDerivedId
+          return (
+            <button
+              key={marker.id}
+              type="button"
+              className={`marker marker-${marker.kind} status-${marker.status}${marker.node_ids.length === 1 ? ' beside' : ''}${chosen ? ' selected' : ''}`}
+              style={{ left: `${marker.x * scale}px`, top: `${marker.y * scale}px` }}
+              aria-label={label}
+              aria-pressed={chosen}
+              title={label}
+              data-marker={marker.id}
+              onClick={() => onSelectDerived?.(marker.kind, marker.id)}
+            >
+              <Icon name={marker.kind} size={13} />
+            </button>
+          )
+        })}
         {selected &&
           shownLines
             .filter(({ line }) => line.isHypothesis)
@@ -432,7 +589,7 @@ export default function SvgMapRenderer({
               selected={chosen}
               dimmed={highlightIds !== null && !lit && !chosen}
               labelled={labelled}
-              compact={!labelled && !detailed}
+              compact={!chosen && !lit && (!roomFor(mark) || (!labelled && !detailed))}
               fade={fadeOf(mark.last_seen_at, newest)}
               index={index}
               onSelect={onSelectNode}
