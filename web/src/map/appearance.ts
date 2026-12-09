@@ -89,6 +89,31 @@ export function landmarkDiameter(evidenceCount: number): number {
   return Math.round(MIN_DIAMETER + (MAX_DIAMETER - MIN_DIAMETER) * share)
 }
 
+/** How far each landmark is from its nearest neighbour, in map units. */
+export function nearestDistances(landmarks: Pick<Landmark, 'id' | 'x' | 'y'>[]): Map<string, number> {
+  const nearest = new Map<string, number>(landmarks.map((mark) => [mark.id, Infinity]))
+  for (let i = 0; i < landmarks.length; i++) {
+    const a = landmarks[i] as Landmark
+    for (let j = i + 1; j < landmarks.length; j++) {
+      const b = landmarks[j] as Landmark
+      const distance = Math.hypot(a.x - b.x, a.y - b.y)
+      if (distance < (nearest.get(a.id) ?? Infinity)) nearest.set(a.id, distance)
+      if (distance < (nearest.get(b.id) ?? Infinity)) nearest.set(b.id, distance)
+    }
+  }
+  return nearest
+}
+
+/**
+ * The spacing of the most crowded part of the map, in map units: the distance to the
+ * nearest neighbour that only one landmark in twenty is closer than. Landmarks on top of
+ * each other are left out, since no zoom separates them.
+ */
+export function tightestSpacing(nearest: ReadonlyMap<string, number>): number {
+  const distances = [...nearest.values()].filter((d) => d >= 1 && Number.isFinite(d)).sort((a, b) => a - b)
+  return distances[Math.floor(distances.length / 20)] ?? Infinity
+}
+
 const FADE_DAYS = 120
 const DAY_MS = 86_400_000
 

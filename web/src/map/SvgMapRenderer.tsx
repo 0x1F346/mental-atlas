@@ -12,11 +12,13 @@ import {
   fadeOf,
   labelColour,
   landmarkDiameter,
+  nearestDistances,
   landmarkLabel,
   newestMention,
   orbOpacity,
   prominentIds,
   themeColour,
+  tightestSpacing,
   typeColour,
 } from './appearance'
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
@@ -42,6 +44,21 @@ export function labelLimit(zoomLevel: number): number {
 }
 const MIN_ZOOM = 0.6
 const MAX_ZOOM = 6
+/** A crowded map can be zoomed further, up to this. */
+const DEEPEST_ZOOM = 24
+/** A landmark is drawn at its full size once its nearest neighbour is this many pixels away. */
+export const ROOM_PX = 20
+/** The deepest zoom gives the most crowded landmarks this much room. */
+const ROOM_AT_DEEPEST_PX = 30
+
+/**
+ * How far the map can be zoomed. A map with room stops at 600%; one whose landmarks are
+ * packed closer goes deep enough to draw them apart (M18-T4).
+ */
+export function maxZoomFor(tightest: number, scale: number): number {
+  if (!Number.isFinite(tightest) || tightest <= 0 || scale <= 0) return MAX_ZOOM
+  return Math.min(DEEPEST_ZOOM, Math.max(MAX_ZOOM, Math.ceil(ROOM_AT_DEEPEST_PX / (tightest * scale))))
+}
 const ZOOM_STEP = 1.4
 /** Room left around the map when it fits the frame: the filters sit on top, the legend below. */
 const FIT_PADDING = { top: 120, bottom: 72, side: 24 }
@@ -200,6 +217,10 @@ export default function SvgMapRenderer({
     [frame.width, roomHigh, map.size, scale],
   )
 
+  const spacing = useMemo(() => tightestSpacing(nearestDistances(map.landmarks)), [map.landmarks])
+  const maxZoom = maxZoomFor(spacing, scale)
+  const maxZoomRef = useRef(maxZoom)
+
   const apply = useCallback(
     (transform: ZoomTransform) => {
       transformRef.current = transform
@@ -220,7 +241,7 @@ export default function SvgMapRenderer({
     const element = frameRef.current
     if (!element) return
     const behaviour = zoom<HTMLDivElement, unknown>()
-      .scaleExtent([MIN_ZOOM, MAX_ZOOM])
+      .scaleExtent([MIN_ZOOM, maxZoomRef.current])
       .on('zoom', (event: { transform: ZoomTransform }) => apply(event.transform))
     zoomRef.current = behaviour
     select(element).call(behaviour).on('dblclick.zoom', null)
@@ -229,6 +250,12 @@ export default function SvgMapRenderer({
       select(element).on('.zoom', null)
     }
   }, [apply, fit])
+
+  // The limit follows the map without starting the view again.
+  useEffect(() => {
+    maxZoomRef.current = maxZoom
+    zoomRef.current?.scaleExtent([MIN_ZOOM, maxZoom])
+  }, [maxZoom])
 
   const zoomBy = (factor: number) => {
     const element = frameRef.current
@@ -258,6 +285,10 @@ export default function SvgMapRenderer({
   const limit = labelLimit(zoomLevel)
   const prominent = useMemo(() => prominentIds(visible.filter((mark) => !mark.is_self), limit), [visible, limit])
   const detailed = zoomLevel >= DETAIL_ZOOM
+  // Where landmarks are packed closer than their own size, they stay dots until the zoom
+  // gives them room, so a crowded region reads as a field of points and not a pile.
+  const nearest = useMemo(() => nearestDistances(visible), [visible])
+  const roomFor = (mark: Landmark) => (nearest.get(mark.id) ?? Infinity) * scale * zoomLevel >= ROOM_PX
   const neighbours = useMemo(
     () => new Set(shownLines.flatMap(({ from, other }) => [from.id, other.id])),
     [shownLines],
@@ -558,7 +589,7 @@ export default function SvgMapRenderer({
               selected={chosen}
               dimmed={highlightIds !== null && !lit && !chosen}
               labelled={labelled}
-              compact={!labelled && !detailed}
+              compact={!chosen && !lit && (!roomFor(mark) || (!labelled && !detailed))}
               fade={fadeOf(mark.last_seen_at, newest)}
               index={index}
               onSelect={onSelectNode}
