@@ -2,10 +2,10 @@
 
 ## Now
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
-- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in and M14 Journal (Stage C).
-- Current task: none. M14 Journal (T1 to T5, D-099) was merged into `main` on 2026-12-08 on the owner's word. M13 Check-in (D-098) and M12 (D-097) were merged into `main` on 2026-12-08.
-- Next step for Claude Code: M15 Curiosity (plan v2 section 11), on the owner's word.
-- Next step for the owner: `make migrate` (to 0023) and restart `make dev` to try M14; items 53 to 55 under "Needs the owner" are open and do not block M15. Items 40 to 44 and 48 to 50 are still open, as are 30 to 36 and 38.
+- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C).
+- Current task: none. On the branch `m15-curiosity`, not merged and not pushed: M15 Curiosity (T1 to T5, D-100), then a code review of M0 to M15 (`docs/REVIEW_2026-12.md`) and 32 fixes from it (D-101). All of it was done unattended on 2026-12-09.
+- Next step for Claude Code: none until the owner has reviewed the branch. After that, the review's findings that were not reached (listed in `docs/REVIEW_2026-12.md`, "Where it stands"), or M16, on the owner's word.
+- Next step for the owner: review `m15-curiosity` (item 56) and the review document; answer items 62 to 70. To try the branch on the dev stack: `make migrate` (to 0026) and restart `make dev`. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -78,6 +78,15 @@ In order. Nothing below has been done unless marked.
 59. Tier 3 (sensitive subjects) is never proposed and nothing switches it on. It needs the owner's word on what counts as sensitive, a control in Settings, and a persona that allows it (D-100, T2).
 60. Read the drafts of M15, none of which the owner has seen: `grounding_v3.md`; the Curiosity and Off-limits headings and the "let it go" line (`curiosity.py`, `topics.py`); the phrase list for "not now" in the owner's words (`topics.py`); the two journal sentences (`journal/prompt.py`); the words in Settings and under a question; the two readers' word lists (`evaluation/questions.py`).
 61. Decide on the figures of D-100 the plan left open: three known concepts make a subject no longer thin; two candidates offered at a time; seven days before a subject is proposed again; body and health counted as tier 2.
+62. Read `docs/REVIEW_2026-12.md`: the code review of M0 to M15, its 65 findings and what became of each. Its commits are on `m15-curiosity` after M15's: the findings, 32 fixes and the statuses. Every choice made in the owner's place while fixing is in D-101.
+63. The review's findings that need the owner's word, each with its reason in the document: F-17 to F-19 (row-level security is not forced, and two roles can do more than they need), F-22 (what Ljós remembers is written once), F-24 (the safety check's timeout is not a deadline: a threshold), F-26 (two scorecards can say "met" without measuring), F-36 (changes that leave no log row), F-40, F-41, F-42, F-50, F-51, F-53, F-63, F-64; and what is left of F-08 (retraction across two sources).
+64. Deleting a conversation's source now ends the conversation and hides it from Ljós, the greeting, the journal's prompt and the Noted list; its stored turns are kept (D-101, F-04). Say if they should be erased as well.
+65. A purged statement no longer comes back on "Extract again", but its text is still in the run's stored output (D-101, F-06). Say if purge should remove it there too. This goes with the question in item 15.
+66. `make e2e` now means the scratch run, and the line for it in `CLAUDE.md` was changed to say so; Playwright refuses to start without a scratch address (D-101, F-03). `CLAUDE.md` is the owner's file: confirm the line, or change it back.
+67. The local Postgres and MinIO ports are now published on this machine only (`docker-compose.yml`, F-07). It takes effect when the containers are next created (`docker compose up -d` recreates them; the volumes stay). Claude Code did not touch the running containers.
+68. Search is now `POST /search`, so that the words do not travel in an address (F-21). A dev stack started before this serves the old route to a new page, or the reverse: restart `make dev`.
+69. New wording the owner has not seen: the Talk page's line after a reply that never arrived (`NO_REPLY` in `web/src/ljos/TalkPage.tsx`); the refusals `relationship_exists`, `link_exists` and `source_changed`; the wider and narrower "not now" phrases (`backend/atlas/companion/topics.py`).
+70. The greeting now names no guess and says "You told me about" only of what the owner has said; a concept that is new and only a guess is not announced (D-101, F-33). Say if a guess should be announced, with words that say it is one.
 
 ## Milestones
 v1 milestones, as built:
@@ -254,6 +263,14 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+### Code review of M0 to M15 (2026-12-09), branch `m15-curiosity`, done unattended, NOT merged
+- What it is: `docs/REVIEW_2026-12.md`. Five reviewers read the code by area; findings F-01 to F-65, most serious first, each with file and line, how it goes wrong, whether it was run or only read, and its status; what was not reviewed; and, for each of the twenty rules and each rule under `.claude/rules/`, what in the code holds it and what rests on a prompt or a convention.
+- The five most serious, all fixed: a second message sent while Ljós was answering was answered under the first message's safety verdict (F-01); a failed write of the cost record stopped a crisis script from being said (F-02); `make e2e` ran destructive browser tests against the development stack (F-03); a conversation whose source the owner deleted came back as a new source (F-04); a second commit after "Extract again" ignored the second review (F-05).
+- Fixed, 25: F-01 to F-07, F-09 to F-16, F-20, F-21, F-25, F-28, F-29, F-31, F-32, F-45, F-52, F-65. Fixed in part, 9: F-08, F-23, F-27, F-30, F-33, F-35, F-57, F-58, F-62. Left for the owner's word, 15, and not reached, 16: listed in the document.
+- New since M15: migration 0026 (`conversations.retracted_at`); `POST /search` in place of `GET`; the refusals `relationship_exists` (now reached), `link_exists` and `source_changed`; `httpx2` declared directly (the SDK already required it); local ports published on this machine only; `make e2e` is the scratch run.
+- Verified: `make verify` before every commit (last: 869 backend, 177 web); `make e2e` on the scratch stack after the last fix (23 passed); the three replayed scorecards after F-27. Six findings first only read were confirmed by the test written for their fix (F-06, F-11, F-15, F-16, F-25, F-28).
+- Not verified: most findings marked Read that were not fixed are still only read. F-03 and F-07 cannot be tried against the development stack by the limits of the session. F-31 (the save as the tab closes) has a component test only; no real browser was closed on it. F-58's cause was not reproduced. No fix was tried with a live model: the changes to the reply path (F-01, F-02, F-12, F-13, F-33) were checked with the scripted model only.
+- For the owner: items 62 to 70 under "Needs the owner", and D-101.
 ### M15 Curiosity (2026-12-09), branch `m15-curiosity`, built unattended, NOT merged
 - Built, one commit per task: coverage by life area, concept type and two groups of types, from the live graph (T1); `question_candidates`, three tiers, a planner that runs in the worker after every commit and every change by the owner, the Curiosity block with handles that can be asked about and never cited, and the `asked` field of a reply (T2); `topic_preferences`, `GET`/`PUT /topics`, "What Ljós asks about" in Settings, the Off-limits block in every reply, "Not now" as a button under a question from the queue and in the owner's own words, and the journal's prompt drawing on the queue (T3); the limits of 8.5 made binding in code (T4); the scorecard's three new kinds of case and two readers (T5). Choices in D-100.
 - Done when, part by part:
@@ -419,6 +436,16 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
 
 ## Session log (newest first, keep the last 10)
+### 2026-12-09 (M15 Curiosity, then a code review of M0 to M15; unattended)
+- Done: M15-T1 to T5 on the branch `m15-curiosity`, one commit each, and its report (D-100). Then the review: `docs/REVIEW_2026-12.md` committed on its own with 64 findings; 32 fix commits, each prefixed "Review:" and each with a test that fails without it; one more finding (F-65) met and fixed on the way; the statuses committed last (D-101).
+- Where the review stands: 25 findings fixed, 9 fixed in part, 15 left because they need the owner's word, 16 not reached. The list is in the document under "Where it stands".
+- Verified by: `make verify` before every commit (last: 869 backend, 177 web); `make e2e` on the scratch stack after the last fix (23 passed); `make eval-fake`, `make eval-companion-fake` and `make eval-safety-fake` after the scorecard guard of F-27. Scratch and test databases only. The development database and the running dev stack were not touched.
+- Live runs: four, all for M15, all on the scratch database with invented cases: one full `make eval-companion` (74 cases; $0.76, and $0.08 for the judges) and three partial reruns of the flagged "not now" cases ($0.11, $0.09, $0.13). About $1.17 in all. None for the review or its fixes.
+- Seen: the intermittent map test, whose cause was found and fixed (F-20). `checkin.spec.ts` "a check-in from the conversation" failed once more, in the first full browser run after F-03; it was not reproduced on demand, and the moment its likely cause needs is now closed (F-58). A journal web test failed once in `make verify` and then 2 runs in 25 alone; cause found and fixed (F-65).
+- Mistakes: a test's failure output printed part of a system prompt in the terminal (a prompt of the repository, no owner data); since then only the lines naming failed tests are shown. A first design for F-09 would have broken the re-applying of edits after a reprocess and was withdrawn before any commit. A change for F-45 broke an existing test (a check-in's own time already had its refusal) and was taken back before the commit.
+- Unfinished: the 16 findings not reached and what is left of the 9 fixed in part. Not verified: see the review's report above.
+- Not merged and not pushed. Next: the owner's review of the branch.
+
 ### 2026-12-08 (M14 Journal)
 - Done: M14-T1 to T5 on the branch `m14-journal`, one commit each (D-099). Not merged; stopped for the owner's review as asked.
 - Verified by: `make verify` before every commit (last: 668 backend, 158 web), `make e2e-scratch` (22 passed). Scratch databases only; the development database and the running dev stack were not touched.
@@ -513,35 +540,20 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not verified: Opus and Fable with the new prompts; Haiku's third run. The "draft" rows of concepts v3 differ from the final file by one line (an intention is a Goal).
 - Next: M7.
 
-### 2026-12-06 (M6F, third part)
-- Done, on the owner's word to run the next steps and the open items: T8 (wider gaps, three bands, closer packing when crowded, D-084; `make migrate` and `make relayout` on the local database), T12 (a model per use, chosen for a run and recorded, D-085), T13 (trials, the comparison, using a trial's result, D-086), one commit each. Then `make e2e-scratch` and the scratch database for scorecards (D-087), the live check of the Jev adapter, and the live scorecards. Looking at a crowded map on the scratch stack found that the bands did not hold as sources arrived; fixed by a trade of places (D-088). `make migrate` to 0012 on the local database.
-- Live scorecards on the three invented fixtures, one run each except the default, judged by Sonnet 5.5 every time. Cost is the extraction calls only. One run on 33 expected concepts: a difference of one item is three points, so read these as a first look.
-
-  | Statements and concepts by | Statement recall | Concept recall | Concept precision | Targets | Cost |
-  |---|---|---|---|---|---|
-  | Sonnet 5.5 (default), run 1 | 90.3% | 78.8% | 93.5% | concept recall missed | $0.20 |
-  | Sonnet 5.5 (default), run 2 | 90.3% | 81.8% | 88.2% | concept precision missed | $0.21 |
-  | Opus 5.5 | 100% | 93.9% | 84.6% | concept precision missed | $0.49 |
-  | Fable 5.2 | 100% | 87.9% | 91.7% | all met | $1.01 |
-  | Haiku 5.5 | 93.5% | 81.8% | 91.9% | all met | $0.02 |
-
-  Quote validity, speaker attribution, duplicates and the diagnosis rule were at target in every run. Targets: statement recall 85%, concept recall 80%, concept precision 90%.
-- Verified by: `make verify` before every commit (last: 333 backend, 61 web tests, lint, types, generated-file check); `make e2e-scratch` (6 passed); the map, the model picker, the source page and the trials page looked at in a browser on the scratch stack at 1440 pixels, the map and trials page also at 390, with invented data in the proportions of the owner's atlas.
-- Not verified: nothing was run against the real session. Trials ran with the fake providers only; no trial has made a live call. The owner's running worker is on the old code.
-- Unfinished: nothing in M6F. Merged into `main` on the owner's word the same day; D-083 to D-088 are still for the owner's review.
-- Next: the owner's steps 24 to 28 above; then M6-T4 and M6-T5.
-
 ## Known issues
-- M15 is on the branch `m15-curiosity`, not merged. It needs `make migrate` to 0025 on the development database, which this session did not touch. The main checkout is on that branch, so a dev stack running with reload serves M15's code against a database without its two tables: the conversation and Settings pages will fail on `/topics` and on any curious reply until the database is migrated or the checkout is put back on `main`.
+- The review of 2026-12-09 left findings open: 15 that need the owner's word and 16 that were not reached (`docs/REVIEW_2026-12.md`, "Where it stands"). The ones most worth knowing while using the app: row-level security is not forced on the owner role (F-17); the safety check can hold a reply for eighteen seconds before it fails safe (F-24); a hypothesis is shown without its label on several screens (F-34); an expired session is not handled in the web (F-37).
+- A journal draft's permanent refusal (too long, for one) is tried again every five seconds while the editor is open, and its reason is not shown (what is left of F-30).
+- The local Postgres and MinIO are published on this machine only from the next time their containers are created; the running ones still listen on every interface (F-07).
+- M15 and the review's fixes are on the branch `m15-curiosity`, not merged. They need `make migrate` to 0026 on the development database, which this session did not touch. The main checkout is on that branch, so a dev stack running with reload serves the branch's code against a database without its tables and its new column: the conversation, Settings and journal pages will fail on it until the migration is run. Search needs the API and the web from the same commit (`POST /search`, F-21): restart `make dev`.
 - Live, Ljós does not keep "not now" to the scorecard's standard (item 58): the judge flags replies that ask about friendships as bringing up family. Code keeps a closed subject out of the queue and refuses a question that names or rests on one; a question in plain words is held only by the Off-limits block, which is a prompt.
 - The curiosity queue is planned only when the worker runs something (a commit, a change by the owner, a change of topic preference). A "not now" whose date has passed stops holding at once, but its subject returns to the queue only at the next of those.
-- The "not now" phrase list reads the owner's words only in the reply after a question from the queue, and closes that question's whole life area. A real answer that happens to contain one of its phrases would be read as "not now"; it is always said back on screen and can be lifted in Settings.
+- The "not now" phrase list reads the owner's words only in the reply after a question from the queue, and closes that question's whole life area. Since the review (F-14) it is narrow on purpose: an ordinary answer is no longer read as "not now", and some real refusals in unusual words are missed; the button under the question is still there. The phrases are a draft.
 - M14 needs `make migrate` to 0023 on the development database, which this session did not touch.
 - The page reader has never read a real page: its one live call was a blank image (D-099). Its prompt is a draft. What it returns is always shown to the owner to check, and nothing is sent to the atlas before that.
 - A finished journal entry cannot be changed in the journal; deleting its source deletes the entry, and for a photographed page the picture as well (D-099).
 - A draft's picture that was sent to storage but never asked to be read (the browser closed in between) stays as a draft marked "The picture did not arrive" until the owner discards it.
 - At the commit of M14-T4 (`0a637ce`) the worker does not start; M14-T5 fixes it. Do not run the stack from that one commit.
-- `checkin.spec.ts` "a check-in from the conversation" failed once in a full browser run on 2026-12-08 (a radio did not take the click) and passed in every other run. Not looked into.
+- `checkin.spec.ts` "a check-in from the conversation" failed once in a full browser run on 2026-12-08 and once on 2026-12-09 (a radio did not take the click). Likely cause, read from the code and not reproduced: the form was opened while the page was still loading and then moved. "Check in" is now disabled until the page has loaded (F-58). If it fails again, that explanation was wrong.
 - M13 needs `make migrate` to 0020 on the development database, which this session did not touch.
 - A check-in cannot be changed or deleted (D-098). A mistaken low one holds Ljós quiet for up to 12 hours, or until a later check-in that is not low; the owner can pick his state by hand when starting a conversation.
 - The "Now" block's instruction to say only what a check-in's numbers say is a draft and is not checked by code or by any live run (D-098).
@@ -556,7 +568,7 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - M6F: the map changes of T9, T10 and T11, the source page changes of T1, T3 and T12 and the trials page have component tests only; no browser test covers them. The existing browser tests pass with them in place (D-087).
 - The scorecard has three small invented fixtures (33 expected concepts), and the prompts of D-090 were tuned on the same fixtures they are scored on. Meeting the targets there says little about a real session until the owner has reviewed one (M6-T4).
 - The embedding provider (Voyage through MongoDB) answered 503 from about 00:40 on 2026-12-07 and was answering again later the same night. A run that needs it while it is down fails at the concepts stage with `embedder_unavailable` and is retried.
-- `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` fails now and then (once in four full runs on 2026-12-07; three times in six runs on 2026-12-08) with one landmark at another position, and passes alone. Likely cause, not confirmed: the layout is seeded per user and each test run makes a new user, and when a concept changes band it may trade places with one whose band did not change (D-088), which the test does not allow for. So the test, not the map, is probably what is wrong; nothing was changed. It makes `make verify` fail about one run in three or four.
+- `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed now and then until 2026-12-09. Cause found and fixed (F-20): a landmark could be left a few units outside its band and was then traded with one whose band had changed. The rate the cause explains (about 1 run in 40) is lower than the rate seen, so a second cause cannot be ruled out; if the test fails again, note the user id.
 - On the map, landmarks keep their size at any zoom, so in a crowded region the larger ones overlap each other and their names at 100% and separate on zooming in. The filter panel covers the top of the map on a short window (D-088).
 - M6F-T3: dates the model worked out from the old source date (a statement's `about_from`, an event's `when`) are not shifted when the source date changes. Extract again to refresh them.
 - M6F-T10: connections are searched up to three steps and capped at 200 paths; two concepts joined only through "Me", or further apart, show as not connected.
@@ -571,5 +583,5 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - An undated event mentioned again in a later source becomes a second node (D-013, rule 6).
 - The Bash deny rules in `.claude/settings.json` block any shell command whose text names the local env file or `data/`, including heredocs. Write such files with the editor tools.
 - Points left open by the backend review are listed in D-017.
-- `make e2e` changes the seed user's review settings while it runs and puts them back afterwards. A run that is killed midway can leave review off for every kind; check Settings after an interrupted run.
+- `make e2e` is now the scratch run and cannot be pointed at the development stack (F-03). Before 2026-12-09 it signed in to whatever stack was running, and its specs deleted journal entries and check-in sources and overwrote the bad-day plan there; if it was ever run against the development stack, check Settings and the plan.
 - Merge and split are not re-applied after a reprocess (D-070). A reprocess of a source whose concept was merged or split recreates the concept as the model proposes it.

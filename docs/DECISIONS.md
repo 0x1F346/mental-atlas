@@ -1309,3 +1309,121 @@ Entry format:
 - Both readers (`backend/atlas/evaluation/questions.py`) are word lists, drafts with fixtures in `evals/companion/questions.json`.
 - **What the live run showed, and what was changed after it.** One full run and three small reruns of the flagged cases, on the scratch database (figures in `docs/PROGRESS.md`). Reply text is never printed (rule 9), so the scorecard now gives a reason code for every "not now" flag and the topic asked for every invitation, and `--only` runs a part of the cases without adding to the history file. Two corrections to the measure followed: a word the owner's own message used is not counted against the reply, and two regions with the same counts are equally thin (love and friendships are both empty in the fixture, and the live model asks about friendships). A third reason was added: a reply that asks something and cites a closed item.
 - **Left as it is: the judge.** With Family closed the judge flags about 4 replies in 10 that asked about friendships. Its prompt was not loosened to make the row pass; whether that reading is right is the owner's (item 58). The Off-limits block's wording was not changed either.
+
+## D-101 (2026-12-09) The code review of M0 to M15: choices made while fixing, in the owner's place
+
+The owner asked for the review and its fixes to be done unattended, with every choice
+that would have needed their word logged here. The findings are in
+`docs/REVIEW_2026-12.md`; the numbers below are its. Nothing here changes the
+vocabulary, the persona file, a safety script or a threshold, and no merged migration
+was changed.
+
+### The reply path
+
+- **An owner's message is never refused while a reply is owed (F-01).** The older
+  reply gives way: it is not stored, and the page is told `superseded`. The newer
+  message's reply answers both. The safety check now reads the turn it was started
+  for and every earlier owner turn that has no verdict yet, and the most severe
+  verdict decides. So a message that arrived unread and is a crisis gets the crisis
+  script, not a reply to the message after it. Refusing the second message was the
+  other way; it would have thrown away something the owner wrote.
+- **Writing the cost record cannot stop a script (F-02).** The verdict is stored
+  first; a failure to record the call's cost is logged by its kind and the reply goes
+  on.
+- **What Ljós keeps as a note is held to the reply's own diagnosis and dosing check
+  (F-13).** A note that fails is a failed reply, tried once more like any other.
+- **A provider that fails while its answer is being read is "unavailable" (F-25)**,
+  in the three Anthropic adapters: an error inside a stream that had begun, and a
+  dropped connection. For extraction and page reading that means the job is tried
+  again; for a reply it means the fixed line. `httpx2` is now named in the backend's
+  own dependencies, because the adapters catch its error; the SDK already required it.
+- **Check codes are logged joined with `/`, cut short past eighty characters (F-52).**
+
+### What Ljós says unasked
+
+- **No thread is offered from a conversation in which a crisis was seen (F-12).**
+  Every thread is put through the language check and the reproach check, and is
+  dropped if it names a closed life area or a concept in a closed subject. Free text
+  is matched by names only, whole words; a thread about a closed subject in other
+  words is not caught.
+- **The greeting and the journal's prompt keep to what is off limits (F-12)**: no
+  past plan and no "new on your map" from a closed subject.
+- **The greeting names no guess (F-33).** "You told me about" is said only of an
+  occasion whose status is `stated`. Among what is new on the map, the one named is
+  the first that is not a hypothesis; if every new concept is a guess, nothing is
+  announced and the greeting falls to the next kind. A guess still counts in "and N
+  more". No new wording was written for announcing a guess as a guess; item 70.
+- **"Not now" in the owner's own words is read narrowly (F-14).** The patterns were
+  rebuilt so that a phrase counts where it stands as a refusal and not inside an
+  ordinary sentence. Twelve ordinary answers and six refusals were added to the
+  guardrail fixtures. A missed refusal costs little, because the button is under the
+  question; a false one closes a life area.
+
+### Deleting, retracting and committing
+
+- **Deleting a conversation's source ends the conversation and marks it retracted
+  (F-04)**, in a new column, `conversations.retracted_at` (migration 0026). It takes
+  no more turns, is never batched again, and is left out of "Last time", the
+  greeting, the journal's prompt and the Noted list. Its turns, summary and notes are
+  kept, as stored rows no screen shows. Erasing them is the owner's to decide; item 64.
+- **A concept left only as the end of another source's relationship goes when that
+  relationship goes (F-08)**, if its own run is gone or retracted. The two other
+  parts of F-08 were left: they change what a retraction keeps.
+- **A surviving concept's edit history is moved to the source of its current run
+  when its first source is deleted (F-09).** The application's role may add and
+  delete log rows but not change them (D-065), so the rows are deleted and written
+  again under the same ids, inside the retraction's own transaction. A column-level
+  UPDATE grant on `item_edits.source_id` would be the other way.
+- **A second commit of the same run follows the second review (F-05)**: rows are
+  added, changed and removed to match; a row the owner deleted by hand stays deleted.
+- **A purged statement is kept out by the delete log (F-06).** Its draft is left out
+  when the source is extracted or committed again. The text itself is still in the
+  run's stored output; item 65.
+- **A reused concept that has since been merged away sends the commit back to
+  matching (F-11)**, as a deleted one already did (D-067). It is not followed to the
+  concept it was merged into.
+- **A commit that asked for a rematch does not count as a committed batch (F-15).**
+- **A trial used on a conversation covers segment 0 to the last (F-16)**, and is
+  refused with `source_changed` if the conversation has gone on since the trial ran.
+- **An edit that would make a second copy of a relationship or of a quote's tie is
+  refused before it is written (F-28)**: `relationship_exists`, and the new code
+  `link_exists`.
+- **Deleting or reprocessing a source queues a rebuild of Ljós's standing page and
+  of his questions (F-23)**, as a new item job, `refresh`. Using a trial does not.
+
+### The API, the web and the tools
+
+- **A request's transaction is committed before its response is sent (F-10).**
+- **Search is `POST /search` with the words in the body (F-21).** `GET` is gone. A
+  test holds every route to ids, numbers, dates and fixed codes in its address; a
+  review item's key is allowed there because it is made of a kind, a relationship
+  type and ids.
+- **`POST /sources` and the bounds of `GET /check-ins` refuse a time with no zone
+  (F-45).**
+- **The journal's autosaver is made when first needed, stops for good when the
+  editor closes, and marks the save made as the tab closes as keepalive (F-65, F-30,
+  F-31)**, the last only for a draft under about 60 kB. Once the owner has changed
+  an entry's date, the date goes with every save (F-29).
+- **After a reply that never arrives the Talk page says the message was kept, and
+  shows what the server holds (F-32).** The line's wording is a draft.
+- **"Check in" on the Talk page is disabled until the page has loaded (F-58).**
+- **Review decisions are sent one at a time, in the order they were made (F-35).**
+- **A landmark moved into its band is slid round the band until it is inside its
+  region (F-20)**, toward the band's middle radius and the region's anchor, before
+  the old pull toward the anchor is tried.
+- **`make e2e` is the scratch run (F-03).** The old target is gone, `e2e-scratch` is
+  kept as another name for it, and Playwright refuses to start without a scratch
+  address. The line for it in `CLAUDE.md` was changed to match; item 66.
+- **A scorecard runs only in `atlas_scratch` or `atlas_test`, and its entry points
+  have no default for `--providers` (F-27).**
+- **The local Postgres and MinIO are published on 127.0.0.1 only (F-07).**
+- **A run that waits for review keeps its effort (F-57).**
+
+### Left, and why
+
+The review document gives a reason for each finding that was left. In short: a
+threshold (F-24); the persona's and the prompts' ground (F-42); the database roles
+and their grants (F-17 to F-19); merged migrations (F-41, F-50, F-51); what a
+scorecard counts (F-26); the shape of the log (F-36); taste (F-22, F-34 in part,
+F-63); the hosting work (F-40, F-64); live mode without an embedder (F-53). Sixteen
+more were not reached.
