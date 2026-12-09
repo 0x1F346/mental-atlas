@@ -56,4 +56,9 @@ def user_db(auth: AuthDep) -> Iterator[Session]:
         yield session
 
 
-DbDep = Annotated[Session, Depends(user_db)]
+# `scope="function"`: the transaction is committed when the route returns, before the
+# response is sent. With the default the commit ran after the client had its answer,
+# so a commit that failed was reported as a success, its error escaped the handler
+# that keeps content out of the server's log, and a client could read before the
+# write it had just been told of was there.
+DbDep = Annotated[Session, Depends(user_db, scope="function")]

@@ -57,7 +57,8 @@ def companion_db(auth: AuthDep) -> Iterator[Session]:
         yield session
 
 
-CompanionDb = Annotated[Session, Depends(companion_db)]
+# Committed before the response is sent, as `DbDep` is.
+CompanionDb = Annotated[Session, Depends(companion_db, scope="function")]
 
 
 class CitedOut(BaseModel):
