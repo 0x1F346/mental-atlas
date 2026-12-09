@@ -1294,12 +1294,15 @@ export interface components {
         };
         /**
          * CitedOut
-         * @description What a reply rests on: an atlas item, as a chip that opens its evidence, or a
-         *     check-in the owner made.
+         * @description What a reply rests on: an atlas item, as a chip that opens its evidence, a
+         *     check-in the owner made, or something an analysis job worked out, which always
+         *     shows its label.
          */
         CitedOut: {
             /** At */
             at?: string | null;
+            /** Derived Type */
+            derived_type?: ("pattern" | "tension" | "blind_spot") | null;
             /**
              * Id
              * Format: uuid
@@ -1309,7 +1312,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "node" | "edge" | "statement" | "check_in";
+            kind: "node" | "edge" | "statement" | "check_in" | "derived";
             /** Label */
             label: string;
             /** Node Id */

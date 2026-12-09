@@ -20,7 +20,7 @@ Rules held here for every job:
 import datetime
 import uuid
 from collections import defaultdict
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -154,6 +154,12 @@ def load(session: Session, graph: GraphStore, node_type: str | None = None) -> l
         for item in _stored(session, node_type)
         if item.links and all(graph.node(link.to_id) is not None for link in item.links)
     ]
+
+
+def holding(session: Session, graph: GraphStore, ids: Iterable[uuid.UUID]) -> bool:
+    """Whether every one of these derived items is stored and still holds."""
+    wanted = set(ids)
+    return wanted <= {item.id for item in load(session, graph)} if wanted else True
 
 
 def replace(

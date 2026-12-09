@@ -23,7 +23,7 @@ from sqlalchemy.orm import Session
 
 from atlas.companion import curiosity, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
-from atlas.companion.handles import CHECK_IN, EDGE, NODE, STATEMENT, Handles
+from atlas.companion.handles import CHECK_IN, DERIVED, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
 from atlas.companion.retrieval import Quote, Retrieved
 from atlas.db.models import CheckIn, Conversation, ConversationTurn
@@ -33,7 +33,7 @@ from atlas.providers.base import ChatMessage, TextBlock
 STANDING = "persona"
 STANDING_VERSION = 1
 GROUNDING = "grounding"
-GROUNDING_VERSION = 3
+GROUNDING_VERSION = 4
 # How many of the latest turns are sent as they were said.
 RECENT_TURNS = 30
 # Tokens, estimated at four characters each, for the atlas blocks together.
@@ -88,6 +88,15 @@ NOW_HEAD = (
     "mention them. If your reply does, put the handle in `cited` and never in `text`. "
     "Say only what the numbers say: no cause, no trend, no conclusion, no advice."
 )
+# What the analysis jobs worked out. Every line carries its label (M18-T5, rule 11).
+DERIVED_HEAD = (
+    "Worked out from the atlas by analysis. Nobody has said these as they stand here; "
+    "each is a guess or an observation, and you word it as one:"
+)
+DERIVED_LABELS = {
+    "hypothesis": "hypothesis: nobody has said this directly",
+    "observed": "observed: their therapist has said this; the owner has not",
+}
 OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
 
@@ -168,6 +177,14 @@ def retrieved_block(found: Retrieved, handles: Handles, budget: int) -> str:
     for quote in found.statements:
         if not add(f"- [{handles.handle(STATEMENT, quote.statement_id)}] {_said(quote)}"):
             break
+    if found.derived and add(DERIVED_HEAD):
+        for item in found.derived:
+            label = DERIVED_LABELS.get(item.status, DERIVED_LABELS["hypothesis"])
+            kind = item.type.replace("_", " ")
+            if not add(
+                f"- [{handles.handle(DERIVED, item.id, item.status)}] {kind} ({label}): {item.name}"
+            ):
+                break
     return "\n".join(out)
 
 

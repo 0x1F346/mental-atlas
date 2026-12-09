@@ -320,6 +320,28 @@ test('a reply that rests on the atlas shows what it cites, each opening its evid
   expect(within(list).getByText('\u201cI went quiet\u201d').tagName).toBe('SPAN')
 })
 
+test('what analysis worked out is cited with its label, whatever its status', async () => {
+  const cited = [
+    { kind: 'derived', id: 'd1', label: 'dread, then going quiet', status: 'hypothesis', derived_type: 'pattern' },
+    { kind: 'derived', id: 'd2', label: 'I will be found out', status: 'observed', derived_type: 'blind_spot' },
+  ]
+  stub({
+    'GET /conversations/c1': () =>
+      json({
+        ...OPEN,
+        turns: [turn(0, 'owner', 'An invented question.'), { ...turn(1, 'ljos', 'Perhaps it comes round.'), cited }],
+      }),
+  })
+  show('/talk/c1')
+  const list = await screen.findByRole('list', { name: 'What this rests on' })
+  const links = within(list).getAllByRole('link')
+  expect(links.map((link) => link.textContent)).toEqual([
+    'Pattern: dread, then going quiet (a guess)',
+    'Blind spot: I will be found out (an observation)',
+  ])
+  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/atlas/patterns', '/atlas/patterns'])
+})
+
 test('a reply that cites nothing shows no list', async () => {
   stub({
     'GET /conversations/c1': () =>

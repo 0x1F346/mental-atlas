@@ -104,7 +104,7 @@ def test_the_model_is_told_what_he_opened_with_and_that_this_is_the_first_meetin
             .where(ConversationTurn.role == "ljos")
             .order_by(ConversationTurn.idx)
         ).all()
-        assert said[-1].prompt_version == "persona_v1+grounding_v3+meeting_v1"
+        assert said[-1].prompt_version == "persona_v1+grounding_v4+meeting_v1"
 
 
 def test_he_asks_no_more_than_five_questions_in_the_first_sitting(

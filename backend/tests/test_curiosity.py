@@ -192,7 +192,7 @@ def test_in_the_curious_state_he_is_shown_at_most_two_candidates_thinnest_first(
         version = session.scalar(
             select(ConversationTurn.prompt_version).where(ConversationTurn.role == "ljos")
         )
-    assert version is not None and "grounding_v3" in version
+    assert version is not None and "grounding_v4" in version
     assert version.endswith(f"+{curiosity.VERSION}")
 
 

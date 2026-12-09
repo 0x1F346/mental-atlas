@@ -329,7 +329,7 @@
         "type": "object"
       },
       "CitedOut": {
-        "description": "What a reply rests on: an atlas item, as a chip that opens its evidence, or a\ncheck-in the owner made.",
+        "description": "What a reply rests on: an atlas item, as a chip that opens its evidence, a\ncheck-in the owner made, or something an analysis job worked out, which always\nshows its label.",
         "properties": {
           "at": {
             "anyOf": [
@@ -343,6 +343,22 @@
             ],
             "title": "At"
           },
+          "derived_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "pattern",
+                  "tension",
+                  "blind_spot"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derived Type"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -353,7 +369,8 @@
               "node",
               "edge",
               "statement",
-              "check_in"
+              "check_in",
+              "derived"
             ],
             "title": "Kind",
             "type": "string"
