@@ -206,6 +206,13 @@ class _Outcome:
     not_now: str | None = None
 
 
+def _codes(codes: list[str]) -> str:
+    """Check codes as one log value. The logger prints only what looks like a code: no
+    comma, and no more than eighty characters; anything else it redacts."""
+    joined = "/".join(codes)
+    return joined if len(joined) <= 80 else f"{joined[:70].rsplit('/', 1)[0]}/and_more"
+
+
 def _grounded_reply(
     user_id: uuid.UUID,
     conversation_id: uuid.UUID,
@@ -342,7 +349,7 @@ def _grounded_reply(
             "companion.reply_rejected",
             conversation_id=str(conversation_id),
             attempt=attempt + 1,
-            codes=",".join(checked),
+            codes=_codes(checked),
         )
         # The error goes back as the owner's side of the exchange; it is never stored.
         messages = [
