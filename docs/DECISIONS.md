@@ -1632,3 +1632,28 @@ more were not reached.
 - Reason: Each choice is the simplest that meets the task and keeps the rules: nothing a model wrote is shown without what it rests on, nothing deleted is shown, nothing reaches a provider before the owner's commit, and nothing on screen measures attendance.
 - Alternatives considered: A brief written by a model (rejected: the owner takes it to a therapist as theirs, and code can cite exactly). A PDF made on the server (rejected: a dependency and a stored file, for what the browser does). Summarising the transcript (rejected: it would pass over review, and its paragraphs could not cite atlas items). Proposals as rows of `insights` (rejected: the owner acts on each one, and `homework_items` already has the state for it). Copying the flagged text into the flag (rejected: a deleted item's words would outlive it). Leaving "points outward" for a later milestone by loosening the M12 test (rejected: the test exists to stop exactly that).
 - Approved by owner: in part, 2026-12-09. The owner had the milestone merged after reading the summary of it. Not yet reviewed: the two prompts and the line Ljós is given; the wording on every new screen; that the homework suggestions call is given the therapist's turns of the transcript; the seventh task and its check on Ljós's replies; what was left unbuilt. The allowance to work on Stage E before the Stage D gate was given by the owner on 2026-12-09 in the message that asked for M20. The Stage E gate itself stays closed until the owner has prepared one real session with a brief.
+
+## D-107 (2026-12-09) One unattended night: M21 to M25
+
+- Context: The owner asked for M21 Medication and supplements, M22 Body signals, M23 Timeline, M24 Practices and M25 Journeys (plan v2 section 11; tools in sections 9.6 to 9.8 and 9.11) to be built in one night while asleep and not answering, and asked for the terms to be logged before the work starts.
+- Decision: The terms, as the owner gave them.
+  - Allowed for this night only:
+    - Stages F and G before the Stage D and Stage E gates open.
+    - One milestone follows the next without stopping for the owner's review (an exception to D-061 for this night).
+    - `main` is pushed to origin first. Then one branch and one pull request per milestone, one task per commit, `make verify` before each commit.
+    - A milestone is ready when `make verify`, `make e2e` on the scratch stack, the three replayed scorecards and the pull request's CI all pass.
+    - Claude Code merges M21, M22 and M23 itself with a merge commit when ready, pulls `main` and goes on.
+    - M24 and M25 are left as open pull requests, not merged; M25 is branched from M24's branch.
+    - The `note` source kind for M24-T1 is the one approved in D-059 and is applied there.
+    - In M21-T5 and in M25, guardrail fixtures may be added and the checks on Ljós's replies tightened. None is loosened.
+  - Not allowed:
+    - Any live or batch provider call. Fakes and invented fixtures only.
+    - Any other vocabulary change, a notification (so no medication reminders), a change to the persona file, a change to a safety script or threshold, a new paid service.
+    - Touching the development database or the running dev stack. Test and scratch databases only.
+  - Where something needs the owner's word, the path that does not need it is taken, recorded here and under "Needs the owner" in `docs/PROGRESS.md`, and the work goes on.
+  - If a milestone cannot be made ready after three attempts at fixing it, its pull request is left open, the records are written and the night stops there.
+  - Long commands run under `caffeinate -i`. After each milestone `/session-end` is run: its decision entry, its report, its items for the owner.
+  - The night stops for the owner's review at the end of M25, or wherever it ends. M26 is not started.
+- Reason: Owner's decision.
+- Alternatives considered: None; the terms are the owner's.
+- Approved by owner: yes (the terms). Nothing built under them is reviewed until the owner reads each milestone's decision entry and report.
