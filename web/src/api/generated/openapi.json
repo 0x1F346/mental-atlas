@@ -4514,7 +4514,8 @@
           "journal",
           "archive",
           "chat",
-          "check_in"
+          "check_in",
+          "test_data"
         ],
         "title": "SourceKind",
         "type": "string"

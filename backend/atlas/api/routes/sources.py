@@ -71,6 +71,8 @@ class SourceCreate(BaseModel):
         given = [self.text is not None, self.content_type is not None, self.test_data is not None]
         if sum(given) != 1:
             raise ValueError("give exactly one of text, content_type or test_data")
+        if (self.kind is SourceKind.TEST_DATA) != (self.test_data is not None):
+            raise ValueError("the kind test_data goes with test_data, and with nothing else")
         return self
 
 

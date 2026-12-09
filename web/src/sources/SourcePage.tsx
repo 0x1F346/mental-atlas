@@ -104,7 +104,7 @@ export default function SourcePage() {
     return { role: role ?? 'other', name: role ? ROLE_LABELS[role] : `Voice ${(entry?.index ?? 0) + 1}` }
   }
   // Test data has generated voices; there is nothing to listen to or swap.
-  const hasVoices = speakers.length > 1 && source.kind !== 'archive'
+  const hasVoices = speakers.length > 1 && source.kind !== 'test_data'
   const stages = source.stages ?? []
   const steps = (
     <ol className="steps">

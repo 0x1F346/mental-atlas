@@ -27,7 +27,7 @@ export async function removeTestSources(request: APIRequestContext) {
 
 type ReviewModes = Record<string, 'always' | 'off'>
 
-export const REVIEW_OFF: ReviewModes = { therapy_session: 'off', voice_note: 'off', journal: 'off', archive: 'off' }
+export const REVIEW_OFF: ReviewModes = { therapy_session: 'off', voice_note: 'off', journal: 'off', archive: 'off', test_data: 'off' }
 
 /** Set review per source kind for the seed user. Returns the modes it had, to put back. */
 export async function setReviewModes(request: APIRequestContext, modes: ReviewModes): Promise<ReviewModes> {

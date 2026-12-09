@@ -17,7 +17,7 @@ API = "/api/v1"
 EXAMPLE: dict[str, Any] = json.loads(
     (REPO_ROOT / "evals/fixtures/synthetic/test_data.example.json").read_text()
 )
-META = {"kind": "archive", "title": "Invented test data", "occurred_at": "2026-03-02T18:00:00Z"}
+META = {"kind": "test_data", "title": "Invented test data", "occurred_at": "2026-03-02T18:00:00Z"}
 
 
 def upload(client: TestClient, blob: dict[str, Any], title: str = "Invented test data") -> str:
@@ -216,3 +216,15 @@ def test_the_same_blob_twice_is_a_duplicate(signed_in: TestClient) -> None:
     first = upload(signed_in, {"feeling": ["dread"]})
     response = signed_in.post(f"{API}/sources", json={**META, "test_data": {"feeling": ["dread"]}})
     assert response.status_code == 409 and response.json()["error"]["source_id"] == first
+
+
+def test_test_data_is_its_own_kind_and_no_other_kind_carries_it(signed_in: TestClient) -> None:
+    source_id = upload(signed_in, {"feeling": ["dread"]})
+    stored = signed_in.get(f"{API}/sources/{source_id}").json()
+    assert stored["kind"] == "test_data"
+    as_archive = signed_in.post(
+        f"{API}/sources", json={**META, "kind": "archive", "test_data": {"feeling": ["calm"]}}
+    )
+    assert as_archive.status_code == 422
+    without_blob = signed_in.post(f"{API}/sources", json={**META, "text": "Some invented words."})
+    assert without_blob.status_code == 422

@@ -23,7 +23,13 @@ TEXT = (
     "I felt anxious before the meeting on Monday.\n\n"
     "My manager Dana said the project was late, and I thought I had failed."
 )
-OFF = {"therapy_session": "off", "voice_note": "off", "journal": "off", "archive": "off"}
+OFF = {
+    "therapy_session": "off",
+    "voice_note": "off",
+    "journal": "off",
+    "archive": "off",
+    "test_data": "off",
+}
 OPUS = {"statements": "claude-opus-5-5", "concepts": "claude-opus-5-5"}
 
 

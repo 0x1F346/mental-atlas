@@ -1427,3 +1427,13 @@ and their grants (F-17 to F-19); merged migrations (F-41, F-50, F-51); what a
 scorecard counts (F-26); the shape of the log (F-36); taste (F-22, F-34 in part,
 F-63); the hosting work (F-40, F-64); live mode without an embedder (F-53). Sixteen
 more were not reached.
+
+## D-102 (2026-12-09) M16: all inputs and bulk import
+
+- Context: The owner allowed work on Stage D before the Stage C gate opens, and asked for M16 T1 to T4 on the branch `m16-inputs`, against invented fixtures only, with no live or batch provider call unless asked first. The session's opening message left two template lines unfilled: the archive formats (T1) and whether a recording has a third voice (T4). They were treated as not answered, as in item 45.
+- **T3, the source kind `test_data`.** Vocabulary version 6 adds `test_data` to `source_kind` (proposed in D-055, approved in D-059). Migration 0027 widens the check constraint, moves every source that was `archive` with `metadata.test_data = true` to the new kind and removes the flag from it.
+  - Whether a source is test data is now read from its kind alone, no longer from the type of its stored file.
+  - `POST /sources` takes `test_data` only with the kind `test_data`, and that kind only with `test_data`. Before, a blob was accepted under any uploadable kind and stored as `archive`.
+  - Review: a kind that is not set is `always`. So that test data keeps behaving as it did, the migration copies a review setting the owner had chosen for `archive` to `test_data`. Settings shows the new kind in its list like any other.
+  - Not verified: the migration's two `UPDATE` statements have run only on empty test databases. No test holds a row of the old shape.
+- Approved by owner: the vocabulary value, yes (D-059). The rest is for the owner's review.

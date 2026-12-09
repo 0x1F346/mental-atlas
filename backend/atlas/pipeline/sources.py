@@ -145,13 +145,8 @@ def complete_upload(session: Session, source: Source, blobs: BlobStore, workdir:
     start(session, source)
 
 
-def is_test_data(session: Session, source: Source) -> bool:
-    mime = session.scalar(
-        select(MediaFile.mime_type).where(
-            MediaFile.source_id == source.id, MediaFile.role == "original"
-        )
-    )
-    return mime == TEST_DATA_MIME
+def is_test_data(source: Source) -> bool:
+    return source.kind == SourceKind.TEST_DATA.value
 
 
 def create_test_data_source(
@@ -171,13 +166,12 @@ def create_test_data_source(
     source, media = create_source(
         session,
         user_id,
-        kind=SourceKind.ARCHIVE,
+        kind=SourceKind.TEST_DATA,
         title=title,
         occurred_at=occurred_at,
         expected_names=[],
         mime_type=TEST_DATA_MIME,
     )
-    source.metadata_ = {"test_data": True}
     media.sha256, media.bytes = sha256, len(payload)
     blobs.put(media.storage_key, payload, TEST_DATA_MIME)
     start(session, source)
@@ -192,9 +186,7 @@ def start(session: Session, source: Source) -> None:
 def reprocess(session: Session, source: Source, stage: Stage, *, force: bool = False) -> None:
     """Run the pipeline again from `stage`: retract that stage and every later one first."""
     # Test data has no transcript to extract from: its concepts come from the import stage.
-    if stage in (Stage.SPEAKERS, Stage.STATEMENTS, Stage.CONCEPTS) and is_test_data(
-        session, source
-    ):
+    if stage in (Stage.SPEAKERS, Stage.STATEMENTS, Stage.CONCEPTS) and is_test_data(source):
         stage = Stage.IMPORT
     if source.kind == SourceKind.CHAT.value:
         # A conversation has no media and no speaker check: whatever stage is named, all

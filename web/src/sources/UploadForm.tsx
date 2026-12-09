@@ -13,7 +13,7 @@ import { useFileDrop } from './useFileDrop'
 type Kind = Source['kind']
 const FILE_KINDS: Kind[] = ['therapy_session', 'voice_note']
 type Mode = 'file' | 'text' | 'test'
-const MODE_KINDS: Record<Mode, Kind> = { file: 'therapy_session', text: 'journal', test: 'archive' }
+const MODE_KINDS: Record<Mode, Kind> = { file: 'therapy_session', text: 'journal', test: 'test_data' }
 const TEST_DATA_HINT = `{
   "person": [{ "name": "Dana", "life_area": "work" }],
   "feeling": ["dread", { "name": "shame", "status": "hypothesis" }],
