@@ -10,7 +10,7 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from sqlalchemy import DateTime, delete, func, literal, select, update
+from sqlalchemy import DateTime, delete, func, literal, or_, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db.live import all_rows
@@ -211,29 +211,60 @@ def retract_run(session: Session, run_id: uuid.UUID) -> Retraction:
     # Relationships first: deleting a node would take its relationships with it.
     edge_counts = _evidence_counts(session, EDGE, created_edges)
     dead_edges = {edge_id for edge_id in created_edges if not edge_counts.get(edge_id)}
+    # A concept another source's retraction left behind only because one of these
+    # relationships still hung from it: once the relationship goes, so does it.
+    leftover: set[uuid.UUID] = set()
     if dead_edges:
+        ends = {
+            node_id
+            for row in session.execute(
+                all_rows(
+                    select(Edge.from_node_id, Edge.to_node_id, Edge.context_event_id).where(
+                        Edge.id.in_(dead_edges)
+                    )
+                )
+            )
+            for node_id in row
+            if node_id is not None
+        }
+        leftover = set(
+            session.scalars(
+                all_rows(
+                    select(Node.id).where(
+                        Node.id.in_(ends),
+                        Node.state == RecordState.RETRACTED.value,
+                        Node.is_system.is_(False),
+                        # Only one whose own run is gone or retracted: a concept a
+                        # live run made is that run's to remove.
+                        or_(
+                            Node.run_id.is_(None),
+                            Node.run_id.in_(select(Run.id).where(Run.status == "retracted")),
+                        ),
+                    )
+                )
+            )
+        )
         session.execute(delete(Edge).where(Edge.id.in_(dead_edges)))
     _adopt(session, Edge, EDGE, created_edges - dead_edges)
 
-    node_counts = _evidence_counts(session, NODE, created_nodes)
+    candidates = created_nodes | leftover
+    node_counts = _evidence_counts(session, NODE, candidates)
     in_use = set(
         session.scalars(
-            all_rows(select(Edge.from_node_id).where(Edge.from_node_id.in_(created_nodes)))
+            all_rows(select(Edge.from_node_id).where(Edge.from_node_id.in_(candidates)))
         )
     ) | set(
-        session.scalars(all_rows(select(Edge.to_node_id).where(Edge.to_node_id.in_(created_nodes))))
+        session.scalars(all_rows(select(Edge.to_node_id).where(Edge.to_node_id.in_(candidates))))
     )
     in_use |= {
         node_id
         for node_id in session.scalars(
-            all_rows(select(Edge.context_event_id).where(Edge.context_event_id.in_(created_nodes)))
+            all_rows(select(Edge.context_event_id).where(Edge.context_event_id.in_(candidates)))
         )
         if node_id is not None
     }
     dead_nodes = {
-        node_id
-        for node_id in created_nodes
-        if not node_counts.get(node_id) and node_id not in in_use
+        node_id for node_id in candidates if not node_counts.get(node_id) and node_id not in in_use
     }
     if dead_nodes:
         session.execute(delete(Node).where(Node.id.in_(dead_nodes)))
