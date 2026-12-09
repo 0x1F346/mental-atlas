@@ -13,13 +13,14 @@ export const RETRY_DELAY_MS = 5000
  */
 class Autosaver<T> {
   save: (value: T) => Promise<void>
-  onState: (state: SaveState) => void = () => {}
+  onState: (state: SaveState) => void
   private pending: { value: T } | null = null
   private running: Promise<boolean> | null = null
   private timer: ReturnType<typeof setTimeout> | undefined
 
-  constructor(save: (value: T) => Promise<void>) {
+  constructor(save: (value: T) => Promise<void>, onState: (state: SaveState) => void) {
     this.save = save
+    this.onState = onState
   }
 
   change = (value: T) => {
@@ -89,10 +90,15 @@ export function useAutosave<T>(save: (value: T) => Promise<void>) {
     latest.current = save
   }, [save])
 
+  // Made when first needed, not in an effect: a change that arrives before the effects
+  // have run must still be saved.
+  const current = useCallback(() => {
+    saver.current ??= new Autosaver<T>((value) => latest.current(value), setState)
+    return saver.current
+  }, [])
+
   useEffect(() => {
-    const made = new Autosaver<T>((value) => latest.current(value))
-    made.onState = setState
-    saver.current = made
+    const made = current()
     const leave = () => void made.flush()
     window.addEventListener('pagehide', leave)
     return () => {
@@ -101,10 +107,10 @@ export function useAutosave<T>(save: (value: T) => Promise<void>) {
       made.stop()
       saver.current = null
     }
-  }, [])
+  }, [current])
 
-  const change = useCallback((value: T) => saver.current?.change(value), [])
-  const flush = useCallback(() => saver.current?.flush() ?? Promise.resolve(true), [])
+  const change = useCallback((value: T) => current().change(value), [current])
+  const flush = useCallback(() => current().flush(), [current])
   const drop = useCallback(() => saver.current?.drop(), [])
   return { state, change, flush, drop }
 }
