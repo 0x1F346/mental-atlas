@@ -319,6 +319,9 @@ def check(
         if found is None or not isinstance(said, str) or not said.strip():
             errors.append(BAD_NOTE)
             continue
+        # A note is kept, shown to the owner and read back to the model: its words
+        # get the same language check as the reply's own.
+        errors += language_errors(said)
         kind = note.get("kind")
         notes.append(
             Note(
