@@ -5,6 +5,7 @@ is answering and every write goes through the companion's permissions. Events ca
 the turn's text to the owner's own screen; nothing here logs content.
 """
 
+import dataclasses
 import queue
 import re
 import threading
@@ -254,6 +255,11 @@ def _grounded_reply(
             first_meeting=first_meeting,
             questions_left=questions_left,
             limits=lines,
+            may_raise=limits.may_raise,
+        )
+        # What he was shown that lies in a subject the owner has put off limits.
+        limits = dataclasses.replace(
+            limits, closed=topics.closed_items(session, context.handles.by_handle.values())
         )
         state, owner_text, owner_turn_id = conversation.state, owner_turn.text, owner_turn.id
 

@@ -16,15 +16,21 @@ That list and the block's wording are a draft by Claude Code, not reviewed by th
 import datetime
 import re
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, or_, select
 from sqlalchemy.orm import Session
 
+from atlas.companion import handles
 from atlas.companion.brief import AREA_NAMES
-from atlas.db.models import Node, TopicPreference
+from atlas.companion.handles import Item
+from atlas.db.models import Edge, Evidence, LifeArea, Node, TopicPreference
+from atlas.domain.generated.vocabulary import LifeArea as AreaKey
 from atlas.domain.generated.vocabulary import RecordState
-from atlas.graph.coverage import AREAS, AROUND, GROUPS, INNER
+from atlas.graph.coverage import AREAS, AROUND, GROUP_OF, GROUPS, INNER
+
+SELF_AREA = AreaKey.SELF.value
 
 VERSION = "off_limits_v1"
 NOT_NOW, NEVER, WELCOME = "not_now", "never", "welcome"
@@ -256,3 +262,72 @@ def block(session: Session, off: OffLimits | None = None) -> str | None:
     ]
     lines += [f"- {name}" for name in sorted(node_names(session, off.nodes).values())]
     return "\n".join([HEAD, *lines]) if lines else None
+
+
+def _closed_nodes(session: Session, node_ids: set[uuid.UUID], off: OffLimits) -> set[uuid.UUID]:
+    """The concepts among these that lie in a subject that is off limits: named one by
+    one, or drawn in a closed life area, or of a closed kind in its area."""
+    if not node_ids:
+        return set()
+    found = session.execute(
+        select(Node.id, Node.type, LifeArea.key, Node.also_in)
+        .outerjoin(LifeArea, LifeArea.id == Node.life_area_id)
+        .where(Node.id.in_(node_ids))
+    ).all()
+    closed: set[uuid.UUID] = set()
+    for node_id, node_type, home, also_in in found:
+        group = GROUP_OF.get(node_type)
+        areas = {home or SELF_AREA, *(also_in or [])}
+        if node_id in off.nodes or any(
+            area in off.areas or (group is not None and f"{area}.{group}" in off.topic_keys)
+            for area in areas
+        ):
+            closed.add(node_id)
+    return closed
+
+
+def closed_items(
+    session: Session, items: Iterable[Item], off: OffLimits | None = None
+) -> frozenset[uuid.UUID]:
+    """Which of the items shown to him touch a subject that is off limits: a concept in
+    it, a relationship with an end in it, a quote that is evidence for either."""
+    off = off if off is not None else off_limits(session)
+    if not off:
+        return frozenset()
+    shown = list(items)
+    nodes = {item.id for item in shown if item.kind == handles.NODE}
+    edges = {item.id for item in shown if item.kind == handles.EDGE}
+    statements = {item.id for item in shown if item.kind == handles.STATEMENT}
+    backs: dict[uuid.UUID, set[tuple[str, uuid.UUID]]] = {}
+    if statements:
+        for statement_id, kind, target_id in session.execute(
+            select(Evidence.statement_id, Evidence.target_kind, Evidence.target_id).where(
+                Evidence.statement_id.in_(statements)
+            )
+        ):
+            backs.setdefault(statement_id, set()).add((kind, target_id))
+    targets = {target for found in backs.values() for target in found}
+    all_edges = edges | {target_id for kind, target_id in targets if kind != handles.NODE}
+    ends: dict[uuid.UUID, tuple[uuid.UUID, uuid.UUID]] = {}
+    if all_edges:
+        for edge_id, from_id, to_id in session.execute(
+            select(Edge.id, Edge.from_node_id, Edge.to_node_id).where(Edge.id.in_(all_edges))
+        ):
+            ends[edge_id] = (from_id, to_id)
+    all_nodes = (
+        nodes
+        | {target_id for kind, target_id in targets if kind == handles.NODE}
+        | {end for pair in ends.values() for end in pair}
+    )
+    closed_nodes = _closed_nodes(session, all_nodes, off)
+    closed_edges = {edge_id for edge_id, pair in ends.items() if closed_nodes.intersection(pair)}
+    closed = (nodes & closed_nodes) | (edges & closed_edges)
+    closed |= {
+        statement_id
+        for statement_id, found in backs.items()
+        if any(
+            target_id in (closed_nodes if kind == handles.NODE else closed_edges)
+            for kind, target_id in found
+        )
+    }
+    return frozenset(closed)

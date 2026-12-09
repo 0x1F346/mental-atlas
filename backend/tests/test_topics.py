@@ -267,8 +267,11 @@ def test_not_now_in_the_owners_words_is_remembered_and_he_lets_it_go(
     rules = request.system[1].text
     assert topics.DECLINED_LINE.format(subject="Love") in rules
     assert off_block(request) == ["- Love"]
-    # In the same reply already, what he is offered leaves that part of life out.
-    assert block_of(request) == [
+    # He raised a subject in his last reply, so this one is offered none (section 8.5).
+    assert block_of(request) == []
+    # From the next reply on, what he is offered leaves that part of life out.
+    say(signed_in, conversation, "The day itself was fine.")
+    assert block_of(replies(providers)[2]) == [
         "- [Q1] Friendships: who and what is there. The atlas holds nothing here yet.",
         "- [Q2] Self: who and what is there. The atlas holds only a little here.",
     ]

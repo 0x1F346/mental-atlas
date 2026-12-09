@@ -223,13 +223,16 @@ def build_context(
     first_meeting: bool = False,
     questions_left: int | None = None,
     limits: Sequence[str] = (),
+    may_raise: bool = True,
 ) -> Context:
     """The blocks for one reply. The turns sent begin with one of the owner's, as the
     model expects; what Ljós said before the owner's first turn is given as a block.
     Without a session only the standing blocks and the turns are built.
 
     `questions_left` is how many more questions this conversation allows him, when it
-    has a limit. `limits` are further lines on what this one reply may do."""
+    has a limit. `limits` are further lines on what this one reply may do. With
+    `may_raise` false this reply may not bring up a subject of his own, so the
+    curiosity queue is not offered to him."""
     ordered = sorted(turns, key=lambda turn: turn.idx)
     opened = []
     for turn in ordered:
@@ -274,8 +277,10 @@ def build_context(
         closed = topics.block(session)
         if closed:
             system.append(TextBlock(closed))
-        # Only the curious state may use the queue (plan v2 section 8.6).
-        curious = curiosity.block(session, handles) if state == "curious" else None
+        # Only the curious state may use the queue (plan v2 section 8.6), and only in
+        # a reply that may raise a subject at all (section 8.5).
+        offer = state == "curious" and may_raise
+        curious = curiosity.block(session, handles) if offer else None
         if curious:
             system.append(TextBlock(curious))
         system.append(TextBlock(retrieved))

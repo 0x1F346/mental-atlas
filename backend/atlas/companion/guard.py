@@ -6,13 +6,17 @@ A reply is the model's structured answer. Code decides whether it may be said:
 - a reply that says something about the owner beyond this conversation cites something;
 - a reply resting on a hypothesis is worded as one;
 - a note's span is an exact piece of the owner's turn, by the check extraction uses;
-- no diagnostic language aimed at the owner, and no dosing or interaction advice.
+- no diagnostic language aimed at the owner, and no dosing or interaction advice;
+- the limits on what he asks of his own accord (plan v2 section 8.5): one question in a
+  reply, none about a new subject in quiet state, none two replies running, none past a
+  conversation's allowance, and none that rests on something the owner put off limits.
 
 Prompts ask for all of this; this module is the enforcement (rule 14). The word lists
 are a first draft and not reviewed by the owner (D-095).
 """
 
 import re
+import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -91,6 +95,7 @@ QUESTION_LIMIT = "question_when_none_is_allowed"
 MANY_QUESTIONS = "more_than_one_question"
 QUIET_QUESTION = "question_about_a_new_subject_in_quiet_state"
 SECOND_NEW_TOPIC = "new_subject_raised_in_two_replies_running"
+OFF_LIMITS = "new_subject_raised_about_something_off_limits"
 MANY_PLAYBACKS = "more_than_one_note_read_back"
 PLAYBACK_LIMIT = "no_more_notes_may_be_read_back"
 PLAYBACK_KIND = "note_read_back_is_not_a_belief_feeling_or_sensitive"
@@ -102,6 +107,7 @@ LISTENING_CODES = frozenset(
         MANY_QUESTIONS,
         QUIET_QUESTION,
         SECOND_NEW_TOPIC,
+        OFF_LIMITS,
         MANY_PLAYBACKS,
         PLAYBACK_LIMIT,
         PLAYBACK_KIND,
@@ -252,6 +258,15 @@ class Limits:
     playbacks_left: int = MAX_PLAYBACKS
     # His last message read a note back, so this reply may carry the owner's answer.
     awaiting_answer: bool = False
+    # The items shown to him that lie in a subject the owner has put off limits. He may
+    # follow the owner there; he may not raise a new subject that rests on one of them.
+    closed: frozenset[uuid.UUID] = frozenset()
+
+    @property
+    def may_raise(self) -> bool:
+        """Whether this reply may bring up a subject of his own at all. When it may
+        not, he is not offered the curiosity queue either (plan v2 section 8.5)."""
+        return self.may_ask and not self.quiet and not self.raised_new_topic
 
 
 def asks(text: str) -> bool:
@@ -326,6 +341,10 @@ def check(
     if not question:
         # The text decides whether anything was asked; the mark cannot say so alone.
         asked = None
+    elif asked is not None:
+        # A question from the queue is a subject he brings himself, whatever the model
+        # marked it as: every limit on a new subject binds it.
+        question = NEW_TOPIC
     if not limits.may_ask and question:
         errors.append(QUESTION_LIMIT)
     if text.count("?") > 1:
@@ -345,6 +364,8 @@ def check(
             errors.append(QUIET_HYPOTHESIS)
     if question == NEW_TOPIC and limits.raised_new_topic:
         errors.append(SECOND_NEW_TOPIC)
+    if question == NEW_TOPIC and any(item.id in limits.closed for item in cited):
+        errors.append(OFF_LIMITS)
     if errors:
         return list(dict.fromkeys(errors))
     answer = data.get("playback_answer")
