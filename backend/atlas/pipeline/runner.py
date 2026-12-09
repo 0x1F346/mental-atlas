@@ -15,7 +15,7 @@ from pathlib import Path
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from atlas.companion import brief
+from atlas.companion import brief, curiosity
 from atlas.db import atlas_store
 from atlas.db.live import with_trials
 from atlas.db.models import Job, ProviderCall, Run, Source, Trial
@@ -25,7 +25,7 @@ from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
-from atlas.pipeline.queue import ITEM_STAGE, READ_PAGE, REDATE, ClaimedJob
+from atlas.pipeline.queue import ITEM_STAGE, READ_PAGE, REDATE, REFRESH, ClaimedJob
 from atlas.pipeline.stages import (
     PIPELINE_VERSION,
     STATUS_DURING,
@@ -377,10 +377,18 @@ def _run_item_job(
             job = session.get(Job, claimed.job_id, with_for_update=True)
             if job is None or job.status != "running":
                 return
-            if job.payload.get("action") == REDATE:
+            if job.payload.get("action") == curiosity.PLAN_ACTION:
+                # The owner changed what he may ask about: only the queue is redone.
+                open_now = curiosity.plan(session, claimed.user_id, None)
+                job.payload = {**job.payload, "open": open_now}
+                action, kind = curiosity.PLAN_ACTION, "queue"
+            elif job.payload.get("action") == REDATE:
                 moved = atlas_store.redate_source(session, uuid.UUID(job.payload["source_id"]))
                 job.payload = {**job.payload, "moved": moved}
                 action, kind = REDATE, "source"
+            elif job.payload.get("action") == REFRESH:
+                # Nothing of its own to do: the rebuild below is the job.
+                action, kind = REFRESH, "companion"
             elif job.payload.get("action") == edits.PURGE:
                 counts = edits.purge(session)
                 job.payload = {**job.payload, "purged": counts}
@@ -389,8 +397,11 @@ def _run_item_job(
                 request = edits.Request.from_payload(job.payload)
                 edits.perform(session, request, providers.embedder)
                 action, kind = request.action.value, request.kind.value
-            # The owner changed the atlas: the page Ljós is given is written again.
-            brief.rebuild(session, claimed.user_id, None)
+            if action != curiosity.PLAN_ACTION:
+                # The owner changed the atlas: the page Ljós is given is written again,
+                # and so is what he may be curious about.
+                brief.rebuild(session, claimed.user_id, None)
+                curiosity.plan(session, claimed.user_id, None)
             job.status = "succeeded"
             job.error = None
             job.locked_at = job.locked_by = None

@@ -38,7 +38,7 @@ export default function MapSearch({ onResults, onSelect }: Props) {
           return
         }
         api
-          .GET('/api/v1/search', { params: { query: { q } } })
+          .POST('/api/v1/search', { body: { q } })
           .then((result) => {
             if (cancelled) return
             const found = unwrap(result)

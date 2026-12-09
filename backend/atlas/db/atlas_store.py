@@ -10,13 +10,14 @@ from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass, field
 
-from sqlalchemy import DateTime, delete, func, literal, select, update
+from sqlalchemy import DateTime, delete, func, insert, literal, or_, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db.live import all_rows
 from atlas.db.models import (
     Edge,
     Evidence,
+    ItemEdit,
     LifeArea,
     MediaFile,
     Node,
@@ -211,29 +212,60 @@ def retract_run(session: Session, run_id: uuid.UUID) -> Retraction:
     # Relationships first: deleting a node would take its relationships with it.
     edge_counts = _evidence_counts(session, EDGE, created_edges)
     dead_edges = {edge_id for edge_id in created_edges if not edge_counts.get(edge_id)}
+    # A concept another source's retraction left behind only because one of these
+    # relationships still hung from it: once the relationship goes, so does it.
+    leftover: set[uuid.UUID] = set()
     if dead_edges:
+        ends = {
+            node_id
+            for row in session.execute(
+                all_rows(
+                    select(Edge.from_node_id, Edge.to_node_id, Edge.context_event_id).where(
+                        Edge.id.in_(dead_edges)
+                    )
+                )
+            )
+            for node_id in row
+            if node_id is not None
+        }
+        leftover = set(
+            session.scalars(
+                all_rows(
+                    select(Node.id).where(
+                        Node.id.in_(ends),
+                        Node.state == RecordState.RETRACTED.value,
+                        Node.is_system.is_(False),
+                        # Only one whose own run is gone or retracted: a concept a
+                        # live run made is that run's to remove.
+                        or_(
+                            Node.run_id.is_(None),
+                            Node.run_id.in_(select(Run.id).where(Run.status == "retracted")),
+                        ),
+                    )
+                )
+            )
+        )
         session.execute(delete(Edge).where(Edge.id.in_(dead_edges)))
     _adopt(session, Edge, EDGE, created_edges - dead_edges)
 
-    node_counts = _evidence_counts(session, NODE, created_nodes)
+    candidates = created_nodes | leftover
+    node_counts = _evidence_counts(session, NODE, candidates)
     in_use = set(
         session.scalars(
-            all_rows(select(Edge.from_node_id).where(Edge.from_node_id.in_(created_nodes)))
+            all_rows(select(Edge.from_node_id).where(Edge.from_node_id.in_(candidates)))
         )
     ) | set(
-        session.scalars(all_rows(select(Edge.to_node_id).where(Edge.to_node_id.in_(created_nodes))))
+        session.scalars(all_rows(select(Edge.to_node_id).where(Edge.to_node_id.in_(candidates))))
     )
     in_use |= {
         node_id
         for node_id in session.scalars(
-            all_rows(select(Edge.context_event_id).where(Edge.context_event_id.in_(created_nodes)))
+            all_rows(select(Edge.context_event_id).where(Edge.context_event_id.in_(candidates)))
         )
         if node_id is not None
     }
     dead_nodes = {
-        node_id
-        for node_id in created_nodes
-        if not node_counts.get(node_id) and node_id not in in_use
+        node_id for node_id in candidates if not node_counts.get(node_id) and node_id not in in_use
     }
     if dead_nodes:
         session.execute(delete(Node).where(Node.id.in_(dead_nodes)))
@@ -297,10 +329,63 @@ def retract_source(session: Session, source_id: uuid.UUID) -> Retraction:
         )
         if key
     ]
+    _rehome_edit_log(session, source_id)
     session.execute(delete(Source).where(Source.id == source_id))
     session.flush()
     session.expire_all()
     return total
+
+
+def _rehome_edit_log(session: Session, source_id: uuid.UUID) -> None:
+    """Keep the owner's edit log of every concept and relationship that outlives the
+    source about to be deleted.
+
+    A log row hangs from the source whose run made the item, so that a reprocess can
+    put the owner's edits back and deleting the source removes its content (D-065).
+    An item other sources still support has by now been handed to one of their runs;
+    its log follows it there, or hangs from no source when no run holds the item.
+    The log is append only and the application may not update it, so each row is
+    written again as it was, under the same id, in place of the old one. The log of
+    an item that went with the source is left to go with it.
+    """
+    for kind, model in ((NODE, Node), (EDGE, Edge)):
+        entries = session.scalars(
+            select(ItemEdit).where(ItemEdit.source_id == source_id, ItemEdit.target_kind == kind)
+        ).all()
+        if not entries:
+            continue
+        homes = {
+            item_id: None if home == source_id else home
+            for item_id, home in session.execute(
+                all_rows(
+                    select(model.id, Run.source_id)
+                    .outerjoin(Run, Run.id == model.run_id)
+                    .where(model.id.in_({entry.target_id for entry in entries}))
+                )
+            )
+        }
+        kept = [
+            {
+                "id": entry.id,
+                "user_id": entry.user_id,
+                "created_at": entry.created_at,
+                "target_kind": entry.target_kind,
+                "target_id": entry.target_id,
+                "source_id": homes[entry.target_id],
+                "fingerprint": entry.fingerprint,
+                "action": entry.action,
+                "before": entry.before,
+                "after": entry.after,
+                "reason": entry.reason,
+                "edited_at": entry.edited_at,
+            }
+            for entry in entries
+            if entry.target_id in homes
+        ]
+        if not kept:
+            continue
+        session.execute(delete(ItemEdit).where(ItemEdit.id.in_([row["id"] for row in kept])))
+        session.execute(insert(ItemEdit), kept)
 
 
 def redate_source(session: Session, source_id: uuid.UUID) -> int:

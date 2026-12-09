@@ -19,7 +19,7 @@ from atlas.db import atlas_store
 from atlas.db.live import with_trials
 from atlas.db.models import Node, ProviderCall, Run, Segment, Source, Trial
 from atlas.domain import costs
-from atlas.domain.generated.vocabulary import SourceStatus
+from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.domain.text import normalize_name
 from atlas.pipeline import models as model_choice
 from atlas.pipeline import queue
@@ -321,6 +321,21 @@ def promote(session: Session, settings: Settings, source: Source, trial: Trial) 
             "Run the trial again.",
         )
 
+    # A conversation is committed in batches of segments. The trial read every segment
+    # there was, and its copies must say so: with no range, nothing would count as
+    # committed and the next batch would start again from the first turn.
+    batch: tuple[int, int] | None = None
+    if source.kind == SourceKind.CHAT.value:
+        calls = statements_run.raw_output.get("calls", [])
+        read = max((int(call["window"][1]) for call in calls), default=0)
+        last = session.scalar(select(func.max(Segment.idx)).where(Segment.source_id == source.id))
+        if last is None or read != int(last) + 1:
+            raise TrialRefused(
+                "source_changed",
+                "This conversation has gone on since the trial ran. Run the trial again.",
+            )
+        batch = (0, int(last))
+
     queue.cancel_pending(session, source.id)
     later = STAGE_ORDER[STAGE_ORDER.index(Stage.STATEMENTS) :]
     for run_id in session.scalars(
@@ -350,6 +365,8 @@ def promote(session: Session, settings: Settings, source: Source, trial: Trial) 
             # The calls were paid for by the trial; the copy says where it came from.
             usage={**(run.usage or {}), "from_trial": str(trial.id)},
             finished_at=func.now(),
+            segment_from=batch[0] if batch else None,
+            segment_to=batch[1] if batch else None,
         )
         session.add(copy)
         session.flush()
@@ -367,6 +384,7 @@ def promote(session: Session, settings: Settings, source: Source, trial: Trial) 
         carry_forward(session, source, copies[Stage.CONCEPTS], drafts, proposal)
         source.status = SourceStatus.NEEDS_REVIEW.value
     else:
-        queue.enqueue(session, source.user_id, source.id, Stage.COMMIT)
+        payload = queue.batch_payload(*batch) if batch else None
+        queue.enqueue(session, source.user_id, source.id, Stage.COMMIT, payload=payload)
         source.status = STATUS_DURING[Stage.COMMIT].value
     session.flush()

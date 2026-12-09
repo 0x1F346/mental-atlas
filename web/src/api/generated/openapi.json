@@ -12,6 +12,90 @@
         "title": "Action",
         "type": "string"
       },
+      "AreaTopic": {
+        "properties": {
+          "key": {
+            "$ref": "#/components/schemas/LifeArea"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "origin": {
+            "anyOf": [
+              {
+                "enum": [
+                  "settings",
+                  "conversation"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Origin"
+          },
+          "preference": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_now",
+                  "never",
+                  "welcome"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preference"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "key",
+          "name"
+        ],
+        "title": "AreaTopic",
+        "type": "object"
+      },
+      "AskedOut": {
+        "description": "The part of the owner's life a reply asked about, from the curiosity queue.",
+        "properties": {
+          "declined": {
+            "default": false,
+            "title": "Declined",
+            "type": "boolean"
+          },
+          "life_area": {
+            "title": "Life Area",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "life_area",
+          "name"
+        ],
+        "title": "AskedOut",
+        "type": "object"
+      },
       "CheckInCreate": {
         "properties": {
           "at": {
@@ -2825,6 +2909,66 @@
         "title": "NoticedBy",
         "type": "string"
       },
+      "OtherTopic": {
+        "description": "A preference for one concept or one topic of the queue.",
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "settings",
+              "conversation"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "preference": {
+            "enum": [
+              "not_now",
+              "never",
+              "welcome"
+            ],
+            "title": "Preference",
+            "type": "string"
+          },
+          "scope": {
+            "enum": [
+              "life_area",
+              "node",
+              "topic_key"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "scope",
+          "target",
+          "label",
+          "preference",
+          "origin"
+        ],
+        "title": "OtherTopic",
+        "type": "object"
+      },
       "PlanSections": {
         "properties": {
           "crisis_lines": {
@@ -2876,6 +3020,7 @@
           "kind": {
             "enum": [
               "thread",
+              "curiosity",
               "open"
             ],
             "title": "Kind",
@@ -4110,6 +4255,20 @@
         "title": "SearchHit",
         "type": "object"
       },
+      "SearchIn": {
+        "properties": {
+          "q": {
+            "maxLength": 200,
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "title": "SearchIn",
+        "type": "object"
+      },
       "SegmentOut": {
         "properties": {
           "end_char": {
@@ -4912,6 +5071,92 @@
         "title": "Status",
         "type": "string"
       },
+      "TopicIn": {
+        "properties": {
+          "origin": {
+            "default": "settings",
+            "enum": [
+              "settings",
+              "conversation"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "preference": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_now",
+                  "never",
+                  "welcome"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preference"
+          },
+          "scope": {
+            "enum": [
+              "life_area",
+              "node",
+              "topic_key"
+            ],
+            "title": "Scope",
+            "type": "string"
+          },
+          "target": {
+            "maxLength": 80,
+            "title": "Target",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "scope",
+          "target",
+          "preference"
+        ],
+        "title": "TopicIn",
+        "type": "object"
+      },
+      "TopicsOut": {
+        "properties": {
+          "areas": {
+            "items": {
+              "$ref": "#/components/schemas/AreaTopic"
+            },
+            "title": "Areas",
+            "type": "array"
+          },
+          "others": {
+            "items": {
+              "$ref": "#/components/schemas/OtherTopic"
+            },
+            "title": "Others",
+            "type": "array"
+          }
+        },
+        "required": [
+          "areas",
+          "others"
+        ],
+        "title": "TopicsOut",
+        "type": "object"
+      },
       "TranscriptOut": {
         "properties": {
           "removed_turns": {
@@ -5213,6 +5458,17 @@
             ],
             "title": "Code"
           },
+          "not_now": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Not Now"
+          },
           "state": {
             "anyOf": [
               {
@@ -5284,6 +5540,16 @@
       },
       "TurnOut": {
         "properties": {
+          "asked": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AskedOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "cited": {
             "items": {
               "$ref": "#/components/schemas/CitedOut"
@@ -6998,20 +7264,19 @@
       }
     },
     "/api/v1/search": {
-      "get": {
-        "description": "Find concepts on the map by their name, other names or description.\n\nEvery word asked for must appear in the same field. Plain text matching over the\ngraph already in memory: no model or embedding call is made.",
-        "operationId": "search_api_v1_search_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "q",
-            "required": true,
-            "schema": {
-              "title": "Q",
-              "type": "string"
+      "post": {
+        "description": "Find concepts on the map by their name, other names or description.\n\nEvery word asked for must appear in the same field. Plain text matching over the\ngraph already in memory: no model or embedding call is made.\n\nThe words travel in the request's body, not its address: an address is printed by\nthe server's access log and kept by whatever stands in front of it (rule 9).",
+        "operationId": "search_api_v1_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchIn"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -7020,7 +7285,7 @@
                   "items": {
                     "$ref": "#/components/schemas/SearchHit"
                   },
-                  "title": "Response Search Api V1 Search Get",
+                  "title": "Response Search Api V1 Search Post",
                   "type": "array"
                 }
               }
@@ -7919,6 +8184,76 @@
         "summary": "Review Statement",
         "tags": [
           "noted"
+        ]
+      }
+    },
+    "/api/v1/topics": {
+      "get": {
+        "operationId": "get_topics_api_v1_topics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Topics",
+        "tags": [
+          "topics"
+        ]
+      },
+      "put": {
+        "operationId": "put_topic_api_v1_topics_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TopicIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopicsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Put Topic",
+        "tags": [
+          "topics"
         ]
       }
     },

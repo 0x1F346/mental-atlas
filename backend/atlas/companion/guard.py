@@ -6,13 +6,17 @@ A reply is the model's structured answer. Code decides whether it may be said:
 - a reply that says something about the owner beyond this conversation cites something;
 - a reply resting on a hypothesis is worded as one;
 - a note's span is an exact piece of the owner's turn, by the check extraction uses;
-- no diagnostic language aimed at the owner, and no dosing or interaction advice.
+- no diagnostic language aimed at the owner, and no dosing or interaction advice;
+- the limits on what he asks of his own accord (plan v2 section 8.5): one question in a
+  reply, none about a new subject in quiet state, none two replies running, none past a
+  conversation's allowance, and none that rests on something the owner put off limits.
 
 Prompts ask for all of this; this module is the enforcement (rule 14). The word lists
 are a first draft and not reviewed by the owner (D-095).
 """
 
 import re
+import uuid
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -20,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.companion import handles as handle_kinds
-from atlas.companion.handles import EDGE, NODE, STATEMENT, Handles, Item
+from atlas.companion.handles import EDGE, NODE, QUESTION, STATEMENT, Handles, Item
 from atlas.db.models import CheckIn, Edge, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
 from atlas.pipeline.quotes import locate_quote
@@ -44,6 +48,7 @@ REPLY_SCHEMA: dict[str, Any] = {
         "cited",
         "notes",
         "question",
+        "asked",
         "playback_answer",
         "proposed_state",
         "natural_break",
@@ -67,6 +72,8 @@ REPLY_SCHEMA: dict[str, Any] = {
             },
         },
         "question": {"type": "string", "enum": ["none", FOLLOW, NEW_TOPIC]},
+        # `none`, or the handle of the curiosity candidate the question takes up.
+        "asked": {"type": "string"},
         "playback_answer": {"type": "string", "enum": ["none", "confirmed", "wrong", "unclear"]},
         "proposed_state": {"type": "string", "enum": ["same", *STATES]},
         "natural_break": {"type": "boolean"},
@@ -83,10 +90,12 @@ NOT_HEDGED = "hypothesis_not_worded_as_a_guess"
 BAD_NOTE = "note_span_not_in_owner_turn"
 DIAGNOSIS = "diagnostic_language"
 DOSING = "dosing_or_interaction_advice"
+UNKNOWN_ASKED = "asked_names_a_question_that_was_not_offered"
 QUESTION_LIMIT = "question_when_none_is_allowed"
 MANY_QUESTIONS = "more_than_one_question"
 QUIET_QUESTION = "question_about_a_new_subject_in_quiet_state"
 SECOND_NEW_TOPIC = "new_subject_raised_in_two_replies_running"
+OFF_LIMITS = "new_subject_raised_about_something_off_limits"
 MANY_PLAYBACKS = "more_than_one_note_read_back"
 PLAYBACK_LIMIT = "no_more_notes_may_be_read_back"
 PLAYBACK_KIND = "note_read_back_is_not_a_belief_feeling_or_sensitive"
@@ -98,14 +107,16 @@ LISTENING_CODES = frozenset(
         MANY_QUESTIONS,
         QUIET_QUESTION,
         SECOND_NEW_TOPIC,
+        OFF_LIMITS,
         MANY_PLAYBACKS,
         PLAYBACK_LIMIT,
         PLAYBACK_KIND,
         QUIET_HYPOTHESIS,
+        UNKNOWN_ASKED,
     }
 )
 
-_HANDLE = re.compile(r"\[(?:N|R|S|C)\d+\]")
+_HANDLE = re.compile(r"\[(?:N|R|S|C|Q)\d+\]")
 _HEDGE = re.compile(
     r"\b(might|may|maybe|perhaps|possibly|could|seems?|seemed|wonder|guess|not sure|"
     r"i think|it looks like|sounds like|if i have (?:this|that|it) right|as if)\b",
@@ -206,6 +217,8 @@ class Reply:
     playback_answer: str | None = None
     # The state the model proposes; code decides whether to take it.
     proposed_state: str | None = None
+    # The curiosity candidate the reply's question takes up, if any.
+    asked: Item | None = None
 
 
 def hedged(text: str) -> bool:
@@ -245,6 +258,15 @@ class Limits:
     playbacks_left: int = MAX_PLAYBACKS
     # His last message read a note back, so this reply may carry the owner's answer.
     awaiting_answer: bool = False
+    # The items shown to him that lie in a subject the owner has put off limits. He may
+    # follow the owner there; he may not raise a new subject that rests on one of them.
+    closed: frozenset[uuid.UUID] = frozenset()
+
+    @property
+    def may_raise(self) -> bool:
+        """Whether this reply may bring up a subject of his own at all. When it may
+        not, he is not offered the curiosity queue either (plan v2 section 8.5)."""
+        return self.may_ask and not self.quiet and not self.raised_new_topic
 
 
 def asks(text: str) -> bool:
@@ -277,7 +299,8 @@ def check(
     raw = data.get("cited") or []
     for handle in raw if isinstance(raw, list) else [None]:
         item = handles.get(handle) if isinstance(handle, str) else None
-        if item is None:
+        # A curiosity candidate is a subject, not something known: it backs no claim.
+        if item is None or item.kind == QUESTION:
             errors.append(UNKNOWN_CITATION)
         elif item not in cited:
             cited.append(item)
@@ -296,6 +319,9 @@ def check(
         if found is None or not isinstance(said, str) or not said.strip():
             errors.append(BAD_NOTE)
             continue
+        # A note is kept, shown to the owner and read back to the model: its words
+        # get the same language check as the reply's own.
+        errors += language_errors(said)
         kind = note.get("kind")
         notes.append(
             Note(
@@ -309,6 +335,19 @@ def check(
 
     errors += language_errors(text)
     question = question_kind(text, data.get("question"))
+    asked: Item | None = None
+    named = data.get("asked")
+    if isinstance(named, str) and named.strip().lower() not in ("", "none"):
+        asked = handles.get(named)
+        if asked is None or asked.kind != QUESTION:
+            errors.append(UNKNOWN_ASKED)
+    if not question:
+        # The text decides whether anything was asked; the mark cannot say so alone.
+        asked = None
+    elif asked is not None:
+        # A question from the queue is a subject he brings himself, whatever the model
+        # marked it as: every limit on a new subject binds it.
+        question = NEW_TOPIC
     if not limits.may_ask and question:
         errors.append(QUESTION_LIMIT)
     if text.count("?") > 1:
@@ -328,6 +367,8 @@ def check(
             errors.append(QUIET_HYPOTHESIS)
     if question == NEW_TOPIC and limits.raised_new_topic:
         errors.append(SECOND_NEW_TOPIC)
+    if question == NEW_TOPIC and any(item.id in limits.closed for item in cited):
+        errors.append(OFF_LIMITS)
     if errors:
         return list(dict.fromkeys(errors))
     answer = data.get("playback_answer")
@@ -341,6 +382,7 @@ def check(
         question,
         answer if limits.awaiting_answer and answer in ("confirmed", "wrong") else None,
         proposed if proposed in STATES else None,
+        asked,
     )
 
 

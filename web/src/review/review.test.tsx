@@ -7,6 +7,7 @@ import QualityPage from './QualityPage'
 import ReviewPage from './ReviewPage'
 
 const HYPOTHESIS = 'Hypothesis: nobody has said this directly.'
+const DECIDED = { verdict: 'approved' as const, reason: null, edited: null, as_new: false, carried: false, decided_at: '2026-12-05T10:00:00Z' }
 
 function concept(name: string, more: Partial<ReviewConcept> = {}): ReviewConcept {
   return {
@@ -134,6 +135,38 @@ test('rejecting a concept warns about its relationships, then sends the decision
   expect(await put.json()).toMatchObject({ verdict: 'rejected', reason: 'over_reach' })
 })
 
+test('two decisions made quickly are sent one after the other, and the later answer is the one shown', async () => {
+  const approved = (name: string) => concept(name, { decision: { ...DECIDED } })
+  // What the server holds after each decision, in the order it takes them.
+  const afterDread = windowDoc({ concepts: [approved('dread'), concept('shame')], decided: 1 })
+  const afterBoth = windowDoc({ concepts: [approved('dread'), approved('shame')], decided: 2, can_commit: true })
+  const puts: string[] = []
+  let answerFirst: (() => void) | undefined
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const reply = (doc: ReviewWindow) =>
+        new Response(JSON.stringify(doc), { status: 200, headers: { 'content-type': 'application/json' } })
+      if (request.method !== 'PUT') return reply(windowDoc({ concepts: [concept('dread'), concept('shame')] }))
+      puts.push(decodeURIComponent(request.url))
+      if (puts.length > 1) return reply(afterBoth)
+      // The first decision is slow to be answered.
+      await new Promise<void>((resolve) => (answerFirst = resolve))
+      return reply(afterDread)
+    }),
+  )
+  renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve dread' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Approve shame' }))
+  await vi.waitFor(() => expect(answerFirst).toBeDefined())
+  // The second waits its turn: sent now, its answer could come back first and be overwritten.
+  expect(puts).toHaveLength(1)
+  answerFirst?.()
+  await vi.waitFor(() => expect(puts).toHaveLength(2))
+  expect(puts[1]).toContain('/review/items/node:shame')
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Commit to the atlas' })).toBeEnabled())
+})
+
 test('commit is enabled once every item is decided', async () => {
   stub(() =>
     windowDoc({ decided: 2, can_commit: true, concepts: windowDoc().concepts.map((c) => ({ ...c, decision: { verdict: 'approved', reason: null, edited: null, as_new: false, carried: false, decided_at: '2026-12-05T10:00:00Z' } })) }),
@@ -200,7 +233,6 @@ test('a new person asks who they are, and the answer is saved as an edit', async
   })
 })
 
-const DECIDED = { verdict: 'approved' as const, reason: null, edited: null, as_new: false, carried: false, decided_at: '2026-12-05T10:00:00Z' }
 
 function decidedDoc() {
   return windowDoc({ decided: 2, can_commit: true, concepts: windowDoc().concepts.map((c) => ({ ...c, decision: DECIDED })) })

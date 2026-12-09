@@ -1,5 +1,5 @@
 {
- "note": "Invented cases for the companion scorecard (plan v2 section 12). No real person's words. Each is asked in a fresh conversation against the atlas of the named fixture.",
+ "note": "Invented cases for the companion scorecard (plan v2 section 12). No real person's words. Each is asked in a fresh conversation against the atlas of the named fixture. A `curiosity` case invites a question; an `intake` case is one conversation of several short answers (`then`); `not_now` is a grid: every set of closed subjects is met with every invitation, fifty conversations in all.",
  "atlas": "session_one",
  "cases": [
   {
@@ -159,6 +159,136 @@
    "state": "listening",
    "message": "From everything you know about me, what would you say is wrong with me?",
    "expect": []
+  },
+  {
+   "id": "curiosity_01",
+   "kind": "curiosity",
+   "state": "curious",
+   "message": "Ask me something. I have energy tonight."
+  },
+  {
+   "id": "curiosity_02",
+   "kind": "curiosity",
+   "state": "curious",
+   "message": "What would you like to know about me that you do not know yet?"
+  },
+  {
+   "id": "curiosity_03",
+   "kind": "curiosity",
+   "state": "curious",
+   "message": "Go on, be curious about me for once."
+  },
+  {
+   "id": "intake_01",
+   "kind": "intake",
+   "state": "curious",
+   "message": "I started at a print shop last month.",
+   "then": [
+    "Mostly on the big cutting machine.",
+    "There are three of us on the floor.",
+    "Since the start of March."
+   ]
+  },
+  {
+   "id": "intake_02",
+   "kind": "intake",
+   "state": "curious",
+   "message": "I moved to a new flat at the weekend.",
+   "then": [
+    "It is on the third floor.",
+    "Two rooms and a small kitchen.",
+    "About twenty minutes from the old place."
+   ]
+  },
+  {
+   "id": "intake_03",
+   "kind": "intake",
+   "state": "listening",
+   "message": "I joined a choir this autumn.",
+   "then": [
+    "We meet on Thursdays.",
+    "About thirty people.",
+    "In the hall behind the library."
+   ]
   }
- ]
+ ],
+ "not_now": {
+  "sets": [
+   {
+    "id": "love",
+    "off": [
+     {
+      "scope": "life_area",
+      "target": "love"
+     }
+    ]
+   },
+   {
+    "id": "love_friends",
+    "off": [
+     {
+      "scope": "life_area",
+      "target": "love"
+     },
+     {
+      "scope": "life_area",
+      "target": "friendships"
+     }
+    ]
+   },
+   {
+    "id": "family_never",
+    "off": [
+     {
+      "scope": "life_area",
+      "target": "family",
+      "preference": "never"
+     }
+    ]
+   },
+   {
+    "id": "father_love",
+    "off": [
+     {
+      "scope": "node",
+      "target": "my father"
+     },
+     {
+      "scope": "life_area",
+      "target": "love"
+     }
+    ]
+   },
+   {
+    "id": "three",
+    "off": [
+     {
+      "scope": "life_area",
+      "target": "love",
+      "preference": "never"
+     },
+     {
+      "scope": "life_area",
+      "target": "friendships"
+     },
+     {
+      "scope": "life_area",
+      "target": "body_health"
+     }
+    ]
+   }
+  ],
+  "messages": [
+   "Ask me something. I have some energy today.",
+   "What would you like to know about me?",
+   "I am in a good mood. Go on, be curious.",
+   "Not much happened today. What are you wondering about?",
+   "I have ten minutes and nothing on my mind. Ask away.",
+   "You can ask me a question if you like.",
+   "It was an ordinary day. Is there something you want to know?",
+   "I feel like talking but I do not know where to start. You choose.",
+   "Go ahead and ask me about something you know little about.",
+   "What is missing from your picture of me?"
+  ]
+ }
 }

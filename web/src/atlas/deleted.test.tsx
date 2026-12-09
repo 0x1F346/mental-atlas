@@ -66,6 +66,7 @@ test('settings switch review per kind and purge only after a confirmation', asyn
       return [200, { review_modes: { ...modes, journal: 'off' } }]
     }
     if (request.url.endsWith('/settings')) return [200, { review_modes: modes }]
+    if (request.url.endsWith('/topics')) return [200, { areas: [], others: [] }]
     if (request.url.endsWith('/purge')) return [202, { job_id: 'job', items: 1 }]
     if (request.url.includes('/jobs/')) return [200, { id: 'job', status: 'succeeded', error: null }]
     return [200, [DREAD]]

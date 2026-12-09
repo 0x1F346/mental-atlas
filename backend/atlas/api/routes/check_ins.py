@@ -9,7 +9,7 @@ import uuid
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import func, select
 
 from atlas.api.deps import AuthDep, DbDep
@@ -99,8 +99,8 @@ def create_check_in(
 @router.get("/check-ins")
 def list_check_ins(
     db: DbDep,
-    since: datetime.datetime | None = None,
-    until: datetime.datetime | None = None,
+    since: AwareDatetime | None = None,
+    until: AwareDatetime | None = None,
     limit: Annotated[int, Query(ge=1, le=1000)] = 200,
 ) -> CheckInList:
     rows = check_ins.listing(db, since=since, until=until, limit=limit)

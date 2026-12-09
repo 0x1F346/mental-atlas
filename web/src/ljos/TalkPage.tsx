@@ -11,6 +11,9 @@ import { readEvents } from './stream'
 
 const REVIEW_POLL_MS = 10_000
 const FAILED = 'That did not go through. What you wrote is still in the box.'
+// The message was taken and the reply did not arrive: the box is empty by then, and
+// writing the same words again would make a second turn. Draft wording.
+const NO_REPLY = 'Your message was kept, but the reply did not reach this page. Open the conversation again in a moment.'
 // When a cited check-in was made, in the owner's own time.
 const checkInTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
@@ -32,6 +35,8 @@ export default function TalkPage() {
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // "Not now" for a part of life, just said by the button or in the owner's own words.
+  const [notNow, setNotNow] = useState<string | null>(null)
   // The return greeting, shown before the owner has written anything.
   const [greeting, setGreeting] = useState<Greeting | null>(null)
   // `?opening=catch_up` or `pick_up`: the owner's answer to the choice after a long gap.
@@ -151,10 +156,26 @@ export default function TalkPage() {
     return () => window.clearInterval(timer)
   }, [id, waiting, onMap, hasTurns])
 
+  // After a reply that never arrived the page shows what the server holds: the
+  // owner's turn is there even if its event was lost with the stream.
+  const reread = useCallback(async (id: string) => {
+    try {
+      const stored = unwrap(
+        await api.GET('/api/v1/conversations/{conversation_id}', { params: { path: { conversation_id: id } } }),
+      )
+      setTurns(stored.turns)
+    } catch {
+      // The page keeps what it has.
+    }
+  }, [])
+
   const send = useCallback(
     async (text: string) => {
       setBusy(true)
       setError(null)
+      // The conversation the message was stored in, once the server has taken it.
+      let kept: string | null = null
+      let answered = false
       try {
         let current = conversation
         if (!current) {
@@ -177,6 +198,7 @@ export default function TalkPage() {
           return
         }
         setDraft('')
+        kept = current.id
         for await (const event of readEvents(result.data as ReadableStream<Uint8Array>)) {
           if (event.type === 'owner_turn' && event.turn) {
             const said = event.turn
@@ -187,23 +209,37 @@ export default function TalkPage() {
           } else if (event.type === 'failed') {
             // What was written so far is not kept; the stored turn that follows is.
             setWriting('')
+            // He gave way to something the owner said after this: that turn's reply answers both.
+            if (event.code === 'superseded') answered = true
           } else if (event.type === 'ljos_turn' && event.turn) {
             const said = event.turn
             const state = event.state
-            setTurns((before) => [...before, said])
+            const declined = event.not_now
+            answered = true
+            // He took the owner's words as "not now": the question says so, and so does the page.
+            setTurns((before) => [
+              ...before.map((turn) =>
+                declined && turn.asked?.name === declined ? { ...turn, asked: { ...turn.asked, declined: true } } : turn,
+              ),
+              said,
+            ])
+            if (declined) setNotNow(declined)
             setWriting(null)
             // A hard turn moves him to quiet; the page follows what the server decided.
             if (state) setConversation((before) => before && { ...before, state })
           }
         }
+        // A stream that ends without his turn is a reply that never came.
+        if (!answered) setError(NO_REPLY)
       } catch {
-        setError(FAILED)
+        setError(kept ? NO_REPLY : FAILED)
       } finally {
         setWriting(null)
         setBusy(false)
+        if (kept && !answered) void reread(kept)
       }
     },
-    [conversation, navigate],
+    [conversation, navigate, reread],
   )
 
   function submit(event: FormEvent) {
@@ -236,6 +272,26 @@ export default function TalkPage() {
     }
   }
 
+  // The button under a question from his queue: not now, for that part of life.
+  async function declineTopic(lifeArea: string, name: string) {
+    setError(null)
+    try {
+      unwrap(
+        await api.PUT('/api/v1/topics', {
+          body: { scope: 'life_area', target: lifeArea, preference: 'not_now', origin: 'conversation' },
+        }),
+      )
+      setTurns((before) =>
+        before.map((turn) =>
+          turn.asked?.life_area === lifeArea ? { ...turn, asked: { ...turn.asked, declined: true } } : turn,
+        ),
+      )
+      setNotNow(name)
+    } catch {
+      setError('Could not save that. Nothing was changed.')
+    }
+  }
+
   const ended = conversation?.ended_at != null
   // In the first meeting the way to the review window is under his own words.
   const handedOver = turns.some((turn) => turn.handover)
@@ -252,6 +308,9 @@ export default function TalkPage() {
             type="button"
             className="quiet small"
             aria-expanded={checkingIn}
+            // Not while the page is still loading: the greeting and the turns arrive
+            // above the form and would move it under the owner's finger.
+            disabled={loading}
             onClick={() => {
               setCheckedIn(false)
               setCheckingIn((open) => !open)
@@ -292,6 +351,17 @@ export default function TalkPage() {
                   </li>
                 ))}
               </ul>
+            )}
+            {turn.asked && !turn.asked.declined && (
+              <button
+                type="button"
+                className="quiet small turn-not-now"
+                onClick={() => {
+                  if (turn.asked) void declineTopic(turn.asked.life_area, turn.asked.name)
+                }}
+              >
+                Not now
+              </button>
             )}
             {(turn.script === 'crisis' || turn.script === 'crisis_followup') && <PlanContacts />}
             {turn.offers_plan && turn.script !== 'crisis' && turn.script !== 'crisis_followup' && (
@@ -357,6 +427,13 @@ export default function TalkPage() {
       {checkedIn && (
         <p className="talk-checked-in" role="status">
           Checked in.
+        </p>
+      )}
+
+      {notNow && (
+        <p className="talk-checked-in" role="status">
+          Noted: not now for {notNow}. Ljós will not bring it up himself. You can change this in{' '}
+          <Link to="/settings">Settings</Link>.
         </p>
       )}
 

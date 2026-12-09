@@ -5,7 +5,7 @@ import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -274,14 +274,21 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
     )
 
 
-@router.get("/search")
-def search(q: str, db: DbDep, graph: GraphDep) -> list[SearchHit]:
+class SearchIn(BaseModel):
+    q: str = Field(max_length=200)
+
+
+@router.post("/search")
+def search(body: SearchIn, db: DbDep, graph: GraphDep) -> list[SearchHit]:
     """Find concepts on the map by their name, other names or description.
 
     Every word asked for must appear in the same field. Plain text matching over the
     graph already in memory: no model or embedding call is made.
+
+    The words travel in the request's body, not its address: an address is printed by
+    the server's access log and kept by whatever stands in front of it (rule 9).
     """
-    words = q.casefold().split()
+    words = body.q.casefold().split()
     if not words:
         return []
     on_map = {node.id: node for node in graph.nodes() if node.type != NodeType.UNSORTED.value}

@@ -631,16 +631,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Search
          * @description Find concepts on the map by their name, other names or description.
          *
          *     Every word asked for must appear in the same field. Plain text matching over the
          *     graph already in memory: no model or embedding call is made.
+         *
+         *     The words travel in the request's body, not its address: an address is printed by
+         *     the server's access log and kept by whatever stands in front of it (rule 9).
          */
-        get: operations["search_api_v1_search_get"];
-        put?: never;
-        post?: never;
+        post: operations["search_api_v1_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -923,6 +926,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/topics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Topics */
+        get: operations["get_topics_api_v1_topics_get"];
+        /** Put Topic */
+        put: operations["put_topic_api_v1_topics_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/trials/compare": {
         parameters: {
             query?: never;
@@ -1053,6 +1074,33 @@ export interface components {
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** AreaTopic */
+        AreaTopic: {
+            key: components["schemas"]["LifeArea"];
+            /** Name */
+            name: string;
+            /** Origin */
+            origin?: ("settings" | "conversation") | null;
+            /** Preference */
+            preference?: ("not_now" | "never" | "welcome") | null;
+            /** Until */
+            until?: string | null;
+        };
+        /**
+         * AskedOut
+         * @description The part of the owner's life a reply asked about, from the curiosity queue.
+         */
+        AskedOut: {
+            /**
+             * Declined
+             * @default false
+             */
+            declined: boolean;
+            /** Life Area */
+            life_area: string;
+            /** Name */
+            name: string;
+        };
         /** CheckInCreate */
         CheckInCreate: {
             /** At */
@@ -2075,6 +2123,33 @@ export interface components {
          * @enum {string}
          */
         NoticedBy: "self" | "therapist" | "ai";
+        /**
+         * OtherTopic
+         * @description A preference for one concept or one topic of the queue.
+         */
+        OtherTopic: {
+            /** Label */
+            label: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "settings" | "conversation";
+            /**
+             * Preference
+             * @enum {string}
+             */
+            preference: "not_now" | "never" | "welcome";
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "life_area" | "node" | "topic_key";
+            /** Target */
+            target: string;
+            /** Until */
+            until?: string | null;
+        };
         /** PlanSections */
         PlanSections: {
             /** Crisis Lines */
@@ -2094,7 +2169,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "thread" | "open";
+            kind: "thread" | "curiosity" | "open";
             /** Text */
             text: string;
         };
@@ -2517,6 +2592,11 @@ export interface components {
             status_line: string;
             type: components["schemas"]["NodeType"];
         };
+        /** SearchIn */
+        SearchIn: {
+            /** Q */
+            q: string;
+        };
         /** SegmentOut */
         SegmentOut: {
             /** End Char */
@@ -2813,6 +2893,33 @@ export interface components {
          * @enum {string}
          */
         Status: "stated" | "observed" | "hypothesis";
+        /** TopicIn */
+        TopicIn: {
+            /**
+             * Origin
+             * @default settings
+             * @enum {string}
+             */
+            origin: "settings" | "conversation";
+            /** Preference */
+            preference: ("not_now" | "never" | "welcome") | null;
+            /**
+             * Scope
+             * @enum {string}
+             */
+            scope: "life_area" | "node" | "topic_key";
+            /** Target */
+            target: string;
+            /** Until */
+            until?: string | null;
+        };
+        /** TopicsOut */
+        TopicsOut: {
+            /** Areas */
+            areas: components["schemas"]["AreaTopic"][];
+            /** Others */
+            others: components["schemas"]["OtherTopic"][];
+        };
         /** TranscriptOut */
         TranscriptOut: {
             /**
@@ -2942,6 +3049,8 @@ export interface components {
         TurnEvent: {
             /** Code */
             code?: string | null;
+            /** Not Now */
+            not_now?: string | null;
             /** State */
             state?: ("listening" | "curious" | "playful" | "quiet") | null;
             /** Text */
@@ -2960,6 +3069,7 @@ export interface components {
         };
         /** TurnOut */
         TurnOut: {
+            asked?: components["schemas"]["AskedOut"] | null;
             /** Cited */
             cited?: components["schemas"]["CitedOut"][];
             /**
@@ -4237,16 +4347,18 @@ export interface operations {
             };
         };
     };
-    search_api_v1_search_get: {
+    search_api_v1_search_post: {
         parameters: {
-            query: {
-                q: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -4875,6 +4987,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatementReviewOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_topics_api_v1_topics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicsOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_topic_api_v1_topics_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TopicIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopicsOut"];
                 };
             };
             /** @description Client Error */

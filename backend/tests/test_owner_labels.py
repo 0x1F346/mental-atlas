@@ -144,7 +144,7 @@ def test_labels_reach_the_map_and_an_event_shows_its_time_from_what_happened(
     labels = {"time_status": "past", "vital_status": "deceased"}
     assert landmarks(signed_in)["Dana"]["labels"] == labels
     assert signed_in.get(f"{API}/nodes/{marks['Dana']['id']}").json()["labels"] == labels
-    found = signed_in.get(f"{API}/search", params={"q": "dana"}).json()
+    found = signed_in.post(f"{API}/search", json={"q": "dana"}).json()
     assert found[0]["labels"] == labels
 
 

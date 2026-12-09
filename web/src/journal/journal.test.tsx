@@ -28,7 +28,7 @@ const DRAFT = {
 }
 const SENT = { ...DRAFT, finished_at: '2026-03-02T18:05:00Z', source_id: 's1', source_kind: 'journal' }
 
-type Call = { method: string; path: string; body: unknown }
+type Call = { method: string; path: string; body: unknown; keepalive: boolean }
 
 /** Answer journal requests from `answer`; keep every call that was made. */
 function stubApi(answer: (call: Call) => { status?: number; body?: unknown }) {
@@ -40,6 +40,7 @@ function stubApi(answer: (call: Call) => { status?: number; body?: unknown }) {
         method: request.method,
         path: new URL(request.url).pathname.replace('/api/v1', ''),
         body: request.method === 'GET' || request.method === 'DELETE' ? null : await request.json().catch(() => null),
+        keepalive: request.keepalive,
       }
       calls.push(call)
       const { status = 200, body } = answer(call)
@@ -132,6 +133,42 @@ test('a draft is saved a moment after the last keystroke, once', async () => {
   // The date is left out until the owner changes it.
   expect(saves(calls)[0]?.body).toEqual({ body: 'I felt dread', title: '' })
   expect(screen.getByRole('status')).toHaveTextContent('Saved')
+})
+
+test('a date changed and then changed back is sent both times', async () => {
+  const calls = stubApi(() => ({ body: DRAFT }))
+  renderEntry()
+  const date = await screen.findByLabelText('The day it is about')
+  const first = (date as HTMLInputElement).value
+  vi.useFakeTimers()
+  fireEvent.change(date, { target: { value: '2026-02-20' } })
+  await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
+  expect(saves(calls)[0]?.body).toMatchObject({ occurred_at: new Date('2026-02-20T12:00:00').toISOString() })
+  // Back to the day the entry had when the page opened: the server must hear of it.
+  fireEvent.change(date, { target: { value: first } })
+  await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
+  expect(saves(calls)).toHaveLength(2)
+  expect(saves(calls)[1]?.body).toMatchObject({ occurred_at: new Date(`${first}T12:00:00`).toISOString() })
+})
+
+test('what is unsaved when the tab closes is sent so that the browser finishes it', async () => {
+  const calls = stubApi(() => ({ body: DRAFT }))
+  renderEntry()
+  const text = await screen.findByLabelText('Your entry')
+  fireEvent.change(text, { target: { value: 'The last line' } })
+  window.dispatchEvent(new Event('pagehide'))
+  await waitFor(() => expect(saves(calls)).toHaveLength(1))
+  expect(saves(calls)[0]).toMatchObject({ body: { body: 'The last line', title: '' }, keepalive: true })
+})
+
+test('a save made while the page stays open is an ordinary request', async () => {
+  const calls = stubApi(() => ({ body: DRAFT }))
+  renderEntry()
+  const text = await screen.findByLabelText('Your entry')
+  vi.useFakeTimers()
+  fireEvent.change(text, { target: { value: 'A line' } })
+  await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
+  expect(saves(calls)[0]?.keepalive).toBe(false)
 })
 
 test('a save that fails says so and is tried again', async () => {

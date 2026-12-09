@@ -221,6 +221,8 @@ def add_turn(
     cited: list[dict[str, str]] | None = None,
     question: str | None = None,
 ) -> ConversationTurn:
+    # One writer at a time per conversation, so two turns never take the same place.
+    lock(session, conversation)
     latest = session.scalar(
         select(func.max(ConversationTurn.idx)).where(
             ConversationTurn.conversation_id == conversation.id
@@ -245,9 +247,27 @@ def add_turn(
     return turn
 
 
+def lock(session: Session, conversation: Conversation) -> None:
+    """Hold the conversation's row until the transaction ends."""
+    session.execute(
+        select(Conversation.id).where(Conversation.id == conversation.id).with_for_update()
+    )
+
+
+def latest_owner_turn_id(session: Session, conversation_id: uuid.UUID) -> uuid.UUID | None:
+    return session.scalar(
+        select(ConversationTurn.id)
+        .where(ConversationTurn.conversation_id == conversation_id, ConversationTurn.role == OWNER)
+        .order_by(ConversationTurn.idx.desc())
+        .limit(1)
+    )
+
+
 def add_owner_turn(session: Session, conversation_id: uuid.UUID, text: str) -> ConversationTurn:
-    """Store what the owner wrote. Refused when the conversation has ended, when the
-    text is empty or too long, or while Ljós still owes a reply to the turn before."""
+    """Store what the owner wrote. Refused when the conversation has ended, or when the
+    text is empty or too long. Never refused because Ljós still owes a reply: the
+    owner's words are always taken, and a reply still being written for the turn
+    before gives way to this one (`reply.SUPERSEDED`)."""
     conversation = get(session, conversation_id)
     if conversation.ended_at is not None:
         raise ConversationError(409, "conversation_ended", "This conversation has ended.")

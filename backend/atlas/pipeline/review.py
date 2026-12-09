@@ -34,6 +34,7 @@ def pause_for_review(ctx: StageContext, outcome: Next, drafts: list[dict[str, An
         raw_output=outcome.raw_output,
         model=outcome.model,
         prompt_version=outcome.prompt_version,
+        effort=outcome.effort,
     )
 
 

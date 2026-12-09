@@ -18,16 +18,15 @@ the plain hello and the long-gap line, which are the owner's own from docs/LJOS.
 """
 
 import datetime
-import re
 from dataclasses import dataclass, field
 from typing import Any
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import conversations, guard
+from atlas.companion import conversations, guard, threads, topics
 from atlas.db.models import CompanionState, Conversation, ConversationTurn, Node
-from atlas.domain.generated.vocabulary import NodeType, RecordState
+from atlas.domain.generated.vocabulary import NodeType, RecordState, Status
 
 VERSION = "greeting_v1"
 EVENT, THREAD, NEW, HELLO, CHOICE, CATCH_UP = (
@@ -82,7 +81,7 @@ def _last_conversation(session: Session) -> tuple[Conversation, datetime.datetim
     row = session.execute(
         select(Conversation, func.max(ConversationTurn.created_at))
         .join(ConversationTurn, ConversationTurn.conversation_id == Conversation.id)
-        .where(ConversationTurn.role == conversations.OWNER)
+        .where(ConversationTurn.role == conversations.OWNER, Conversation.retracted_at.is_(None))
         .group_by(Conversation.id)
         .order_by(func.max(ConversationTurn.created_at).desc())
         .limit(1)
@@ -91,16 +90,23 @@ def _last_conversation(session: Session) -> tuple[Conversation, datetime.datetim
 
 
 def _past_plan(session: Session, today: datetime.date, since: datetime.date) -> Greeting | None:
-    """A planned occasion the owner told of, whose day has come and gone since `since`."""
+    """A planned occasion the owner told of, whose day has come and gone since `since`.
+    Never one in a subject the owner has put off limits."""
     found: tuple[datetime.date, Node] | None = None
-    for node in session.scalars(
+    planned = session.scalars(
         select(Node).where(
             Node.type == NodeType.EVENT.value,
             Node.state == RecordState.ACTIVE.value,
-            Node.status != "hypothesis",
+            # "You told me" is true only of what the owner has named: not of a guess,
+            # and not of something only the therapist has named (rule 11).
+            Node.status == Status.STATED.value,
             Node.is_system.is_(False),
         )
-    ):
+    ).all()
+    closed = topics.closed_nodes(session, [node.id for node in planned])
+    for node in planned:
+        if node.id in closed:
+            continue
         attributes = node.attributes or {}
         when = _date(attributes.get("when"))
         if attributes.get("occurrence") != "planned" or attributes.get("precision") != "day":
@@ -117,13 +123,9 @@ def _past_plan(session: Session, today: datetime.date, since: datetime.date) -> 
     )
 
 
-def _open_thread(conversation: Conversation | None) -> Greeting | None:
-    if conversation is None or conversation.ended_at is None:
-        return None
-    for thread in conversation.open_threads or []:
-        words = re.sub(r"\s+", " ", str(thread)).strip().rstrip(".?!")
-        if words:
-            return Greeting(THREAD, THREAD_LINE.format(thread=words[0].lower() + words[1:]))
+def _open_thread(session: Session, conversation: Conversation | None) -> Greeting | None:
+    for thread in threads.open_threads(session, conversation):
+        return Greeting(THREAD, THREAD_LINE.format(thread=thread))
     return None
 
 
@@ -140,9 +142,15 @@ def _new_on_map(session: Session, seen_at: datetime.datetime | None) -> Greeting
         )
         .order_by(Node.evidence_count.desc(), Node.created_at.desc())
     ).all()
-    if not nodes:
+    # He does not point at what the owner has put off limits.
+    closed = topics.closed_nodes(session, [node.id for node in nodes])
+    nodes = [node for node in nodes if node.id not in closed]
+    # A guess is not named here: the line has no room to say that it is one (rule 11).
+    # It still counts among what is new, and the map shows it with its label.
+    known = [node for node in nodes if node.status != Status.HYPOTHESIS.value]
+    if not known:
         return None
-    first = nodes[0]
+    first = known[0]
     text = (
         NEW_ONE_LINE.format(name=first.name)
         if len(nodes) == 1
@@ -170,7 +178,7 @@ def build(session: Session, now: datetime.datetime | None = None) -> Greeting:
 
     fact = (
         _safe(_past_plan(session, today, since))
-        or _safe(_open_thread(conversation))
+        or _safe(_open_thread(session, conversation))
         or _safe(_new_on_map(session, seen_at))
     )
     if last is not None and now - last[1] >= LONG_GAP:

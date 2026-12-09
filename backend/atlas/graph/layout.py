@@ -145,11 +145,32 @@ def pull_into(geometry: Geometry, point: Point, area: LifeArea) -> Point:
 
 
 def into_band(geometry: Geometry, point: Point, area: LifeArea, band: int | None) -> Point:
-    """Move a point along its own direction from the centre into the band, inside the region."""
-    if band is not None and not in_band(point, area, band):
-        low, high = band_range(area, band)
-        radius, angle = geometry.polar(point)
-        point = geometry.cartesian(min(max(radius, low), high), angle)
+    """Move a point into the band and inside the region, and keep it in the band.
+
+    The radius is brought into the band along the point's own direction. If that
+    leaves the point too near a side border, it slides round the band towards the
+    region's middle. It is not pulled towards the region's centre point: that point
+    lies in the middle band, so a rim or core landmark near a border would leave its
+    band by a few units, and a later trade of places would take it for one that had.
+    """
+    if band is None:
+        return pull_into(geometry, point, area)
+    low, high = band_range(area, band)
+    radius, angle = geometry.polar(point)
+    if not in_band(point, area, band):
+        radius = min(max(radius, low), high)
+        point = geometry.cartesian(radius, angle)
+    if inside(geometry, point, area):
+        return point
+    middle = (low + high) / 2
+    turn = 0.0
+    if area is not LifeArea.SELF:
+        turn = (geometry.polar(geometry.anchor(area))[1] - angle + 180.0) % 360.0 - 180.0
+    for step in range(1, 41):
+        share = step / 40
+        candidate = geometry.cartesian(radius + (middle - radius) * share, angle + turn * share)
+        if inside(geometry, candidate, area):
+            return candidate
     return pull_into(geometry, point, area)
 
 

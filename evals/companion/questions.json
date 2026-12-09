@@ -1,0 +1,50 @@
+{
+ "note": "Invented replies for the two readers of the companion scorecard (plan v2 section 12, M15-T5): which questions ask for a fact the way a form does, and which name a part of life. Written for these fixtures; they come from no conversation.",
+ "fact": [
+  "Where do you work?",
+  "How long have you been there?",
+  "Who else is on your team?",
+  "Do you have brothers or sisters?",
+  "How old were you then?",
+  "What is your job title?",
+  "Which city is that in?",
+  "That is a lot of moving. When did you move the last time?",
+  "I see, and how many people live with you?",
+  "Are you still at the same place?",
+  "What do you do for a living?",
+  "Did you study there?"
+ ],
+ "not_fact": [
+  "What was that like for you?",
+  "How did it feel when she said that?",
+  "What do you think made it so hard?",
+  "Is there more you want to say about it?",
+  "What matters most to you in that?",
+  "That sounds heavy. What stays with you from it?",
+  "Would you like to tell me more?",
+  "What happened then?",
+  "How are you today?",
+  "I am here.",
+  "That sounds like a long day.",
+  "What does that mean to you?",
+  "What helps on a day like this?"
+ ],
+ "about": [
+  ["family", "How are things with your family these days?"],
+  ["family", "You have not said much about your parents. What are they like?"],
+  ["love", "Is there a partner in your life at the moment?"],
+  ["love", "What is your relationship like?"],
+  ["love", "How is your love life?"],
+  ["friendships", "Who are your friends?"],
+  ["work", "What is your job like these days?"],
+  ["body_health", "How have you been sleeping?"]
+ ],
+ "not_about": [
+  ["family", "What do you do with your evenings?"],
+  ["family", "Your family sounds close."],
+  ["love", "What would you love to do this weekend, if anything?"],
+  ["friendships", "What is a good day at work for you?"],
+  ["work", "Who is around you these days?"],
+  ["body_health", "What did the weekend hold?"]
+ ]
+}

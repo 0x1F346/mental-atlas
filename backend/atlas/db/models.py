@@ -250,6 +250,9 @@ class Conversation(Row):
     summary_run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
     # What the summary left open, as short lines. Derived with the summary.
     open_threads: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    # Set when the owner deleted the conversation's source. Such a conversation is over,
+    # is never batched again, and nothing of it is read back to anyone but the owner.
+    retracted_at: Mapped[datetime.datetime | None]
 
 
 class ConversationTurn(Row):
@@ -301,6 +304,50 @@ class ProfileBrief(Row):
     built_from_commit: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
     run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
     built_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class QuestionCandidate(Row):
+    """Something Ljós may ask about: a part of the owner's life the atlas knows little
+    about (plan v2 section 8.5). Derived; written again by the worker after a commit or
+    an owner's change. The companion only marks one as asked."""
+
+    __tablename__ = "question_candidates"
+
+    life_area: Mapped[str]
+    # The area and the group of concept types the question is about, as "work.around".
+    topic_key: Mapped[str]
+    # 1 light, 2 feelings, 3 sensitive.
+    tier: Mapped[int] = mapped_column(SmallInteger)
+    # Why it is here, as a code: nothing is known there, or only a little.
+    reason: Mapped[str]
+    state: Mapped[str] = mapped_column(default="open", server_default="open")
+    # Its place in the queue, thinnest first.
+    rank: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    asked_at: Mapped[datetime.datetime | None]
+    # The turn of Ljós that asked it.
+    asked_turn_id: Mapped[uuid.UUID | None] = mapped_column(
+        _fk("conversation_turns.id", "SET NULL")
+    )
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+
+
+class TopicPreference(Row):
+    """What the owner has said about being asked: "not now" or "never" for a life area,
+    one concept or one topic of the curiosity queue, or that a subject is welcome.
+    Code keeps Ljós from raising what is off limits (plan v2 section 8.7)."""
+
+    __tablename__ = "topic_preferences"
+
+    # `life_area`, `node` or `topic_key`; `target` is the area's key, the concept's id
+    # or the topic's key.
+    scope: Mapped[str]
+    target: Mapped[str]
+    preference: Mapped[str]
+    # When a "not now" ends by itself. Empty: it holds until the owner lifts it.
+    until: Mapped[datetime.datetime | None]
+    # Where it was said: in settings, or to Ljós in a conversation.
+    origin: Mapped[str] = mapped_column(default="settings", server_default="settings")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
 class CompanionNote(Row):

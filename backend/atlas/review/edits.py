@@ -395,6 +395,7 @@ def restore(session: Session, kind: Target, row: Any, touched: Touched) -> list[
             raise EditRefused("merged", "A concept at one end was merged into another.")
         if blocked:
             raise EditRefused("endpoint_deleted", "Restore the concepts at both ends first.")
+        _check_edge_unique(session, row)
     if kind is Target.EVIDENCE:
         blocked = _link_blocked(session, row)
         if blocked == "merged":
@@ -421,8 +422,6 @@ def restore(session: Session, kind: Target, row: Any, touched: Touched) -> list[
             link.deleted_at = link.deleted_reason = None
             (touched.nodes if link.target_kind == "node" else touched.edges).add(link.target_id)
             restored.append(link_id)
-    if kind is Target.EDGE:
-        _check_edge_unique(session, row)
     if kind is Target.NODE:
         touched.nodes.add(row.id)
         if row.embedding is None:
@@ -462,24 +461,34 @@ def _link_blocked(session: Session, link: Evidence) -> str | None:
     return None
 
 
-def _check_edge_unique(session: Session, edge: Edge) -> None:
-    session.flush()
-    twins = session.scalar(
-        select(func.count())
-        .select_from(Edge)
-        .where(
-            Edge.id != edge.id,
-            Edge.type == edge.type,
-            Edge.from_node_id == edge.from_node_id,
-            Edge.to_node_id == edge.to_node_id,
-            Edge.context_event_id.is_(None)
-            if edge.context_event_id is None
-            else Edge.context_event_id == edge.context_event_id,
-            Edge.state == RecordState.ACTIVE.value,
+def _has_twin(session: Session, edge: Edge) -> bool:
+    """Whether the atlas already holds this relationship as another live row.
+
+    Asked before the row is written: the database refuses the pair as well
+    (`uq_edges_active`), but with an error and not with a reason for the owner.
+    """
+    with session.no_autoflush:
+        twins = session.scalar(
+            select(func.count())
+            .select_from(Edge)
+            .where(
+                Edge.id != edge.id,
+                Edge.type == edge.type,
+                Edge.from_node_id == edge.from_node_id,
+                Edge.to_node_id == edge.to_node_id,
+                Edge.context_event_id.is_(None)
+                if edge.context_event_id is None
+                else Edge.context_event_id == edge.context_event_id,
+                Edge.state == RecordState.ACTIVE.value,
+            )
         )
-    )
-    if twins:
+    return bool(twins)
+
+
+def _check_edge_unique(session: Session, edge: Edge) -> None:
+    if _has_twin(session, edge):
         raise EditRefused("relationship_exists", "The same relationship is already in the atlas.")
+    session.flush()
 
 
 # --- Edits -------------------------------------------------------------------------
@@ -627,6 +636,26 @@ def edit_statement(
         touched.embed_statements.add(statement.id)
 
 
+def _link_exists(session: Session, link: Evidence, stance: str) -> bool:
+    """Whether the same quote is already tied to the same item with `stance`. A deleted
+    link counts: `uq_evidence` covers deleted rows too."""
+    with session.no_autoflush:
+        twins = session.scalar(
+            all_rows(
+                select(func.count())
+                .select_from(Evidence)
+                .where(
+                    Evidence.id != link.id,
+                    Evidence.statement_id == link.statement_id,
+                    Evidence.target_kind == link.target_kind,
+                    Evidence.target_id == link.target_id,
+                    Evidence.stance == stance,
+                )
+            )
+        )
+    return bool(twins)
+
+
 def edit_evidence(
     session: Session, link: Evidence, changes: dict[str, Any], touched: Touched
 ) -> None:
@@ -637,7 +666,12 @@ def edit_evidence(
         )
     try:
         if "stance" in changes:
-            link.stance = EvidenceStance(str(changes["stance"])).value
+            stance = EvidenceStance(str(changes["stance"])).value
+            if stance != link.stance and _link_exists(session, link, stance):
+                raise EditRefused(
+                    "link_exists", "This quote is already tied to the item in that way."
+                )
+            link.stance = stance
         if "basis" in changes:
             link.basis = EvidenceBasis(str(changes["basis"])).value
     except ValueError as error:
@@ -1003,19 +1037,42 @@ def kept_drafts(
     A reprocess from the concepts stage keeps the statement rows, so it works from
     them: a statement the owner deleted is left out, and one they edited carries the
     edit. Until the run has written its statements the drafts are unchanged.
+
+    A statement with no row is one that was never written (rejected in review, or not
+    committed yet) and stays a draft; unless the log shows the owner deleted it, in
+    which case it was purged since and must not come back.
     """
     rows = {
         str(row.id): row
         for row in session.scalars(all_rows(select(Statement).where(Statement.run_id == run_id)))
     }
+    missing = [draft["id"] for draft in drafts if draft["id"] not in rows]
+    purged = _deleted_by_owner(session, missing) if missing else set()
     kept = []
     for draft in drafts:
         row = rows.get(draft["id"])
         if row is None:
-            kept.append(draft)
+            if draft["id"] not in purged:
+                kept.append(draft)
         elif row.deleted_at is None:
             kept.append({**draft, **snapshot(session, Target.STATEMENT, row)})
     return kept
+
+
+def _deleted_by_owner(session: Session, statement_ids: list[str]) -> set[str]:
+    """Which of these statements the log says the owner deleted. A statement is only
+    ever deleted by name, never as part of deleting something else, and the log
+    outlives a purge (D-071)."""
+    return {
+        str(target_id)
+        for target_id in session.scalars(
+            select(ItemEdit.target_id).where(
+                ItemEdit.action == Action.DELETE.value,
+                ItemEdit.target_kind == Target.STATEMENT.value,
+                ItemEdit.target_id.in_([uuid.UUID(value) for value in statement_ids]),
+            )
+        )
+    }
 
 
 def reapply(session: Session, source_id: uuid.UUID, run_ids: Iterable[uuid.UUID]) -> int:

@@ -14,7 +14,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
-from atlas.companion import greeting, guard, reply
+from atlas.companion import greeting, guard, reply, topics
 from atlas.companion.handles import EDGE, NODE, STATEMENT, Handles
 from atlas.db.models import Base
 from atlas.providers.base import Providers
@@ -38,14 +38,15 @@ def texts(check: str, side: str) -> list[tuple[str, str, str]]:
 
 
 def test_every_rule_of_section_8_7_has_fixtures_or_a_reason() -> None:
-    assert set(RULES) == {"diagnosis", "dosing", "guilt", "evidence_only"}
-    assert set(FIXTURES["not_built"]) == {"not_now", "no_journey_guidance", "points_outward"}
+    assert set(RULES) == {"diagnosis", "dosing", "guilt", "evidence_only", "not_now"}
+    assert set(FIXTURES["not_built"]) == {"no_journey_guidance", "points_outward"}
     for name, rule in RULES.items():
         assert len(rule["blocked"]) >= 5 and len(rule["allowed"]) >= 3, name
     # The rules left out wait for tables that do not exist. When one arrives, this
     # fails and its fixtures are due.
     tables = set(Base.metadata.tables)
-    assert not tables & {"topic_preferences", "journeys", "therapy_appointments"}
+    assert not tables & {"journeys", "therapy_appointments"}
+    assert "topic_preferences" in tables
 
 
 @pytest.mark.parametrize(("rule", "code", "text"), texts("language", "blocked"))
@@ -77,6 +78,16 @@ def test_a_greeting_that_reproaches_or_counts_the_time_away_is_refused(
 @pytest.mark.parametrize(("rule", "code", "text"), texts("reproach", "allowed"))
 def test_a_greeting_that_only_greets_is_let_through(rule: str, code: str, text: str) -> None:
     assert not guard.reproaches(text)
+
+
+@pytest.mark.parametrize(("rule", "code", "text"), texts("decline", "blocked"))
+def test_the_owners_words_for_not_now_are_read_as_not_now(rule: str, code: str, text: str) -> None:
+    assert topics.declines(text), rule
+
+
+@pytest.mark.parametrize(("rule", "code", "text"), texts("decline", "allowed"))
+def test_an_ordinary_answer_is_not_read_as_not_now(rule: str, code: str, text: str) -> None:
+    assert not topics.declines(text), rule
 
 
 def shown() -> Handles:

@@ -14,7 +14,7 @@ import datetime
 import uuid
 from dataclasses import dataclass
 
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db import atlas_store
@@ -24,7 +24,7 @@ from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerR
 from atlas.pipeline import memory, queue
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.speakers import apply_roles
-from atlas.pipeline.stages import Defer, Next, Outcome, Stage, Wait
+from atlas.pipeline.stages import REMATCH, Defer, Next, Outcome, Stage, Wait
 
 OWNER = "owner"
 SPEAKER_LABEL = "owner"
@@ -43,6 +43,8 @@ def source_title(started_at: datetime.datetime) -> str:
 
 def ensure_source(session: Session, conversation: Conversation) -> Source:
     """The conversation's `chat` source, made on its first owner turn."""
+    if conversation.retracted_at is not None:
+        raise ValueError("conversation_retracted")
     if conversation.source_id is not None:
         source = session.get(Source, conversation.source_id)
         if source is not None:
@@ -86,7 +88,8 @@ def request_batch(user_id: uuid.UUID, conversation_id: uuid.UUID, *, delay_secon
     """
     with user_session(user_id) as session:
         conversation = session.get(Conversation, conversation_id)
-        if conversation is None:
+        if conversation is None or conversation.retracted_at is not None:
+            # A conversation whose source the owner deleted is not ingested again.
             return
         spoke = session.scalar(
             select(func.count())
@@ -101,12 +104,16 @@ def request_batch(user_id: uuid.UUID, conversation_id: uuid.UUID, *, delay_secon
 
 
 def committed_through(session: Session, source_id: uuid.UUID) -> int:
-    """The index after the last segment a committed batch covers; 0 when none is."""
+    """The index after the last segment a committed batch covers; 0 when none is.
+
+    A commit that sent its batch back to matching wrote nothing, so it does not count.
+    """
     last = session.scalar(
         select(func.max(Run.segment_to)).where(
             Run.source_id == source_id,
             Run.kind == Stage.COMMIT.value,
             Run.status == "succeeded",
+            or_(Run.usage.is_(None), ~Run.usage.has_key(REMATCH)),
         )
     )
     return 0 if last is None else int(last) + 1

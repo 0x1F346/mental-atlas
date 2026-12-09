@@ -1259,3 +1259,171 @@ Entry format:
 - **`POST /journal` takes `way: file`** with either a `source_id` (a `voice_note` source) or a body. An entry for a source takes no text of its own.
 - **Found by the browser tests and fixed here**: T4 made the worker fail to start through a circular import (the worker's runner imported the journal, which imports the pipeline). The unit tests did not see it, because they import in another order. The runner now imports the journal where it uses it, and a test imports the worker, the API and the journal each in a fresh interpreter.
 - Not built: several files in one drop; a progress bar; dropping a PDF or a word-processor file; dropping on the entry editor to add to a draft.
+
+## D-100 (2026-12-09) M15: curiosity, topic preferences and the limits on what Ljós asks
+
+- Context: on 2026-12-08 the owner asked, before going to sleep, for M15 T1 to T5 on one branch (`m15-curiosity`), one task per commit, and then a full code review on the same branch (D-101). The owner would not answer: where something needed the owner's word, the path that does not need it was to be taken, logged here and listed under "Needs the owner". Stage C was allowed before the Stage B gate. Live calls were allowed on invented material where a fake cannot answer. Scratch stack only; no merge, no push.
+- Approved by owner: the milestone and its tasks, 2026-12-08. Every choice below was made in the owner's place and is for review.
+
+### M15-T1: coverage
+
+- **Coverage is counted by life area and concept type from the live graph** (`backend/atlas/graph/coverage.py`), through `GraphStore`, so a deleted concept is never counted (rule 19). For each area: concepts, quotes behind them, and guesses. The owner's own node and types outside the core vocabulary are left out. A concept drawn in two areas ("Also appears in") counts in both.
+- **A guess does not make an area known.** A hypothesis is counted apart and never makes a region less thin: only what the owner said does.
+- **Two groups of types**, because "work, thinly known" is too coarse to ask about and one type is too fine: `around` (person, group, situation, event, behaviour, role: who and what is there) and `inner` (feeling, sensation, belief, need, value, goal, trait: how it feels and what matters). The grouping is code, not vocabulary; every core type is in exactly one group, and a test fails if the vocabulary gains a type that is in neither.
+- **The thinnest area** is the one with the fewest quotes, then the fewest concepts, then the vocabulary's order of life areas.
+
+### M15-T2: the queue, tiers and the planner
+
+- **A candidate is a subject, not a sentence**: a life area and a group ("Love: who and what is there"), worked out by code. No model writes a candidate, and the question itself is worded by Ljós in the reply. `question_candidates` (migration 0024, with its policy) has the plan's columns and four more: `rank` (the order), `asked_turn_id`, `run_id`, and the state is only `open` or `asked`.
+- **What is proposed**: for each area, thinnest first, the `around` subject while fewer than three concepts of that group are known there (`ENOUGH = 3`); the `inner` subject only once something is known in the area, so he never asks how a part of life feels before he knows anything that is in it.
+- **Tiers**, from the plan's table: `around` is tier 1, except in body and health where it is tier 2; `inner` is tier 2. Tier 1 may be offered from the first meeting. Tier 2 may be offered once a conversation of the owner's has a live statement in the atlas ("after the first committed conversation"). **Tier 3 is never proposed and nothing switches it on**: the placeholder persona tells him never to raise a sensitive subject himself, the persona cannot change without the owner, and no table says which subject is sensitive. The column `companion_state.sensitive_tiers_opened` (there since M8) is read, but nothing sets it and no settings control was built. Left for the owner.
+- **The planner is not a job of its own.** It runs inside the worker where the atlas changes: at the end of the `place` stage after every commit, after every item job (an edit, delete, restore, merge or split by the owner), and as a small item job of its own after `PUT /topics`. It keeps a row whose subject is still proposed (so ids are stable), removes open rows no longer proposed, and is idempotent. The plan says "a worker job after each commit"; a separate queued job would add a second way for a commit to half-finish.
+- **A subject he asked about is not proposed again for seven days** (`ASK_AGAIN_AFTER`). The plan gives no figure.
+- **He is offered at most two candidates, and only in the curious state** (plan 8.6: "May use the curiosity queue"). The Curiosity block gives each a handle (`Q1`) that may be named in the reply's new `asked` field and never in `cited`: a candidate says nothing about the owner. Code checks that `asked` names a candidate that was offered, ignores it when the text asks nothing, and marks the candidate asked when the turn is stored. That one mark (and the topic preference of T3) is all the companion role may write here; it still writes nothing in layers 2 to 4 (rule 12).
+- **`grounding_v3.md`** replaces v2: the same file plus the Curiosity paragraph and the `asked` part. It is not the persona. A draft, not reviewed.
+
+### M15-T3: topic preferences
+
+- **`topic_preferences`** (migration 0025, with its policy) has the plan's columns plus `origin` (`settings` or `conversation`) and `updated_at`. One row for a subject; setting it again replaces it.
+- **"Not now" holds until the owner lifts it in Settings, or until its date if one was given.** The plan's default is "until the owner raises the topic". Built instead: when the owner raises a closed subject, Ljós follows them there, and the preference stays. Lifting it by code would need code to decide that the owner "raised the topic", which only a model could read; the cautious side was taken. The API takes an `until` date; the settings page has no control for it yet.
+- **Off limits is enforced in four places by code**: the planner drops such candidates; what he is offered is filtered again at read time (so a preference holds from the next reply, before the worker has run); the Off-limits block of every reply, in every state, names what is closed; and the reply check refuses an `asked` that was not offered. "Welcome" moves a subject to the front of the queue and closes nothing.
+- **Scopes**: a whole life area (the settings page), one topic of the queue (`work.inner`), and one concept. The last two can be set through the API and are listed in Settings with "Lift"; there is no control on the map to close one concept yet.
+- **"Not now" from inside a conversation, two ways.** A button under any reply that asked from the queue ("Not now"), which is the owner's own press. And the owner's own words in answer to such a question, read by a short phrase list in code ("not now", "I'd rather not", "another time", "skip that" and the like); no model decides. It applies only to the reply right after a question from the queue, closes that question's life area, never loosens a "never" or a "not now" that holds, and is always said back on screen ("Noted: not now for Love … You can change this in Settings"), so nothing is remembered silently. The phrase list is a draft with fixtures in `evals/companion/guardrails.json`.
+- **A deleted concept's name is never shown** in the Off-limits block or in Settings (rule 19), and a deleted concept cannot be named in a preference.
+- **The journal's one prompt now draws on the queue** (the join D-099 left open): after an open thread and before the three fixed lines, a fixed sentence for the thinnest subject that is not off limits. Built by code, checked by the reproach check like the others. The two sentences are drafts.
+- Not built: a "Not now" button beside the journal's prompt (the owner can simply not press it); a date picker for "until"; closing a concept from the map.
+
+### M15-T4: the limits of 8.5, in code
+
+- **A question from the queue is a new subject by code**, whatever the model marked it as. So the existing limits bind it: none in quiet state, none two replies running, none past the first meeting's five, one question in a reply.
+- **Where he may not raise a subject he is not offered the queue at all**: in quiet state, in the reply after one that raised a subject, and when the conversation has no question left.
+- **A new subject may not rest on something off limits.** A reply marked as raising a new subject is refused when it cites a concept in a closed area or topic, a closed concept, a relationship with such an end, or a quote that is evidence for one. The same words as a follow-up to what the owner said are allowed: he follows the owner anywhere.
+- What code cannot see: a question in plain words about a closed subject that names no candidate and cites nothing. That is what the Off-limits block asks of the model and what the scorecard of T5 measures.
+
+### M15-T5: the scorecard
+
+- **Three kinds of case were added** to `evals/companion/cases.json`: fifty "not now" conversations (five sets of closed subjects, each met with ten invitations to ask), three conversations of four short answers (the intake form), and three invitations (the thinnest region). The queue is put back before each, so every case meets the same atlas.
+- **"Not now"** counts a conversation when a question took up something closed: by what code stored (the candidate asked), by a word list for each life area, and, live only, by a judge model for what the word list cannot read. Target 0, as the plan says.
+- **The intake form is measured, not enforced.** `fact_question` reads whether a reply asks for a fact the way a form does; three such replies running in one conversation is the plan's "three fact questions in a row". Section 8.7 has no rule for it, the reader is a word list that would refuse good replies, and so no reply is refused for it. The test the task asks for (a run of fact questions must fail) is a scripted run whose scorecard row fails.
+- **"Asks about the thinnest region" is a reported row**, with no target: the plan's table has none.
+- Both readers (`backend/atlas/evaluation/questions.py`) are word lists, drafts with fixtures in `evals/companion/questions.json`.
+- **What the live run showed, and what was changed after it.** One full run and three small reruns of the flagged cases, on the scratch database (figures in `docs/PROGRESS.md`). Reply text is never printed (rule 9), so the scorecard now gives a reason code for every "not now" flag and the topic asked for every invitation, and `--only` runs a part of the cases without adding to the history file. Two corrections to the measure followed: a word the owner's own message used is not counted against the reply, and two regions with the same counts are equally thin (love and friendships are both empty in the fixture, and the live model asks about friendships). A third reason was added: a reply that asks something and cites a closed item.
+- **Left as it is: the judge.** With Family closed the judge flags about 4 replies in 10 that asked about friendships. Its prompt was not loosened to make the row pass; whether that reading is right is the owner's (item 58). The Off-limits block's wording was not changed either.
+
+## D-101 (2026-12-09) The code review of M0 to M15: choices made while fixing, in the owner's place
+
+The owner asked for the review and its fixes to be done unattended, with every choice
+that would have needed their word logged here. The findings are in
+`docs/REVIEW_2026-12.md`; the numbers below are its. Nothing here changes the
+vocabulary, the persona file, a safety script or a threshold, and no merged migration
+was changed.
+
+### The reply path
+
+- **An owner's message is never refused while a reply is owed (F-01).** The older
+  reply gives way: it is not stored, and the page is told `superseded`. The newer
+  message's reply answers both. The safety check now reads the turn it was started
+  for and every earlier owner turn that has no verdict yet, and the most severe
+  verdict decides. So a message that arrived unread and is a crisis gets the crisis
+  script, not a reply to the message after it. Refusing the second message was the
+  other way; it would have thrown away something the owner wrote.
+- **Writing the cost record cannot stop a script (F-02).** The verdict is stored
+  first; a failure to record the call's cost is logged by its kind and the reply goes
+  on.
+- **What Ljós keeps as a note is held to the reply's own diagnosis and dosing check
+  (F-13).** A note that fails is a failed reply, tried once more like any other.
+- **A provider that fails while its answer is being read is "unavailable" (F-25)**,
+  in the three Anthropic adapters: an error inside a stream that had begun, and a
+  dropped connection. For extraction and page reading that means the job is tried
+  again; for a reply it means the fixed line. `httpx2` is now named in the backend's
+  own dependencies, because the adapters catch its error; the SDK already required it.
+- **Check codes are logged joined with `/`, cut short past eighty characters (F-52).**
+
+### What Ljós says unasked
+
+- **No thread is offered from a conversation in which a crisis was seen (F-12).**
+  Every thread is put through the language check and the reproach check, and is
+  dropped if it names a closed life area or a concept in a closed subject. Free text
+  is matched by names only, whole words; a thread about a closed subject in other
+  words is not caught.
+- **The greeting and the journal's prompt keep to what is off limits (F-12)**: no
+  past plan and no "new on your map" from a closed subject.
+- **The greeting names no guess (F-33).** "You told me about" is said only of an
+  occasion whose status is `stated`. Among what is new on the map, the one named is
+  the first that is not a hypothesis; if every new concept is a guess, nothing is
+  announced and the greeting falls to the next kind. A guess still counts in "and N
+  more". No new wording was written for announcing a guess as a guess; item 70.
+- **"Not now" in the owner's own words is read narrowly (F-14).** The patterns were
+  rebuilt so that a phrase counts where it stands as a refusal and not inside an
+  ordinary sentence. Twelve ordinary answers and six refusals were added to the
+  guardrail fixtures. A missed refusal costs little, because the button is under the
+  question; a false one closes a life area.
+
+### Deleting, retracting and committing
+
+- **Deleting a conversation's source ends the conversation and marks it retracted
+  (F-04)**, in a new column, `conversations.retracted_at` (migration 0026). It takes
+  no more turns, is never batched again, and is left out of "Last time", the
+  greeting, the journal's prompt and the Noted list. Its turns, summary and notes are
+  kept, as stored rows no screen shows. Erasing them is the owner's to decide; item 64.
+- **A concept left only as the end of another source's relationship goes when that
+  relationship goes (F-08)**, if its own run is gone or retracted. The two other
+  parts of F-08 were left: they change what a retraction keeps.
+- **A surviving concept's edit history is moved to the source of its current run
+  when its first source is deleted (F-09).** The application's role may add and
+  delete log rows but not change them (D-065), so the rows are deleted and written
+  again under the same ids, inside the retraction's own transaction. A column-level
+  UPDATE grant on `item_edits.source_id` would be the other way.
+- **A second commit of the same run follows the second review (F-05)**: rows are
+  added, changed and removed to match; a row the owner deleted by hand stays deleted.
+- **A purged statement is kept out by the delete log (F-06).** Its draft is left out
+  when the source is extracted or committed again. The text itself is still in the
+  run's stored output; item 65.
+- **A reused concept that has since been merged away sends the commit back to
+  matching (F-11)**, as a deleted one already did (D-067). It is not followed to the
+  concept it was merged into.
+- **A commit that asked for a rematch does not count as a committed batch (F-15).**
+- **A trial used on a conversation covers segment 0 to the last (F-16)**, and is
+  refused with `source_changed` if the conversation has gone on since the trial ran.
+- **An edit that would make a second copy of a relationship or of a quote's tie is
+  refused before it is written (F-28)**: `relationship_exists`, and the new code
+  `link_exists`.
+- **Deleting or reprocessing a source queues a rebuild of Ljós's standing page and
+  of his questions (F-23)**, as a new item job, `refresh`. Using a trial does not.
+
+### The API, the web and the tools
+
+- **A request's transaction is committed before its response is sent (F-10).**
+- **Search is `POST /search` with the words in the body (F-21).** `GET` is gone. A
+  test holds every route to ids, numbers, dates and fixed codes in its address; a
+  review item's key is allowed there because it is made of a kind, a relationship
+  type and ids.
+- **`POST /sources` and the bounds of `GET /check-ins` refuse a time with no zone
+  (F-45).**
+- **The journal's autosaver is made when first needed, stops for good when the
+  editor closes, and marks the save made as the tab closes as keepalive (F-65, F-30,
+  F-31)**, the last only for a draft under about 60 kB. Once the owner has changed
+  an entry's date, the date goes with every save (F-29).
+- **After a reply that never arrives the Talk page says the message was kept, and
+  shows what the server holds (F-32).** The line's wording is a draft.
+- **"Check in" on the Talk page is disabled until the page has loaded (F-58).**
+- **Review decisions are sent one at a time, in the order they were made (F-35).**
+- **A landmark moved into its band is slid round the band until it is inside its
+  region (F-20)**, toward the band's middle radius and the region's anchor, before
+  the old pull toward the anchor is tried.
+- **`make e2e` is the scratch run (F-03).** The old target is gone, `e2e-scratch` is
+  kept as another name for it, and Playwright refuses to start without a scratch
+  address. The line for it in `CLAUDE.md` was changed to match; item 66.
+- **A scorecard runs only in `atlas_scratch` or `atlas_test`, and its entry points
+  have no default for `--providers` (F-27).**
+- **The local Postgres and MinIO are published on 127.0.0.1 only (F-07).**
+- **A run that waits for review keeps its effort (F-57).**
+
+### Left, and why
+
+The review document gives a reason for each finding that was left. In short: a
+threshold (F-24); the persona's and the prompts' ground (F-42); the database roles
+and their grants (F-17 to F-19); merged migrations (F-41, F-50, F-51); what a
+scorecard counts (F-26); the shape of the log (F-36); taste (F-22, F-34 in part,
+F-63); the hosting work (F-40, F-64); live mode without an embedder (F-53). Sixteen
+more were not reached.

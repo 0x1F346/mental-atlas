@@ -12,7 +12,7 @@ from typing import Any
 import anthropic
 
 from atlas.providers import metering
-from atlas.providers.anthropic_model import supported_schema
+from atlas.providers.anthropic_model import TRANSPORT_ERRORS, broke_midway, supported_schema
 from atlas.providers.base import (
     ConversationFailed,
     ConversationReply,
@@ -34,7 +34,7 @@ def _failure(error: Exception) -> ConversationFailed:
     if isinstance(error, anthropic.APIStatusError):
         if error.status_code in (401, 403):
             return ConversationFailed("model_auth_failed")
-        if error.status_code == 429 or error.status_code >= 500:
+        if error.status_code == 429 or error.status_code >= 500 or broke_midway(error):
             return ConversationFailed("model_unavailable")
         return ConversationFailed("model_rejected_request")
     return ConversationFailed("model_unavailable")
@@ -86,7 +86,7 @@ class _Stream:
                     if piece:
                         yield piece
                 message = stream.get_final_message()
-        except anthropic.APIError as error:
+        except (anthropic.APIError, *TRANSPORT_ERRORS) as error:
             raise _failure(error) from error
         self.reply = _finish(message, self._request.purpose)
 
@@ -102,7 +102,7 @@ class AnthropicConversationModel:
         try:
             with self._client.messages.stream(**_params(request)) as stream:
                 message = stream.get_final_message()
-        except anthropic.APIError as error:
+        except (anthropic.APIError, *TRANSPORT_ERRORS) as error:
             raise _failure(error) from error
         reply = _finish(message, request.purpose)
         if request.schema is None:

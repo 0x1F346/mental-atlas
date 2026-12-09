@@ -8,7 +8,7 @@ import uuid
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import brief
+from atlas.companion import brief, curiosity
 from atlas.db.models import Evidence, MapLayout, MapPosition, Statement
 from atlas.domain.generated.vocabulary import LifeArea, NodeType
 from atlas.graph.geometry import Geometry
@@ -196,4 +196,6 @@ def place_stage(ctx: StageContext) -> Outcome:
     # standing page he is given is written again (M11).
     linked = memory.link_notes(ctx.session, ctx.source.id)
     brief.rebuild(ctx.session, ctx.user_id, ctx.run.id)
-    return Next(None, usage={"placed": placed, "notes_linked": linked})
+    # ... and what he may be curious about is worked out again (M15).
+    candidates = curiosity.plan(ctx.session, ctx.user_id, ctx.run.id)
+    return Next(None, usage={"placed": placed, "notes_linked": linked, "candidates": candidates})

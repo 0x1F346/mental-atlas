@@ -4,12 +4,12 @@ import hashlib
 import uuid
 from pathlib import Path
 
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from atlas.db import atlas_store
 from atlas.db.ids import new_id
-from atlas.db.models import MediaFile, Run, Source
+from atlas.db.models import Conversation, MediaFile, Run, Source
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.pipeline import queue
 from atlas.pipeline.ingest import TEST_DATA_MIME
@@ -213,6 +213,7 @@ def reprocess(session: Session, source: Source, stage: Stage, *, force: bool = F
             atlas_store.retract_run(session, run_id)
         queue.enqueue(session, source.user_id, source.id, Stage.CHAT)
         source.status = STATUS_DURING[Stage.CHAT].value
+        _refresh_companion(session, source.user_id)
         return
     queue.cancel_pending(session, source.id)
     later = STAGE_ORDER[STAGE_ORDER.index(stage) :]
@@ -231,6 +232,17 @@ def reprocess(session: Session, source: Source, stage: Stage, *, force: bool = F
         session, source.user_id, source.id, stage, payload={"force": True} if force else None
     )
     source.status = STATUS_DURING[stage].value
+    _refresh_companion(session, source.user_id)
+
+
+def _refresh_companion(session: Session, user_id: uuid.UUID) -> None:
+    """Have the worker write Ljós's standing page and his questions again.
+
+    What a source gave the atlas has just been taken out. Until the next commit, which
+    under review may be days away or never, the page would go on naming it, with the
+    status it had.
+    """
+    queue.enqueue_item(session, user_id, {"action": queue.REFRESH})
 
 
 def retract(session: Session, source_id: uuid.UUID) -> list[str]:
@@ -238,8 +250,16 @@ def retract(session: Session, source_id: uuid.UUID) -> list[str]:
     source = session.get(Source, source_id)
     user_id = source.user_id if source is not None else None
     queue.cancel_pending(session, source_id, trials=True)
+    # A conversation goes with its source: it ends here and is never batched again,
+    # or its owner turns would come back as a new source (the turns themselves stay).
+    session.execute(
+        update(Conversation)
+        .where(Conversation.source_id == source_id)
+        .values(retracted_at=func.now(), ended_at=func.coalesce(Conversation.ended_at, func.now()))
+    )
     keys = atlas_store.retract_source(session, source_id).storage_keys
     if user_id is not None:
+        _refresh_companion(session, user_id)
         # Files a stage may have written without yet recording them in the database.
         prefix = f"{user_id}/{source_id}"
         keys += [f"media/{prefix}/original", f"media/{prefix}/audio.m4a"]

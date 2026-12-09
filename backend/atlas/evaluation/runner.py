@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, make_url, select, text
 from sqlalchemy.orm import Session
 
 from atlas.db.models import Evidence, Node, ProviderCall, Run, Source, Statement
@@ -146,6 +146,25 @@ def judge(
     return verdicts
 
 
+# The databases a scorecard may run in. It makes users, works off every queued job of
+# every user and deletes every eval user, so it never runs where the owner's data is.
+SCRATCH_DATABASES = frozenset({"atlas_scratch", "atlas_test"})
+
+
+class EvalRefused(Exception):
+    """A scorecard was started where it must not run. The message is safe to show."""
+
+
+def require_scratch(settings: Settings) -> None:
+    """Refuse to go on unless both database addresses name a scratch database."""
+    for address in (settings.database_url, settings.database_owner_url):
+        if make_url(address.get_secret_value()).database not in SCRATCH_DATABASES:
+            raise EvalRefused(
+                "A scorecard runs only in a scratch database. Use the make target "
+                "(make eval, make eval-fake, make eval-companion), which names one."
+            )
+
+
 def delete_eval_users(settings: Settings) -> int:
     engine = create_engine(settings.database_owner_url.get_secret_value())
     with engine.begin() as connection:
@@ -160,6 +179,7 @@ def delete_eval_users(settings: Settings) -> int:
 def run_eval(
     settings: Settings, fixture_names: list[str], *, live: bool, history: Path | None = HISTORY
 ) -> EvalResult:
+    require_scratch(settings)
     fixtures = [load_fixture(name) for name in fixture_names]
     providers = build_providers(settings) if live else oracle_providers(fixtures)
     total = Tally()

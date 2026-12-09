@@ -83,7 +83,7 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         assert [t.input_mode for t in turns] == ["typed", None, "typed", None]
         # Ljós's turns never point at a segment; his carry the model and prompt version.
         assert all(t.segment_id is None for t in turns)
-        assert turns[1].prompt_version == "persona_v1+grounding_v2" and turns[1].model
+        assert turns[1].prompt_version == "persona_v1+grounding_v3" and turns[1].model
         assert turns[0].model is None and turns[0].prompt_version is None
         state = session.scalars(select(CompanionState)).one()
         assert str(state.last_conversation_id) == conversation["id"] and state.last_seen_at
@@ -193,7 +193,7 @@ def test_the_context_keeps_the_latest_turns_and_starts_with_the_owner() -> None:
     context = build_context("quiet", turns)
     assert context.messages[0].role == "owner" and context.messages[-1].text == turns[-1].text
     assert RECENT_TURNS - 1 <= len(context.messages) <= RECENT_TURNS
-    assert "quiet" in context.system[1].text and context.prompt_version == "persona_v1+grounding_v2"
+    assert "quiet" in context.system[1].text and context.prompt_version == "persona_v1+grounding_v3"
 
 
 def test_the_standing_prompt_leaves_its_note_for_people_out() -> None:

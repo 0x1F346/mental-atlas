@@ -6,8 +6,12 @@ what was found for this message. Every item in them carries a handle, and the ha
 are the only things a reply may cite. The atlas blocks share one token budget; when it
 is short, what was found for the message is kept and the brief is cut first.
 
+Then what is off limits, when anything is: the subjects under "not now" or "never".
+In the curious state the curiosity block follows: at most two subjects he may ask
+about, from the queue (M15).
+
 Not built yet, because their tables are not: what is due and planned events in "now"
-(M20 on), topics that are off limits and the curiosity queue (M15).
+(M20 on).
 """
 
 import datetime
@@ -17,6 +21,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from atlas.companion import curiosity, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import CHECK_IN, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -28,7 +33,7 @@ from atlas.providers.base import ChatMessage, TextBlock
 STANDING = "persona"
 STANDING_VERSION = 1
 GROUNDING = "grounding"
-GROUNDING_VERSION = 2
+GROUNDING_VERSION = 3
 # How many of the latest turns are sent as they were said.
 RECENT_TURNS = 30
 # Tokens, estimated at four characters each, for the atlas blocks together.
@@ -170,7 +175,11 @@ def last_time_block(session: Session, conversation_id: object) -> str | None:
     """The summary of the conversation before this one, and what it left open."""
     previous = session.scalars(
         select(Conversation)
-        .where(Conversation.id != conversation_id, Conversation.summary.is_not(None))
+        .where(
+            Conversation.id != conversation_id,
+            Conversation.summary.is_not(None),
+            Conversation.retracted_at.is_(None),
+        )
         .order_by(Conversation.started_at.desc())
         .limit(1)
     ).first()
@@ -218,13 +227,16 @@ def build_context(
     first_meeting: bool = False,
     questions_left: int | None = None,
     limits: Sequence[str] = (),
+    may_raise: bool = True,
 ) -> Context:
     """The blocks for one reply. The turns sent begin with one of the owner's, as the
     model expects; what Ljós said before the owner's first turn is given as a block.
     Without a session only the standing blocks and the turns are built.
 
     `questions_left` is how many more questions this conversation allows him, when it
-    has a limit. `limits` are further lines on what this one reply may do."""
+    has a limit. `limits` are further lines on what this one reply may do. With
+    `may_raise` false this reply may not bring up a subject of his own, so the
+    curiosity queue is not offered to him."""
     ordered = sorted(turns, key=lambda turn: turn.idx)
     opened = []
     for turn in ordered:
@@ -252,6 +264,8 @@ def build_context(
         TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
     ]
     current: str | None = None
+    curious: str | None = None
+    closed: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -264,6 +278,15 @@ def build_context(
         current = now_block(session, handles)
         if current:
             system.append(TextBlock(current))
+        closed = topics.block(session)
+        if closed:
+            system.append(TextBlock(closed))
+        # Only the curious state may use the queue (plan v2 section 8.6), and only in
+        # a reply that may raise a subject at all (section 8.5).
+        offer = state == "curious" and may_raise
+        curious = curiosity.block(session, handles) if offer else None
+        if curious:
+            system.append(TextBlock(curious))
         system.append(TextBlock(retrieved))
     return Context(
         system=system,
@@ -273,6 +296,8 @@ def build_context(
             f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
             + (f"+{NOW_VERSION}" if current else "")
+            + (f"+{topics.VERSION}" if closed else "")
+            + (f"+{curiosity.VERSION}" if curious else "")
         ),
         handles=handles,
     )

@@ -26,7 +26,9 @@ function stubSearch(hits: SearchHit[]) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request) => {
-      asked.push(new URL(input.url).searchParams.get('q') ?? '')
+      // The words go in the body: an address is printed by access logs (rule 9).
+      expect(new URL(input.url).search).toBe('')
+      asked.push(((await input.json()) as { q: string }).q)
       return new Response(JSON.stringify(hits), { status: 200, headers: { 'content-type': 'application/json' } })
     }),
   )
