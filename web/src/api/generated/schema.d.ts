@@ -631,16 +631,19 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        get?: never;
+        put?: never;
         /**
          * Search
          * @description Find concepts on the map by their name, other names or description.
          *
          *     Every word asked for must appear in the same field. Plain text matching over the
          *     graph already in memory: no model or embedding call is made.
+         *
+         *     The words travel in the request's body, not its address: an address is printed by
+         *     the server's access log and kept by whatever stands in front of it (rule 9).
          */
-        get: operations["search_api_v1_search_get"];
-        put?: never;
-        post?: never;
+        post: operations["search_api_v1_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2589,6 +2592,11 @@ export interface components {
             status_line: string;
             type: components["schemas"]["NodeType"];
         };
+        /** SearchIn */
+        SearchIn: {
+            /** Q */
+            q: string;
+        };
         /** SegmentOut */
         SegmentOut: {
             /** End Char */
@@ -4339,16 +4347,18 @@ export interface operations {
             };
         };
     };
-    search_api_v1_search_get: {
+    search_api_v1_search_post: {
         parameters: {
-            query: {
-                q: string;
-            };
+            query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

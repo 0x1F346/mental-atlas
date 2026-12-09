@@ -4255,6 +4255,20 @@
         "title": "SearchHit",
         "type": "object"
       },
+      "SearchIn": {
+        "properties": {
+          "q": {
+            "maxLength": 200,
+            "title": "Q",
+            "type": "string"
+          }
+        },
+        "required": [
+          "q"
+        ],
+        "title": "SearchIn",
+        "type": "object"
+      },
       "SegmentOut": {
         "properties": {
           "end_char": {
@@ -7250,20 +7264,19 @@
       }
     },
     "/api/v1/search": {
-      "get": {
-        "description": "Find concepts on the map by their name, other names or description.\n\nEvery word asked for must appear in the same field. Plain text matching over the\ngraph already in memory: no model or embedding call is made.",
-        "operationId": "search_api_v1_search_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "q",
-            "required": true,
-            "schema": {
-              "title": "Q",
-              "type": "string"
+      "post": {
+        "description": "Find concepts on the map by their name, other names or description.\n\nEvery word asked for must appear in the same field. Plain text matching over the\ngraph already in memory: no model or embedding call is made.\n\nThe words travel in the request's body, not its address: an address is printed by\nthe server's access log and kept by whatever stands in front of it (rule 9).",
+        "operationId": "search_api_v1_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchIn"
+              }
             }
-          }
-        ],
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -7272,7 +7285,7 @@
                   "items": {
                     "$ref": "#/components/schemas/SearchHit"
                   },
-                  "title": "Response Search Api V1 Search Get",
+                  "title": "Response Search Api V1 Search Post",
                   "type": "array"
                 }
               }

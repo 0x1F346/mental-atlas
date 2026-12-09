@@ -38,7 +38,7 @@ def prepared(client: TestClient, account: tuple[uuid.UUID, str], providers: Prov
 
 
 def search(client: TestClient, q: str) -> list[dict[str, object]]:
-    response = client.get(f"{API}/search", params={"q": q})
+    response = client.post(f"{API}/search", json={"q": q})
     assert response.status_code == 200, response.json()
     return list(response.json())
 
