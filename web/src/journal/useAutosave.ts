@@ -17,6 +17,7 @@ class Autosaver<T> {
   private pending: { value: T } | null = null
   private running: Promise<boolean> | null = null
   private timer: ReturnType<typeof setTimeout> | undefined
+  private stopped = false
 
   constructor(save: (value: T) => Promise<void>, onState: (state: SaveState) => void) {
     this.save = save
@@ -48,13 +49,18 @@ class Autosaver<T> {
     clearTimeout(this.timer)
   }
 
+  /** The editor is gone. A save already on its way finishes; nothing is tried after it. */
   stop() {
+    this.stopped = true
     clearTimeout(this.timer)
     this.onState = () => {}
   }
 
   private later(ms: number) {
     clearTimeout(this.timer)
+    // A save that fails after the stop must not arm another try: it would go on for
+    // as long as the tab is open, against a draft that may be sent or discarded by now.
+    if (this.stopped) return
     this.timer = setTimeout(() => void this.flush(), ms)
   }
 
