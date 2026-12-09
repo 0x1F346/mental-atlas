@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { api, unwrap, type JournalEntry } from '../api/client'
@@ -81,6 +81,7 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
   const [discarding, setDiscarding] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const unread = entry.page_status === 'failed'
+  const redated = useRef(false)
 
   async function readAgain() {
     setBusy(true)
@@ -108,8 +109,11 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
     setTitle(now.title)
     setDate(now.date)
     setError(null)
-    // The date goes only when the owner has changed it, so the time of day is kept otherwise.
-    const dated = now.date && now.date !== dateInputValue(entry.occurred_at)
+    // The date goes only when the owner has changed it, so the time of day is kept
+    // otherwise. Once changed it goes with every save, or a change back to the first
+    // date would look like no change and the server would keep the one in between.
+    if (now.date && now.date !== dateInputValue(entry.occurred_at)) redated.current = true
+    const dated = now.date && redated.current
     change({
       body: now.body,
       title: now.title,

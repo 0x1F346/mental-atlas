@@ -134,6 +134,22 @@ test('a draft is saved a moment after the last keystroke, once', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('Saved')
 })
 
+test('a date changed and then changed back is sent both times', async () => {
+  const calls = stubApi(() => ({ body: DRAFT }))
+  renderEntry()
+  const date = await screen.findByLabelText('The day it is about')
+  const first = (date as HTMLInputElement).value
+  vi.useFakeTimers()
+  fireEvent.change(date, { target: { value: '2026-02-20' } })
+  await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
+  expect(saves(calls)[0]?.body).toMatchObject({ occurred_at: new Date('2026-02-20T12:00:00').toISOString() })
+  // Back to the day the entry had when the page opened: the server must hear of it.
+  fireEvent.change(date, { target: { value: first } })
+  await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
+  expect(saves(calls)).toHaveLength(2)
+  expect(saves(calls)[1]?.body).toMatchObject({ occurred_at: new Date(`${first}T12:00:00`).toISOString() })
+})
+
 test('a save that fails says so and is tried again', async () => {
   let fail = true
   const calls = stubApi((call) => (call.method === 'PUT' && fail ? { status: 500 } : { body: DRAFT }))
