@@ -48,6 +48,8 @@ class InsightCited(BaseModel):
     # For a concept, a relationship or a derived item: its plain-language label.
     status_line: str | None = None
     is_hypothesis: bool = False
+    # For homework: the date it is meant for, if it has one.
+    due_on: datetime.date | None = None
 
 
 class InsightParagraph(BaseModel):
@@ -139,7 +141,7 @@ def cited_out(db: Session, graph: GraphStore, refs: list[Ref]) -> dict[Ref, Insi
             select(HomeworkItem).where(HomeworkItem.id.in_(by_kind[HOMEWORK]))
         ):
             out[Ref(HOMEWORK, item_row.id)] = InsightCited(
-                kind="homework", id=item_row.id, text=item_row.text
+                kind="homework", id=item_row.id, text=item_row.text, due_on=item_row.due_on
             )
     return out
 

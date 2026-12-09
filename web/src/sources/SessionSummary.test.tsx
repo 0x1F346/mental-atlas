@@ -1,10 +1,14 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import SessionSummary from './SessionSummary'
 
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  // Unmount first: a summary still loading must not reach the real network.
+  cleanup()
+  vi.unstubAllGlobals()
+})
 
 // Invented words only.
 function cited(id: string, role: string, text: string) {

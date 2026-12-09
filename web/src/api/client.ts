@@ -60,6 +60,7 @@ export type Homework = Schemas['HomeworkOut']
 export type Insight = Schemas['InsightOut']
 export type InsightParagraph = Schemas['InsightParagraph']
 export type SummaryState = Schemas['SummaryState']
+export type Brief = Schemas['BriefOut']
 export type TopicPreference = NonNullable<Schemas['TopicIn']['preference']>
 
 let csrfToken: string | null = null

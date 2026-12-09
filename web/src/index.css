@@ -4136,3 +4136,116 @@ a.line-chip:focus-visible {
 .summary-cited .to-transcript {
   padding: 0.35rem 0;
 }
+
+/* --- The brief before a session, and how it prints (M20-T4) ------------------ */
+
+.brief-page {
+  max-width: 44rem;
+}
+
+.brief-head h1 {
+  margin: 0.15rem 0 0;
+}
+
+.brief-actions {
+  flex-wrap: wrap;
+  margin: 1rem 0 0.25rem;
+}
+
+.brief-section {
+  margin-top: 1.5rem;
+}
+
+.brief-section h2 {
+  font-size: 1.05rem;
+  margin: 0 0 0.5rem;
+}
+
+.brief-lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.85rem;
+}
+
+.brief-lines p {
+  margin: 0;
+}
+
+.brief-lines .tag {
+  margin-left: 0.5rem;
+}
+
+.brief-quote {
+  margin: 0.4rem 0 0;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--line-2);
+  color: var(--text-2);
+}
+
+.brief-quote .who {
+  margin-right: 0.4rem;
+}
+
+.brief-quote .to-transcript {
+  margin-left: 0.5rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+.brief-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.brief-editor {
+  width: 100%;
+  font: inherit;
+  line-height: 1.5;
+}
+
+.brief-foot {
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line-2);
+}
+
+@media print {
+  /* Paper gets the brief and nothing around it: black on white, no controls. */
+  .no-print,
+  .topbar,
+  .skip-link,
+  nav {
+    display: none !important;
+  }
+
+  html,
+  body,
+  #root,
+  .page {
+    background: #fff !important;
+    color: #000 !important;
+  }
+
+  .brief-page {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .brief-page * {
+    color: #000 !important;
+    box-shadow: none !important;
+  }
+
+  .brief-page .tag {
+    background: none !important;
+    border: 1px solid #000;
+  }
+
+  .brief-section,
+  .brief-lines li {
+    break-inside: avoid;
+  }
+}

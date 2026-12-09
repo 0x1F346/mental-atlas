@@ -478,6 +478,13 @@ class TherapyAppointment(Row):
     # Content: never logged.
     notes_for_session: Mapped[str] = mapped_column(default="", server_default="")
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    # The brief the worker built from the atlas, and when it last built one (also
+    # when it found nothing to say).
+    brief_insight_id: Mapped[uuid.UUID | None] = mapped_column(_fk("insights.id", "SET NULL"))
+    brief_built_at: Mapped[datetime.datetime | None]
+    # The owner's own version of the brief, once they have edited it. Content: never logged.
+    brief_text: Mapped[str | None]
+    brief_edited_at: Mapped[datetime.datetime | None]
 
 
 class HomeworkItem(Row):

@@ -14,7 +14,12 @@ from sqlalchemy import select
 
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
-from atlas.db.models import HomeworkItem, Source, TherapyAppointment
+from atlas.api.routes.insights import InsightOut, insight_out
+from atlas.api.routes.map import GraphDep
+from atlas.db.models import HomeworkItem, Insight, Source, TherapyAppointment
+from atlas.graph.store import GraphStore
+from atlas.insights import brief as brief_job
+from atlas.insights import runner as insights
 from atlas.logging import get_logger
 from atlas.therapy import appointments, homework
 from atlas.therapy.errors import TherapyError
@@ -136,6 +141,86 @@ def delete_appointment(appointment_id: uuid.UUID, db: DbDep) -> None:
     except TherapyError as error:
         raise _refused(error) from error
     log.info("therapy.appointment_removed", appointment_id=str(appointment_id))
+
+
+# --- The brief before a session ---------------------------------------------------
+
+
+class BriefOut(BaseModel):
+    """The brief for one appointment (plan v2 section 9.4, "Before a session")."""
+
+    appointment: AppointmentOut
+    # What the worker built from the atlas, each line with what it rests on. None
+    # until it has been built, and when the atlas had nothing to say.
+    built: InsightOut | None
+    built_at: datetime.datetime | None
+    # A build is waiting or being worked on.
+    pending: bool
+    # The owner's own version, once they have edited it. It is shown and printed in
+    # place of the built one, and no job writes it.
+    text: str | None
+    edited_at: datetime.datetime | None
+
+
+class BriefAsk(BaseModel):
+    appointment_id: uuid.UUID
+
+
+class BriefText(BaseModel):
+    appointment_id: uuid.UUID
+    # None puts the owner's version aside, so what the atlas gives is shown again.
+    text: str | None
+
+
+def _brief_out(db: DbDep, graph: GraphStore, row: TherapyAppointment) -> BriefOut:
+    built = db.get(Insight, row.brief_insight_id) if row.brief_insight_id is not None else None
+    return BriefOut(
+        appointment=_appointments_out(db, [row])[0],
+        built=insight_out(db, graph, built) if built is not None else None,
+        built_at=row.brief_built_at,
+        pending=insights.pending(db, brief_job.KIND, (insights.APPOINTMENT_KEY, row.id)),
+        text=row.brief_text,
+        edited_at=row.brief_edited_at,
+    )
+
+
+def _appointment_for_brief(db: DbDep, appointment_id: uuid.UUID | None) -> TherapyAppointment:
+    if appointment_id is not None:
+        try:
+            return appointments.get(db, appointment_id)
+        except TherapyError as error:
+            raise _refused(error) from error
+    row = appointments.next_one(db, datetime.datetime.now(datetime.UTC))
+    if row is None:
+        raise ApiError(404, "no_appointment", "There is no appointment ahead.")
+    return row
+
+
+@router.get("/therapy/brief")
+def get_brief(db: DbDep, graph: GraphDep, appointment_id: uuid.UUID | None = None) -> BriefOut:
+    """The brief for an appointment; without one named, for the next appointment."""
+    return _brief_out(db, graph, _appointment_for_brief(db, appointment_id))
+
+
+@router.post("/therapy/brief", status_code=202)
+def build_brief(body: BriefAsk, auth: AuthDep, db: DbDep, graph: GraphDep) -> BriefOut:
+    """Ask the worker to build the brief from the atlas as it is now. The owner's own
+    version is left as it is."""
+    row = _appointment_for_brief(db, body.appointment_id)
+    queued = insights.enqueue_brief(db, auth.user_id, row.id)
+    log.info("therapy.brief_asked", appointment_id=str(row.id), queued=queued)
+    return _brief_out(db, graph, row)
+
+
+@router.put("/therapy/brief")
+def write_brief(body: BriefText, db: DbDep, graph: GraphDep) -> BriefOut:
+    """Keep the owner's own version of the brief, or put it aside."""
+    row = _appointment_for_brief(db, body.appointment_id)
+    try:
+        appointments.set_brief_text(db, row, body.text)
+    except TherapyError as error:
+        raise _refused(error) from error
+    return _brief_out(db, graph, row)
 
 
 # --- Homework -----------------------------------------------------------------

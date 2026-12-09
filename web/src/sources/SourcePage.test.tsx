@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -92,6 +92,8 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  // Unmount first: a page still loading must not reach the real network.
+  cleanup()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

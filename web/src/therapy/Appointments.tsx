@@ -168,6 +168,7 @@ function AppointmentRow({ appointment, free, busy, run }: RowProps) {
             )
           )}
           <div className="row therapy-actions">
+            <Link to={`/therapy/brief/${appointment.id}`}>Brief</Link>
             <button type="button" className="quiet small" onClick={() => setEditing(true)}>
               Change
             </button>

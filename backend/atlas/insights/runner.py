@@ -18,9 +18,10 @@ from typing import Any
 from sqlalchemy import delete, func, select, text
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Insight, Job, Run, Source
+from atlas.db.models import Insight, Job, Run, Source, TherapyAppointment
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION
-from atlas.insights import body, summary
+from atlas.graph.store import load_graph
+from atlas.insights import body, brief, summary
 from atlas.pipeline import queue
 from atlas.providers.base import Providers
 from atlas.settings import Settings
@@ -29,6 +30,7 @@ from atlas.settings import Settings
 ACTION = "insight"
 KIND_KEY = "kind"
 SOURCE_KEY = "source_id"
+APPOINTMENT_KEY = "appointment_id"
 RUN_PREFIX = "insight."
 # Raise when a job's behaviour changes in a way that should replace earlier output.
 INSIGHT_VERSION = 1
@@ -73,6 +75,20 @@ def enqueue_summary(
         return False
     queue.enqueue_item(
         session, user_id, {"action": ACTION, KIND_KEY: summary.KIND, SOURCE_KEY: str(source.id)}
+    )
+    return True
+
+
+def enqueue_brief(session: Session, user_id: uuid.UUID, appointment_id: uuid.UUID) -> bool:
+    """Queue the brief for one appointment, unless one is already waiting. Returns
+    whether a job was queued."""
+    subject = (APPOINTMENT_KEY, appointment_id)
+    if session.scalar(_jobs(brief.KIND, subject, ("queued",)).limit(1)) is not None:
+        return False
+    queue.enqueue_item(
+        session,
+        user_id,
+        {"action": ACTION, KIND_KEY: brief.KIND, APPOINTMENT_KEY: str(appointment_id)},
     )
     return True
 
@@ -128,6 +144,8 @@ def run(
     kind = str(payload.get(KIND_KEY, ""))
     if kind == summary.KIND:
         return _summarise(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
+    if kind == brief.KIND:
+        return _brief(session, user_id, uuid.UUID(payload[APPOINTMENT_KEY]))
     raise UnknownInsight(kind)
 
 
@@ -168,6 +186,43 @@ def _summarise(
         {
             "paragraphs": len(written.paragraphs),
             "dropped": len(written.dropped),
+            "stored": int(stored is not None),
+            "replaced": len(earlier),
+        },
+    )
+
+
+def _brief(session: Session, user_id: uuid.UUID, appointment_id: uuid.UUID) -> Run | None:
+    """Build the brief for one appointment from the atlas as it is now. No model is
+    called. The owner's own version of the brief is not touched."""
+    appointment = session.get(TherapyAppointment, appointment_id)
+    if appointment is None:
+        return None
+    _lock(session, user_id, f"{run_kind(brief.KIND)}:{appointment_id}")
+    this = _open(session, user_id, brief.KIND)
+    now = session.scalar(select(func.now())) or datetime.datetime.now(datetime.UTC)
+    span, paragraphs = brief.build(session, load_graph(session), appointment, now)
+    earlier = list(
+        session.scalars(select(Insight).where(Insight.id == appointment.brief_insight_id))
+    )
+    _replace(session, earlier)
+    stored = body.store(
+        session,
+        user_id,
+        this,
+        brief.KIND,
+        paragraphs,
+        period_from=span.start,
+        period_to=span.end,
+    )
+    appointment.brief_insight_id = stored.id if stored is not None else None
+    appointment.brief_built_at = now
+    session.flush()
+    return _close(
+        session,
+        this,
+        {
+            "paragraphs": len(paragraphs),
             "stored": int(stored is not None),
             "replaced": len(earlier),
         },

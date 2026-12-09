@@ -1281,6 +1281,35 @@ export interface paths {
         patch: operations["edit_appointment_api_v1_therapy_appointments__appointment_id__patch"];
         trace?: never;
     };
+    "/api/v1/therapy/brief": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Brief
+         * @description The brief for an appointment; without one named, for the next appointment.
+         */
+        get: operations["get_brief_api_v1_therapy_brief_get"];
+        /**
+         * Write Brief
+         * @description Keep the owner's own version of the brief, or put it aside.
+         */
+        put: operations["write_brief_api_v1_therapy_brief_put"];
+        /**
+         * Build Brief
+         * @description Ask the worker to build the brief from the atlas as it is now. The owner's own
+         *     version is left as it is.
+         */
+        post: operations["build_brief_api_v1_therapy_brief_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/topics": {
         parameters: {
             query?: never;
@@ -1568,6 +1597,40 @@ export interface components {
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
+        };
+        /** BriefAsk */
+        BriefAsk: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+        };
+        /**
+         * BriefOut
+         * @description The brief for one appointment (plan v2 section 9.4, "Before a session").
+         */
+        BriefOut: {
+            appointment: components["schemas"]["AppointmentOut"];
+            built: components["schemas"]["InsightOut"] | null;
+            /** Built At */
+            built_at: string | null;
+            /** Edited At */
+            edited_at: string | null;
+            /** Pending */
+            pending: boolean;
+            /** Text */
+            text: string | null;
+        };
+        /** BriefText */
+        BriefText: {
+            /**
+             * Appointment Id
+             * Format: uuid
+             */
+            appointment_id: string;
+            /** Text */
+            text: string | null;
         };
         /** CheckInCreate */
         CheckInCreate: {
@@ -2330,6 +2393,8 @@ export interface components {
          * @description One thing a paragraph rests on, with enough to show it and to open it.
          */
         InsightCited: {
+            /** Due On */
+            due_on?: string | null;
             /**
              * Id
              * Format: uuid
@@ -6682,6 +6747,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppointmentOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_brief_api_v1_therapy_brief_get: {
+        parameters: {
+            query?: {
+                appointment_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    write_brief_api_v1_therapy_brief_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    build_brief_api_v1_therapy_brief_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BriefAsk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefOut"];
                 };
             };
             /** @description Client Error */

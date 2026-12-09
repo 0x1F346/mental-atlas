@@ -9,14 +9,15 @@ one was kept is not stored and not shown (rule 17).
 import datetime
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Source, TherapyAppointment
+from atlas.db.models import Insight, Run, Source, TherapyAppointment
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.therapy.errors import TherapyError
 
 MAX_NOTES_CHARS = 8000
+MAX_BRIEF_CHARS = 20000
 # How far ahead an appointment counts as coming up, for the home page.
 SOON = datetime.timedelta(days=7)
 
@@ -98,7 +99,29 @@ def change(
     return row
 
 
+def set_brief_text(
+    session: Session, row: TherapyAppointment, text: str | None
+) -> TherapyAppointment:
+    """Keep the owner's own version of the brief, or put it aside with None so that
+    what the atlas gives is shown again."""
+    if text is not None and len(text) > MAX_BRIEF_CHARS:
+        raise TherapyError("brief_too_long", "That brief is too long.")
+    # Read the time first: a query flushes, and the two columns must change together.
+    edited_at = None if text is None else session.scalar(select(func.now()))
+    row.brief_text = text
+    row.brief_edited_at = edited_at
+    session.flush()
+    return row
+
+
 def remove(session: Session, row: TherapyAppointment) -> None:
+    if row.brief_insight_id is not None:
+        # The brief built for it goes with it, and so does the run that wrote it.
+        session.execute(
+            delete(Run).where(
+                Run.id.in_(select(Insight.run_id).where(Insight.id == row.brief_insight_id))
+            )
+        )
     session.delete(row)
     session.flush()
 
@@ -112,6 +135,16 @@ def listing(session: Session) -> list[TherapyAppointment]:
             )
         )
     )
+
+
+def next_one(session: Session, now: datetime.datetime) -> TherapyAppointment | None:
+    """The next appointment, however far off."""
+    return session.scalars(
+        select(TherapyAppointment)
+        .where(TherapyAppointment.at >= now)
+        .order_by(TherapyAppointment.at, TherapyAppointment.id)
+        .limit(1)
+    ).first()
 
 
 def coming_up(session: Session, now: datetime.datetime) -> TherapyAppointment | None:

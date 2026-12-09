@@ -290,6 +290,113 @@
         "title": "BlindSpotOut",
         "type": "object"
       },
+      "BriefAsk": {
+        "properties": {
+          "appointment_id": {
+            "format": "uuid",
+            "title": "Appointment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "appointment_id"
+        ],
+        "title": "BriefAsk",
+        "type": "object"
+      },
+      "BriefOut": {
+        "description": "The brief for one appointment (plan v2 section 9.4, \"Before a session\").",
+        "properties": {
+          "appointment": {
+            "$ref": "#/components/schemas/AppointmentOut"
+          },
+          "built": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InsightOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "built_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built At"
+          },
+          "edited_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Edited At"
+          },
+          "pending": {
+            "title": "Pending",
+            "type": "boolean"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "appointment",
+          "built",
+          "built_at",
+          "pending",
+          "text",
+          "edited_at"
+        ],
+        "title": "BriefOut",
+        "type": "object"
+      },
+      "BriefText": {
+        "properties": {
+          "appointment_id": {
+            "format": "uuid",
+            "title": "Appointment Id",
+            "type": "string"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "appointment_id",
+          "text"
+        ],
+        "title": "BriefText",
+        "type": "object"
+      },
       "CheckInCreate": {
         "properties": {
           "at": {
@@ -2494,6 +2601,18 @@
       "InsightCited": {
         "description": "One thing a paragraph rests on, with enough to show it and to open it.",
         "properties": {
+          "due_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due On"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -10734,6 +10853,137 @@
           }
         },
         "summary": "Edit Appointment",
+        "tags": [
+          "therapy"
+        ]
+      }
+    },
+    "/api/v1/therapy/brief": {
+      "get": {
+        "description": "The brief for an appointment; without one named, for the next appointment.",
+        "operationId": "get_brief_api_v1_therapy_brief_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "appointment_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Appointment Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Brief",
+        "tags": [
+          "therapy"
+        ]
+      },
+      "post": {
+        "description": "Ask the worker to build the brief from the atlas as it is now. The owner's own\nversion is left as it is.",
+        "operationId": "build_brief_api_v1_therapy_brief_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Build Brief",
+        "tags": [
+          "therapy"
+        ]
+      },
+      "put": {
+        "description": "Keep the owner's own version of the brief, or put it aside.",
+        "operationId": "write_brief_api_v1_therapy_brief_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BriefText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BriefOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Write Brief",
         "tags": [
           "therapy"
         ]
