@@ -23,6 +23,7 @@ import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
 import JourneyPage from './journeys/JourneyPage'
 import JourneysPage from './journeys/JourneysPage'
+import SessionScreen from './journeys/SessionScreen'
 import PracticesPage from './practices/PracticesPage'
 import SignalsPage from './signals/SignalsPage'
 import LoginPage from './sources/LoginPage'
@@ -78,12 +79,16 @@ function useLjosShortcut() {
   }, [navigate])
 }
 
+const IN_SESSION = /^\/journeys\/[^/]+\/session\/?$/
+
 function Shell() {
   const { me, loading, signOut } = useAuth()
   const { pathname } = useLocation()
   useLjosShortcut()
   if (loading) return <main aria-busy="true" />
   if (!me) return <LoginPage />
+  // In session there is one still screen: no navigation, no Ljós, nothing else to tap.
+  if (IN_SESSION.test(pathname)) return <Outlet />
   return (
     <>
       <header className="topbar">
@@ -152,6 +157,7 @@ export default function App() {
             <Route path="/practices" element={<PracticesPage />} />
             <Route path="/journeys" element={<JourneysPage />} />
             <Route path="/journeys/:journeyId" element={<JourneyPage />} />
+            <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
             <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

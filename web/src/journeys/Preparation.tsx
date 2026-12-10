@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { api, unwrap, type ChecklistItem, type Journey, type JourneyEdit } from '../api/client'
 import { localInput, said } from './labels'
@@ -29,6 +30,12 @@ export default function Preparation({ journey, onChange }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [beginning, setBeginning] = useState(false)
+  const navigate = useNavigate()
+
+  async function begin() {
+    if (await send({ stage: 'in_session' })) navigate(`/journeys/${journey.id}/session`)
+  }
 
   async function send(body: Edit): Promise<boolean> {
     setBusy(true)
@@ -221,7 +228,26 @@ export default function Preparation({ journey, onChange }: Props) {
                 ? 'Marked ready with no sitter recorded, by your own decision.'
                 : `${journey.sitter_name} sits with you.`}
             </p>
+            <p className="muted">
+              Beginning opens one dark, still screen: your grounding notes, your sitter, your playlist and your bad-day plan. Ljós is away
+              until you end the session, and nothing can be changed here meanwhile.
+            </p>
             <div className="row">
+              {!beginning && (
+                <button type="button" disabled={busy} onClick={() => setBeginning(true)}>
+                  Begin the session
+                </button>
+              )}
+              {beginning && (
+                <>
+                  <button type="button" disabled={busy} onClick={begin}>
+                    Yes, begin now
+                  </button>
+                  <button type="button" className="quiet" disabled={busy} onClick={() => setBeginning(false)}>
+                    Not yet
+                  </button>
+                </>
+              )}
               <button type="button" className="quiet" disabled={busy} onClick={() => send({ stage: 'preparing' })}>
                 Step back to preparing
               </button>

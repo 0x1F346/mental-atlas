@@ -4653,3 +4653,105 @@ button.bring-button.flagged {
   display: grid;
   gap: 0.5rem;
 }
+
+/* The session screen: dark and still. No animation, no transition, nothing that moves. */
+.journey-session {
+  min-height: 100vh;
+  background: #000;
+  color: #d9d4c7;
+  padding: 2rem 1.25rem 3rem;
+  display: grid;
+  gap: 2rem;
+  align-content: start;
+  justify-items: center;
+  font-size: 1.25rem;
+}
+
+.journey-session,
+.journey-session * {
+  animation: none !important;
+  transition: none !important;
+}
+
+.journey-session-timer {
+  font-size: 2.5rem;
+  font-variant-numeric: tabular-nums;
+  color: #8f8a7e;
+  margin: 0;
+}
+
+.journey-session-notes {
+  white-space: pre-wrap;
+  font-size: 1.75rem;
+  line-height: 1.5;
+  max-width: 34rem;
+  width: 100%;
+}
+
+.journey-session-controls,
+.journey-session-end,
+.journey-session-voice {
+  display: grid;
+  gap: 1rem;
+  width: 100%;
+  max-width: 34rem;
+}
+
+.journey-session-control {
+  display: block;
+  width: 100%;
+  min-height: 4.5rem;
+  padding: 1rem 1.25rem;
+  font: inherit;
+  font-size: 1.5rem;
+  text-align: center;
+  text-decoration: none;
+  color: #e9e4d6;
+  background: #141414;
+  border: 1px solid #3a3833;
+  border-radius: 0.75rem;
+  box-shadow: none;
+}
+
+.journey-session-control:focus-visible {
+  outline: 3px solid #e9e4d6;
+  outline-offset: 3px;
+}
+
+.journey-session-control:disabled {
+  color: #7d796f;
+}
+
+.journey-session-last {
+  margin-top: 2rem;
+  color: #a9a498;
+}
+
+.journey-session-quiet {
+  color: #a9a498;
+  margin: 0;
+  text-align: center;
+}
+
+.journey-session-plan {
+  font-size: 1.25rem;
+  line-height: 1.5;
+}
+
+.journey-session-plan h3 {
+  font-size: 1rem;
+  color: #a9a498;
+  margin: 1rem 0 0.25rem;
+}
+
+.journey-session-plan ul {
+  margin: 0;
+  padding-left: 1.25rem;
+}
+
+.journey-session-reach {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  gap: 0.75rem;
+}
