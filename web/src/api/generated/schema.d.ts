@@ -2889,72 +2889,14 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** ImportComplete */
-        ImportComplete: {
-            /** Series Name */
-            series_name?: string | null;
-        };
-        /** ImportCreate */
-        ImportCreate: {
-            /** Content Type */
-            content_type: string;
-            /**
-             * Importer
-             * @enum {string}
-             */
-            importer: "apple_health" | "csv";
-        };
-        /** ImportCreated */
-        ImportCreated: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Error */
-            error: string | null;
-            /** Finished At */
-            finished_at: string | null;
+        /** ImportOut */
+        ImportOut: {
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            /**
-             * Importer
-             * @enum {string}
-             */
-            importer: "apple_health" | "csv";
-            /** Points Added */
-            points_added: number;
-            /** Points Read */
-            points_read: number;
-            /** Range From */
-            range_from: string | null;
-            /** Range To */
-            range_to: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "waiting" | "queued" | "done" | "failed";
-            upload: components["schemas"]["ImportUpload"];
-        };
-        /** ImportList */
-        ImportList: {
-            /** Imports */
-            imports: components["schemas"]["atlas__api__routes__signals__ImportOut"][];
-        };
-        /** ImportUpload */
-        ImportUpload: {
-            /** Expires In */
-            expires_in: number;
-            /** Headers */
-            headers: {
-                [key: string]: string;
-            };
-            /** Url */
-            url: string;
+            upload: components["schemas"]["UploadTarget"];
         };
         /**
          * InsightCited
@@ -4536,6 +4478,113 @@ export interface components {
                 [key: string]: components["schemas"]["ReviewMode"];
             };
         };
+        /** SignalImportComplete */
+        SignalImportComplete: {
+            /** Series Name */
+            series_name?: string | null;
+        };
+        /** SignalImportCreate */
+        SignalImportCreate: {
+            /** Content Type */
+            content_type: string;
+            /**
+             * Importer
+             * @enum {string}
+             */
+            importer: "apple_health" | "csv";
+        };
+        /** SignalImportCreated */
+        SignalImportCreated: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Importer
+             * @enum {string}
+             */
+            importer: "apple_health" | "csv";
+            /** Points Added */
+            points_added: number;
+            /** Points Read */
+            points_read: number;
+            /** Range From */
+            range_from: string | null;
+            /** Range To */
+            range_to: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "queued" | "done" | "failed";
+            upload: components["schemas"]["SignalImportUpload"];
+        };
+        /** SignalImportList */
+        SignalImportList: {
+            /** Imports */
+            imports: components["schemas"]["SignalImportOut"][];
+        };
+        /** SignalImportOut */
+        SignalImportOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Importer
+             * @enum {string}
+             */
+            importer: "apple_health" | "csv";
+            /** Points Added */
+            points_added: number;
+            /** Points Read */
+            points_read: number;
+            /** Range From */
+            range_from: string | null;
+            /** Range To */
+            range_to: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "queued" | "done" | "failed";
+        };
+        /** SignalImportUpload */
+        SignalImportUpload: {
+            /** Expires In */
+            expires_in: number;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Method
+             * @default PUT
+             */
+            method: string;
+            /** Url */
+            url: string;
+        };
         /**
          * SlotOut
          * @description One scheduled dose of the day. `intake` is what the owner logged for it; a
@@ -5224,50 +5273,6 @@ export interface components {
          * @enum {string}
          */
         Verdict: "approved" | "edited" | "rejected";
-        /** ImportOut */
-        atlas__api__routes__exports__ImportOut: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            upload: components["schemas"]["UploadTarget"];
-        };
-        /** ImportOut */
-        atlas__api__routes__signals__ImportOut: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Error */
-            error: string | null;
-            /** Finished At */
-            finished_at: string | null;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Importer
-             * @enum {string}
-             */
-            importer: "apple_health" | "csv";
-            /** Points Added */
-            points_added: number;
-            /** Points Read */
-            points_read: number;
-            /** Range From */
-            range_from: string | null;
-            /** Range To */
-            range_to: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "waiting" | "queued" | "done" | "failed";
-        };
     };
     responses: never;
     parameters: never;
@@ -6169,7 +6174,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["atlas__api__routes__exports__ImportOut"];
+                    "application/json": components["schemas"]["ImportOut"];
                 };
             };
             /** @description Client Error */
@@ -7473,7 +7478,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportList"];
+                    "application/json": components["schemas"]["SignalImportList"];
                 };
             };
             /** @description Client Error */
@@ -7496,7 +7501,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ImportCreate"];
+                "application/json": components["schemas"]["SignalImportCreate"];
             };
         };
         responses: {
@@ -7506,7 +7511,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportCreated"];
+                    "application/json": components["schemas"]["SignalImportCreated"];
                 };
             };
             /** @description Client Error */
@@ -7531,7 +7536,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ImportComplete"];
+                "application/json": components["schemas"]["SignalImportComplete"];
             };
         };
         responses: {
@@ -7541,7 +7546,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["atlas__api__routes__signals__ImportOut"];
+                    "application/json": components["schemas"]["SignalImportOut"];
                 };
             };
             /** @description Client Error */

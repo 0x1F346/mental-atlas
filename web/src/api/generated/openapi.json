@@ -2955,192 +2955,22 @@
         "title": "HomeworkOut",
         "type": "object"
       },
-      "ImportComplete": {
+      "ImportOut": {
         "properties": {
-          "series_name": {
-            "anyOf": [
-              {
-                "maxLength": 80,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Series Name"
-          }
-        },
-        "title": "ImportComplete",
-        "type": "object"
-      },
-      "ImportCreate": {
-        "properties": {
-          "content_type": {
-            "maxLength": 100,
-            "title": "Content Type",
-            "type": "string"
-          },
-          "importer": {
-            "enum": [
-              "apple_health",
-              "csv"
-            ],
-            "title": "Importer",
-            "type": "string"
-          }
-        },
-        "required": [
-          "importer",
-          "content_type"
-        ],
-        "title": "ImportCreate",
-        "type": "object"
-      },
-      "ImportCreated": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
-          "importer": {
-            "enum": [
-              "apple_health",
-              "csv"
-            ],
-            "title": "Importer",
-            "type": "string"
-          },
-          "points_added": {
-            "title": "Points Added",
-            "type": "integer"
-          },
-          "points_read": {
-            "title": "Points Read",
-            "type": "integer"
-          },
-          "range_from": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Range From"
-          },
-          "range_to": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Range To"
-          },
-          "status": {
-            "enum": [
-              "waiting",
-              "queued",
-              "done",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          },
           "upload": {
-            "$ref": "#/components/schemas/ImportUpload"
+            "$ref": "#/components/schemas/UploadTarget"
           }
         },
         "required": [
           "id",
-          "importer",
-          "status",
-          "error",
-          "range_from",
-          "range_to",
-          "points_read",
-          "points_added",
-          "created_at",
-          "finished_at",
           "upload"
         ],
-        "title": "ImportCreated",
-        "type": "object"
-      },
-      "ImportList": {
-        "properties": {
-          "imports": {
-            "items": {
-              "$ref": "#/components/schemas/atlas__api__routes__signals__ImportOut"
-            },
-            "title": "Imports",
-            "type": "array"
-          }
-        },
-        "required": [
-          "imports"
-        ],
-        "title": "ImportList",
-        "type": "object"
-      },
-      "ImportUpload": {
-        "properties": {
-          "expires_in": {
-            "title": "Expires In",
-            "type": "integer"
-          },
-          "headers": {
-            "additionalProperties": {
-              "type": "string"
-            },
-            "title": "Headers",
-            "type": "object"
-          },
-          "url": {
-            "title": "Url",
-            "type": "string"
-          }
-        },
-        "required": [
-          "url",
-          "headers",
-          "expires_in"
-        ],
-        "title": "ImportUpload",
+        "title": "ImportOut",
         "type": "object"
       },
       "InsightCited": {
@@ -7282,6 +7112,300 @@
         "title": "SettingsOut",
         "type": "object"
       },
+      "SignalImportComplete": {
+        "properties": {
+          "series_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Name"
+          }
+        },
+        "title": "SignalImportComplete",
+        "type": "object"
+      },
+      "SignalImportCreate": {
+        "properties": {
+          "content_type": {
+            "maxLength": 100,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "importer": {
+            "enum": [
+              "apple_health",
+              "csv"
+            ],
+            "title": "Importer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "importer",
+          "content_type"
+        ],
+        "title": "SignalImportCreate",
+        "type": "object"
+      },
+      "SignalImportCreated": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "importer": {
+            "enum": [
+              "apple_health",
+              "csv"
+            ],
+            "title": "Importer",
+            "type": "string"
+          },
+          "points_added": {
+            "title": "Points Added",
+            "type": "integer"
+          },
+          "points_read": {
+            "title": "Points Read",
+            "type": "integer"
+          },
+          "range_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range From"
+          },
+          "range_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range To"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "queued",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/SignalImportUpload"
+          }
+        },
+        "required": [
+          "id",
+          "importer",
+          "status",
+          "error",
+          "range_from",
+          "range_to",
+          "points_read",
+          "points_added",
+          "created_at",
+          "finished_at",
+          "upload"
+        ],
+        "title": "SignalImportCreated",
+        "type": "object"
+      },
+      "SignalImportList": {
+        "properties": {
+          "imports": {
+            "items": {
+              "$ref": "#/components/schemas/SignalImportOut"
+            },
+            "title": "Imports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "imports"
+        ],
+        "title": "SignalImportList",
+        "type": "object"
+      },
+      "SignalImportOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "importer": {
+            "enum": [
+              "apple_health",
+              "csv"
+            ],
+            "title": "Importer",
+            "type": "string"
+          },
+          "points_added": {
+            "title": "Points Added",
+            "type": "integer"
+          },
+          "points_read": {
+            "title": "Points Read",
+            "type": "integer"
+          },
+          "range_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range From"
+          },
+          "range_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range To"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "queued",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "importer",
+          "status",
+          "error",
+          "range_from",
+          "range_to",
+          "points_read",
+          "points_added",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "SignalImportOut",
+        "type": "object"
+      },
+      "SignalImportUpload": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "default": "PUT",
+            "title": "Method",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expires_in"
+        ],
+        "title": "SignalImportUpload",
+        "type": "object"
+      },
       "SlotOut": {
         "description": "One scheduled dose of the day. `intake` is what the owner logged for it; a\ndose with nothing logged has none, and nothing more is said of it.",
         "properties": {
@@ -9123,125 +9247,6 @@
         ],
         "title": "Verdict",
         "type": "string"
-      },
-      "atlas__api__routes__exports__ImportOut": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "upload": {
-            "$ref": "#/components/schemas/UploadTarget"
-          }
-        },
-        "required": [
-          "id",
-          "upload"
-        ],
-        "title": "ImportOut",
-        "type": "object"
-      },
-      "atlas__api__routes__signals__ImportOut": {
-        "properties": {
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
-          "error": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Error"
-          },
-          "finished_at": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Finished At"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "importer": {
-            "enum": [
-              "apple_health",
-              "csv"
-            ],
-            "title": "Importer",
-            "type": "string"
-          },
-          "points_added": {
-            "title": "Points Added",
-            "type": "integer"
-          },
-          "points_read": {
-            "title": "Points Read",
-            "type": "integer"
-          },
-          "range_from": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Range From"
-          },
-          "range_to": {
-            "anyOf": [
-              {
-                "format": "date-time",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Range To"
-          },
-          "status": {
-            "enum": [
-              "waiting",
-              "queued",
-              "done",
-              "failed"
-            ],
-            "title": "Status",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "importer",
-          "status",
-          "error",
-          "range_from",
-          "range_to",
-          "points_read",
-          "points_added",
-          "created_at",
-          "finished_at"
-        ],
-        "title": "ImportOut",
-        "type": "object"
       }
     }
   },
@@ -10448,7 +10453,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/atlas__api__routes__exports__ImportOut"
+                  "$ref": "#/components/schemas/ImportOut"
                 }
               }
             },
@@ -12198,7 +12203,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportList"
+                  "$ref": "#/components/schemas/SignalImportList"
                 }
               }
             },
@@ -12227,7 +12232,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImportCreate"
+                "$ref": "#/components/schemas/SignalImportCreate"
               }
             }
           },
@@ -12238,7 +12243,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportCreated"
+                  "$ref": "#/components/schemas/SignalImportCreated"
                 }
               }
             },
@@ -12281,7 +12286,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ImportComplete"
+                "$ref": "#/components/schemas/SignalImportComplete"
               }
             }
           },
@@ -12292,7 +12297,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/atlas__api__routes__signals__ImportOut"
+                  "$ref": "#/components/schemas/SignalImportOut"
                 }
               }
             },

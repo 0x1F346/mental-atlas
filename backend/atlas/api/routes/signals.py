@@ -200,12 +200,12 @@ Importer = Literal["apple_health", "csv"]
 ImportStatus = Literal["waiting", "queued", "done", "failed"]
 
 
-class ImportCreate(BaseModel):
+class SignalImportCreate(BaseModel):
     importer: Importer
     content_type: str = Field(max_length=100)
 
 
-class ImportOut(BaseModel):
+class SignalImportOut(BaseModel):
     id: uuid.UUID
     importer: Importer
     status: ImportStatus
@@ -219,23 +219,24 @@ class ImportOut(BaseModel):
     finished_at: datetime.datetime | None
 
 
-class ImportUpload(BaseModel):
+class SignalImportUpload(BaseModel):
     url: str
+    method: str = "PUT"
     headers: dict[str, str]
     expires_in: int
 
 
-class ImportCreated(ImportOut):
-    upload: ImportUpload
+class SignalImportCreated(SignalImportOut):
+    upload: SignalImportUpload
 
 
-class ImportComplete(BaseModel):
+class SignalImportComplete(BaseModel):
     # For a CSV file with no column naming its series: the owner's name for it.
     series_name: str | None = Field(default=None, max_length=signals.MAX_NAME_CHARS)
 
 
-def _import_out(row: SignalImport) -> ImportOut:
-    return ImportOut(
+def _import_out(row: SignalImport) -> SignalImportOut:
+    return SignalImportOut(
         id=row.id,
         importer=row.importer,
         status=row.status,
@@ -249,20 +250,20 @@ def _import_out(row: SignalImport) -> ImportOut:
     )
 
 
-class ImportList(BaseModel):
+class SignalImportList(BaseModel):
     # Newest first.
-    imports: list[ImportOut]
+    imports: list[SignalImportOut]
 
 
-@router.get("/signal-imports", response_model=ImportList)
-def list_imports(db: DbDep) -> ImportList:
-    return ImportList(imports=[_import_out(row) for row in imports.listing(db)])
+@router.get("/signal-imports", response_model=SignalImportList)
+def list_imports(db: DbDep) -> SignalImportList:
+    return SignalImportList(imports=[_import_out(row) for row in imports.listing(db)])
 
 
-@router.post("/signal-imports", response_model=ImportCreated, status_code=201)
+@router.post("/signal-imports", response_model=SignalImportCreated, status_code=201)
 def create_import(
-    body: ImportCreate, db: DbDep, auth: AuthDep, providers: ProvidersDep
-) -> ImportCreated:
+    body: SignalImportCreate, db: DbDep, auth: AuthDep, providers: ProvidersDep
+) -> SignalImportCreated:
     """The record of an import and a link the browser sends the file to."""
     try:
         row, mime = imports.start(
@@ -273,19 +274,21 @@ def create_import(
     db.refresh(row)
     ttl = get_settings().signed_link_ttl_seconds
     assert row.file_key is not None
-    upload = ImportUpload(
+    upload = SignalImportUpload(
         url=providers.blobs.signed_upload_url(row.file_key, mime, ttl),
         headers={"Content-Type": mime},
         expires_in=ttl,
     )
     log.info("signals.import_created", import_id=str(row.id), importer=row.importer)
-    return ImportCreated(**_import_out(row).model_dump(), upload=upload)
+    return SignalImportCreated(**_import_out(row).model_dump(), upload=upload)
 
 
-@router.post("/signal-imports/{import_id}/complete", response_model=ImportOut, status_code=202)
+@router.post(
+    "/signal-imports/{import_id}/complete", response_model=SignalImportOut, status_code=202
+)
 def complete_import(
-    import_id: uuid.UUID, body: ImportComplete, db: DbDep, providers: ProvidersDep
-) -> ImportOut:
+    import_id: uuid.UUID, body: SignalImportComplete, db: DbDep, providers: ProvidersDep
+) -> SignalImportOut:
     """The file has arrived: hand it to the worker."""
     try:
         row = imports.complete(db, imports.get(db, import_id), providers.blobs, body.series_name)

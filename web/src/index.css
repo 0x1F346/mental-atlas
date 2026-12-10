@@ -4457,3 +4457,16 @@ button.bring-button.flagged {
   font-size: 0.85rem;
   white-space: nowrap;
 }
+
+/* Body signals (M22) */
+.signal-latest {
+  margin-top: 0.75rem;
+}
+
+.signal-value {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
