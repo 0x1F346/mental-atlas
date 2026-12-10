@@ -68,6 +68,19 @@ def test_a_series_is_switched_renamed_and_removed(signed_in: TestClient) -> None
     assert signed_in.get(f"{API}/signals").json()["series"] == []
 
 
+def test_a_series_cannot_be_renamed_to_a_name_another_has(signed_in: TestClient) -> None:
+    """An import finds its series by name; two of one name would share its points."""
+    signed_in.post(f"{API}/signals", json={"name": "Sleep"})
+    other = signed_in.post(f"{API}/signals", json={"name": "Sleep hours"}).json()
+    taken = signed_in.patch(f"{API}/signals/{other['key']}", json={"name": " sleep "})
+    assert taken.status_code == 409 and taken.json()["error"]["code"] == "series_exists"
+    names = sorted(row["name"] for row in signed_in.get(f"{API}/signals").json()["series"])
+    assert names == ["Sleep", "Sleep hours"]
+    # Its own name in other capitals is no clash.
+    same = signed_in.patch(f"{API}/signals/{other['key']}", json={"name": "SLEEP HOURS"})
+    assert same.status_code == 200 and same.json()["name"] == "SLEEP HOURS"
+
+
 def test_values_are_entered_by_hand_and_read_back_oldest_first(signed_in: TestClient) -> None:
     key = _series(signed_in)["key"]
     later = _point(signed_in, key, "2027-03-02T08:00:00+01:00", 58.5)

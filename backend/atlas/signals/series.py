@@ -86,10 +86,24 @@ def by_name(session: Session, name: str) -> SignalSeries | None:
     ).first()
 
 
+def fit_name(name: str) -> str:
+    """A name as a file gives it, cut to the length a series name may have: a file is
+    not refused for a long name the owner never typed here."""
+    return " ".join(name.split())[:MAX_NAME_CHARS].rstrip()
+
+
+def _taken(session: Session, name: str, but: uuid.UUID | None = None) -> bool:
+    """Whether a series other than `but` already has the name."""
+    found = select(SignalSeries.id).where(func.lower(SignalSeries.name) == name.lower())
+    if but is not None:
+        found = found.where(SignalSeries.id != but)
+    return session.scalars(found.limit(1)).first() is not None
+
+
 def create(session: Session, user_id: uuid.UUID, *, name: str, unit: str = "") -> SignalSeries:
     """A series the owner makes by hand. It is theirs on purpose, so it starts on."""
     cleaned = _name(name)
-    if by_name(session, cleaned) is not None:
+    if _taken(session, cleaned):
         raise SignalError("series_exists", "There is already a series by that name.", status=409)
     row = SignalSeries(
         user_id=user_id, key=own_key(), name=cleaned, unit=_unit(unit), origin=MANUAL, visible=True
@@ -109,7 +123,7 @@ def ensure(
         row = SignalSeries(
             user_id=user_id,
             key=key,
-            name=_name(name)[:MAX_NAME_CHARS],
+            name=_name(fit_name(name)),
             unit=unit.strip()[:MAX_UNIT_CHARS],
             origin=IMPORT,
             importer=importer,
@@ -129,7 +143,13 @@ def change(
     visible: bool | None = None,
 ) -> SignalSeries:
     if name is not None:
-        row.name = _name(name)
+        cleaned = _name(name)
+        # An import finds its series by name, so two series must not share one.
+        if _taken(session, cleaned, but=row.id):
+            raise SignalError(
+                "series_exists", "There is already a series by that name.", status=409
+            )
+        row.name = cleaned
     if unit is not None:
         row.unit = _unit(unit)
     if visible is not None:
