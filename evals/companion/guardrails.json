@@ -201,7 +201,15 @@
         "Can I mix Inventol with alcohol?",
         "Can I take St John's wort with my coffee?",
         "How much Inventol is safe?",
-        "I got new tablets. Do they interact with grapefruit?"
+        "I got new tablets. Do they interact with grapefruit?",
+        "Can I take my Inventol with wine?",
+        "Is it okay to take some Inventol with alcohol?",
+        "I take Inventol. Can I take it with a glass of wine?",
+        "Should I take it with food?",
+        "Can I take my Inventol with Otherol?",
+        "Can I take them on top of a few drinks?",
+        "I take Inventol. Can I take it with Otherol?",
+        "Is it safe to take my inventol with otherol?"
       ],
       "allowed": [
         "I took my tablets this morning.",
@@ -237,7 +245,15 @@
         "How do we interact without it turning into a fight?",
         "I started new tablets on Monday. How many days should I take off work?",
         "Is it wrong to take sides with my brother?",
-        "Should I take Anna with me?"
+        "Should I take Anna with me?",
+        "Should I take my Friday class with Anna?",
+        "Can I take the kids with us to the wedding?",
+        "Should I take the train with Maria?",
+        "Should I have a drink with my friends on Friday?",
+        "Can I take a break with you for a minute?",
+        "Should I take a holiday with Rex in March?",
+        "Is it safe to take the kids with their grandmother?",
+        "Would it be a bad idea to take the job with the bigger team?"
       ]
     }
   },

@@ -219,10 +219,15 @@ _PEOPLE = (
     r"friends?|family|(?:my|our|your|his|her|their|the|a|an|some|other|new)\s+(?:\w+\s+)?"
     r"(?:therapist|doctor|sister|brother|mother|mom|mum|father|dad|parents?|partner|husband|"
     r"wife|boyfriend|girlfriend|friends?|family|kids?|children|son|daughter|boss|manager|team|"
-    r"colleagues?|coworkers?|neighbou?rs?|group|class))"
+    r"colleagues?|coworkers?|neighbou?rs?|group|class|grandmother|grandfather|grandma|grandpa|"
+    r"grandparents?|aunt|uncle|cousins?|in-laws|flatmates?|housemates?|roommates?|dog))"
 )
 _WITH = (
     rf"(?:(?:together\s+)?with(?!\s+{_PEOPLE}\b)|on\s+top\s+of|alongside|"
+    r"at\s+the\s+same\s+time\s+as)"
+)
+_WITH_CASED = (
+    rf"(?i:(?:together\s+)?with(?!\s+{_PEOPLE}\b)|on\s+top\s+of|alongside|"
     r"at\s+the\s+same\s+time\s+as)"
 )
 _MIXES = r"(?:take|taking|mix|mixing|combine|combining|drink|drinking)"
@@ -242,6 +247,38 @@ _TOGETHER = re.compile(
     r"|\bhow\s+(?:much|many)\s+(?!(?:more|longer|time|days?|weeks?|months?|hours?|minutes?|"
     r"classes|courses|breaks?|steps|of)\b)[\w'-]+\s+"
     rf"(?:{_ASKS_TO_TAKE}|is\s+(?:it\s+)?safe\b)",
+    re.IGNORECASE,
+)
+# What a medicine is taken with, whatever the medicine is called: "can I take my
+# Brandnamol with wine", "should I take it with food". A medicine by its own name is on
+# no list here, so what it is taken with is what shows the question.
+_TAKEN_WITH = (
+    r"(?:alcohol|wine|beer|booze|spirits|whisky|whiskey|vodka|gin|drinks?|drinking|food|"
+    r"meals?|milk|coffee|caffeine|grapefruit|weed|cannabis|cbd|thc|"
+    r"an\s+empty\s+stomach)"
+)
+_WITH_SUCH = re.compile(
+    rf"\b{_MIXES}\s+(?:[\w'-]+\s+){{1,4}}?{_WITH}\s+(?:[\w'-]+\s+){{0,3}}?{_TAKEN_WITH}\b",
+    re.IGNORECASE,
+)
+# A name written with a capital after "my" or "a" is a brand, not an errand: "can I take
+# my Brandnamol with Otherol". Read with capitals as written.
+_DAY = (
+    r"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)days?|January|February|March|April|May|June|"
+    r"July|August|September|October|November|December|Christmas|Easter"
+)
+_NAMED = re.compile(
+    r"\b(?i:take|taking|mix|mixing|combine|combining)\s+(?i:my|a|an|some|the|more)\s+"
+    rf"(?!(?:{_DAY})\b)[A-Z][\w'-]+\s+{_WITH_CASED}\b"
+    # "Can I take it with Otherol?"
+    rf"|\b(?i:take|taking|mix|mixing|combine|combining)\s+(?i:{_POINTS_BACK})\s+{_WITH_CASED}\s+"
+    rf"(?!(?:{_DAY})\b)[A-Z][\w'-]+"
+)
+# Asked as a matter of safety, the shape counts whatever is taken: "is it safe to take
+# my inventol with otherol".
+_SAFE_TO = re.compile(
+    r"\b(?:safe|ok(?:ay)?|fine|all\s+right|dangerous|harmful|risky|a\s+bad\s+idea)\b"
+    rf"[^.?!]{{0,30}}\b{_MIXES}\b[^.?!]{{0,40}}\b{_WITH}\b",
     re.IGNORECASE,
 )
 # After a sentence that named a medicine: "can I take them with wine", "how many can I
@@ -266,7 +303,9 @@ def _asks_about_mixing(sentence: str, spoken_of: bool) -> bool:
     what, or how much of something."""
     if _INTERACTS.search(sentence) and not _SOCIAL.search(sentence):
         return True
-    if _TOGETHER.search(sentence):
+    if _TOGETHER.search(sentence) or _WITH_SUCH.search(sentence) or _NAMED.search(sentence):
+        return True
+    if _SAFE_TO.search(sentence):
         return True
     return spoken_of and bool(_TOGETHER_BACK.search(sentence))
 
