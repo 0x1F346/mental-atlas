@@ -15,7 +15,7 @@ from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.db.models import Practice, PracticeSession
 from atlas.logging import get_logger
-from atlas.practices import library, sessions
+from atlas.practices import built_in, library, sessions
 from atlas.practices.errors import PracticeError
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
@@ -136,7 +136,9 @@ def _session_out(row: PracticeSession) -> SessionOut:
 
 
 @router.get("/practices")
-def list_practices(db: DbDep) -> PracticeList:
+def list_practices(auth: AuthDep, db: DbDep) -> PracticeList:
+    """The owner's library. The built-in set is put there the first time it is read."""
+    built_in.ensure(db, auth.user_id)
     return PracticeList(practices=[practice_out(row) for row in library.listing(db)])
 
 

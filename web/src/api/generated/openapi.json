@@ -12771,6 +12771,7 @@
     },
     "/api/v1/practices": {
       "get": {
+        "description": "The owner's library. The built-in set is put there the first time it is read.",
         "operationId": "list_practices_api_v1_practices_get",
         "responses": {
           "200": {

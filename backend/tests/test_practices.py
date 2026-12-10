@@ -6,9 +6,9 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from atlas.db.models import PracticeSession, Source
+from atlas.db.models import Practice, PracticeSession, Source
 from atlas.db.session import user_session
-from atlas.practices import library, sessions
+from atlas.practices import built_in, library, sessions
 from atlas.providers.base import Providers
 
 API = "/api/v1"
@@ -157,3 +157,45 @@ def test_one_owner_never_sees_anothers_practices(
     with user_session(other_user_id) as session:
         assert library.listing(session) == []
         assert sessions.listing(session) == []
+
+
+def test_the_built_in_set_is_there_once_and_stays_as_it_is(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    first = signed_in.get(f"{API}/practices").json()["practices"]
+    again = signed_in.get(f"{API}/practices").json()["practices"]
+    assert [row["id"] for row in first] == [row["id"] for row in again]
+    assert {row["title"] for row in first} == {one.title for one in built_in.SET}
+    assert all(row["origin"] == "built_in" and row["status"] == "ready" for row in first)
+    assert all(row["script"] and row["minutes"] and row["url"] is None for row in first)
+    one = first[0]["id"]
+    for body in ({"title": "Mine now"}, {"minutes": 3}):
+        changed = signed_in.patch(f"{API}/practices/{one}", json=body)
+        assert changed.status_code == 409 and changed.json()["error"]["code"] == "built_in_fixed"
+    assert signed_in.delete(f"{API}/practices/{one}").status_code == 409
+    # A session can be held on one.
+    assert _start(signed_in, one)["practice_id"] == one
+    # The owner's own come after the built-in ones.
+    _link(signed_in, title="Aardvark app")
+    listed = signed_in.get(f"{API}/practices").json()["practices"]
+    assert [row["origin"] for row in listed] == ["built_in"] * len(built_in.SET) + ["link"]
+
+
+def test_a_built_in_script_reworded_in_code_is_reworded_in_the_library(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    signed_in.get(f"{API}/practices")
+    with user_session(account[0]) as session:
+        row = session.scalars(select(Practice).where(Practice.built_in_key == "one_minute")).one()
+        row.script = "An earlier wording."
+    listed = signed_in.get(f"{API}/practices").json()["practices"]
+    found = next(row for row in listed if row["title"] == "One minute")
+    assert found["script"] == built_in.BY_KEY["one_minute"].script
+
+
+def test_no_built_in_practice_tells_the_owner_to_hold_their_breath_or_makes_a_claim() -> None:
+    for one in built_in.SET:
+        words = one.script.lower()
+        assert "stop" in words or "carry on" in words
+        for claim in ("cure", "treat", "heal", "anxiety", "depress", "trauma", "hold your breath"):
+            assert claim not in words, (one.key, claim)

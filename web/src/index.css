@@ -4562,3 +4562,14 @@ button.bring-button.flagged {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Practices (M24) */
+.practice-script {
+  max-width: 34rem;
+  margin-top: 0.5rem;
+}
+
+.practice-script p {
+  margin: 0 0 0.75rem;
+  line-height: 1.6;
+}

@@ -1065,7 +1065,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Practices */
+        /**
+         * List Practices
+         * @description The owner's library. The built-in set is put there the first time it is read.
+         */
         get: operations["list_practices_api_v1_practices_get"];
         put?: never;
         /** Create Practice */
