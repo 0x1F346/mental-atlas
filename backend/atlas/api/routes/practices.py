@@ -14,8 +14,9 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.db.models import Practice, PracticeSession
+from atlas.graph.store import load_graph
 from atlas.logging import get_logger
-from atlas.practices import built_in, library, sessions
+from atlas.practices import built_in, generate, library, sessions
 from atlas.practices.errors import PracticeError
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
@@ -47,10 +48,25 @@ class PracticeOut(BaseModel):
     status: PracticeStatus
     # The coping tool in the atlas the owner linked it to, if any.
     coping_tool_id: uuid.UUID | None
+    # For a generated practice: the names of the atlas items it was written around
+    # that are still in the atlas.
+    written_around: list[str] = []
+
+
+Outcome = Literal["written", "refused", "nothing"]
 
 
 class PracticeList(BaseModel):
     practices: list[PracticeOut]
+    # A script is being written.
+    generating: bool = False
+    # What became of the latest asking: a draft was written, a script came and was not
+    # kept, or the atlas had nothing recent to write around.
+    last_generation: Outcome | None = None
+
+
+class Generating(BaseModel):
+    generating: bool
 
 
 class PracticeCreate(BaseModel):
@@ -109,8 +125,10 @@ class SessionEdit(BaseModel):
     note: str | None = Field(default=None, max_length=sessions.MAX_NOTE_CHARS)
 
 
-def practice_out(row: Practice) -> PracticeOut:
+def practice_out(row: Practice, names: dict[str, str] | None = None) -> PracticeOut:
+    around = [names[item] for item in row.cited if item in names] if names else []
     return PracticeOut(
+        written_around=around,
         id=row.id,
         kind=row.kind,
         title=row.title,
@@ -139,7 +157,28 @@ def _session_out(row: PracticeSession) -> SessionOut:
 def list_practices(auth: AuthDep, db: DbDep) -> PracticeList:
     """The owner's library. The built-in set is put there the first time it is read."""
     built_in.ensure(db, auth.user_id)
-    return PracticeList(practices=[practice_out(row) for row in library.listing(db)])
+    rows = library.listing(db)
+    names: dict[str, str] = {}
+    if any(row.cited for row in rows):
+        # Read through the graph store, so a deleted item is not named again.
+        names = {str(node.id): node.name for node in load_graph(db).nodes()}
+    return PracticeList(
+        practices=[practice_out(row, names) for row in rows],
+        generating=generate.pending(db),
+        last_generation=generate.last_outcome(db),
+    )
+
+
+@router.post("/practices/generate", status_code=202)
+def generate_practice(auth: AuthDep, db: DbDep) -> Generating:
+    """Ask for one practice to be written from what the atlas has seen lately. It
+    arrives as a draft, to be read before it can be used."""
+    try:
+        generate.enqueue(db, auth.user_id)
+    except PracticeError as error:
+        raise refused(error) from error
+    log.info("practices.generation_queued")
+    return Generating(generating=True)
 
 
 @router.post("/practices", status_code=201)

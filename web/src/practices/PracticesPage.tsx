@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { api, unwrap, type Practice } from '../api/client'
+import Drafts from './Drafts'
 import Library from './Library'
+
+const POLL_MS = 2000
 
 /**
  * Practices (plan v2 section 9.7): a few things to do, the owner's own links, and
@@ -10,24 +13,33 @@ import Library from './Library'
  */
 export default function PracticesPage() {
   const [practices, setPractices] = useState<Practice[] | null>(null)
+  const [generating, setGenerating] = useState(false)
+  const [outcome, setOutcome] = useState<'written' | 'refused' | 'nothing' | null>(null)
   const [failed, setFailed] = useState(false)
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((value) => value + 1), [])
 
   useEffect(() => {
     let cancelled = false
+    let timer: ReturnType<typeof setTimeout> | undefined
     api
       .GET('/api/v1/practices')
       .then((result) => {
         if (cancelled) return
-        setPractices(unwrap(result).practices)
+        const listed = unwrap(result)
+        setPractices(listed.practices)
+        setGenerating(listed.generating ?? false)
+        setOutcome(listed.last_generation ?? null)
         setFailed(false)
+        // While a practice is being written, look again shortly.
+        if (listed.generating) timer = setTimeout(refresh, POLL_MS)
       })
       .catch(() => !cancelled && setFailed(true))
     return () => {
       cancelled = true
+      if (timer) clearTimeout(timer)
     }
-  }, [version])
+  }, [version, refresh])
 
   return (
     <main className="page therapy-page practices-page">
@@ -38,7 +50,17 @@ export default function PracticesPage() {
           Could not load this page.
         </p>
       )}
-      {practices && <Library practices={practices.filter((practice) => practice.status === 'ready')} onChange={refresh} />}
+      {practices && (
+        <>
+          <Library practices={practices.filter((practice) => practice.status === 'ready')} onChange={refresh} />
+          <Drafts
+            drafts={practices.filter((practice) => practice.status === 'draft')}
+            generating={generating}
+            outcome={outcome}
+            onChange={refresh}
+          />
+        </>
+      )}
     </main>
   )
 }

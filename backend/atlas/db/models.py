@@ -612,6 +612,8 @@ class Practice(Row):
     # draft (generated, not yet read by the owner) or ready.
     status: Mapped[str] = mapped_column(default="ready", server_default="ready")
     reviewed_at: Mapped[datetime.datetime | None]
+    # For a generated practice: the ids of the atlas items it was written around.
+    cited: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
     # A Behaviour of kind coping_tool in the atlas that the owner linked this to.
     coping_tool_id: Mapped[uuid.UUID | None] = mapped_column(_fk("nodes.id", "SET NULL"))
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())

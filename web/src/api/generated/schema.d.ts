@@ -1079,6 +1079,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practices/generate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Generate Practice
+         * @description Ask for one practice to be written from what the atlas has seen lately. It
+         *     arrives as a draft, to be read before it can be used.
+         */
+        post: operations["generate_practice_api_v1_practices_generate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/practices/{practice_id}": {
         parameters: {
             query?: never;
@@ -2972,6 +2993,11 @@ export interface components {
              */
             target_kind: "node" | "edge" | "statement" | "derived" | "insight";
         };
+        /** Generating */
+        Generating: {
+            /** Generating */
+            generating: boolean;
+        };
         /**
          * GreetingOut
          * @description The return greeting, built from facts. It never says how long the owner was away.
@@ -3946,6 +3972,13 @@ export interface components {
         };
         /** PracticeList */
         PracticeList: {
+            /**
+             * Generating
+             * @default false
+             */
+            generating: boolean;
+            /** Last Generation */
+            last_generation?: ("written" | "refused" | "nothing") | null;
             /** Practices */
             practices: components["schemas"]["PracticeOut"][];
         };
@@ -3981,6 +4014,11 @@ export interface components {
             title: string;
             /** Url */
             url: string | null;
+            /**
+             * Written Around
+             * @default []
+             */
+            written_around: string[];
         };
         /** ProfileOut */
         ProfileOut: {
@@ -7777,6 +7815,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    generate_practice_api_v1_practices_generate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Generating"];
                 };
             };
             /** @description Client Error */

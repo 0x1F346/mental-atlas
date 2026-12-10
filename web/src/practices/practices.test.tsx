@@ -25,6 +25,7 @@ function practice(id: string, title: string, more: Partial<Practice> = {}): Prac
     minutes: 5,
     status: 'ready',
     coping_tool_id: null,
+    written_around: [],
     ...more,
   }
 }
@@ -36,12 +37,14 @@ interface Sent {
 }
 
 interface Stub {
+  generating?: boolean
+  outcome?: string | null
   practices?: Practice[]
   answers?: Record<string, unknown>
 }
 
 /** Answer the page's lists, and keep every request. `answers` gives a body by "METHOD path". */
-function stub({ practices = [], answers = {} }: Stub = {}) {
+function stub({ practices = [], answers = {}, generating = false, outcome = null }: Stub = {}) {
   const sent: Sent[] = []
   vi.stubGlobal(
     'fetch',
@@ -49,13 +52,13 @@ function stub({ practices = [], answers = {} }: Stub = {}) {
       const url = new URL(request.url)
       const path = url.pathname.replace('/api/v1', '')
       const json = { 'content-type': 'application/json' }
-      const body = request.method === 'GET' || request.method === 'DELETE' ? null : await request.json()
+      const body = request.method === 'GET' || request.method === 'DELETE' ? null : await request.json().catch(() => null)
       sent.push({ method: request.method, path, body })
       if (request.method === 'DELETE') return new Response(null, { status: 204 })
       const given = answers[`${request.method} ${path}`]
       if (given !== undefined) return new Response(JSON.stringify(given), { status: request.method === 'POST' ? 201 : 200, headers: json })
       if (request.method !== 'GET') return new Response(JSON.stringify({ id: 'new' }), { status: request.method === 'POST' ? 201 : 200, headers: json })
-      const answer = path === '/practices' ? { practices } : path === '/practice-sessions' ? { sessions: [] } : {}
+      const answer = path === '/practices' ? { practices, generating, last_generation: outcome } : path === '/practice-sessions' ? { sessions: [] } : {}
       return new Response(JSON.stringify(answer), { status: 200, headers: json })
     }),
   )
@@ -113,4 +116,52 @@ test('a link to the owner’s own app is added', async () => {
     path: '/practices',
     body: { title: 'Body scan', url: 'https://app.invalid/body', kind: 'meditation', minutes: 20 },
   })
+})
+
+test('a generated practice is read, reworded and kept before it can be used', async () => {
+  const sent = stub({
+    practices: [
+      practice('g1', 'Beside the tight chest', {
+        origin: 'generated',
+        status: 'draft',
+        script: 'Sit.\n\nBreathe.',
+        written_around: ['tight chest'],
+      }),
+    ],
+  })
+  show()
+  const drafts = await screen.findByRole('list', { name: 'Drafts to read' })
+  expect(drafts).toHaveTextContent('Written around: tight chest')
+  // Nothing in the library offers it yet.
+  expect(within(screen.getByRole('list', { name: 'Your practices' })).queryAllByRole('listitem')).toHaveLength(0)
+  fireEvent.change(within(drafts).getByRole('textbox'), { target: { value: 'Sit.\n\nBreathe slowly.' } })
+  fireEvent.click(within(drafts).getByRole('button', { name: /Keep it/ }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({
+    method: 'PATCH',
+    path: '/practices/g1',
+    body: { script: 'Sit.\n\nBreathe slowly.', reviewed: true },
+  })
+  fireEvent.click(within(drafts).getByRole('button', { name: /Discard/ }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(2))
+  expect(changes(sent)[1]).toMatchObject({ method: 'DELETE', path: '/practices/g1' })
+})
+
+test('asking for a practice says what became of it', async () => {
+  const sent = stub({ outcome: 'nothing' })
+  show()
+  const ask = await screen.findByRole('button', { name: 'Write one from my atlas' })
+  // An earlier outcome is not brought up until the owner asks.
+  expect(screen.queryByText(/nothing from the last weeks/)).toBeNull()
+  fireEvent.click(ask)
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/practices/generate' })
+  expect(await screen.findByText(/nothing from the last weeks/)).toBeInTheDocument()
+})
+
+test('while a practice is being written the page says so and does not ask again', async () => {
+  stub({ generating: true })
+  show()
+  expect(await screen.findByRole('status')).toHaveTextContent('Being written')
+  expect(screen.getByRole('button', { name: 'Write one from my atlas' })).toBeDisabled()
 })

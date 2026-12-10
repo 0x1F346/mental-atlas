@@ -2724,6 +2724,19 @@
         "title": "FlagPut",
         "type": "object"
       },
+      "Generating": {
+        "properties": {
+          "generating": {
+            "title": "Generating",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "generating"
+        ],
+        "title": "Generating",
+        "type": "object"
+      },
       "GreetingOut": {
         "description": "The return greeting, built from facts. It never says how long the owner was away.",
         "properties": {
@@ -5255,6 +5268,27 @@
       },
       "PracticeList": {
         "properties": {
+          "generating": {
+            "default": false,
+            "title": "Generating",
+            "type": "boolean"
+          },
+          "last_generation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "written",
+                  "refused",
+                  "nothing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Generation"
+          },
           "practices": {
             "items": {
               "$ref": "#/components/schemas/PracticeOut"
@@ -5344,6 +5378,14 @@
               }
             ],
             "title": "Url"
+          },
+          "written_around": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Written Around",
+            "type": "array"
           }
         },
         "required": [
@@ -12835,6 +12877,38 @@
           }
         },
         "summary": "Create Practice",
+        "tags": [
+          "practices"
+        ]
+      }
+    },
+    "/api/v1/practices/generate": {
+      "post": {
+        "description": "Ask for one practice to be written from what the atlas has seen lately. It\narrives as a draft, to be read before it can be used.",
+        "operationId": "generate_practice_api_v1_practices_generate_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Generating"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Generate Practice",
         "tags": [
           "practices"
         ]
