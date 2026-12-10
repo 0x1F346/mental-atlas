@@ -583,6 +583,41 @@ class LabResult(Row):
     file_mime: Mapped[str | None]
 
 
+# --- The owner's calendar, read-only (M23) -------------------------------------
+
+
+class CalendarFeed(Row):
+    """An address the owner gave of a calendar of theirs. The app reads it and never
+    writes to it (D-040)."""
+
+    __tablename__ = "calendar_feeds"
+
+    # A secret of the owner's: a private calendar link carries its own key. Never logged.
+    url: Mapped[str]
+    # The owner's name for it. Content: never logged.
+    name: Mapped[str] = mapped_column(default="", server_default="")
+    # waiting (for its first read), ok or failed.
+    status: Mapped[str] = mapped_column(default="waiting", server_default="waiting")
+    # A code, never content.
+    error: Mapped[str | None]
+    last_fetched_at: Mapped[datetime.datetime | None]
+
+
+class CalendarItem(Row):
+    """One occasion last read from a feed. Replaced whole at every read."""
+
+    __tablename__ = "calendar_items"
+
+    feed_id: Mapped[uuid.UUID] = mapped_column(_fk("calendar_feeds.id"))
+    uid: Mapped[str] = mapped_column(default="", server_default="")
+    # For an all-day occasion: midnight UTC of its date.
+    starts_at: Mapped[datetime.datetime]
+    ends_at: Mapped[datetime.datetime | None]
+    all_day: Mapped[bool] = mapped_column(default=False, server_default="false")
+    # Content: never logged.
+    title: Mapped[str] = mapped_column(default="", server_default="")
+
+
 # --- Therapy hub (M20) --------------------------------------------------------
 
 

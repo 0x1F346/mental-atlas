@@ -23,9 +23,14 @@ type Props = {
   // Words for a value, for the tooltip.
   describe?: (seriesKey: string, value: number) => string
   height?: number
+  // Dated things drawn as vertical lines behind the series, such as a change of dose.
+  // The chart places them and says nothing about what came after.
+  markers?: ChartMarker[]
 }
 
-const MARGIN = { top: 12, right: 16, bottom: 28, left: 28 }
+export type ChartMarker = { at: Date; label: string }
+
+export const MARGIN = { top: 12, right: 16, bottom: 28, left: 28 }
 const FALLBACK_WIDTH = 640
 const DAY = 86_400_000
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -38,7 +43,7 @@ const momentFormat = new Intl.DateTimeFormat(undefined, {
 })
 
 /** Follow the width the chart is given, so text keeps its size on a phone. */
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
   useEffect(() => {
@@ -59,7 +64,7 @@ function useWidth() {
  * order; a stretch with no points is not marked in any way. The pointer or the arrow keys
  * pick a moment, and one readout gives every series at it.
  */
-export default function TimeChart({ label, series, from, to, ticks, describe, height = 220 }: Props) {
+export default function TimeChart({ label, series, from, to, ticks, describe, height = 220, markers = [] }: Props) {
   const [ref, width] = useWidth()
   const [active, setActive] = useState<number | null>(null)
 
@@ -123,6 +128,7 @@ export default function TimeChart({ label, series, from, to, ticks, describe, he
           return point ? [{ one, value: point.value }] : []
         })
   const crossX = moment === null ? 0 : x(new Date(moment))
+  const marked = markers.filter((marker) => marker.at >= from && marker.at <= to)
   return (
     <div className="chart" ref={ref}>
       {series.length > 1 && (
@@ -181,6 +187,18 @@ export default function TimeChart({ label, series, from, to, ticks, describe, he
               {dayFormat.format(tick)}
             </text>
           ))}
+          {marked.map((marker, index) => (
+            <line
+              key={`${marker.at.getTime()}-${index}`}
+              className="chart-marker"
+              x1={x(marker.at)}
+              x2={x(marker.at)}
+              y1={MARGIN.top}
+              y2={height - MARGIN.bottom}
+            >
+              <title>{marker.label}</title>
+            </line>
+          ))}
           {moment !== null && (
             <line className="chart-cross" x1={crossX} x2={crossX} y1={MARGIN.top} y2={height - MARGIN.bottom} />
           )}
@@ -204,6 +222,18 @@ export default function TimeChart({ label, series, from, to, ticks, describe, he
           })}
         </svg>
       </div>
+      {marked.length > 0 && (
+        <ul className="chart-markers" aria-label="Marked on the chart">
+          {marked.map((marker, index) => (
+            <li key={`${marker.at.getTime()}-${index}`}>
+              <svg width="10" height="12" aria-hidden="true">
+                <line className="chart-marker" x1="5" x2="5" y1="0" y2="12" />
+              </svg>
+              <span className="chart-marker-when">{dayFormat.format(marker.at)}</span> {marker.label}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   )
 }

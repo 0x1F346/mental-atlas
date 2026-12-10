@@ -1728,3 +1728,32 @@ more were not reached.
 - Reason: Each choice is the simplest that meets the task and keeps the rules: a signal is never inferred, a file of the owner's is read and let go of, and the page reports without judging.
 - Alternatives considered: Keeping every raw reading of the export (rejected: a year of heart rate is millions of rows, and a chart of a year needs a value a day). Keeping the uploaded file (rejected: it holds far more than is read). A connection to Apple Health or a wearable's service (rejected: a service to run, and D-107 allows none). The series' name in its address (rejected: the owner's words would be in access logs). Choosing one device where two overlap (rejected: a guess about the owner's data).
 - Approved by owner: no. Built unattended under D-107 and merged under it; for the owner's review.
+
+## D-110 (2026-12-10) M23: timeline
+
+- Context: M23 T1 to T4, built unattended under D-107 on the branch `m23-timeline`, against invented data only and with no provider call and no fetch of any real address. The plan gives each task one line (v2 section 11), section 9.11, and one line for two tables. Everything below is a choice made where the plan is silent.
+- **T1, `GET /timeline`.**
+  - Nothing is stored for the timeline. Each entry is read from its own table when asked: sources, atlas events, therapy appointments, and each start, change of dose and end of a regimen. "And the rest" of the plan (experiments, journeys, practice sessions) has no tables yet; each joins when its milestone is built.
+  - Atlas events come through the graph store, so a soft-deleted event, or one from a source still under review, is not on the line (rules 18 and 19). An event is placed only when the atlas has a date for it; one known to the month or year is said as a month or a year. An event that is a hypothesis is shown as one.
+  - A check-in's note is not listed as a source: the check-in is on the mood line.
+  - A regimen that begins the day after another of the same substance ended is one entry, "dose changed", with both doses as typed. No code reads a dose.
+  - Asked with no period, it gives three months back and three ahead. Five years at most.
+- **T2, the view.**
+  - `/atlas/timeline`, "Timeline" in the navigation's second group. Periods: 30 days, 90 days, a year.
+  - Above: mood and energy from check-ins, then the body series the owner picks (until they pick, the first series that is switched on). Each has its own chart because each has its own unit; all share one time axis.
+  - Under them: one row of marks for each sort of thing, then the same in words, newest first under a heading for each month, with "Coming up" for what is planned in the next 90 days. Each sort can be put away.
+  - The page says "Nothing here says that one thing caused another", and nothing on it computes anything across two series.
+- **T3, the owner's calendar.**
+  - `calendar_feeds` and `calendar_items`, migration 0039. Beside the plan's columns: a feed's name, status and error code; an item's `uid` and `all_day`. The companion's role has no grant on either.
+  - A new provider interface, `CalendarFetcher`: one GET of the address the owner gave. The fake answers with an invented calendar and reaches nothing; tests, the scratch stack and a dev stack on fake providers use it. The real one (`HttpCalendarFetcher`) is used only with live providers. It reads https only, on the usual port, refuses an address that resolves to this machine or a private network, follows no redirect, and stops at 5 MB. It has been tested against a stand-in transport and has never fetched anything.
+  - The address is the owner's secret (a private calendar link carries its own key). It is stored, never logged, never on a job, and never sent back to the browser: the page shows only the host.
+  - From each occasion: start, end, title, whether it is a whole day, and its repetition. Places, descriptions and guests are passed over and never stored. A repeating occasion is laid out from two years back to one year ahead; exceptions and moved dates are honoured; a cancelled occasion is left out.
+  - Every read replaces the feed's items. A failed read keeps what was read before and says why with a fixed code.
+  - A calendar is read when it is added and when the owner presses "Read again". There is no schedule: the app has no scheduler yet (`schedules` is a later table), and nothing was added to run one.
+  - Nothing is written to a calendar, and nothing read from one is given to Ljós or to any model. Five feeds at most.
+  - `python-dateutil` is now a direct dependency (it was already installed through another); it lays out the repetitions.
+- **T4, regimen changes on charts.** `TimeChart` takes markers: a dashed vertical line for each, and under the chart the same in words with its date. The timeline's charts and every chart on `/signals` carry the starts, changes and ends of what the owner takes. Nothing is computed before and after a marker.
+- Not built: experiments, journeys and practice sessions on the line (no tables yet); a schedule for reading calendars; opening a calendar item (it leads nowhere); a calendar's items in a curated export (they are in the full export, the address with them); any comparison, average or correlation; the timeline or a calendar in Ljós's context.
+- Reason: The timeline is a view, so it stores nothing. The calendar is the one place the app reaches out to an address the owner types, so it is held narrowly: one interface, a fake everywhere tonight, and a real fetcher that refuses anything not plainly public.
+- Alternatives considered: A table of timeline entries kept up to date by each writer (rejected: a second copy of the truth). One chart with two value axes for mood and a body series (rejected: two axes invite reading a relation into where the lines cross). Following redirects after checking each hop (rejected for now: more to get wrong, and calendar links seldom redirect). A calendar library (rejected: the standard's date rules are the only hard part, and `dateutil` was already here). Reading the calendar from the API process when the page opens (rejected: an outbound call belongs to the worker).
+- Approved by owner: no. Built unattended under D-107 and merged under it; for the owner's review.

@@ -2,7 +2,7 @@ import { scaleLinear } from 'd3-scale'
 import { useEffect, useMemo, useState } from 'react'
 
 import { api, unwrap, type SignalPoint, type SignalSeries } from '../api/client'
-import TimeChart, { type Series } from '../charts/TimeChart'
+import TimeChart, { type ChartMarker, type Series } from '../charts/TimeChart'
 import { formatWhen } from '../therapy/labels'
 import { valueLine } from './labels'
 
@@ -17,6 +17,10 @@ interface Props {
   period: Period
   // Changes when a value was saved or a file read.
   version: number
+  // A window given from outside, so several charts share one time axis.
+  span?: { from: Date; to: Date }
+  // Dated things to mark on the chart, such as changes to what the owner takes.
+  markers?: ChartMarker[]
 }
 
 interface Loaded {
@@ -53,14 +57,14 @@ export function axisTicks(values: number[]): number[] {
  * One series over time (plan v2 section 9.6), drawn by the app's one chart. It shows
  * the values and says nothing about them: no average, no target, no good or bad.
  */
-export default function SignalChart({ series, period, version }: Props) {
+export default function SignalChart({ series, period, version, span, markers }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
   const { key, first_at: firstAt, last_at: lastAt } = series
 
   useEffect(() => {
     let cancelled = false
-    const { from, to } = windowOf({ first_at: firstAt, last_at: lastAt } as SignalSeries, period)
+    const { from, to } = span ?? windowOf({ first_at: firstAt, last_at: lastAt } as SignalSeries, period)
     api
       .GET('/api/v1/signals/{key}', {
         params: { path: { key }, query: { since: from.toISOString(), until: to.toISOString() } },
@@ -74,7 +78,7 @@ export default function SignalChart({ series, period, version }: Props) {
     return () => {
       cancelled = true
     }
-  }, [key, firstAt, lastAt, period, version])
+  }, [key, firstAt, lastAt, period, version, span])
 
   const drawn: Series[] = useMemo(
     () => [
@@ -115,6 +119,7 @@ export default function SignalChart({ series, period, version }: Props) {
               ticks={ticks}
               describe={(_, value) => valueLine(value, series.unit)}
               height={180}
+              markers={markers}
             />
             <details className="mood-chart-table">
               <summary>As a table</summary>

@@ -4487,3 +4487,78 @@ button.bring-button.flagged {
   min-height: 32px;
   font-size: 0.9rem;
 }
+
+/* Timeline (M23) */
+.timeline-overlay,
+.timeline-line {
+  margin-top: 1.75rem;
+}
+
+.timeline-overlay h2,
+.timeline-line h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+}
+
+.timeline-line h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+}
+
+.timeline-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.6rem;
+}
+
+.timeline-chips button.chip {
+  min-height: 32px;
+  font-size: 0.8rem;
+}
+
+.timeline-chips button.chip.chosen {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.timeline-when {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.timeline-entry .med-what {
+  margin: 0.1rem 0 0;
+}
+
+.event-strip .strip-lane {
+  text-anchor: start;
+}
+
+.chart-marker {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.chart-markers {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.chart-markers li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.chart-marker-when {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -60,13 +60,14 @@ interface Sent {
 }
 
 interface Stub {
+  regimens?: unknown[]
   list?: SignalSeries[]
   values?: Record<string, unknown[]>
   imports?: unknown[]
 }
 
 /** Answer the page's lists, and keep every request. */
-function stub({ list = [], values = {}, imports = [] }: Stub = {}) {
+function stub({ list = [], values = {}, imports = [], regimens = [] }: Stub = {}) {
   const sent: Sent[] = []
   vi.stubGlobal(
     'fetch',
@@ -88,6 +89,7 @@ function stub({ list = [], values = {}, imports = [] }: Stub = {}) {
       let answer: unknown
       if (path === '/signals') answer = { series: list }
       else if (path === '/signal-imports') answer = { imports }
+      else if (path === '/timeline') answer = { since: '', until: '', entries: regimens }
       else {
         const key = path.replace('/signals/', '')
         answer = { ...list.find((row) => row.key === key), values: values[key] ?? [] }
@@ -251,4 +253,32 @@ test('what became of a file is said in plain words', async () => {
   // An import whose file never arrived is not listed.
   expect(within(list).getAllByRole('listitem')).toHaveLength(1)
   expect(list).toHaveTextContent('CSV file')
+})
+
+test('a change to what the owner takes is marked on a signal chart', async () => {
+  const at = new Date(Date.now() - 20 * 86_400_000)
+  const noon = new Date(Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), 12)).toISOString()
+  const sent = stub({
+    list: [series('custom_a1', 'Coffee', { first_at: noon, last_at: noon, points: 1 })],
+    values: { custom_a1: [point('p1', noon, 2)] },
+    regimens: [
+      {
+        kind: 'regimen_started',
+        at: noon,
+        date_only: true,
+        ends_at: null,
+        title: 'Inventol',
+        detail: 'one tablet',
+        ref_id: 'r1',
+        sub_kind: null,
+        planned: false,
+        is_hypothesis: false,
+      },
+    ],
+  })
+  render(<SignalsPage />)
+  const marked = await screen.findByRole('list', { name: 'Marked on the chart' })
+  expect(marked).toHaveTextContent('Started: Inventol, one tablet')
+  const asked = sent.find((request) => request.path === '/timeline')
+  expect(asked?.query.getAll('kinds')).toEqual(['regimen_started', 'regimen_changed', 'regimen_ended'])
 })

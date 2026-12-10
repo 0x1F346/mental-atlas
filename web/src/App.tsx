@@ -28,6 +28,7 @@ import TrialsPage from './sources/TrialsPage'
 import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
 import BriefPage from './therapy/BriefPage'
 import TherapyPage from './therapy/TherapyPage'
+import TimelinePage from './timeline/TimelinePage'
 
 // The three layers of tools (docs/LJOS.md section 10). A layer appears once it has a tool.
 const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
@@ -43,7 +44,13 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
       { to: '/review', label: 'Review' },
     ],
   },
-  { name: 'Understand', links: [{ to: '/atlas', label: 'Atlas' }] },
+  {
+    name: 'Understand',
+    links: [
+      { to: '/atlas', label: 'Atlas' },
+      { to: '/atlas/timeline', label: 'Timeline' },
+    ],
+  },
   { name: 'Act', links: [] },
 ]
 
@@ -146,6 +153,7 @@ export default function App() {
             <Route path="/atlas/deleted" element={<DeletedPage />} />
             <Route path="/atlas/noted" element={<NotedPage />} />
             <Route path="/atlas/patterns" element={<PatternsPage />} />
+            <Route path="/atlas/timeline" element={<TimelinePage />} />
             <Route path="/atlas/unsorted" element={<UnsortedPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
