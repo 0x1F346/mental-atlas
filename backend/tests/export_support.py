@@ -9,6 +9,8 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from atlas.db.models import (
+    CalendarFeed,
+    CalendarItem,
     CheckIn,
     CompanionNote,
     CompanionState,
@@ -249,6 +251,17 @@ def _add_the_rest(
     session.add(
         SignalPoint(
             user_id=user_id, series_id=series.id, at=NOW, value=4200.0, import_id=brought.id
+        )
+    )
+
+    feed = CalendarFeed(
+        user_id=user_id, url="https://calendar.invalid/invented.ics", name="Invented", status="ok"
+    )
+    session.add(feed)
+    session.flush()
+    session.add(
+        CalendarItem(
+            user_id=user_id, feed_id=feed.id, uid="invented-1", starts_at=NOW, title="Invented"
         )
     )
 

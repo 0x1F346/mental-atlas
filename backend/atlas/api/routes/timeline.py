@@ -1,5 +1,5 @@
 """The timeline (plan v2 section 9.11): sources, atlas events, therapy appointments
-and regimen changes over a period, read from where each lives."""
+regimen changes and the owner's own calendar over a period, read from where each lives."""
 
 import datetime
 import uuid
@@ -16,7 +16,13 @@ from atlas.timeline import entries
 router = APIRouter(tags=["timeline"])
 
 Kind = Literal[
-    "source", "event", "appointment", "regimen_started", "regimen_changed", "regimen_ended"
+    "source",
+    "event",
+    "appointment",
+    "regimen_started",
+    "regimen_changed",
+    "regimen_ended",
+    "calendar",
 ]
 # Asked for with nothing else given: three months back, and three ahead for what is planned.
 DEFAULT_BACK = datetime.timedelta(days=90)

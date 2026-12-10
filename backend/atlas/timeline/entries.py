@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from atlas.calendar import feeds
 from atlas.db.models import Regimen, Source, Substance, TherapyAppointment
 from atlas.domain.generated.vocabulary import NodeType, SourceKind, Status
 from atlas.graph.store import GraphStore
@@ -23,8 +24,17 @@ APPOINTMENT = "appointment"
 REGIMEN_STARTED = "regimen_started"
 REGIMEN_CHANGED = "regimen_changed"
 REGIMEN_ENDED = "regimen_ended"
+CALENDAR = "calendar"
 REGIMEN_KINDS = frozenset({REGIMEN_STARTED, REGIMEN_CHANGED, REGIMEN_ENDED})
-KINDS = (SOURCE, EVENT, APPOINTMENT, REGIMEN_STARTED, REGIMEN_CHANGED, REGIMEN_ENDED)
+KINDS = (
+    SOURCE,
+    EVENT,
+    APPOINTMENT,
+    REGIMEN_STARTED,
+    REGIMEN_CHANGED,
+    REGIMEN_ENDED,
+    CALENDAR,
+)
 MAX_ENTRIES = 2000
 MAX_SPAN = datetime.timedelta(days=366 * 5)
 # An event the atlas can place: `when` known to the day, the month or the year.
@@ -173,6 +183,24 @@ def regimen_changes(
     return [entry for entry in found if _within(entry.at, since, until)]
 
 
+def calendar_items(
+    session: Session, since: datetime.datetime, until: datetime.datetime
+) -> list[Entry]:
+    """What was last read from the owner's own calendar. An all-day occasion is placed
+    at noon of its date."""
+    return [
+        Entry(
+            CALENDAR,
+            noon(row.starts_at.date()) if row.all_day else row.starts_at,
+            row.all_day,
+            row.title,
+            ref_id=row.id,
+            ends_at=None if row.all_day else row.ends_at,
+        )
+        for row in feeds.items(session, since, until)
+    ]
+
+
 def gather(
     session: Session,
     graph: GraphStore | None,
@@ -192,5 +220,7 @@ def gather(
         found += appointments(session, since, until)
     if wanted & REGIMEN_KINDS:
         found += [e for e in regimen_changes(session, since, until) if e.kind in wanted]
+    if CALENDAR in wanted:
+        found += calendar_items(session, since, until)
     found.sort(key=lambda entry: (entry.at, entry.kind, str(entry.ref_id)))
     return found[-MAX_ENTRIES:]

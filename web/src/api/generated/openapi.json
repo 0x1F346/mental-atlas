@@ -2407,6 +2407,96 @@
         "title": "ExportOut",
         "type": "object"
       },
+      "FeedCreate": {
+        "properties": {
+          "name": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Name",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "FeedCreate",
+        "type": "object"
+      },
+      "FeedList": {
+        "properties": {
+          "feeds": {
+            "items": {
+              "$ref": "#/components/schemas/FeedOut"
+            },
+            "title": "Feeds",
+            "type": "array"
+          }
+        },
+        "required": [
+          "feeds"
+        ],
+        "title": "FeedList",
+        "type": "object"
+      },
+      "FeedOut": {
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "host": {
+            "title": "Host",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_fetched_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Fetched At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "host",
+          "status",
+          "error",
+          "last_fetched_at"
+        ],
+        "title": "FeedOut",
+        "type": "object"
+      },
       "FlagEdit": {
         "properties": {
           "note": {
@@ -8532,7 +8622,8 @@
               "appointment",
               "regimen_started",
               "regimen_changed",
-              "regimen_ended"
+              "regimen_ended",
+              "calendar"
             ],
             "title": "Kind",
             "type": "string"
@@ -9503,6 +9594,157 @@
         "summary": "List Blind Spots",
         "tags": [
           "atlas"
+        ]
+      }
+    },
+    "/api/v1/calendar-feeds": {
+      "get": {
+        "operationId": "list_feeds_api_v1_calendar_feeds_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Feeds",
+        "tags": [
+          "calendar"
+        ]
+      },
+      "post": {
+        "description": "Keep a calendar's address and queue its first read.",
+        "operationId": "create_feed_api_v1_calendar_feeds_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Create Feed",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/v1/calendar-feeds/{feed_id}": {
+      "delete": {
+        "description": "Remove a calendar and everything read from it.",
+        "operationId": "delete_feed_api_v1_calendar_feeds__feed_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feed_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feed Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Feed",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
+    "/api/v1/calendar-feeds/{feed_id}/refresh": {
+      "post": {
+        "operationId": "refresh_feed_api_v1_calendar_feeds__feed_id__refresh_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "feed_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Feed Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Refresh Feed",
+        "tags": [
+          "calendar"
         ]
       }
     },
@@ -14406,7 +14648,8 @@
                       "appointment",
                       "regimen_started",
                       "regimen_changed",
-                      "regimen_ended"
+                      "regimen_ended",
+                      "calendar"
                     ],
                     "type": "string"
                   },

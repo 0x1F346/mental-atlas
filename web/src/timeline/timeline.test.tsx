@@ -2,7 +2,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import type { SignalSeries, TimelineEntry } from '../api/client'
+import type { CalendarFeed, SignalSeries, TimelineEntry } from '../api/client'
+import { feedLine } from './CalendarFeeds'
 import { kindLabel, laneOf, linkOf, regimenLine, whenLine } from './labels'
 import TimelinePage from './TimelinePage'
 
@@ -37,21 +38,32 @@ function series(key: string, name: string, more: Partial<SignalSeries> = {}): Si
   return { key, name, unit: '', origin: 'manual', importer: null, visible: true, points: 3, first_at: ago(60), last_at: ago(1), ...more }
 }
 
+function feed(more: Partial<CalendarFeed> = {}): CalendarFeed {
+  return { id: 'f1', name: 'Mine', host: 'calendar.invalid', status: 'ok', error: null, last_fetched_at: ago(0), ...more }
+}
+
 interface Stub {
+  feeds?: CalendarFeed[]
   entries?: TimelineEntry[]
   checkIns?: unknown[]
   list?: SignalSeries[]
 }
 
-function stub({ entries = [], checkIns = [], list = [] }: Stub = {}) {
-  const asked: { path: string; query: URLSearchParams }[] = []
+function stub({ entries = [], checkIns = [], list = [], feeds = [] }: Stub = {}) {
+  const asked: { method: string; path: string; query: URLSearchParams; body: unknown }[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (request: Request) => {
       const url = new URL(request.url)
       const path = url.pathname.replace('/api/v1', '')
-      asked.push({ path, query: url.searchParams })
+      const body = request.method === 'POST' && request.headers.get('content-type') ? await request.json() : null
+      asked.push({ method: request.method, path, query: url.searchParams, body })
+      if (request.method === 'DELETE') return new Response(null, { status: 204 })
       let answer: unknown
+      if (path.startsWith('/calendar-feeds')) {
+        answer = request.method === 'GET' ? { feeds } : feed({ status: 'waiting' })
+        return new Response(JSON.stringify(answer), { status: 200, headers: { 'content-type': 'application/json' } })
+      }
       if (path === '/timeline') answer = { since: url.searchParams.get('since'), until: url.searchParams.get('until'), entries }
       else if (path === '/check-ins') answer = { check_ins: checkIns }
       else if (path === '/signals') answer = { series: list }
@@ -140,4 +152,33 @@ test('a sort of entry can be put away', async () => {
   expect(screen.queryByText('Inventol')).toBeNull()
   expect(screen.getByText('A session')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Medication' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('a calendar is added by its address, read again on request, and its state is said plainly', async () => {
+  expect(feedLine(feed({ status: 'waiting' }))).toBe('Being read')
+  expect(feedLine(feed({ status: 'failed', error: 'not_a_calendar' }))).toMatch(/not a calendar/)
+  expect(feedLine(feed({ status: 'failed', error: 'unexpected_error' }))).toBe('The calendar could not be read.')
+  expect(feedLine(feed())).toMatch(/^Last read /)
+
+  const asked = stub({
+    feeds: [feed()],
+    entries: [entry('calendar', 'An invented appointment', { date_only: false, ref_id: 'i1' })],
+  })
+  show()
+  const calendars = await screen.findByRole('list', { name: 'Your calendars' })
+  expect(await within(calendars).findByText('Mine')).toBeInTheDocument()
+  // A calendar entry is on the line, and leads nowhere.
+  const row = screen.getByText('An invented appointment').closest('li') as HTMLElement
+  expect(row).toHaveAttribute('data-kind', 'calendar')
+  expect(within(row).queryByRole('link')).toBeNull()
+
+  fireEvent.click(within(calendars).getByRole('button', { name: 'Read again' }))
+  await waitFor(() => expect(asked.some((request) => request.path === '/calendar-feeds/f1/refresh')).toBe(true))
+
+  const form = screen.getByRole('form', { name: 'Add a calendar' })
+  fireEvent.change(within(form).getByLabelText('Calendar address'), { target: { value: 'webcal://calendar.invalid/a.ics' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Add this calendar' }))
+  await waitFor(() => expect(asked.some((request) => request.method === 'POST' && request.path === '/calendar-feeds')).toBe(true))
+  const sent = asked.find((request) => request.method === 'POST' && request.path === '/calendar-feeds')
+  expect(sent?.body).toEqual({ url: 'webcal://calendar.invalid/a.ics', name: '' })
 })

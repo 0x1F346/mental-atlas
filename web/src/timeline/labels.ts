@@ -1,18 +1,20 @@
 import type { TimelineEntry } from '../api/client'
 
-export type Lane = 'sources' | 'events' | 'appointments' | 'medication'
+export type Lane = 'sources' | 'events' | 'appointments' | 'medication' | 'calendar'
 
 export const LANES: { lane: Lane; label: string }[] = [
   { lane: 'sources', label: 'Sources' },
   { lane: 'events', label: 'Events' },
   { lane: 'appointments', label: 'Appointments' },
   { lane: 'medication', label: 'Medication' },
+  { lane: 'calendar', label: 'Calendar' },
 ]
 
 export function laneOf(entry: TimelineEntry): Lane {
   if (entry.kind === 'source') return 'sources'
   if (entry.kind === 'event') return 'events'
   if (entry.kind === 'appointment') return 'appointments'
+  if (entry.kind === 'calendar') return 'calendar'
   return 'medication'
 }
 
@@ -34,6 +36,8 @@ export function kindLabel(entry: TimelineEntry): string {
       return entry.planned ? 'Planned event' : 'Event'
     case 'appointment':
       return 'Appointment'
+    case 'calendar':
+      return 'Calendar'
     case 'regimen_started':
       return 'Started'
     case 'regimen_changed':
@@ -48,6 +52,7 @@ export function linkOf(entry: TimelineEntry): string | null {
   if (entry.kind === 'source') return entry.ref_id ? `/sources/${entry.ref_id}` : null
   if (entry.kind === 'event') return entry.ref_id ? `/atlas?node=${entry.ref_id}` : '/atlas'
   if (entry.kind === 'appointment') return '/therapy'
+  if (entry.kind === 'calendar') return null
   return '/medication'
 }
 

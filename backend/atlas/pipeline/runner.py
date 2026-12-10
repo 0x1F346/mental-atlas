@@ -16,6 +16,7 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from atlas.analysis import runner as analysis
+from atlas.calendar import feeds as calendar_feeds
 from atlas.companion import brief, curiosity
 from atlas.db import atlas_store
 from atlas.db.live import with_trials
@@ -41,7 +42,7 @@ from atlas.pipeline.stages import (
     Wait,
 )
 from atlas.providers import metering
-from atlas.providers.base import ImageReadFailed, Providers
+from atlas.providers.base import CalendarFetchFailed, ImageReadFailed, Providers
 from atlas.providers.metering import ProviderUse
 from atlas.review import edits
 from atlas.review.validate import EditRefused
@@ -336,6 +337,8 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
             _run_export_job(claimed, providers, settings, started)
         elif action == signal_imports.ACTION:
             _run_signal_import_job(claimed, providers, settings, started)
+        elif action == calendar_feeds.ACTION:
+            _run_calendar_job(claimed, providers, settings, started)
         elif action == analysis.ACTION:
             run_id = _run_analysis_job(claimed, providers, settings, started)
         elif action == insights.ACTION:
@@ -476,6 +479,42 @@ def _run_signal_import_job(
         return
     elapsed_ms = int((_now() - started).total_seconds() * 1000)
     log.info("signals.import_finished", job_id=claimed.job_id, duration_ms=elapsed_ms)
+
+
+def _run_calendar_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> None:
+    """Read one of the owner's calendars again (M23-T3): one GET through the fetcher.
+    It touches no atlas row and asks no model."""
+    payload: dict[str, object] = {}
+    try:
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id)
+            if job is None or job.status != "running":
+                return
+            payload = dict(job.payload)
+        calendar_feeds.run(claimed.user_id, payload, providers.calendar)
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id, with_for_update=True)
+            if job is not None and job.status == "running":
+                job.status = "succeeded"
+                job.error = None
+                job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, CalendarFetchFailed):
+            # A calendar that cannot be reached now may be reachable in a while.
+            code, retryable = error.code, error.code == "calendar_not_reachable"
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        if not again and payload:
+            with user_session(claimed.user_id) as session:
+                calendar_feeds.failed(session, payload, code)
+        # The error itself is not logged: it can carry the calendar's address.
+        log.error("calendar.fetch_failed", job_id=claimed.job_id, code=code, will_retry=again)
+        return
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info("calendar.fetch_finished", job_id=claimed.job_id, duration_ms=elapsed_ms)
 
 
 def _run_analysis_job(

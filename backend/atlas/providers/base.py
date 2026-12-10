@@ -309,6 +309,30 @@ class NoImageReader:
         raise ImageReadFailed("image_reader_not_configured")
 
 
+# --- The owner's calendar ----------------------------------------------------
+
+
+class CalendarFetchFailed(Exception):
+    """A calendar could not be read. `code` is a fixed word, never anything fetched."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+class CalendarFetcher(Protocol):
+    """Reads the calendar file at an address the owner gave. Read-only: one GET."""
+
+    def fetch(self, url: str) -> bytes: ...
+
+
+class NoCalendarFetcher:
+    """Stands in where no fetcher was given."""
+
+    def fetch(self, url: str) -> bytes:
+        raise CalendarFetchFailed("calendar_fetcher_not_configured")
+
+
 # --- Bundle -----------------------------------------------------------------
 
 
@@ -322,3 +346,4 @@ class Providers:
     conversation: ConversationModel = field(default_factory=NoConversationModel)
     image_reader: ImageReader = field(default_factory=NoImageReader)
     batches: ExtractionBatches = field(default_factory=NoExtractionBatches)
+    calendar: CalendarFetcher = field(default_factory=NoCalendarFetcher)

@@ -3,6 +3,7 @@
 from atlas.providers.base import BlobStore, Providers
 from atlas.providers.fakes import (
     FakeBlobStore,
+    FakeCalendarFetcher,
     FakeEmbedder,
     FakeExtractionBatches,
     FakeExtractionModel,
@@ -42,6 +43,7 @@ def build_providers(settings: Settings) -> Providers:
         turn_classifier=FakeTurnClassifier(),
         conversation=ScriptedConversationModel(),
         image_reader=FakeImageReader(),
+        calendar=FakeCalendarFetcher(),
     )
 
 

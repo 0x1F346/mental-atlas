@@ -3,6 +3,7 @@
 Tests use them, and so does local development when ATLAS_PROVIDERS=fake.
 """
 
+import datetime
 import hashlib
 import math
 import re
@@ -370,3 +371,61 @@ class FakeImageReader:
         }
         metering.record_model_call("fake", request.model, request.purpose, usage)
         return ImageReading(text=self.text, model=request.model, usage=usage)
+
+
+def invented_calendar(today: datetime.date | None = None) -> bytes:
+    """A small made-up calendar around a day: one occasion three days before it, one
+    planned for the week after, and one that repeats every week."""
+    day = today or datetime.datetime.now(datetime.UTC).date()
+    earlier = (day - datetime.timedelta(days=3)).strftime("%Y%m%d")
+    later = (day + datetime.timedelta(days=6)).strftime("%Y%m%d")
+    first = (day - datetime.timedelta(days=28)).strftime("%Y%m%d")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Invented//Calendar//EN",
+        "BEGIN:VEVENT",
+        "UID:invented-1",
+        f"DTSTART:{earlier}T090000Z",
+        f"DTEND:{earlier}T100000Z",
+        "SUMMARY:An invented appointment",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:invented-2",
+        f"DTSTART;VALUE=DATE:{later}",
+        "SUMMARY:An invented day out",
+        "END:VEVENT",
+        "BEGIN:VEVENT",
+        "UID:invented-3",
+        f"DTSTART:{first}T180000Z",
+        "DURATION:PT1H",
+        "RRULE:FREQ=WEEKLY;COUNT=6",
+        "SUMMARY:An invented class",
+        "END:VEVENT",
+        "END:VCALENDAR",
+    ]
+    return ("\r\n".join(lines) + "\r\n").encode()
+
+
+class FakeCalendarFetcher:
+    """Answers with an invented calendar and reaches nothing. `pages` gives a file
+    for an address; `fail` makes every fetch fail."""
+
+    def __init__(
+        self,
+        pages: dict[str, bytes] | None = None,
+        default: bytes | None = None,
+        fail: Exception | None = None,
+    ) -> None:
+        self.pages = dict(pages or {})
+        self.default = default
+        self.fail = fail
+        self.fetched: list[str] = []
+
+    def fetch(self, url: str) -> bytes:
+        self.fetched.append(url)
+        if self.fail is not None:
+            raise self.fail
+        if url in self.pages:
+            return self.pages[url]
+        return self.default if self.default is not None else invented_calendar()

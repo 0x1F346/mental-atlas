@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap, type CheckIn, type SignalSeries, type TimelineEntry } from '../api/client'
 import EventStrip, { type StripLane } from '../charts/EventStrip'
 import TimeChart, { type Series } from '../charts/TimeChart'
 import SignalChart from '../signals/SignalChart'
+import CalendarFeeds from './CalendarFeeds'
 import { kindLabel, laneOf, LANES, linkOf, monthOf, whenLine, type Lane } from './labels'
 
 const DAY = 86_400_000
@@ -16,6 +17,7 @@ const LANE_COLORS: Record<Lane, string> = {
   events: 'var(--chart-2)',
   appointments: 'var(--text-2)',
   medication: 'var(--accent)',
+  calendar: 'var(--text-3)',
 }
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
@@ -55,6 +57,9 @@ export default function TimelinePage() {
   const [hidden, setHidden] = useState<Set<Lane>>(new Set())
   // The body series drawn above the line. Until the owner chooses: the first one switched on.
   const [chosen, setChosen] = useState<Set<string> | null>(null)
+  // Changes when a calendar was read or removed, so the line is asked for again.
+  const [version, setVersion] = useState(0)
+  const reload = useCallback(() => setVersion((value) => value + 1), [])
 
   useEffect(() => {
     let cancelled = false
@@ -81,7 +86,7 @@ export default function TimelinePage() {
     return () => {
       cancelled = true
     }
-  }, [days])
+  }, [days, version])
 
   const mood: Series[] = useMemo(() => {
     const ordered = [...(loaded?.checkIns ?? [])].sort((a, b) => a.at.localeCompare(b.at))
@@ -237,6 +242,7 @@ export default function TimelinePage() {
               </div>
             ))}
           </section>
+          <CalendarFeeds onChange={reload} />
         </>
       )}
     </main>
