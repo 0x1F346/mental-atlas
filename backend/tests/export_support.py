@@ -28,6 +28,9 @@ from atlas.db.models import (
     SafetyEvent,
     SafetyPlan,
     Segment,
+    SignalImport,
+    SignalPoint,
+    SignalSeries,
     Statement,
     StatementReview,
     Substance,
@@ -233,6 +236,20 @@ def _add_the_rest(
             ),
             LabResult(user_id=user_id, at=NOW, name="Invented level", value="4.2", unit="u/l"),
         ]
+    )
+
+    series = SignalSeries(
+        user_id=user_id, key="steps", name="Steps", unit="count", origin="import", importer="csv"
+    )
+    brought = SignalImport(
+        user_id=user_id, importer="csv", status="done", points_read=1, points_added=1
+    )
+    session.add_all([series, brought])
+    session.flush()
+    session.add(
+        SignalPoint(
+            user_id=user_id, series_id=series.id, at=NOW, value=4200.0, import_id=brought.id
+        )
     )
 
     entry_id = uuid.uuid4()

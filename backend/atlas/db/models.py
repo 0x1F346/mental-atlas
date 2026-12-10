@@ -464,6 +464,58 @@ class JournalEntry(Row):
     read_prompt_version: Mapped[str | None]
 
 
+# --- Body signals (M22) --------------------------------------------------------
+
+
+class SignalSeries(Row):
+    """One measure the owner keeps over time: steps, sleep, weight, anything (plan v2
+    section 9.6). `visible` is the owner's switch: a series is charted only when on."""
+
+    __tablename__ = "signal_series"
+
+    # A short name for addresses and files, unique for the owner: "steps".
+    key: Mapped[str]
+    name: Mapped[str]
+    unit: Mapped[str] = mapped_column(default="", server_default="")
+    # manual (entered by hand) or import (first brought in from a file).
+    origin: Mapped[str]
+    importer: Mapped[str | None]
+    visible: Mapped[bool] = mapped_column(default=False, server_default="false")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class SignalImport(Row):
+    """One file of the owner's brought in by an importer. The file itself is removed
+    once it has been read; the record stays."""
+
+    __tablename__ = "signal_imports"
+
+    importer: Mapped[str]
+    file_key: Mapped[str | None]
+    # waiting (for the file), queued, done or failed.
+    status: Mapped[str] = mapped_column(default="waiting", server_default="waiting")
+    # A code, never content.
+    error: Mapped[str | None]
+    range_from: Mapped[datetime.datetime | None]
+    range_to: Mapped[datetime.datetime | None]
+    points_read: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    points_added: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    finished_at: Mapped[datetime.datetime | None]
+
+
+class SignalPoint(Row):
+    """One value of a series at one moment. Entered by the owner or read from their
+    own file; never inferred, and never written by a model (rule 15). A series holds
+    one value for one moment."""
+
+    __tablename__ = "signal_points"
+
+    series_id: Mapped[uuid.UUID] = mapped_column(_fk("signal_series.id"))
+    at: Mapped[datetime.datetime]
+    value: Mapped[float] = mapped_column(Float)
+    import_id: Mapped[uuid.UUID | None] = mapped_column(_fk("signal_imports.id", "SET NULL"))
+
+
 # --- Medication and supplements (M21) ------------------------------------------
 
 
