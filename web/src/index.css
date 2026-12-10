@@ -4755,3 +4755,7 @@ button.bring-button.flagged {
   display: grid;
   gap: 0.75rem;
 }
+
+.journey-written {
+  white-space: pre-wrap;
+}

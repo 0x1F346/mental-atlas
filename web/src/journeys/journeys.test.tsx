@@ -3,6 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import type { Journey } from '../api/client'
+import ForTherapy from './ForTherapy'
 import JourneyPage from './JourneyPage'
 import JourneysPage from './JourneysPage'
 import { localInput, phoneLink } from './labels'
@@ -176,4 +177,63 @@ test('a journey in session opens the session screen and nothing else', async () 
   stub({ journey: journey({ stage: 'in_session', started_at: '2027-03-01T10:00:00Z' }) })
   show()
   expect(await screen.findByText('The session screen')).toBeInTheDocument()
+})
+
+const AFTER = {
+  stage: 'integrating' as const,
+  started_at: '2027-03-01T10:00:00Z',
+  ended_at: '2027-03-01T16:00:00Z',
+  sitter_name: 'Invented Sitter',
+  intention: 'An invented intention.',
+  entries: [
+    { id: 'e1', phase: 'preparation' as const, source_id: 's1', source_kind: 'note', source_status: 'ready', created_at: '2027-02-27T10:00:00Z', for_therapy: false },
+    { id: 'e2', phase: 'session' as const, source_id: 's2', source_kind: 'voice_note', source_status: 'ready', created_at: '2027-03-01T12:00:00Z', for_therapy: false },
+  ],
+}
+
+test('in the days after, a note is written, one is marked for therapy, and Ljós is asked in only by choice', async () => {
+  const sent = stub({ journey: journey(AFTER) })
+  show()
+  expect(await screen.findByText('An invented intention.')).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'A voice note' })).toHaveAttribute('href', '/sources/s2')
+  // Ljós is off until the owner turns him on, and the page says what he would be told.
+  const ask = screen.getByRole('checkbox', { name: 'Let Ljós ask how the days since have been' })
+  expect(ask).not.toBeChecked()
+  expect(screen.getByText(/not its name, not your intention, not your notes/)).toBeInTheDocument()
+  fireEvent.click(ask)
+  await waitFor(() => expect(changes(sent)).toEqual([{ method: 'PATCH', path: '/journeys/j1', body: { follow_up: true } }]))
+
+  fireEvent.click(screen.getAllByRole('checkbox', { name: 'Bring this to therapy' })[1] as HTMLElement)
+  await waitFor(() => expect(changes(sent)[1]).toEqual({ method: 'PATCH', path: '/journeys/j1/entries/e2', body: { for_therapy: true } }))
+
+  fireEvent.change(screen.getByRole('textbox', { name: 'A note on the days after' }), { target: { value: 'An invented line.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Keep this note' }))
+  await waitFor(() => expect(changes(sent)[2]).toEqual({ method: 'POST', path: '/journeys/j1/entries', body: { text: 'An invented line.' } }))
+
+  fireEvent.click(screen.getByRole('button', { name: 'Close this journey' }))
+  await waitFor(() => expect(changes(sent)[3]?.body).toEqual({ stage: 'closed' }))
+  expect(await screen.findByRole('button', { name: 'Open it again' })).toBeInTheDocument()
+  // Closed: nothing more is written, and Ljós is not offered.
+  expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: /Ljós/ })).not.toBeInTheDocument()
+})
+
+test('the therapy page names a journey with notes marked to bring, and nothing otherwise', async () => {
+  stub({ journey: journey({ ...AFTER, for_therapy: 2 }) })
+  const first = render(
+    <MemoryRouter>
+      <ForTherapy />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('link', { name: 'An invented weekend' })).toHaveAttribute('href', '/journeys/j1')
+  expect(screen.getByText(/2 notes you marked to bring/)).toBeInTheDocument()
+  first.unmount()
+  stub({ journey: journey(AFTER) })
+  const { container } = render(
+    <MemoryRouter>
+      <ForTherapy />
+    </MemoryRouter>,
+  )
+  await new Promise((done) => setTimeout(done, 20))
+  expect(container).toBeEmptyDOMElement()
 })

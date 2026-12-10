@@ -350,3 +350,106 @@ def test_the_companion_role_reads_whether_a_journey_is_in_session_and_none_of_it
         except DBAPIError:
             continue
         raise AssertionError(f"the companion role read {column}")
+
+
+# --- The days after (M25-T4) ---------------------------------------------------
+
+
+def _after_block(providers: Providers) -> str | None:
+    from tests.test_memory import replies
+
+    for part in replies(providers)[-1].system:
+        if part.text.startswith("The days after."):
+            return part.text
+    return None
+
+
+def test_ljos_is_told_of_the_days_after_only_when_the_owner_asked_and_nothing_of_the_journey(
+    signed_in: TestClient, account: tuple[uuid.UUID, str], providers: Providers
+) -> None:
+    import datetime
+
+    from sqlalchemy import update
+
+    from atlas.companion import journeys as after
+    from tests.test_memory import say, start
+
+    journey = make(signed_in, title="An invented weekend by the sea")["id"]
+    patch(signed_in, journey, intention="An invented intention about grief.", **SITTER)
+    moved(signed_in, journey, "ready")
+    moved(signed_in, journey, "in_session")
+    moved(signed_in, journey, "integrating")
+
+    # Not asked for: he is told nothing.
+    say(signed_in, start(signed_in), "An invented line about the week.")
+    assert _after_block(providers) is None
+
+    assert patch(signed_in, journey, follow_up=True).json()["follow_up"] is True
+    say(signed_in, start(signed_in), "An invented line about the week.")
+    block = _after_block(providers)
+    assert block is not None and "ended today" in block
+    # That it happened and when; none of the owner's words about it.
+    everything = "\n".join(part.text for part in _last(providers).system)
+    for theirs in ("by the sea", "grief", "Invented Sitter", "555"):
+        assert theirs not in everything
+    with user_session(account[0]) as session:
+        from atlas.db.models import ConversationTurn
+
+        versions = session.scalars(
+            select(ConversationTurn.prompt_version).where(ConversationTurn.model.is_not(None))
+        ).all()
+        assert any(after.VERSION in (version or "") for version in versions)
+
+        # After two weeks he is no longer told.
+        long_ago = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=15)
+        session.execute(
+            update(Journey).values(
+                started_at=long_ago - datetime.timedelta(hours=6), ended_at=long_ago
+            )
+        )
+    say(signed_in, start(signed_in), "An invented line about the week.")
+    assert _after_block(providers) is None
+
+
+def _last(providers: Providers) -> Any:
+    from tests.test_memory import replies
+
+    return replies(providers)[-1]
+
+
+def test_a_closed_journey_is_not_followed_up(signed_in: TestClient, providers: Providers) -> None:
+    from tests.test_memory import say, start
+
+    journey = in_session(signed_in)
+    moved(signed_in, journey, "integrating")
+    patch(signed_in, journey, follow_up=True)
+    moved(signed_in, journey, "closed")
+    say(signed_in, start(signed_in), "An invented line about the week.")
+    assert _after_block(providers) is None
+
+
+def test_how_long_ago_is_said_in_days() -> None:
+    import datetime
+
+    from atlas.companion import journeys as after
+
+    now = datetime.datetime(2027, 3, 10, 9, 0, tzinfo=datetime.UTC)
+    assert after.when(now - datetime.timedelta(hours=2), now) == "today"
+    assert after.when(now - datetime.timedelta(hours=20), now) == "yesterday"
+    assert after.when(now - datetime.timedelta(days=5), now) == "5 days ago"
+
+
+def test_a_journey_is_on_the_timeline_by_its_name(signed_in: TestClient) -> None:
+    import datetime
+
+    ahead = datetime.datetime.now(datetime.UTC) + datetime.timedelta(days=30)
+    planned = make(signed_in, title="Planned and invented", planned_for=ahead.isoformat())
+    held = in_session(signed_in)
+    moved(signed_in, held, "integrating")
+    make(signed_in, title="No date yet")
+    entries = signed_in.get(f"{API}/timeline", params={"kinds": "journey"}).json()["entries"]
+    assert [(e["title"], e["planned"]) for e in entries] == [
+        ("An invented weekend", False),
+        ("Planned and invented", True),
+    ]
+    assert entries[1]["ref_id"] == planned["id"]

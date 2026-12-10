@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { api, unwrap, type Journey } from '../api/client'
+import Integration from './Integration'
 import { said, STAGE_LABELS } from './labels'
 import Notes from './Notes'
 import Preparation from './Preparation'
@@ -64,6 +65,7 @@ export default function JourneyPage() {
               <Notes journey={journey} heading="Notes before" prompt="A note while preparing" onChange={refresh} />
             </>
           )}
+          {!preparing && <Integration journey={journey} onChange={setJourney} onRefresh={refresh} />}
           <p>
             <button type="button" className="quiet small danger" onClick={remove}>
               Remove this journey
