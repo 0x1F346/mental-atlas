@@ -705,6 +705,43 @@ class Experiment(Row):
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
+# --- The library (M27) -------------------------------------------------------------
+
+
+class LibraryItem(Row):
+    """Something the owner reads, listens to or watches (plan v2 section 9.10), with
+    where they are with it and their own reason."""
+
+    __tablename__ = "library_items"
+
+    # book, article, podcast, video or other.
+    kind: Mapped[str]
+    title: Mapped[str]
+    creator: Mapped[str] = mapped_column(default="", server_default="")
+    # want, reading, finished or set_aside.
+    state: Mapped[str] = mapped_column(default="want", server_default="want")
+    started_on: Mapped[datetime.date | None]
+    finished_on: Mapped[datetime.date | None]
+    # The owner's own reason. Content: never logged.
+    why: Mapped[str] = mapped_column(default="", server_default="")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class Highlight(Row):
+    """A passage the owner marked. `text` is the author's words: it is kept here and
+    never enters the pipeline or any model's context (rule 13). The owner's note on it
+    is a source of kind `note`, and this row points at it."""
+
+    __tablename__ = "highlights"
+
+    library_item_id: Mapped[uuid.UUID] = mapped_column(_fk("library_items.id"))
+    # The author's words. Never evidence, never logged.
+    text: Mapped[str]
+    # A page, a chapter, a minute.
+    location: Mapped[str] = mapped_column(default="", server_default="")
+    note_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+
+
 # --- The owner's calendar, read-only (M23) -------------------------------------
 
 
