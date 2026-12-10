@@ -134,6 +134,11 @@ test('mood, a body series and what happened are shown together', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Steps' }))
   expect(await screen.findByRole('img', { name: /^Steps from/ })).toBeInTheDocument()
 
+  // The change of dose is marked on all three charts, and said in words under each.
+  const marked = await screen.findAllByRole('list', { name: 'Marked on the chart' })
+  expect(marked).toHaveLength(3)
+  for (const list of marked) expect(list).toHaveTextContent('Dose changed: Inventol, one tablet → two tablets')
+
   const coming = screen.getByRole('list', { name: 'Coming up' })
   expect(within(coming).getAllByRole('listitem')).toHaveLength(1)
   const past = screen.getAllByRole('listitem').filter((item) => item.hasAttribute('data-kind') && !coming.contains(item))

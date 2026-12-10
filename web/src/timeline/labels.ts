@@ -90,3 +90,14 @@ export function monthOf(entry: TimelineEntry): string {
 export function regimenLine(entry: TimelineEntry): string {
   return `${kindLabel(entry)}: ${entry.title}${entry.detail ? `, ${entry.detail}` : ''}`
 }
+
+/** The regimen entries of a line as markers for a chart. A plain date is drawn on that
+ * date of the owner's own calendar, at midday. */
+export function regimenMarkers(entries: TimelineEntry[]): { at: Date; label: string }[] {
+  return entries
+    .filter((entry) => laneOf(entry) === 'medication')
+    .map((entry) => {
+      const utc = new Date(entry.at)
+      return { at: new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate(), 12), label: regimenLine(entry) }
+    })
+}

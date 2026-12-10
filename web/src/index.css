@@ -4534,3 +4534,31 @@ button.bring-button.flagged {
 .event-strip .strip-lane {
   text-anchor: start;
 }
+
+.chart-marker {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 3;
+}
+
+.chart-markers {
+  display: grid;
+  gap: 0.2rem;
+  margin: 0.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+  font-size: 0.8rem;
+}
+
+.chart-markers li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.chart-marker-when {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

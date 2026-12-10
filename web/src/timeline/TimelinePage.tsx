@@ -6,7 +6,7 @@ import EventStrip, { type StripLane } from '../charts/EventStrip'
 import TimeChart, { type Series } from '../charts/TimeChart'
 import SignalChart from '../signals/SignalChart'
 import CalendarFeeds from './CalendarFeeds'
-import { kindLabel, laneOf, LANES, linkOf, monthOf, whenLine, type Lane } from './labels'
+import { kindLabel, laneOf, LANES, linkOf, monthOf, regimenMarkers, whenLine, type Lane } from './labels'
 
 const DAY = 86_400_000
 const PERIODS = [30, 90, 365] as const
@@ -97,6 +97,8 @@ export default function TimelinePage() {
     ]
   }, [loaded])
 
+  // Changes to what the owner takes, drawn on every chart above the line.
+  const markers = useMemo(() => regimenMarkers(loaded?.entries ?? []), [loaded])
   const span = useMemo(() => (loaded ? { from: loaded.from, to: loaded.to } : null), [loaded])
   const withValues = (loaded?.series ?? []).filter((row) => row.points > 0)
   const firstOn = withValues.find((row) => row.visible)
@@ -178,6 +180,7 @@ export default function TimelinePage() {
                 to={span.to}
                 ticks={[1, 2, 3, 4, 5]}
                 height={180}
+                markers={markers}
               />
             )}
           </section>
@@ -200,7 +203,7 @@ export default function TimelinePage() {
               {withValues
                 .filter((row) => overlaid.has(row.key))
                 .map((row) => (
-                  <SignalChart key={row.key} series={row} period={days} version={0} span={span} />
+                  <SignalChart key={row.key} series={row} period={days} version={0} span={span} markers={markers} />
                 ))}
             </section>
           )}
