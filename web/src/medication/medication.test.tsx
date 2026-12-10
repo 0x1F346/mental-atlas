@@ -178,6 +178,36 @@ test('adding something new makes the substance and its regimen, with the dose as
   })
 })
 
+test('a second try after the dose was refused does not make the name again', async () => {
+  const sent = stub({ substances: [] })
+  // The first regimen is refused, after its substance was made.
+  const answer = globalThis.fetch
+  let refused = false
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const first = !refused && request.method === 'POST' && new URL(request.url).pathname.endsWith('/regimens')
+      if (!first) return answer(request)
+      refused = true
+      await answer(request.clone())
+      const body = { error: { code: 'schedule_invalid', message: 'Give a time of day.' } }
+      return new Response(JSON.stringify(body), { status: 422, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  showPage()
+  const form = await screen.findByRole('form', { name: 'Add something you take' })
+  // The stub answers with this name, as the server answers with the name that was typed.
+  fireEvent.change(within(form).getByLabelText('Name'), { target: { value: SUBSTANCE.name } })
+  fireEvent.change(within(form).getByLabelText('Dose, in your own words'), { target: { value: 'one' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Add to the list' }))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Give a time of day.')
+
+  fireEvent.click(within(form).getByRole('button', { name: 'Add to the list' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(3))
+  expect(changes(sent).map((request) => request.path)).toEqual(['/substances', '/regimens', '/regimens'])
+  expect(changes(sent)[2]).toMatchObject({ body: { substance_id: 'sub-new' } })
+})
+
 test('a name already on the list is used again, and weekly needs a day', async () => {
   const sent = stub()
   showPage()

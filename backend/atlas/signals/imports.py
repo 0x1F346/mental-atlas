@@ -138,12 +138,15 @@ def run(user_id: uuid.UUID, payload: dict[str, Any], blobs: BlobStore, workdir: 
                     session, user_id, key=fixed, name=one.name, unit=one.unit, importer=row.importer
                 )
             else:
-                # The owner's own name for it: the series of that name, or a new one.
-                series = signals.by_name(session, one.name) or signals.ensure(
+                # The owner's own name for it: the series of that name, or a new one. A
+                # name too long to keep is cut the same way each time, so the file's
+                # next import finds the series the first one made.
+                name = signals.fit_name(one.name)
+                series = signals.by_name(session, name) or signals.ensure(
                     session,
                     user_id,
                     key=signals.own_key(),
-                    name=one.name,
+                    name=name,
                     unit=one.unit,
                     importer=row.importer,
                 )
