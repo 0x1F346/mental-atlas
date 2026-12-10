@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from atlas.calendar import feeds
 from atlas.db.models import (
+    Experiment,
     Journey,
     Practice,
     PracticeSession,
@@ -35,6 +36,7 @@ REGIMEN_ENDED = "regimen_ended"
 CALENDAR = "calendar"
 PRACTICE_SESSION = "practice_session"
 JOURNEY = "journey"
+EXPERIMENT = "experiment"
 REGIMEN_KINDS = frozenset({REGIMEN_STARTED, REGIMEN_CHANGED, REGIMEN_ENDED})
 KINDS = (
     SOURCE,
@@ -46,6 +48,7 @@ KINDS = (
     CALENDAR,
     PRACTICE_SESSION,
     JOURNEY,
+    EXPERIMENT,
 )
 MAX_ENTRIES = 2000
 MAX_SPAN = datetime.timedelta(days=366 * 5)
@@ -257,6 +260,29 @@ def journeys(session: Session, since: datetime.datetime, until: datetime.datetim
     return found
 
 
+def experiments(
+    session: Session, since: datetime.datetime, until: datetime.datetime
+) -> list[Entry]:
+    """Each experiment, by the name the owner gave it, from its first day to its last."""
+    found = []
+    for row in session.scalars(select(Experiment)):
+        at = noon(row.starts_on)
+        if not since <= at < until:
+            continue
+        found.append(
+            Entry(
+                EXPERIMENT,
+                at,
+                True,
+                row.title,
+                ref_id=row.id,
+                ends_at=noon(row.ends_on),
+                planned=at > datetime.datetime.now(datetime.UTC),
+            )
+        )
+    return found
+
+
 def gather(
     session: Session,
     graph: GraphStore | None,
@@ -280,6 +306,8 @@ def gather(
         found += practice_sessions(session, since, until)
     if JOURNEY in wanted:
         found += journeys(session, since, until)
+    if EXPERIMENT in wanted:
+        found += experiments(session, since, until)
     if CALENDAR in wanted:
         found += calendar_items(session, since, until)
     found.sort(key=lambda entry: (entry.at, entry.kind, str(entry.ref_id)))

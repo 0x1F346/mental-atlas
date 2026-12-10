@@ -21,6 +21,8 @@ import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
+import ExperimentPage from './experiments/ExperimentPage'
+import ExperimentsPage from './experiments/ExperimentsPage'
 import JourneyPage from './journeys/JourneyPage'
 import JourneysPage from './journeys/JourneysPage'
 import SessionScreen from './journeys/SessionScreen'
@@ -60,6 +62,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
     links: [
       { to: '/practices', label: 'Practices' },
       { to: '/journeys', label: 'Journeys' },
+      { to: '/experiments', label: 'Experiments' },
     ],
   },
 ]
@@ -158,6 +161,8 @@ export default function App() {
             <Route path="/journeys" element={<JourneysPage />} />
             <Route path="/journeys/:journeyId" element={<JourneyPage />} />
             <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
+            <Route path="/experiments" element={<ExperimentsPage />} />
+            <Route path="/experiments/:experimentId" element={<ExperimentPage />} />
             <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

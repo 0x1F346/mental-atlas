@@ -145,6 +145,11 @@ export function PatternCard({ pattern, detail: given, startOpen = false, onOpen 
       <button type="button" className="quiet small" aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? 'Hide the events and quotes' : 'Show the events and quotes'}
       </button>
+      <p>
+        <Link to={`/experiments?from=${pattern.id}`} className="quiet small">
+          Try an experiment about this
+        </Link>
+      </p>
       {open && failed && (
         <p role="alert" className="error">
           Could not load the events.
