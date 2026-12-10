@@ -1,5 +1,7 @@
 """Practices and their sessions (M24). Invented data only."""
 
+import threading
+import time
 import uuid
 from typing import Any
 
@@ -71,6 +73,14 @@ def test_a_link_to_the_owners_own_app_is_kept_and_can_be_corrected(signed_in: Te
     assert signed_in.delete(f"{API}/practices/{made['id']}").status_code == 204
     assert _mine(signed_in) == []
     assert signed_in.delete(f"{API}/practices/{made['id']}").status_code == 404
+
+
+def test_a_link_typed_with_capitals_is_kept_in_lower_case(signed_in: TestClient) -> None:
+    """A phone's keyboard writes "Https://". The link is kept, not refused by the table."""
+    made = _link(signed_in, url="Https://App.Invalid/Body-Scan?Step=One")
+    assert made["url"] == "https://app.invalid/Body-Scan?Step=One"
+    plain = _link(signed_in, title="Another", url="HTTP://app.invalid/other")
+    assert plain["url"] == "http://app.invalid/other"
 
 
 def test_a_session_records_start_end_and_a_check_in_before_and_after(
@@ -179,6 +189,33 @@ def test_the_built_in_set_is_there_once_and_stays_as_it_is(
     _link(signed_in, title="Aardvark app")
     listed = signed_in.get(f"{API}/practices").json()["practices"]
     assert [row["origin"] for row in listed] == ["built_in"] * len(built_in.SET) + ["link"]
+
+
+def test_two_first_visits_at_once_make_the_built_in_set_once(
+    account: tuple[uuid.UUID, str],
+) -> None:
+    """The page asks for the list twice as it opens. The second request waits for the
+    first and then finds the set made; it is not answered with a server error."""
+    user_id = account[0]
+    failed: list[BaseException] = []
+
+    def second_visit() -> None:
+        try:
+            with user_session(user_id) as session:
+                built_in.ensure(session, user_id)
+        except BaseException as error:
+            failed.append(error)
+
+    with user_session(user_id) as session:
+        built_in.ensure(session, user_id)
+        visit = threading.Thread(target=second_visit)
+        visit.start()
+        time.sleep(0.5)  # The second visit is now waiting on the first one's rows.
+    visit.join(timeout=10)
+    assert not visit.is_alive() and failed == []
+    with user_session(user_id) as session:
+        keys = list(session.scalars(select(Practice.built_in_key)))
+    assert len(keys) == len(built_in.SET) and set(keys) == {one.key for one in built_in.SET}
 
 
 def test_a_built_in_script_reworded_in_code_is_reworded_in_the_library(

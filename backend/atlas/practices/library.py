@@ -6,7 +6,7 @@ script generated from the atlas (`generate.py`). Nothing here asks a model anyth
 
 import datetime
 import uuid
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -48,7 +48,10 @@ def clean_url(url: str) -> str:
         or any(ch.isspace() for ch in cleaned)
     ):
         raise PracticeError("link_invalid", "Give a link that starts with https://.")
-    return cleaned
+    # "Https://App.Example" is the same link in lower case, which is how it is kept: the
+    # table takes only `http://` and `https://` as written.
+    userinfo, at, host = parts.netloc.rpartition("@")
+    return urlunsplit(parts._replace(netloc=f"{userinfo}{at}{host.lower()}"))
 
 
 def _kind(kind: str) -> str:

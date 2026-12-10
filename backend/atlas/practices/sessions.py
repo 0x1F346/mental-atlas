@@ -20,8 +20,6 @@ from atlas.providers.base import BlobStore
 
 NOTE_TITLE = "Practice note"
 MAX_NOTE_CHARS = 4000
-# A session may be noted a little into the future of the server's clock, no more.
-CLOCK_SLACK = datetime.timedelta(minutes=5)
 
 
 def _now(session: Session) -> datetime.datetime:

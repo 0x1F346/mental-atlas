@@ -10,8 +10,10 @@ import uuid
 from dataclasses import dataclass
 
 from sqlalchemy import func, select
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from atlas.db.ids import new_id
 from atlas.db.models import Practice
 from atlas.practices.library import BUILT_IN, READY
 
@@ -97,8 +99,12 @@ def ensure(session: Session, user_id: uuid.UUID) -> None:
     for one in SET:
         row = held.get(one.key)
         if row is None:
-            session.add(
-                Practice(
+            # The page asks for the list more than once as it opens. Two requests that
+            # both find the set missing must not both make it: the second does nothing.
+            session.execute(
+                insert(Practice)
+                .values(
+                    id=new_id(),
                     user_id=user_id,
                     kind=one.kind,
                     title=one.title,
@@ -108,6 +114,7 @@ def ensure(session: Session, user_id: uuid.UUID) -> None:
                     minutes=one.minutes,
                     status=READY,
                 )
+                .on_conflict_do_nothing(constraint="uq_practices_built_in")
             )
         elif (row.title, row.script, row.minutes, row.kind) != (
             one.title,
