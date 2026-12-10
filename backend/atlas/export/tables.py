@@ -30,6 +30,7 @@ FILE_KEYS: dict[str, tuple[str, ...]] = {
     "transcripts": ("raw_response_key",),
     "journal_entries": ("page_key",),
     "lab_results": ("file_key",),
+    "signal_imports": ("file_key",),
 }
 
 # Columns named like a file key that are not carried, and why.

@@ -1698,3 +1698,33 @@ more were not reached.
 - Reason: Each choice is the simplest that meets the task and keeps the rules: nothing reads a dose, nothing but the owner writes a signal, nothing on screen counts what was not done, and Ljós gives no advice.
 - Alternatives considered: A model proposing the intake in its structured reply (rejected: rule 15, and the companion's role would need to read the list). Marking a dose late by the clock (rejected: an inference, and a reproach). A percentage of doses taken (rejected: what is not logged is not known to be missed). A PDF made on the server (rejected, as in D-106). Parsing the dose into an amount and a unit (rejected: the plan forbids it).
 - Approved by owner: no. Built unattended under D-107 and merged under it; for the owner's review.
+
+## D-109 (2026-12-10) M22: body signals
+
+- Context: M22 T1 to T4, built unattended under D-107 on the branch `m22-body-signals`, against invented data only and with no provider call. The plan gives each task one line (v2 section 11), a part of section 9.6 and three tables. Everything below is a choice made where the plan is silent.
+- **T1, tables and routes.**
+  - `signal_series`, `signal_points` and `signal_imports`. Migration 0038. The companion's role has no grant on any of them.
+  - A series has a key, a name, a unit, where it came from (by hand or from a file) and the owner's switch. A known measure has a fixed key (`steps`, `sleep_hours`, `resting_heart_rate` and so on). A series of the owner's own has the key `custom_` and an id, so the owner's word for it is never in an address.
+  - A series holds one value for one moment (a unique index). Writing a value for a moment that has one replaces it. This is what makes an import safe to repeat.
+  - A series made by hand starts switched on. A series first made by an import starts switched off: the owner chooses what is charted.
+  - A point is written by the owner's own call or by an importer reading the owner's own file. No model is anywhere near it (rule 15).
+  - The listing gives how many values a series holds and its first and last moment. The page shows the span and not the number.
+- **T2, importers.**
+  - `SignalImporter` is one method: read a file, yield readings. Two importers: `apple_health` and `csv`.
+  - The file goes from the browser to object storage through a signed link, as a recording does; the worker reads it as an item job (`import_signals`), writes the points, and removes the file. Only the points and the record of the import are kept. A file that fails is removed too.
+  - Apple Health: `export.zip` or the `export.xml` inside it, read as a stream. Ten measures are taken and everything else is passed over: steps, walking distance, active energy and exercise minutes as a sum for each day; heart rate, resting heart rate and heart rate variability as a mean for each day; weight as each reading; sleep as the hours asleep counted to the day the sleep ended (time in bed is not sleep); cycle flow as 1 on a day with flow. A day's value sits at noon of that day in the reading's own time zone.
+  - Readings from two devices for the same hour are both summed. The file says which device a reading came from; the importer does not choose between them.
+  - CSV: a first row naming the columns; a date or time and a `value` are needed; `series` and `unit` are optional. With no series column the owner names the series when sending. A name that matches a series the owner has goes to that series; a known measure's key goes to that measure; anything else makes a new series. A row that cannot be read is passed over.
+  - The owner's name for a CSV series travels on the job and is taken off it when the job has run.
+  - A file that cannot be read fails with a fixed code and writes nothing. Nothing from a file is ever in an error or a log line.
+  - Limits: 2 GB a file; a zip's `export.xml` up to 8 GB unpacked; two million CSV rows.
+- **T3, manual entry.** One form for any series, one made by a file included: the series, the moment, a number. The latest values of the chosen series are listed under it and each can be removed.
+- **T4, the page.**
+  - `/signals`, "Body signals" in the navigation's first group: charts, the entry form, the owner's series with a "Chart" switch each, and the form to bring a file in with what became of each file.
+  - One chart for each series that is switched on, drawn by `TimeChart` as every chart is, with the values as a table under it. Periods: 30 days, 90 days, a year, everything.
+  - A chart shows the values and says nothing about them: no average, no target, no colour for good or bad, no gap marked.
+  - Nothing on the page counts values or days (rule 17). The line for a finished import says how many values were new, which is a fact about the file.
+- Not built: Ljós knowing anything of a signal (section 7 allows signals in his context; that is M23's and the timeline's ground, and nothing was added to a prompt); a signal on home; signals in a curated export (they are in the full export); editing a value (enter it again for the same moment, or remove it); renaming a series from the page (the route takes a name); a connection to any service; any importer beyond the two.
+- Reason: Each choice is the simplest that meets the task and keeps the rules: a signal is never inferred, a file of the owner's is read and let go of, and the page reports without judging.
+- Alternatives considered: Keeping every raw reading of the export (rejected: a year of heart rate is millions of rows, and a chart of a year needs a value a day). Keeping the uploaded file (rejected: it holds far more than is read). A connection to Apple Health or a wearable's service (rejected: a service to run, and D-107 allows none). The series' name in its address (rejected: the owner's words would be in access logs). Choosing one device where two overlap (rejected: a guess about the owner's data).
+- Approved by owner: no. Built unattended under D-107 and merged under it; for the owner's review.

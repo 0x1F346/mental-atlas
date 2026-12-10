@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
-- Current task: the unattended night of D-107. M21 Medication and supplements (T1 to T5, D-108) is built on `m21-medication` and merged into `main` under D-107 once its pull request's checks pass.
-- Next step for Claude Code: M22 Body signals, then M23 Timeline, M24 Practices and M25 Journeys (plan v2 section 11), under D-107. M24 and M25 stay open as pull requests. M26 is not started.
-- Next step for the owner: `make migrate` (to 0037) and restart `make dev` to see M20 and M21; items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: the unattended night of D-107. M21 Medication and supplements (D-108) is merged. M22 Body signals (T1 to T4, D-109) is built on `m22-body-signals` and merged into `main` under D-107 once its pull request's checks pass.
+- Next step for Claude Code: M23 Timeline, then M24 Practices and M25 Journeys (plan v2 section 11), under D-107. M24 and M25 stay open as pull requests. M26 is not started.
+- Next step for the owner: `make migrate` (to 0038) and restart `make dev` to see M20 to M22; items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -146,6 +146,14 @@ In order. Nothing below has been done unless marked.
 122. Ljós is told nothing of the medication list. He can speak of a medicine only from what is in the atlas. Say if he should know what is on the list (names would then go to the conversation model).
 123. No live run was made for M21. A real model has not met the new check: when the owner asks about a dose and the model does not name a prescriber or pharmacist twice running, the owner sees the fixed line. A live `make eval-companion` (a few cents) would show how often; say if it should be run.
 124. A change of dose "from today" ends the earlier regimen yesterday: what was logged today under the earlier one is kept and counted in the history, and today's list then shows the new regimen with nothing logged.
+125. M22 was built and merged unattended under D-107. Read D-109, every choice of T1 to T4. To try it on the dev stack: `make migrate` (to 0038), then restart `make dev` (the worker reads the files). Claude Code did not touch the development database or the running stack.
+126. No real health export has been read: the importer was written from the format as documented and tested on an invented file of 150 lines. A real export is hundreds of megabytes. Bring your own in on the dev stack and say what is wrong or missing; an import can be repeated safely, and "Remove" on a series takes its values away.
+127. Ten measures are taken from a health export and the rest passed over (D-109, T2). Say which others are wanted. Readings from two devices for the same hour are both summed, so steps counted by a phone and a watch together come out too high; say if one source should be chosen, and how.
+128. Sleep is the hours asleep, counted to the day the sleep ended; time in bed is not counted. Heart rate is a mean for each day. A day's value sits at noon. Confirm or change.
+129. Read the new wording, none of which the owner has seen: the page `/signals` ("Sleep, steps, heart rate and anything else you measure. Entered by you, or read from a file of yours."; "The file is read once and then removed; only the values are kept. Sending the same file again adds nothing twice. What a file brings starts switched off, for you to choose what is charted."; the lines for what became of a file in `web/src/signals/Imports.tsx`).
+130. Ljós is told nothing of any signal, and no signal is on home. Plan v2 section 7 lets signals into his context with citations; nothing was added to a prompt in this night. Say when that should be built.
+131. Signals are in the full export and in no curated export. Say if a profile should be able to include them.
+132. The check-in's own `sleep_hours` and the series `sleep_hours` from a file are two things and are not joined. Say if they should be shown together (M23's timeline can overlay them).
 
 ## Milestones
 
@@ -195,7 +203,7 @@ Stage E. Therapy hub. Gate: one real session prepared with a brief.
 Stage F. Body and time. No gate. F and G can swap.
 
 - [x] M21 Medication and supplements (built unattended and merged under D-107, 2026-12-10; D-108; for the owner's review)
-- [ ] M22 Body signals
+- [x] M22 Body signals (built unattended and merged under D-107, 2026-12-10; D-109; for the owner's review)
 - [ ] M23 Timeline
 
 Stage G. Acting on it. No gate.
@@ -246,6 +254,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M22 Body signals (branch `m22-body-signals`, D-109; built unattended under D-107)
+
+- [x] M22-T1: `signal_series`, `signal_points` and `signal_imports` (migration 0038) and their routes. One value for one moment in a series.
+- [x] M22-T2: `SignalImporter`, with importers for the Apple Health export and for CSV, read by the worker from a file the browser sent to storage. The file is removed once read.
+- [x] M22-T3: Manual entry for any series: the page `/signals`, a value by hand, the latest values, the owner's series.
+- [x] M22-T4: One chart for each series the owner has switched on, a period, the switch, the form to bring a file in and what became of each file. "Body signals" in the navigation.
+
+Done when an invented health export imports twice with no duplicate points. It is a test in both places: `test_an_invented_health_export_imports_twice_with_no_duplicate_points` and `e2e/signals.spec.ts`.
 
 ### M21 Medication and supplements (branch `m21-medication`, D-108; built unattended under D-107)
 
@@ -409,6 +426,19 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+
+### M22 Body signals (2026-12-10), branch `m22-body-signals`, built unattended and merged under D-107
+
+- Built, one commit per task, T1 to T4 of plan v2 section 11. Choices in D-109. No vocabulary change, no prompt change, no notification, no model anywhere in it.
+- T1: three tables and their routes. T2: the importer interface, two importers and the worker job that reads an uploaded file. T3: the page and manual entry. T4: the charts, the switches and the import form.
+- Migration 0038. New tables: `signal_series`, `signal_points`, `signal_imports`, each with `user_id` and a row-level policy, each in the full export. The upload's key is registered, so a file still waiting goes with "Delete everything".
+- Done when ("an invented health export imports twice with no duplicate points"): met on invented data. Through the API and the worker: the second import reads the same number of values and adds none, and the count of points does not move. In a browser at 390 px on the scratch stack, with real object storage and the worker: a value by hand, the export brought in, a series switched on and charted, the same file again reported as "Nothing new".
+- Verified: `make verify` in one run before every commit (last: 1252 backend, 271 web). `make e2e` on the scratch stack (30 passed, one new). `make eval-fake`, `make eval-companion-fake`, `make eval-safety-fake` and `make eval-analysis-fake`: every target met. Test and scratch databases only.
+- Not verified: a real health export, of any size (item 126); the importer has met one invented file, plain and zipped, and six broken ones. An upload of hundreds of megabytes through a signed link. How the page and the charts look: no screen was looked at by eye. Migration 0038 on the development database.
+- Live runs: none. No batch call.
+- Not built, with reasons in D-109: Ljós knowing of a signal; a signal on home; signals in a curated export; editing a value; a connection to any service.
+- Departures from the plan: none in the tables. Routes beside the plan's: `/signal-imports` (create, complete, list) and removal of a series and of a point.
+- For the owner: items 125 to 132 under "Needs the owner".
 
 ### M21 Medication and supplements (2026-12-10), branch `m21-medication`, built unattended and merged under D-107
 
@@ -679,6 +709,16 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-10 (M22 Body signals; unattended, D-107)
+
+- Done: M21's pull request merged with a merge commit after its checks passed, `main` pulled. M22-T1 to T4 on `m22-body-signals`, one commit per task, then the records (D-109).
+- Verified by: `make verify` in one full run before each of the four commits (last: 1252 backend, 271 web). `make e2e` on the scratch stack (30 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
+- Live runs: none.
+- Seen: the series' key in the address was first made from its name. The test that keeps the owner's words out of addresses refused it, as it should; an owner's own series now has the key `custom_` and an id, and the test was not changed.
+- Seen: the import routes' models were first named as the export's are (`ImportOut`), which renamed the export's in the generated client. Caught when the web types were built in T3 and renamed to `SignalImport…` there; T2's commit carries the clash, T3's removes it.
+- Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
+- Next: M23 Timeline.
+
 ### 2026-12-10 (M21 Medication and supplements; unattended, D-107)
 
 - Done: the terms of the night logged as D-107 and `main` pushed to origin (it was 117 commits ahead). M21-T1 to T5 on `m21-medication`, one commit per task, then the records (D-108).
@@ -767,18 +807,11 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Merged into `main` the same day on the owner's word; items 48 to 50 stay open.
 - Next: M14 Journal.
 
-### 2026-12-08 (M12-T2 to T7)
-
-- Done: M12-T2 to T7 on the branch `m12-character`, one commit each (D-097). Not merged; stopped for the owner's review as asked.
-- Verified by: `make verify` (582 backend, 114 web), `make e2e-scratch` (13 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen once: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in one full run and passed on the next (already under Known issues).
-- Unfinished: nothing in M12's tasks. Not verified: see the M12 report.
-- Merged into `main` the same day on the owner's word; the decision items wait until before real use.
-- Next: M13 Check-in.
-
 ## Known issues
 
+- M22 (merged into `main` under D-107) adds migration 0038. Until `make migrate` is run and `make dev` restarted, `/signals` fails on the dev stack.
+- The health export importer has never read a real export (D-109, T2; item 126). Readings from two devices for the same hour are both summed.
+- An import whose file never arrives stays as a row with the status `waiting`. It is not listed on the page and nothing clears it.
 - M21 (merged into `main` under D-107) adds migration 0037. The development database has not had it: until `make migrate` is run and `make dev` restarted, `/medication` fails on the dev stack, and so does home (it asks whether a dose of today is open).
 - The check for dosing questions reads the owner's words with draft phrase lists (D-108, T5). It is wide: "Can I take X with Y?" counts whatever X and Y are. A question taken wrongly makes Ljós name a prescriber or pharmacist, or say the fixed line. No live model has met it.
 - A dose told to Ljós is read in the past tense only and against the names on the list as written (D-108, T3): a nickname or a misspelling is not found, and "took" in another sense beside "my meds" is offered wrongly. "No" writes nothing.

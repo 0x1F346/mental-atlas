@@ -46,6 +46,8 @@ from atlas.providers.metering import ProviderUse
 from atlas.review import edits
 from atlas.review.validate import EditRefused
 from atlas.settings import Settings
+from atlas.signals import imports as signal_imports
+from atlas.signals.importers import Unreadable
 
 log = get_logger("atlas.pipeline")
 
@@ -332,6 +334,8 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
             _run_page_job(claimed, providers, settings, started)
         elif action in work.ACTIONS:
             _run_export_job(claimed, providers, settings, started)
+        elif action == signal_imports.ACTION:
+            _run_signal_import_job(claimed, providers, settings, started)
         elif action == analysis.ACTION:
             run_id = _run_analysis_job(claimed, providers, settings, started)
         elif action == insights.ACTION:
@@ -429,6 +433,49 @@ def _run_export_job(
         action=str(payload.get("action", "")),
         duration_ms=elapsed_ms,
     )
+
+
+def _run_signal_import_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> None:
+    """Read a file of body signals the owner sent and write its points (M22-T2). It
+    touches no atlas row and asks no model, so nothing Ljós is given is written again.
+    A health export can be large: the lease is kept alive."""
+    payload: dict[str, object] = {}
+    try:
+        with (
+            _Heartbeat(claimed),
+            tempfile.TemporaryDirectory(prefix="atlas-signals-") as workdir,
+        ):
+            with user_session(claimed.user_id) as session:
+                job = session.get(Job, claimed.job_id)
+                if job is None or job.status != "running":
+                    return
+                payload = dict(job.payload)
+            signal_imports.run(claimed.user_id, payload, providers.blobs, Path(workdir))
+            with user_session(claimed.user_id) as session:
+                job = session.get(Job, claimed.job_id, with_for_update=True)
+                if job is not None and job.status == "running":
+                    # The owner's name for a series is not kept on a finished job.
+                    job.payload = {k: v for k, v in job.payload.items() if k != "series_name"}
+                    job.status = "succeeded"
+                    job.error = None
+                    job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, Unreadable):
+            code, retryable = error.code, False
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        if not again and payload:
+            with user_session(claimed.user_id) as session:
+                signal_imports.failed(session, payload, code, providers.blobs)
+        log.error(
+            "signals.import_failed", job_id=claimed.job_id, code=code, error=error, will_retry=again
+        )
+        return
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info("signals.import_finished", job_id=claimed.job_id, duration_ms=elapsed_ms)
 
 
 def _run_analysis_job(

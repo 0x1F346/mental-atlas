@@ -21,6 +21,7 @@ import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
+import SignalsPage from './signals/SignalsPage'
 import LoginPage from './sources/LoginPage'
 import SourcePage from './sources/SourcePage'
 import TrialsPage from './sources/TrialsPage'
@@ -37,6 +38,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
       { to: '/journal', label: 'Journal' },
       { to: '/therapy', label: 'Therapy' },
       { to: '/medication', label: 'Medication' },
+      { to: '/signals', label: 'Body signals' },
       { to: '/sources', label: 'Sources' },
       { to: '/review', label: 'Review' },
     ],
@@ -130,6 +132,7 @@ export default function App() {
             <Route path="/therapy" element={<TherapyPage />} />
             <Route path="/medication" element={<MedicationPage />} />
             <Route path="/medication/history" element={<MedicationExportPage />} />
+            <Route path="/signals" element={<SignalsPage />} />
             <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>
