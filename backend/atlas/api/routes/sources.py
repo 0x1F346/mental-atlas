@@ -19,6 +19,7 @@ from atlas.db.models import MediaFile, ProviderCall, Run, Segment, Source, Speak
 from atlas.db.session import user_session
 from atlas.domain import costs
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus, SpeakerRole
+from atlas.journeys import library as journeys
 from atlas.logging import get_logger
 from atlas.pipeline import bulk, queue, sources
 from atlas.pipeline import models as model_choice
@@ -401,6 +402,9 @@ def complete_upload(source_id: uuid.UUID, auth: AuthDep, providers: ProvidersDep
             raise ApiError(404, "source_not_found", "No such source.")
         if source.status != SourceStatus.UPLOADED.value:
             raise ApiError(409, "already_completed", "This upload was already confirmed.")
+        if journeys.held(db, source.id):
+            # Recorded in a journey's session: not processed until it is over.
+            raise ApiError(409, "journey_in_session", "This is kept until the session is over.")
         try:
             sources.complete_upload(db, source, providers.blobs, Path(workdir))
         except FileNotFoundError as error:

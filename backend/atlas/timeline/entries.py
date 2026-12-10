@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from atlas.calendar import feeds
 from atlas.db.models import (
+    Journey,
     Practice,
     PracticeSession,
     Regimen,
@@ -33,6 +34,7 @@ REGIMEN_CHANGED = "regimen_changed"
 REGIMEN_ENDED = "regimen_ended"
 CALENDAR = "calendar"
 PRACTICE_SESSION = "practice_session"
+JOURNEY = "journey"
 REGIMEN_KINDS = frozenset({REGIMEN_STARTED, REGIMEN_CHANGED, REGIMEN_ENDED})
 KINDS = (
     SOURCE,
@@ -43,6 +45,7 @@ KINDS = (
     REGIMEN_ENDED,
     CALENDAR,
     PRACTICE_SESSION,
+    JOURNEY,
 )
 MAX_ENTRIES = 2000
 MAX_SPAN = datetime.timedelta(days=366 * 5)
@@ -232,6 +235,28 @@ def practice_sessions(
     ]
 
 
+def journeys(session: Session, since: datetime.datetime, until: datetime.datetime) -> list[Entry]:
+    """Each journey, by the name the owner gave it: when it was held, or while it is
+    still ahead, when it is planned for."""
+    found = []
+    for row in session.scalars(select(Journey)):
+        at = row.started_at or row.planned_for
+        if at is None or not since <= at < until:
+            continue
+        found.append(
+            Entry(
+                JOURNEY,
+                at,
+                False,
+                row.title,
+                ref_id=row.id,
+                ends_at=row.ended_at,
+                planned=row.started_at is None,
+            )
+        )
+    return found
+
+
 def gather(
     session: Session,
     graph: GraphStore | None,
@@ -253,6 +278,8 @@ def gather(
         found += [e for e in regimen_changes(session, since, until) if e.kind in wanted]
     if PRACTICE_SESSION in wanted:
         found += practice_sessions(session, since, until)
+    if JOURNEY in wanted:
+        found += journeys(session, since, until)
     if CALENDAR in wanted:
         found += calendar_items(session, since, until)
     found.sort(key=lambda entry: (entry.at, entry.kind, str(entry.ref_id)))

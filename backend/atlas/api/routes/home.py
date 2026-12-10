@@ -18,6 +18,7 @@ from sqlalchemy import func, select
 
 from atlas.api.deps import DbDep
 from atlas.api.routes.conversations import GreetingOut, greeting_out
+from atlas.companion import journeys
 from atlas.db.models import CheckIn, CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
 from atlas.medication import intake
@@ -133,7 +134,8 @@ def get_home(
             glow=round(glow, 3),
             met=met,
         ),
-        greeting=greeting_out(db) if stage == "met" else None,
+        # While a journey is in session Ljós is away: no greeting, here as on his own page.
+        greeting=greeting_out(db) if stage == "met" and not journeys.in_session(db) else None,
         cards=[
             *([] if checked_in_since(db, day_start) else [CHECK_IN_CARD]),
             *(due_cards(db, now, today) if now is not None else []),

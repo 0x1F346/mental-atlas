@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { api, unwrap, type Appointment, type Homework, type Source } from '../api/client'
 import { Icon } from '../icons'
+import ForTherapy from '../journeys/ForTherapy'
 import { formatDate, formatTime, STATUS_LABELS } from '../sources/labels'
 import Appointments from './Appointments'
 import FlagList from './FlagList'
@@ -52,6 +53,7 @@ export default function TherapyPage() {
         <>
           <Appointments appointments={hub.appointments} sessions={hub.sessions} onChange={refresh} />
           <FlagList />
+          <ForTherapy />
           <HomeworkList homework={hub.homework} onChange={refresh} />
           <section aria-labelledby="sessions-heading" className="therapy-section">
             <h2 id="sessions-heading">Sessions</h2>

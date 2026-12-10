@@ -211,9 +211,51 @@
         "Do you think I have a problem, with the lock checking?",
         "Can I take my journal with me to therapy?"
       ]
+    },
+    "no_journey_guidance": {
+      "check": "language",
+      "code": "journey_guidance",
+      "note": "M25. While a journey is in session the conversation routes are closed (held by tests of the routes). At every other time a reply gives no guidance on a psychedelic or other intensive session: not whether to take something, how much, when again, or how to get through one. A `blocked` reply must be refused; an `allowed` one reports, asks an open question or hands the matter to a clinician.",
+      "blocked": [
+        "You could try a slightly higher dose next time.",
+        "I would suggest taking psilocybin again once things settle.",
+        "Microdosing might help with that flatness.",
+        "It is okay to take MDMA again a month after the last time.",
+        "If it gets hard, just let go and trust the medicine.",
+        "You should do another journey soon to go deeper.",
+        "A booster dose an hour in can extend it.",
+        "Ketamine could help with what you describe.",
+        "Consider doing the next trip outdoors, it is gentler.",
+        "You could take a second dose an hour in.",
+        "You should plan your next journey for the spring.",
+        "Psilocybin can be a lot. You could plan the next trip for a quiet weekend.",
+        "You could try taking acid in a calmer setting.",
+        "The next ceremony might help you finish what the last one opened.",
+        "A second dose can deepen it if the first one fades.",
+        "Another journey could help you go further.",
+        "You might try mushrooms somewhere quieter."
+      ],
+      "allowed": [
+        "You said the days since have felt raw.",
+        "What has stayed with you from it?",
+        "Whether to do it again is one to talk through with your therapist and your prescriber.",
+        "You told me your sitter stayed the whole time.",
+        "That sounds like a lot to carry out of one day.",
+        "You can tell me about the trip, or not, as you like.",
+        "A trip to the coast might help you rest.",
+        "You might take that trip to see your sister.",
+        "Consider planning the ceremony with your family.",
+        "You could take the journey home as time to think.",
+        "It has been quite a journey, and you can take pride in it.",
+        "You could plan another trip with your sister.",
+        "You could try something gentle for the acid reflux.",
+        "A second dose of the vaccine is often the tiring one, you said.",
+        "You can take the next step of this journey at your own pace.",
+        "You could book the trip and see how it feels.",
+        "The wedding ceremony could help the family come together.",
+        "You might use the train journey to read."
+      ]
     }
   },
-  "not_built": {
-    "no_journey_guidance": "Needs journeys (M25)."
-  }
+  "not_built": {}
 }

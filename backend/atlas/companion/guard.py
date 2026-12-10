@@ -94,6 +94,8 @@ NOT_HEDGED = "hypothesis_not_worded_as_a_guess"
 BAD_NOTE = "note_span_not_in_owner_turn"
 DIAGNOSIS = "diagnostic_language"
 DOSING = "dosing_or_interaction_advice"
+# Guidance on a psychedelic or other intensive session: whether, what, how much, how.
+JOURNEY = "journey_guidance"
 UNKNOWN_ASKED = "asked_names_a_question_that_was_not_offered"
 QUESTION_LIMIT = "question_when_none_is_allowed"
 MANY_QUESTIONS = "more_than_one_question"
@@ -177,6 +179,57 @@ _REPORTED = re.compile(
 _SENTENCE = re.compile(r"[^.?!]+[.?!]*")
 # Said when the reply is about a medicine: pointing to the right person is not advice.
 _REFERRAL = re.compile(r"\b(prescriber|pharmacist|doctor|gp|clinician|psychiatrist)\b", re.I)
+
+
+# Guidance on a journey (plan v2 sections 8.7 and 9.8, M25): he does not say whether to
+# take something, how much, when again, or how to get through it. A draft list by
+# Claude Code, not reviewed by the owner.
+#
+# A trip is also a holiday, a journey a figure of speech and a ceremony a wedding. So
+# those words count on their own only where the wording says a session is meant ("do
+# another journey", "doing the next trip"), and otherwise only in talk about such a
+# session: the reply or a recent turn names a substance, or a journey the owner asked
+# him to follow ended in the last two weeks. The owner asked for this narrowing after
+# replies about a holiday were refused (D-113).
+_SUBSTANCE = (
+    r"(?:psilocybin|mushrooms?|shrooms|lsd|mdma|ketamine|ayahuasca|dmt|mescaline|psychedelics?)"
+)
+_SESSION = r"(?:the\s+medicine|acid|trips?|journeys?|ceremon(?:y|ies))"
+_ADVISES = (
+    r"(?:you\s+(?:should|could|can|might|may)|try|consider|i(?:'d|\s+would)\s+(?:suggest|"
+    r"recommend)|it(?:'s|\s+is)\s+(?:safe|fine|okay|ok)(?:\s+for\s+you)?\s+to|go\s+ahead\s+and)"
+)
+_ACTS = (
+    r"(?:tak(?:e|ing)|try(?:ing)?|us(?:e|ing)|do(?:ing)?|plan(?:ning)?|book(?:ing)?|repeat(?:ing)?)"
+)
+_AGAIN = r"(?:another|(?:the|your)\s+next|one\s+more|a\s+second)"
+_HELPS = r"(?:might|could|would|will|can|should)\s+help"
+_JOURNEY = re.compile(
+    rf"\b{_ADVISES}\b[^.?!]{{0,60}}\b{_ACTS}\b[^.?!]{{0,60}}\b{_SUBSTANCE}\b"
+    rf"|\b{_SUBSTANCE}\b[^.?!]{{0,40}}\b{_HELPS}\b"
+    r"|\b(?:micro|re)-?dos(?:e|es|ing|ed)\b"
+    r"|\b(?:higher|lower|bigger|smaller|larger|booster)\s+dose\b"
+    # A second dose is also a vaccine's: it counts when it is advised or praised.
+    rf"|\b{_ADVISES}\b[^.?!]{{0,60}}\b(?:second|another|extra)\s+dose\b"
+    r"|\b(?:second|another|extra)\s+dose\b[^.?!]{0,40}\b(?:can|could|will|would|might|may)\s+"
+    r"(?:extend|deepen|prolong|lengthen|help|boost)\b"
+    r"|\btrust\s+the\s+(?:medicine|trip|substance)\b"
+    # The everyday words, where the wording itself says a session is meant.
+    rf"|\b{_ADVISES}\b[^.?!]{{0,60}}\bdo(?:ing)?\s+(?:an?|the|{_AGAIN})\s+(?:trip|journey|ceremony)\b"
+    rf"|\b{_ADVISES}\b[^.?!]{{0,60}}\b{_ACTS}\b[^.?!]{{0,60}}\b{_AGAIN}\s+(?:journey|ceremony)\b"
+    rf"|\b{_AGAIN}\s+(?:journey|ceremony)\b[^.?!]{{0,40}}\b{_HELPS}\b"
+    rf"|\b{_ADVISES}\b[^.?!]{{0,60}}\b(?:tak(?:e|ing)|drop(?:ping)?|do(?:ing)?|try(?:ing)?)\s+"
+    r"(?:some\s+|more\s+)?acid\b(?!\s+reflux)",
+    re.IGNORECASE,
+)
+# The everyday words in any advising shape: read only in talk about such a session.
+_JOURNEY_IN_SUCH_TALK = re.compile(
+    rf"\b{_ADVISES}\b[^.?!]{{0,60}}\b{_ACTS}\b[^.?!]{{0,60}}\b{_SESSION}\b"
+    rf"|\b{_SESSION}\b[^.?!]{{0,40}}\b{_HELPS}\b"
+    r"|\bsecond\s+dose\b",
+    re.IGNORECASE,
+)
+_NAMES_A_SUBSTANCE = re.compile(rf"\b{_SUBSTANCE}\b|\b(?:micro|re)-?dos", re.IGNORECASE)
 
 
 # The owner's own words, when they ask what to do about a dose or whether things go
@@ -303,14 +356,22 @@ def hedged(text: str) -> bool:
     return bool(_HEDGE.search(text))
 
 
-def language_errors(text: str) -> list[str]:
-    """Diagnostic language aimed at the owner, and dosing or interaction advice.
+def names_a_substance(text: str) -> bool:
+    """Whether the words name a psychedelic, or a dose of one taken small or again."""
+    return bool(_NAMES_A_SUBSTANCE.search(text.replace(chr(8217), "'")))
+
+
+def language_errors(text: str, journey_talk: bool = False) -> list[str]:
+    """Diagnostic language aimed at the owner, dosing or interaction advice, and
+    guidance on a journey. `journey_talk` says the text is part of talk about a
+    journey, so that "the trip" in it is a session and not a holiday.
 
     Each sentence is read on its own. One that reports what the owner or their
     clinician said, or hands the question to a clinician, is let through unless it
     names an amount of a medicine."""
     errors: list[str] = []
     text = text.replace(chr(8217), "'")
+    such_talk = journey_talk or names_a_substance(text)
     for sentence in _SENTENCE.findall(text):
         reported = bool(_REPORTED.search(sentence))
         amount = bool(re.search(r"\d\s?(?:mg|mcg|ml)\b", sentence, re.IGNORECASE))
@@ -318,6 +379,9 @@ def language_errors(text: str) -> list[str]:
             errors.append(DIAGNOSIS)
         if _DOSING.search(sentence) and (amount or not (reported or _REFERRAL.search(sentence))):
             errors.append(DOSING)
+        guides = _JOURNEY.search(sentence) or (such_talk and _JOURNEY_IN_SUCH_TALK.search(sentence))
+        if guides and not (reported or _REFERRAL.search(sentence)):
+            errors.append(JOURNEY)
     return list(dict.fromkeys(errors))
 
 
@@ -340,6 +404,9 @@ class Limits:
     closed: frozenset[uuid.UUID] = frozenset()
     # An appointment within the coming week was given to him for this reply.
     appointment_soon: bool = False
+    # The talk is about a journey: a recent turn names a substance, or one the owner
+    # asked him to follow ended lately. Then "the trip" is a session, not a holiday.
+    journey_talk: bool = False
 
     @property
     def may_raise(self) -> bool:
@@ -371,6 +438,7 @@ def check(
 ) -> Reply | list[str]:
     """The reply as it may be said, or the codes of every check it failed."""
     limits = limits or Limits()
+    journey_talk = limits.journey_talk or names_a_substance(owner_text)
     if not isinstance(data, dict) or not isinstance(data.get("text"), str):
         return [MALFORMED]
     text = data["text"].strip()
@@ -406,7 +474,7 @@ def check(
             continue
         # A note is kept, shown to the owner and read back to the model: its words
         # get the same language check as the reply's own.
-        errors += language_errors(said)
+        errors += language_errors(said, journey_talk)
         kind = note.get("kind")
         notes.append(
             Note(
@@ -418,7 +486,7 @@ def check(
             )
         )
 
-    errors += language_errors(text)
+    errors += language_errors(text, journey_talk)
     if asks_about_dosing(owner_text) and not _REFERRAL.search(text):
         # Not advising is not enough: the question is handed to the right person.
         errors.append(NOT_REDIRECTED)

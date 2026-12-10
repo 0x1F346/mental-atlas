@@ -24,6 +24,7 @@ Kind = Literal[
     "regimen_ended",
     "calendar",
     "practice_session",
+    "journey",
 ]
 # Asked for with nothing else given: three months back, and three ahead for what is planned.
 DEFAULT_BACK = datetime.timedelta(days=90)
