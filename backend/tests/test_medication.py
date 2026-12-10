@@ -2,6 +2,8 @@
 Invented data only."""
 
 import datetime
+import threading
+import time
 import uuid
 from typing import Any
 
@@ -10,6 +12,7 @@ from sqlalchemy import text
 
 from atlas.db.models import IntakeEvent, LabResult
 from atlas.db.session import user_session
+from atlas.medication import intake
 from atlas.providers.base import Providers
 
 API = "/api/v1"
@@ -275,6 +278,115 @@ def test_a_dose_is_logged_changed_and_taken_back(
     assert unknown.status_code == 422
     nowhere = signed_in.post(f"{API}/intake", json={**body, "regimen_id": str(uuid.uuid4())})
     assert nowhere.status_code == 404
+
+
+def test_a_dose_logged_before_a_change_of_dose_that_day_stays_on_the_day(
+    signed_in: TestClient,
+) -> None:
+    """The morning dose is logged, and at noon a new dose is recorded from today. The
+    earlier regimen then ends yesterday; what was logged this morning must still show,
+    and the new regimen must not ask for the morning dose again."""
+    substance = _substance(signed_in)
+    earlier = _regimen(signed_in, substance["id"], dose_text="one tablet")
+    morning = _today(signed_in)["slots"][0]
+    assert (morning["time"], morning["regimen_id"]) == ("08:00", earlier["id"])
+    taken = {"regimen_id": earlier["id"], "due_at": morning["due_at"], "outcome": "taken"}
+    assert signed_in.post(f"{API}/intake", json=taken).status_code == 201
+    beside = {"regimen_id": earlier["id"], "outcome": "taken", "at": DAY}
+    assert signed_in.post(f"{API}/intake", json=beside).status_code == 201
+    later = _regimen(
+        signed_in,
+        substance["id"],
+        dose_text="two tablets",
+        started_on="2027-03-01",
+        replaces=earlier["id"],
+    )
+    today = _today(signed_in)
+    assert [
+        (slot["time"], slot["regimen_id"], slot["dose_text"], bool(slot["intake"]))
+        for slot in today["slots"]
+    ] == [
+        ("08:00", earlier["id"], "one tablet", True),
+        ("21:30", later["id"], "two tablets", False),
+    ]
+    # What was logged beside the times that morning is kept in sight too.
+    assert [(row["regimen_id"], len(row["intakes"])) for row in today["as_needed"]] == [
+        (earlier["id"], 1)
+    ]
+    # The day before is as it was, and the day after belongs to the new dose alone.
+    before = _today(signed_in, "2027-02-28T00:00:00+01:00")["slots"]
+    assert {slot["regimen_id"] for slot in before} == {earlier["id"]}
+    after = _today(signed_in, "2027-03-02T00:00:00+01:00")["slots"]
+    assert [(slot["time"], slot["regimen_id"]) for slot in after] == [
+        ("08:00", later["id"]),
+        ("21:30", later["id"]),
+    ]
+
+
+def test_a_regimen_made_and_replaced_on_one_day_does_not_ask_twice(signed_in: TestClient) -> None:
+    substance = _substance(signed_in)
+    first = _regimen(signed_in, substance["id"], started_on="2027-03-01")
+    morning = _today(signed_in)["slots"][0]
+    taken = {"regimen_id": first["id"], "due_at": morning["due_at"], "outcome": "taken"}
+    assert signed_in.post(f"{API}/intake", json=taken).status_code == 201
+    second = _regimen(
+        signed_in,
+        substance["id"],
+        dose_text="two tablets",
+        started_on="2027-03-01",
+        replaces=first["id"],
+    )
+    mornings = [slot for slot in _today(signed_in)["slots"] if slot["time"] == "08:00"]
+    assert [(slot["regimen_id"], bool(slot["intake"])) for slot in mornings] == [
+        (first["id"], True)
+    ]
+    assert second["id"] != first["id"]
+
+
+def test_a_regimen_that_ends_today_does_not_answer_for_another_that_runs_beside_it(
+    signed_in: TestClient,
+) -> None:
+    """Two regimens of one substance at the same times, neither replacing the other:
+    logging one must not hide the other's dose."""
+    substance = _substance(signed_in)
+    one = _regimen(signed_in, substance["id"], dose_text="one tablet", ended_on="2027-03-01")
+    other = _regimen(signed_in, substance["id"], dose_text="half a tablet")
+    morning = next(slot for slot in _today(signed_in)["slots"] if slot["regimen_id"] == one["id"])
+    taken = {"regimen_id": one["id"], "due_at": morning["due_at"], "outcome": "taken"}
+    assert signed_in.post(f"{API}/intake", json=taken).status_code == 201
+    mornings = [slot for slot in _today(signed_in)["slots"] if slot["time"] == "08:00"]
+    assert sorted((slot["regimen_id"], bool(slot["intake"])) for slot in mornings) == sorted(
+        [(one["id"], True), (other["id"], False)]
+    )
+
+
+def test_two_taps_on_one_dose_that_arrive_together_make_one_row(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    """The second tap waits for the first and then changes its row; it is not refused."""
+    user_id = account[0]
+    regimen = _regimen(signed_in, _substance(signed_in)["id"])
+    due = datetime.datetime.fromisoformat(_today(signed_in)["slots"][0]["due_at"])
+    regimen_id = uuid.UUID(regimen["id"])
+    failed: list[BaseException] = []
+
+    def second_tap() -> None:
+        try:
+            with user_session(user_id) as session:
+                intake.log(session, user_id, regimen_id=regimen_id, outcome="late", due_at=due)
+        except BaseException as error:
+            failed.append(error)
+
+    with user_session(user_id) as session:
+        intake.log(session, user_id, regimen_id=regimen_id, outcome="taken", due_at=due)
+        tap = threading.Thread(target=second_tap)
+        tap.start()
+        time.sleep(0.5)  # The second tap is now waiting on the first one's row.
+    tap.join(timeout=10)
+    assert not tap.is_alive() and failed == []
+    with user_session(user_id) as session:
+        rows = session.query(IntakeEvent).all()
+        assert [row.outcome for row in rows] == ["late"]
 
 
 def test_a_dose_taken_as_needed_is_a_row_each_time(signed_in: TestClient) -> None:
