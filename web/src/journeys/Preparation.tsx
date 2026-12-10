@@ -34,7 +34,9 @@ export default function Preparation({ journey, onChange }: Props) {
   const navigate = useNavigate()
 
   async function begin() {
-    if (await send({ stage: 'in_session' })) navigate(`/journeys/${journey.id}/session`)
+    // What is written here goes with it, saved or not: in session nothing can be
+    // changed, and the session screen shows only what was kept.
+    if (await send({ ...written, stage: 'in_session' })) navigate(`/journeys/${journey.id}/session`)
   }
 
   async function send(body: Edit): Promise<boolean> {

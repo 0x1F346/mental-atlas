@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
 import { api, unwrap, type Journey, type PlanSections } from '../api/client'
@@ -27,15 +27,25 @@ function Timer({ since }: { since: string }) {
 
 type Recording = 'idle' | 'asking' | 'recording' | 'sending' | 'kept' | 'failed' | 'none'
 
+/** What the screen asks of the voice note before it ends the session. */
+interface Voice {
+  /** Stop a recording under way and wait for a note on its way. False if it was not kept. */
+  settle: () => Promise<boolean>
+}
+
 /**
  * A voice note in session: record, stop, and it is kept. It is not played back, and
  * it is not transcribed or read until the session is over.
  */
-function VoiceNote({ journeyId }: { journeyId: string }) {
+function VoiceNote({ journeyId, ref }: { journeyId: string; ref: Ref<Voice> }) {
   const can = typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
   const [stage, setStage] = useState<Recording>(can ? 'idle' : 'none')
   const recorder = useRef<MediaRecorder | null>(null)
   const stream = useRef<MediaStream | null>(null)
+  // The note now on its way, if any, and whether it was kept.
+  const keeping = useRef<Promise<boolean> | null>(null)
+  const stopped = useRef<((kept: Promise<boolean>) => void) | null>(null)
+  const gone = useRef(false)
 
   function release() {
     stream.current?.getTracks().forEach((track) => track.stop())
@@ -43,15 +53,44 @@ function VoiceNote({ journeyId }: { journeyId: string }) {
     recorder.current = null
   }
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
       if (recorder.current && recorder.current.state !== 'inactive') recorder.current.stop()
       stream.current?.getTracks().forEach((track) => track.stop())
-    },
+    }
+  }, [])
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      settle() {
+        const active = recorder.current
+        if (active && active.state !== 'inactive') {
+          return new Promise<boolean>((resolve) => {
+            stopped.current = resolve
+            active.stop()
+          })
+        }
+        return keeping.current ?? Promise.resolve(true)
+      },
+    }),
     [],
   )
 
-  async function send(blob: Blob) {
+  /** Keep what was recorded, and remember that it is on its way until it has arrived. */
+  function keep(blob: Blob): Promise<boolean> {
+    const kept = blob.size === 0 ? Promise.resolve(false) : send(blob)
+    if (blob.size === 0) setStage('failed')
+    keeping.current = kept
+    void kept.finally(() => {
+      if (keeping.current === kept) keeping.current = null
+    })
+    return kept
+  }
+
+  async function send(blob: Blob): Promise<boolean> {
     setStage('sending')
     try {
       const contentType = (blob.type.split(';')[0] ?? '').trim() || 'audio/webm'
@@ -65,8 +104,10 @@ function VoiceNote({ journeyId }: { journeyId: string }) {
       const put = await fetch(target.url, { method: 'PUT', headers: target.headers, body: blob })
       if (!put.ok) throw new Error('upload failed')
       setStage('kept')
+      return true
     } catch {
       setStage('failed')
+      return false
     }
   }
 
@@ -74,6 +115,11 @@ function VoiceNote({ journeyId }: { journeyId: string }) {
     setStage('asking')
     try {
       const heard = await navigator.mediaDevices.getUserMedia({ audio: true })
+      if (gone.current) {
+        // The screen closed while the browser was still asking: nothing is recorded.
+        heard.getTracks().forEach((track) => track.stop())
+        return
+      }
       stream.current = heard
       const made = new MediaRecorder(heard)
       const chunks: Blob[] = []
@@ -83,8 +129,9 @@ function VoiceNote({ journeyId }: { journeyId: string }) {
       made.onstop = () => {
         const blob = new Blob(chunks, { type: made.mimeType || 'audio/webm' })
         release()
-        if (blob.size === 0) setStage('failed')
-        else void send(blob)
+        const kept = keep(blob)
+        stopped.current?.(kept)
+        stopped.current = null
       }
       recorder.current = made
       made.start()
@@ -196,7 +243,9 @@ export default function SessionScreen() {
   const [plan, setPlan] = useState<PlanSections | null>(null)
   const [showPlan, setShowPlan] = useState(false)
   const [ending, setEnding] = useState(false)
+  const [closing, setClosing] = useState(false)
   const [failed, setFailed] = useState(false)
+  const voice = useRef<Voice | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -225,12 +274,22 @@ export default function SessionScreen() {
       setEnding(true)
       return
     }
+    setClosing(true)
     try {
+      // A voice note still recording or on its way is kept first: once the session has
+      // ended, a recording that has not arrived is dropped. If it could not be kept
+      // the session stays open, and the note's own line says so.
+      if (voice.current && !(await voice.current.settle())) {
+        setEnding(false)
+        return
+      }
       unwrap(await api.PATCH('/api/v1/journeys/{journey_id}', { params: { path: { journey_id: journey.id } }, body: { stage: 'integrating' } }))
       navigate(`/journeys/${journey.id}`, { replace: true })
     } catch {
       setFailed(true)
       setEnding(false)
+    } finally {
+      setClosing(false)
     }
   }
 
@@ -268,13 +327,13 @@ export default function SessionScreen() {
               Bad-day plan
             </button>
             {showPlan && <BadDayPlan plan={plan} />}
-            <VoiceNote journeyId={journey.id} />
+            <VoiceNote journeyId={journey.id} ref={voice} />
           </div>
           <div className="journey-session-end">
-            <button type="button" className="journey-session-control journey-session-last" onClick={end}>
+            <button type="button" className="journey-session-control journey-session-last" disabled={closing} onClick={end}>
               {ending ? 'Tap again to end the session' : 'End the session'}
             </button>
-            {ending && (
+            {ending && !closing && (
               <button type="button" className="journey-session-control" onClick={() => setEnding(false)}>
                 Not yet
               </button>

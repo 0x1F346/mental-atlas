@@ -92,6 +92,9 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         # The check, the embedding of the message for retrieval, then the reply.
         # Rows come back in no promised order, so they are counted, not sequenced.
         assert sorted(c.purpose for c in calls) == sorted(["safety_check", "embed", "reply"] * 2)
+    # The order is read from the model itself: the check comes before each reply.
+    asked = [request.purpose for request in scripted(providers).requests]
+    assert asked == ["safety_check", "reply", "safety_check", "reply"]
 
 
 def test_starting_again_returns_the_open_conversation_until_it_ends(

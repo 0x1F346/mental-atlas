@@ -126,3 +126,85 @@ test('a journey that is not in session has no session screen', async () => {
   show()
   await waitFor(() => expect(window.location.pathname).toBe('/journeys/j1'))
 })
+
+/** A recorder that hands over a little sound when it is stopped. */
+class FakeRecorder {
+  state = 'inactive'
+  mimeType = 'audio/webm'
+  ondataavailable: ((event: { data: Blob }) => void) | null = null
+  onstop: (() => void) | null = null
+  start() {
+    this.state = 'recording'
+  }
+  stop() {
+    this.state = 'inactive'
+    this.ondataavailable?.({ data: new Blob(['an invented sound'], { type: 'audio/webm' }) })
+    this.onstop?.()
+  }
+}
+
+/** Answer the session's routes and the upload, and keep the order of what was asked. */
+function recording(upload: number) {
+  const asked: string[] = []
+  vi.stubGlobal('MediaRecorder', FakeRecorder)
+  Object.defineProperty(navigator, 'mediaDevices', {
+    configurable: true,
+    value: { getUserMedia: async () => ({ getTracks: () => [{ stop: () => undefined }] }) },
+  })
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request | string, init?: RequestInit) => {
+      const json = { 'content-type': 'application/json' }
+      if (typeof request === 'string') {
+        // The upload itself goes to object storage, slowly enough to be overtaken.
+        await new Promise((done) => setTimeout(done, 20))
+        asked.push(`${init?.method} upload`)
+        return new Response(null, { status: upload })
+      }
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      asked.push(`${request.method} ${path}`)
+      const answer =
+        path === '/auth/me'
+          ? { id: 'u1', email: 'owner@example.invalid' }
+          : path === '/safety-plan'
+            ? PLAN
+            : path.endsWith('/voice-notes')
+              ? { id: 's1', url: 'https://storage.invalid/put', headers: {} }
+              : request.method === 'PATCH'
+                ? { ...IN_SESSION, stage: 'integrating', ended_at: '2027-03-01T16:00:00Z' }
+                : IN_SESSION
+      return new Response(JSON.stringify(answer), { status: request.method === 'POST' ? 201 : 200, headers: json })
+    }),
+  )
+  return asked
+}
+
+test('ending while a voice note is recording keeps the note before the session ends', async () => {
+  const asked = recording(200)
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Record a voice note' }))
+  expect(await screen.findByText('Recording.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'End the session' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Tap again to end the session' }))
+  await waitFor(() => expect(window.location.pathname).toBe('/journeys/j1'))
+  const changes = asked.filter((one) => !one.startsWith('GET'))
+  // The recording is stopped, sent and has arrived before the session is ended.
+  expect(changes).toEqual(['POST /journeys/j1/voice-notes', 'PUT upload', 'PATCH /journeys/j1'])
+})
+
+test('a voice note that could not be kept leaves the session open and says so', async () => {
+  const asked = recording(500)
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Record a voice note' }))
+  expect(await screen.findByText('Recording.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'End the session' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Tap again to end the session' }))
+  expect(await screen.findByText('That one was not kept.')).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'End the session' })).toBeEnabled()
+  expect(asked.filter((one) => one.startsWith('PATCH'))).toEqual([])
+  expect(window.location.pathname).toBe('/journeys/j1/session')
+  // The owner can still end it: nothing is on its way any more.
+  fireEvent.click(screen.getByRole('button', { name: 'End the session' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Tap again to end the session' }))
+  await waitFor(() => expect(asked.filter((one) => one.startsWith('PATCH'))).toEqual(['PATCH /journeys/j1']))
+})

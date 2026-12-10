@@ -222,6 +222,10 @@ def move(session: Session, row: Journey, stage: str, *, without_sitter: bool = F
                 "ahead without a sitter.",
                 409,
             )
+    if stage == PREPARING:
+        # Going ahead without a sitter is said each time the journey is made ready: a
+        # step back takes the earlier word with it.
+        row.sitter_override_at = None
     if stage == IN_SESSION:
         if in_session(session) is not None:
             raise JourneyError("another_in_session", "Another journey is in session.", 409)

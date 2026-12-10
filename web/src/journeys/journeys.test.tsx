@@ -165,6 +165,22 @@ test('with no sitter it is not marked ready until the owner says they go ahead w
   expect(changes(sent).at(-1)?.body).toMatchObject({ stage: 'ready', without_sitter: true })
 })
 
+test('beginning takes what was written with it, saved or not', async () => {
+  const ready = journey({ stage: 'ready', sitter_name: 'Invented Sitter', sitter_contact: '+354 555 0100', grounding_notes: 'Breathe.' })
+  const sent = stub({ journey: ready })
+  show()
+  fireEvent.change(await screen.findByLabelText('Grounding notes'), { target: { value: 'Feet on the floor.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Begin the session' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, begin now' }))
+  expect(await screen.findByText('The session screen')).toBeInTheDocument()
+  expect(changes(sent)).toHaveLength(1)
+  expect(changes(sent)[0]).toMatchObject({
+    method: 'PATCH',
+    path: '/journeys/j1',
+    body: { stage: 'in_session', grounding_notes: 'Feet on the floor.', sitter_name: 'Invented Sitter' },
+  })
+})
+
 test('a note while preparing is kept as an entry', async () => {
   const sent = stub({ journey: journey() })
   show()

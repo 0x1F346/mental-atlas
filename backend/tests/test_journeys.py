@@ -6,7 +6,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from atlas.db.models import Job, Journey, JourneyEntry, MediaFile, Source
+from atlas.db.models import CompanionState, Job, Journey, JourneyEntry, MediaFile, Source
 from atlas.db.session import user_session
 from atlas.journeys import library
 from atlas.providers.base import Providers
@@ -101,6 +101,9 @@ def test_what_the_owner_prepared_is_kept_and_the_standing_item_cannot_be_dropped
     assert [item["id"] for item in kept["checklist"]] == ["clinicians"]
     assert kept["checklist"][0]["done"] is True
     assert code(patch(signed_in, journey, playlist_url="not a link")) == (422, "link_invalid")
+    # A phone's keyboard writes "Https://": the link is kept, in lower case (review, R-13).
+    typed = patch(signed_in, journey, playlist_url="Https://Music.Invalid/List")
+    assert typed.json()["playlist_url"] == "https://music.invalid/List"
     assert patch(signed_in, journey, playlist_url="").json()["playlist_url"] is None
 
 
@@ -118,6 +121,13 @@ def test_a_journey_is_not_ready_with_no_sitter_unless_the_owner_says_so(
     assert ready["without_sitter"] is True
     with user_session(account[0]) as session:
         assert session.scalars(select(Journey.sitter_override_at)).one() is not None
+
+    # Stepping back takes that word with it: it is asked for again the next time.
+    moved(signed_in, journey, "preparing")
+    with user_session(account[0]) as session:
+        assert session.scalars(select(Journey.sitter_override_at)).one() is None
+    assert code(patch(signed_in, journey, stage="ready")) == (409, "sitter_required")
+    assert moved(signed_in, journey, "ready", without_sitter=True)["without_sitter"] is True
 
     # With a sitter recorded no override is needed, and none is shown.
     other = make(signed_in)["id"]
@@ -327,6 +337,21 @@ def test_while_a_journey_is_in_session_no_conversation_route_answers_and_no_mode
     assert _calls(providers) > before
 
 
+def test_home_carries_no_greeting_while_a_journey_is_in_session(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    """Ljós is away in session. Home must not show him speaking while every
+    conversation route says the door is closed."""
+    with user_session(account[0]) as session:
+        session.add(CompanionState(user_id=account[0], onboarding_stage="met"))
+    assert signed_in.get(f"{API}/home").json()["greeting"] is not None
+    journey = in_session(signed_in)
+    assert signed_in.get(f"{API}/home").json()["greeting"] is None
+    assert signed_in.get(f"{API}/companion").json()["greeting"] is None
+    moved(signed_in, journey, "integrating")
+    assert signed_in.get(f"{API}/home").json()["greeting"] is not None
+
+
 def test_the_companion_role_reads_whether_a_journey_is_in_session_and_none_of_its_words(
     signed_in: TestClient, account: tuple[uuid.UUID, str]
 ) -> None:
@@ -429,6 +454,27 @@ def test_a_closed_journey_is_not_followed_up(signed_in: TestClient, providers: P
     moved(signed_in, journey, "closed")
     say(signed_in, start(signed_in), "An invented line about the week.")
     assert _after_block(providers) is None
+
+
+def test_in_the_days_after_advice_on_the_trip_is_not_said(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    """A trip is a holiday until a journey the owner asked him to follow has ended.
+    Then it is that session: advice on it is refused, and the fixed line is said."""
+    from atlas.companion import reply
+    from tests.test_memory import model_of, say, start
+
+    advice = "You could plan the trip for the summer."
+    model_of(providers).script = [advice]
+    before = say(signed_in, start(signed_in), "An invented line about the summer.")
+    assert before[-1]["turn"]["text"] == advice
+
+    journey = in_session(signed_in)
+    moved(signed_in, journey, "integrating")
+    patch(signed_in, journey, follow_up=True)
+    model_of(providers).script = [advice, advice]
+    after = say(signed_in, start(signed_in), "An invented line about the summer.")
+    assert after[-1]["turn"]["text"] == reply.SAFE_DOSING_TEXT
 
 
 def test_how_long_ago_is_said_in_days() -> None:
