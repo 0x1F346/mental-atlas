@@ -4610,3 +4610,46 @@ button.bring-button.flagged {
 .practice-draft textarea {
   width: 100%;
 }
+
+/* Journeys (M25) */
+.journey-checklist {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.journey-checklist li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.journey-checklist label,
+.journey-override label,
+.journey-flag {
+  display: flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.journey-form textarea,
+.journeys-page textarea {
+  width: 100%;
+}
+
+.journey-sitter {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--line, currentColor);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+}
+
+.journey-override {
+  margin-top: 0.75rem;
+  display: grid;
+  gap: 0.5rem;
+}
