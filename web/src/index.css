@@ -3986,6 +3986,41 @@ a.cited-chip:focus-visible {
   color: var(--text-2);
 }
 
+.med-period {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.med-counts {
+  display: grid;
+  grid-template-columns: max-content auto;
+  gap: 0.15rem 1rem;
+  margin: 0.4rem 0 0;
+}
+
+.med-counts dd {
+  margin: 0;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.med-table {
+  border-collapse: collapse;
+  width: 100%;
+}
+
+.med-table th,
+.med-table td {
+  text-align: left;
+  padding: 0.3rem 0.75rem 0.3rem 0;
+  border-bottom: 1px solid var(--line-2);
+  font-weight: normal;
+}
+
 .dose-offer-list {
   margin: 0.5rem 0;
   padding: 0;

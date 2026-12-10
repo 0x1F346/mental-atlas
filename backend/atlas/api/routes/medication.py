@@ -9,7 +9,7 @@ import datetime
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import select
 
@@ -17,6 +17,7 @@ from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.db.models import IntakeEvent, LabResult, Regimen, Substance
 from atlas.logging import get_logger
+from atlas.medication import export as history
 from atlas.medication import intake, labs, regimens, told
 from atlas.medication.errors import MedicationError
 from atlas.providers.base import Providers
@@ -527,3 +528,94 @@ def delete_lab(lab_id: uuid.UUID, db: DbDep, providers: ProvidersDep) -> None:
     except MedicationError as error:
         raise _refused(error) from error
     log.info("medication.lab_removed", lab_id=str(lab_id))
+
+
+# --- For the prescriber ---------------------------------------------------------
+
+
+class RegimenHistoryOut(BaseModel):
+    """One regimen over the period, and what was logged for it. Counts only: nothing
+    here is a rate or a judgement, and a dose with nothing logged is only that."""
+
+    substance_name: str
+    substance_kind: SubstanceKind
+    form: str
+    dose_text: str
+    schedule: Schedule
+    started_on: datetime.date
+    ended_on: datetime.date | None
+    reason_text: str
+    prescriber: str
+    # Doses the schedule asked for inside the period; 0 when taken as needed.
+    scheduled: int
+    taken: int
+    skipped: int
+    late: int
+    nothing_logged: int
+
+
+class CheckInHistoryOut(BaseModel):
+    at: datetime.datetime
+    mood: int
+    energy: int
+    sleep_hours: float | None
+    sleep_quality: int | None
+
+
+class MedicationExport(BaseModel):
+    """The history for a prescriber (plan v2 section 9.6): regimens, what was logged
+    and the check-ins of a period. The numbers of a check-in only, never its note."""
+
+    period_from: datetime.date
+    period_to: datetime.date
+    regimens: list[RegimenHistoryOut]
+    # Oldest first.
+    check_ins: list[CheckInHistoryOut]
+
+
+@router.get("/medication/export")
+def get_export(
+    db: DbDep,
+    period_from: datetime.date,
+    period_to: datetime.date,
+    utc_offset_minutes: Annotated[int, Query(ge=-840, le=840)] = 0,
+) -> MedicationExport:
+    """Built when asked for and kept nowhere. The page prints it."""
+    try:
+        found = history.build(db, period_from, period_to, utc_offset_minutes)
+    except MedicationError as error:
+        raise _refused(error) from error
+    log.info("medication.export_read", regimens=len(found.regimens))
+    return MedicationExport(
+        period_from=found.start,
+        period_to=found.end,
+        regimens=[
+            RegimenHistoryOut(
+                substance_name=row.substance.name,
+                substance_kind=row.substance.kind,
+                form=row.substance.form,
+                dose_text=row.regimen.dose_text,
+                schedule=Schedule(**row.regimen.schedule),
+                started_on=row.regimen.started_on,
+                ended_on=row.regimen.ended_on,
+                reason_text=row.regimen.reason_text,
+                prescriber=row.regimen.prescriber,
+                scheduled=row.scheduled,
+                taken=row.taken,
+                skipped=row.skipped,
+                late=row.late,
+                nothing_logged=row.nothing_logged,
+            )
+            for row in found.regimens
+        ],
+        check_ins=[
+            CheckInHistoryOut(
+                at=row.at,
+                mood=row.mood,
+                energy=row.energy,
+                sleep_hours=row.sleep_hours,
+                sleep_quality=row.sleep_quality,
+            )
+            for row in found.check_ins
+        ],
+    )

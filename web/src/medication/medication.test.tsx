@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import DoseOffers from './DoseOffers'
+import ExportPage from './ExportPage'
 import { dayStart, periodLine, scheduleLine, shiftDay, toDay } from './labels'
 import MedicationPage from './MedicationPage'
 
@@ -83,6 +84,14 @@ function stub({ substances = [SUBSTANCE], regimens = [], labs = [], slots = [], 
   return sent
 }
 
+function showPage() {
+  return render(
+    <MemoryRouter>
+      <MedicationPage />
+    </MemoryRouter>,
+  )
+}
+
 const changes = (sent: Sent[]) => sent.filter((request) => request.method !== 'GET')
 
 test('a schedule and a period are worded plainly', () => {
@@ -102,7 +111,7 @@ test('a day is this device’s own, and can be stepped', () => {
 
 test('today lists what is due, and a tap logs it', async () => {
   const sent = stub({ slots: [slot('08:00'), slot('21:30', { id: 'i1', regimen_id: 'r1', outcome: 'skipped', at: '2027-03-01T21:40:00Z', due_at: null, note: '' })] })
-  render(<MedicationPage />)
+  showPage()
   const morning = await screen.findByRole('group', { name: 'Inventol at 08:00' })
   expect(sent.find((request) => request.path === '/intake/today')?.query.get('day')).toBe(TODAY)
   expect(within(morning).getByRole('button', { name: 'Taken' })).toHaveAttribute('aria-pressed', 'false')
@@ -125,14 +134,14 @@ test('today lists what is due, and a tap logs it', async () => {
 
 test('a dose with nothing logged says nothing about being missed', async () => {
   stub({ slots: [slot('08:00')] })
-  const { container } = render(<MedicationPage />)
+  const { container } = showPage()
   await screen.findByRole('group', { name: 'Inventol at 08:00' })
   expect(container.textContent).not.toMatch(/missed|overdue|forgot|streak|in a row|%/i)
 })
 
 test('an earlier day can be opened and filled in', async () => {
   const sent = stub({ slots: [slot('08:00')] })
-  render(<MedicationPage />)
+  showPage()
   await screen.findByRole('heading', { name: 'Today' })
   fireEvent.click(screen.getByRole('button', { name: 'Day before' }))
   await waitFor(() => expect(screen.queryByRole('heading', { name: 'Today' })).not.toBeInTheDocument())
@@ -144,7 +153,7 @@ test('an earlier day can be opened and filled in', async () => {
 
 test('something taken as needed is logged with one tap', async () => {
   const sent = stub({ asNeeded: [{ regimen_id: 'r2', substance_name: 'Calmex', dose_text: 'one, when needed', intakes: [] }] })
-  render(<MedicationPage />)
+  showPage()
   fireEvent.click(await screen.findByRole('button', { name: 'Took it now' }))
   await waitFor(() => expect(changes(sent)).toHaveLength(1))
   expect(changes(sent)[0]?.body).toMatchObject({ regimen_id: 'r2', outcome: 'taken' })
@@ -153,7 +162,7 @@ test('something taken as needed is logged with one tap', async () => {
 
 test('adding something new makes the substance and its regimen, with the dose as typed', async () => {
   const sent = stub({ substances: [] })
-  render(<MedicationPage />)
+  showPage()
   const form = await screen.findByRole('form', { name: 'Add something you take' })
   fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Newol' } })
   fireEvent.change(within(form).getByLabelText('Kind'), { target: { value: 'supplement' } })
@@ -171,7 +180,7 @@ test('adding something new makes the substance and its regimen, with the dose as
 
 test('a name already on the list is used again, and weekly needs a day', async () => {
   const sent = stub()
-  render(<MedicationPage />)
+  showPage()
   const form = await screen.findByRole('form', { name: 'Add something you take' })
   fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'inventol' } })
   expect(within(form).queryByLabelText('Kind')).not.toBeInTheDocument()
@@ -189,7 +198,7 @@ test('a name already on the list is used again, and weekly needs a day', async (
 
 test('a change of dose replaces the regimen, and ending one keeps it', async () => {
   const sent = stub({ regimens: [regimen('r1'), regimen('r0', { dose_text: 'half a tablet', ended_on: '2027-01-31', started_on: '2027-01-01' })] })
-  render(<MedicationPage />)
+  showPage()
   const running = await screen.findByRole('list', { name: 'What you take now' })
   expect(within(running).getAllByRole('listitem')).toHaveLength(1)
   expect(screen.getByText('Earlier (1)')).toBeInTheDocument()
@@ -211,7 +220,7 @@ test('removing a regimen asks first', async () => {
   const sent = stub({ regimens: [regimen('r1')] })
   const confirm = vi.fn(() => false)
   vi.stubGlobal('confirm', confirm)
-  render(<MedicationPage />)
+  showPage()
   const running = await screen.findByRole('list', { name: 'What you take now' })
   fireEvent.click(within(running).getByRole('button', { name: 'Remove' }))
   expect(confirm).toHaveBeenCalledOnce()
@@ -226,7 +235,7 @@ test('a lab result is shown as typed and one can be added', async () => {
   const sent = stub({
     labs: [{ id: 'l1', at: '2027-02-05T09:00:00Z', name: 'Invented level', value: '4,2', unit: 'u/l', range_text: '3 to 5', file_url: 'https://files.example/l1', file_mime: 'application/pdf' }],
   })
-  render(<MedicationPage />)
+  showPage()
   const results = await screen.findByRole('list', { name: 'Lab results' })
   expect(results).toHaveTextContent('Invented level')
   expect(results).toHaveTextContent('4,2 u/l')
@@ -300,4 +309,67 @@ test('“No” writes nothing, and a message with no dose shows nothing', async 
   )
   await new Promise((done) => setTimeout(done, 0))
   expect(container).toBeEmptyDOMElement()
+})
+
+// --- For the prescriber (M21-T4) ---
+
+test('the history shows counts as logged, the dose as typed, and no rate', async () => {
+  const asked: URLSearchParams[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const url = new URL(request.url)
+      asked.push(url.searchParams)
+      const body = {
+        period_from: url.searchParams.get('period_from'),
+        period_to: url.searchParams.get('period_to'),
+        regimens: [
+          {
+            substance_name: 'Inventol',
+            substance_kind: 'medication',
+            form: 'tablet',
+            dose_text: ' ½ tablet ',
+            schedule: { kind: 'daily', times: ['08:00'], weekdays: [] },
+            started_on: '2027-02-01',
+            ended_on: null,
+            reason_text: 'An invented reason',
+            prescriber: 'Dr Example',
+            scheduled: 30,
+            taken: 21,
+            skipped: 2,
+            late: 3,
+            nothing_logged: 4,
+          },
+        ],
+        check_ins: [{ at: '2027-03-01T12:00:00Z', mood: 2, energy: 3, sleep_hours: 6.5, sleep_quality: null }],
+      }
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  const print = vi.fn()
+  vi.stubGlobal('print', print)
+  const { container } = render(
+    <MemoryRouter>
+      <ExportPage />
+    </MemoryRouter>,
+  )
+  const rows = await screen.findByRole('list', { name: 'Regimens in this period' })
+  expect(asked[0]?.get('period_to')).toBe(TODAY)
+  expect(asked[0]?.get('period_from')).toBe(shiftDay(TODAY, -29))
+  expect(asked[0]?.get('utc_offset_minutes')).toBe(String(-new Date().getTimezoneOffset()))
+  expect(rows).toHaveTextContent('½ tablet')
+  expect(rows).toHaveTextContent('Medication, tablet · Every day at 08:00')
+  expect(rows).toHaveTextContent('Prescribed by Dr Example')
+  expect(within(rows).getByText('Nothing logged').nextElementSibling).toHaveTextContent('4')
+  expect(within(rows).getByText('Logged as taken').nextElementSibling).toHaveTextContent('21')
+  expect(container.textContent).not.toMatch(/%|missed|adherence|compliance/i)
+  const table = screen.getByRole('table')
+  expect(within(table).getAllByRole('row')).toHaveLength(2)
+  expect(within(table).getByRole('cell', { name: '6.5' })).toBeInTheDocument()
+
+  fireEvent.click(screen.getByRole('button', { name: 'Print or save as PDF' }))
+  expect(print).toHaveBeenCalledOnce()
+
+  fireEvent.change(screen.getByLabelText('From'), { target: { value: '2027-01-01' } })
+  await waitFor(() => expect(asked.at(-1)?.get('period_from')).toBe('2027-01-01'))
 })

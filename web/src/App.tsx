@@ -14,6 +14,7 @@ import JournalPage from './journal/JournalPage'
 import Ljos from './ljos/Ljos'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
+import MedicationExportPage from './medication/ExportPage'
 import MedicationPage from './medication/MedicationPage'
 import PlanPage from './plan/PlanPage'
 import QualityPage from './review/QualityPage'
@@ -128,6 +129,7 @@ export default function App() {
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/therapy" element={<TherapyPage />} />
             <Route path="/medication" element={<MedicationPage />} />
+            <Route path="/medication/history" element={<MedicationExportPage />} />
             <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

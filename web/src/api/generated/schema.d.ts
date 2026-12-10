@@ -769,6 +769,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/medication/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Export
+         * @description Built when asked for and kept nowhere. The page prints it.
+         */
+        get: operations["get_export_api_v1_medication_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/model-choices": {
         parameters: {
             query?: never;
@@ -1901,6 +1921,22 @@ export interface components {
             sleep_quality?: number | null;
             /** Tags */
             tags?: string[];
+        };
+        /** CheckInHistoryOut */
+        CheckInHistoryOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Energy */
+            energy: number;
+            /** Mood */
+            mood: number;
+            /** Sleep Hours */
+            sleep_hours: number | null;
+            /** Sleep Quality */
+            sleep_quality: number | null;
         };
         /** CheckInList */
         CheckInList: {
@@ -3190,6 +3226,27 @@ export interface components {
             /** Url */
             url: string;
         };
+        /**
+         * MedicationExport
+         * @description The history for a prescriber (plan v2 section 9.6): regimens, what was logged
+         *     and the check-ins of a period. The numbers of a check-in only, never its note.
+         */
+        MedicationExport: {
+            /** Check Ins */
+            check_ins: components["schemas"]["CheckInHistoryOut"][];
+            /**
+             * Period From
+             * Format: date
+             */
+            period_from: string;
+            /**
+             * Period To
+             * Format: date
+             */
+            period_to: string;
+            /** Regimens */
+            regimens: components["schemas"]["RegimenHistoryOut"][];
+        };
         /** MergeIn */
         MergeIn: {
             /**
@@ -3720,6 +3777,46 @@ export interface components {
             schedule?: components["schemas"]["Schedule"] | null;
             /** Started On */
             started_on?: string | null;
+        };
+        /**
+         * RegimenHistoryOut
+         * @description One regimen over the period, and what was logged for it. Counts only: nothing
+         *     here is a rate or a judgement, and a dose with nothing logged is only that.
+         */
+        RegimenHistoryOut: {
+            /** Dose Text */
+            dose_text: string;
+            /** Ended On */
+            ended_on: string | null;
+            /** Form */
+            form: string;
+            /** Late */
+            late: number;
+            /** Nothing Logged */
+            nothing_logged: number;
+            /** Prescriber */
+            prescriber: string;
+            /** Reason Text */
+            reason_text: string;
+            schedule: components["schemas"]["Schedule"];
+            /** Scheduled */
+            scheduled: number;
+            /** Skipped */
+            skipped: number;
+            /**
+             * Started On
+             * Format: date
+             */
+            started_on: string;
+            /**
+             * Substance Kind
+             * @enum {string}
+             */
+            substance_kind: "medication" | "supplement" | "hormone" | "other";
+            /** Substance Name */
+            substance_name: string;
+            /** Taken */
+            taken: number;
         };
         /** RegimenList */
         RegimenList: {
@@ -6371,6 +6468,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MediaLink"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_export_api_v1_medication_export_get: {
+        parameters: {
+            query: {
+                period_from: string;
+                period_to: string;
+                utc_offset_minutes?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MedicationExport"];
                 };
             };
             /** @description Client Error */

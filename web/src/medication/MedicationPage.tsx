@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
 import { api, unwrap, type LabResult, type Regimen, type Substance } from '../api/client'
 import Labs from './Labs'
@@ -53,6 +54,13 @@ export default function MedicationPage() {
         <>
           <Regimens substances={lists.substances} regimens={lists.regimens} onChange={refresh} />
           <Labs results={lists.labs} onChange={refresh} />
+          <section aria-labelledby="prescriber-heading" className="therapy-section">
+            <h2 id="prescriber-heading">For your prescriber</h2>
+            <p className="muted">What you take, what you logged and your check-ins over a period, to print and take along.</p>
+            <Link to="/medication/history" className="button-link">
+              Open the history
+            </Link>
+          </section>
         </>
       )}
     </main>

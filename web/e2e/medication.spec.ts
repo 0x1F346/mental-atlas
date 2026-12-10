@@ -94,6 +94,19 @@ test('a week of a regimen is logged on a phone-width screen', async ({ page }) =
   await expect(page.getByRole('list', { name: 'What you take now' })).toContainText('two invented tablets')
   await expect(page.getByText('Earlier (1)')).toBeVisible()
   expect(await overflows(page)).toBe(false)
+
+  // The history for the prescriber: both regimens, and what was logged as counts.
+  await page.getByRole('link', { name: 'Open the history' }).click()
+  const regimens = page.getByRole('list', { name: 'Regimens in this period' })
+  await expect(regimens.getByRole('listitem')).toHaveCount(2)
+  await expect(regimens).toContainText('one invented tablet')
+  await expect(regimens).toContainText('two invented tablets')
+  // Fourteen doses were logged: eleven taken, one late and one skipped in the mornings, one a day.
+  const first = regimens.getByRole('listitem').filter({ hasText: 'one invented tablet' })
+  await expect(first.getByText('Logged as late').locator('xpath=following-sibling::dd[1]')).toHaveText('1')
+  await expect(first.getByText('Logged as skipped').locator('xpath=following-sibling::dd[1]')).toHaveText('1')
+  await expect(page.getByRole('button', { name: 'Print or save as PDF' })).toBeEnabled()
+  expect(await overflows(page)).toBe(false)
 })
 
 test('a dose told to Ljós is logged with one tap', async ({ page, request }) => {
