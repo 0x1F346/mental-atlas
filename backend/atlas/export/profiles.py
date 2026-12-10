@@ -7,6 +7,12 @@ edits and what the analysis jobs derived are never in it. Nothing else in the sp
 is read at all, so a table added later (journeys, medication) is left out until a
 profile is made to choose it.
 
+Journey records are left out by default (plan v2 section 9.8). The journey tables are
+never read. What the owner wrote or recorded around a journey is a source, and what
+the atlas learned from such sources alone is left out too: a concept or a
+relationship known only from them, and every quote from them. `sources` is read for
+that one mark and nothing else.
+
     manifest.json   what this is, the choices made, and how much was left out
     profile.json    the concepts and how they connect
     profile.md      the same, to read
@@ -24,7 +30,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Edge, Evidence, LifeArea, Node, NodeAlias, Statement
+from atlas.db.models import Edge, Evidence, LifeArea, Node, NodeAlias, Source, Statement
 from atlas.domain.generated.vocabulary import (
     DERIVED_TYPES,
     VOCABULARY_VERSION,
@@ -36,7 +42,11 @@ from atlas.export.archive import FORMAT, FORMAT_VERSION, MANIFEST
 PROFILE_JSON = "profile.json"
 PROFILE_MD = "profile.md"
 # The only tables a curated export reads. A test holds the list to this.
-READS = frozenset({"nodes", "node_aliases", "edges", "evidence", "statements", "life_areas"})
+READS = frozenset(
+    {"nodes", "node_aliases", "edges", "evidence", "statements", "life_areas", "sources"}
+)
+# On a source written or recorded around a journey (`atlas.journeys.library.MARK`).
+JOURNEY_MARK = "journey"
 # The concept types that are other people.
 PEOPLE = frozenset({NodeType.PERSON.value, NodeType.GROUP.value})
 
@@ -105,12 +115,16 @@ class Options:
     # Both are off unless the owner chooses otherwise.
     include_quotes: bool = False
     include_people: bool = False
+    # What is known only from notes and recordings around a journey. Off by default;
+    # no screen offers it yet.
+    include_journeys: bool = False
 
     @classmethod
     def of(cls, stored: dict[str, Any]) -> "Options":
         return cls(
             include_quotes=stored.get("include_quotes") is True,
             include_people=stored.get("include_people") is True,
+            include_journeys=stored.get("include_journeys") is True,
         )
 
 
@@ -187,6 +201,31 @@ def build(session: Session, profile: Profile, options: Options, today: datetime.
         document.left_out["people"] = len(others) if profile.types & PEOPLE else 0
         document.left_out["concepts_naming_people"] = unnamed
 
+    # What came from a journey: its sources, and what is known from them alone.
+    journey_sources: set[uuid.UUID] = set()
+    if not options.include_journeys:
+        journey_sources = {
+            source_id
+            for source_id, metadata in session.execute(select(Source.id, Source.metadata_))
+            if isinstance(metadata, dict) and metadata.get(JOURNEY_MARK) is True
+        }
+    only_journey: set[tuple[str, uuid.UUID]] = set()
+    if journey_sources:
+        behind: dict[tuple[str, uuid.UUID], set[bool]] = {}
+        for target_kind, target_id, source_id in session.execute(
+            select(Evidence.target_kind, Evidence.target_id, Statement.source_id).join(
+                Statement, Statement.id == Evidence.statement_id
+            )
+        ):
+            behind.setdefault((target_kind, target_id), set()).add(source_id in journey_sources)
+        only_journey = {target for target, kinds in behind.items() if kinds == {True}}
+        from_journeys = [node_id for node_id in kept if ("node", node_id) in only_journey]
+        for node_id in from_journeys:
+            del kept[node_id]
+        document.left_out["from_journeys"] = len(from_journeys)
+    elif not options.include_journeys:
+        document.left_out["from_journeys"] = 0
+
     quotes: dict[uuid.UUID, list[dict[str, Any]]] = {}
     if options.include_quotes and kept:
         hidden = 0
@@ -197,6 +236,8 @@ def build(session: Session, profile: Profile, options: Options, today: datetime.
             .order_by(Statement.said_at, Statement.id)
         )
         for target_id, stance, statement in said:
+            if statement.source_id in journey_sources:
+                continue
             if naming and naming.search(statement.quote):
                 hidden += 1
                 continue
@@ -237,6 +278,8 @@ def build(session: Session, profile: Profile, options: Options, today: datetime.
         .order_by(Edge.type, Edge.id)
     )
     for edge in edges:
+        if ("edge", edge.id) in only_journey:
+            continue
         document.relationships.append(
             {
                 "type": edge.type,
@@ -256,7 +299,8 @@ def render(document: Document) -> str:
         "",
         f"From my Mental Atlas, written on {document.generated_on.isoformat()}.",
         ("With quotes." if options.include_quotes else "No quotes.")
-        + (" With other people." if options.include_people else " No other people."),
+        + (" With other people." if options.include_people else " No other people.")
+        + ("" if options.include_journeys else " Nothing known only from a journey."),
         "",
         "Each item says how it is known:",
         *(f"- {words}" for words in STATUS_WORDS.values()),

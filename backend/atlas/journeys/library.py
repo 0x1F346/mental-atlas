@@ -247,6 +247,19 @@ def remove(session: Session, row: Journey) -> None:
 # --- Entries ---------------------------------------------------------------------
 
 
+# Kept on the source itself, so it still says where it came from after the journey's
+# own record is removed. A curated export leaves such sources out (plan v2 section 9.8).
+MARK = "journey"
+
+
+def mark(source: Source) -> None:
+    source.metadata_ = {**(source.metadata_ or {}), MARK: True}
+
+
+def is_marked(metadata: dict[str, Any] | None) -> bool:
+    return bool(metadata) and (metadata or {}).get(MARK) is True
+
+
 def entries(session: Session, row: Journey) -> list[tuple[JourneyEntry, Source]]:
     """What was written or recorded around a journey, oldest first. An entry whose
     source the owner deleted is not listed."""
@@ -288,6 +301,7 @@ def add_note(session: Session, row: Journey, blobs: BlobStore, text: str) -> Jou
         text=cleaned,
         unique=False,
     )
+    mark(source)
     entry = JourneyEntry(
         user_id=row.user_id,
         journey_id=row.id,
@@ -314,6 +328,7 @@ def start_voice_note(session: Session, row: Journey, mime_type: str) -> tuple[Jo
         expected_names=[],
         mime_type=mime_type,
     )
+    mark(source)
     entry = JourneyEntry(user_id=row.user_id, journey_id=row.id, phase=SESSION, source_id=source.id)
     session.add(entry)
     session.flush()

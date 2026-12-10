@@ -11,10 +11,11 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Base, Export
+from atlas.db.models import Base, Export, Journey, JourneyEntry
 from atlas.db.session import user_session
 from atlas.export import archive, profiles, restore
 from atlas.export.errors import Refused
+from atlas.journeys import library as journeys
 from atlas.providers.base import Providers
 from tests.conftest import make_user, run_pipeline
 from tests.export_support import blobs_of, fill_every_table
@@ -50,7 +51,9 @@ def test_a_profile_holds_its_kinds_of_concept_with_no_quotes_and_no_people(
     document, markdown, everything = curated(db, tmp_path, "inner_workings")
 
     assert names(document) == {"dread", "I will be found out", "going quiet"}
-    assert document["options"] == {"include_quotes": False, "include_people": False}
+    assert document["options"] == {
+        "include_quotes": False, "include_people": False, "include_journeys": False,
+    }  # fmt: skip
     assert all("quotes" not in concept for concept in document["concepts"])
     # No quote and nobody else, anywhere in the file.
     assert b"Dana" not in everything
@@ -82,7 +85,9 @@ def test_the_whole_map_leaves_out_people_and_what_names_them(
     # The person is gone, and so is the event that carries her name.
     assert names(document) == {"dread", "I will be found out", "going quiet"}
     assert b"Dana" not in everything and "Me" not in names(document)
-    assert document["left_out"] == {"people": 1, "concepts_naming_people": 1}
+    assert document["left_out"] == {
+        "people": 1, "concepts_naming_people": 1, "from_journeys": 0,
+    }  # fmt: skip
 
 
 def test_people_are_in_it_only_when_the_owner_chooses(
@@ -93,7 +98,7 @@ def test_people_are_in_it_only_when_the_owner_chooses(
     assert {"Dana", "Review with Dana, January 2026"} <= names(document)
     # The owner's own node is not a concept of theirs.
     assert "Me" not in names(document)
-    assert document["left_out"] == {}
+    assert document["left_out"] == {"from_journeys": 0}
     assert "With other people." in markdown
     # A profile that has no people in it does not gain them.
     inner, _, _ = curated(db, tmp_path, "inner_workings", include_people=True)
@@ -141,8 +146,62 @@ def test_a_curated_export_reads_only_the_atlas() -> None:
         if isinstance(value, type) and issubclass(value, Base) and hasattr(value, "__tablename__")
     }
     assert read == profiles.READS == {
-        "nodes", "node_aliases", "edges", "evidence", "statements", "life_areas",
+        "nodes", "node_aliases", "edges", "evidence", "statements", "life_areas", "sources",
     }  # fmt: skip
+    assert profiles.JOURNEY_MARK == journeys.MARK
+
+
+def test_what_is_known_only_from_a_journey_is_left_out_by_default(
+    db: Session, user_id: uuid.UUID, tmp_path: Path
+) -> None:
+    """Plan v2 section 9.8: "Journey records are left out of every curated export by
+    default." The journey tables are never read; what the atlas learned from the notes
+    around one is left out too, unless something else also says it."""
+    builder = Builder(db, user_id)
+    first = build_first_session(builder)
+    journey = Journey(user_id=user_id, title="An invented weekend", checklist=[])
+    db.add(journey)
+    db.flush()
+    note = builder.source("Journey note", first.source.occurred_at)
+    journeys.mark(note.source)
+    db.add(
+        JourneyEntry(
+            user_id=user_id, journey_id=journey.id, phase="integration", source_id=note.source.id
+        )
+    )
+    said = note.say("self", "An invented line about the sea opening up.")
+    only = note.node("feeling", "awe at the sea")
+    note.link(said, only)
+    # Something an ordinary session also says: it stays, without the journey's quote.
+    shared = note.node("feeling", "an invented shared feeling")
+    note.link(said, shared)
+    elsewhere = first.say("self", "An invented line said in an ordinary session.")
+    first.link(elsewhere, shared)
+    db.flush()
+
+    for include_quotes in (False, True):
+        document, markdown, everything = curated(
+            db, tmp_path, "whole_map", include_quotes=include_quotes, include_people=True
+        )
+        assert "awe at the sea" not in names(document)
+        assert "an invented shared feeling" in names(document)
+        text = everything.decode()
+        assert "sea opening up" not in text and "An invented weekend" not in text
+        assert document["left_out"]["from_journeys"] == 1
+        assert "Nothing known only from a journey." in markdown
+    assert "An invented line said in an ordinary session." in text
+
+    # Removing the journey's own record does not let its notes into an export.
+    db.delete(journey)
+    db.flush()
+    document, _, _ = curated(db, tmp_path, "whole_map", include_quotes=True)
+    assert "awe at the sea" not in names(document)
+
+    # Only by the owner's choice.
+    chosen, _, everything = curated(
+        db, tmp_path, "whole_map", include_quotes=True, include_journeys=True
+    )
+    assert "awe at the sea" in names(chosen) and "sea opening up" in everything.decode()
 
 
 def test_nothing_else_in_the_space_is_in_a_curated_export(
@@ -209,7 +268,9 @@ def test_a_curated_export_is_asked_for_written_and_logged(
     opened = zipfile.ZipFile(io.BytesIO(blobs_of(providers).objects[key][0]))
     manifest = json.loads(opened.read(archive.MANIFEST))
     assert (manifest["kind"], manifest["profile"]) == ("curated", "values_needs_traits")
-    assert manifest["options"] == {"include_quotes": True, "include_people": False}
+    assert manifest["options"] == {
+        "include_quotes": True, "include_people": False, "include_journeys": False,
+    }  # fmt: skip
 
     # Every export is logged, with what it was and what was chosen. Counts only.
     with user_session(account[0]) as session:

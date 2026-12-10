@@ -186,6 +186,9 @@ def test_a_note_before_and_after_is_a_source_of_kind_note(
     with user_session(account[0]) as session:
         kinds = session.scalars(select(Source.kind)).all()
         assert kinds == ["note", "note"]
+        # Each says on itself that it came from a journey (a curated export reads this).
+        marks = session.scalars(select(Source.metadata_)).all()
+        assert all(library.is_marked(mark) for mark in marks)
     # The owner marks one to bring to therapy; the list says how many.
     flagged = signed_in.patch(
         f"{API}/journeys/{journey}/entries/{after['id']}", json={"for_therapy": True}
