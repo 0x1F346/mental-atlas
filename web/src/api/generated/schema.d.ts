@@ -1690,6 +1690,23 @@ export interface paths {
         patch: operations["edit_flag_api_v1_therapy_flags__flag_id__patch"];
         trace?: never;
     };
+    "/api/v1/timeline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Timeline */
+        get: operations["get_timeline_api_v1_timeline_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/topics": {
         parameters: {
             query?: never;
@@ -4985,6 +5002,50 @@ export interface components {
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
+        };
+        /** TimelineEntry */
+        TimelineEntry: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Date Only */
+            date_only: boolean;
+            /** Detail */
+            detail: string;
+            /** Ends At */
+            ends_at: string | null;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended";
+            /** Planned */
+            planned: boolean;
+            /** Ref Id */
+            ref_id: string | null;
+            /** Sub Kind */
+            sub_kind: string | null;
+            /** Title */
+            title: string;
+        };
+        /** TimelineOut */
+        TimelineOut: {
+            /** Entries */
+            entries: components["schemas"]["TimelineEntry"][];
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
         };
         /** TodayOut */
         TodayOut: {
@@ -8927,6 +8988,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_timeline_api_v1_timeline_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+                until?: string | null;
+                kinds?: ("source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended")[] | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TimelineOut"];
+                };
             };
             /** @description Client Error */
             "4XX": {
