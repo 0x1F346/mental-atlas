@@ -110,11 +110,14 @@ def due_at(day_start: datetime.datetime, time: str) -> datetime.datetime:
     return day_start + datetime.timedelta(hours=int(hours), minutes=int(minutes))
 
 
-def for_day(session: Session, day_start: datetime.datetime) -> Day:
+def for_day(
+    session: Session, day_start: datetime.datetime, day: datetime.date | None = None
+) -> Day:
     """What is due on one day of the owner's, in order of time. `day_start` is the
-    owner's own midnight, with its zone: the day and its weekday are read from it."""
+    owner's own midnight and `day` its date on their calendar; without `day`, the
+    date is read from `day_start` in the zone it was given with."""
     start = _aware(day_start)
-    day = start.date()
+    day = day or start.date()
     rows = list(
         session.execute(
             select(Regimen, Substance)
@@ -157,6 +160,8 @@ def for_day(session: Session, day_start: datetime.datetime) -> Day:
     return Day(day=day, slots=slots, as_needed=as_needed)
 
 
-def anything_open(session: Session, day_start: datetime.datetime) -> bool:
+def anything_open(
+    session: Session, day_start: datetime.datetime, day: datetime.date | None = None
+) -> bool:
     """Whether a scheduled dose of the day has nothing logged yet."""
-    return any(slot.intake is None for slot in for_day(session, day_start).slots)
+    return any(slot.intake is None for slot in for_day(session, day_start, day).slots)

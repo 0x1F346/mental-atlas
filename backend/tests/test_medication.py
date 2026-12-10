@@ -306,6 +306,44 @@ def test_nothing_about_a_day_says_missed_or_counts(signed_in: TestClient) -> Non
     }  # fmt: skip
 
 
+def test_the_day_can_be_named_beside_its_midnight(signed_in: TestClient) -> None:
+    """A browser sends its midnight in UTC; the date on the owner's calendar says
+    which day of the week it is."""
+    _regimen(
+        signed_in,
+        _substance(signed_in)["id"],
+        schedule={"kind": "weekly", "times": ["08:00"], "weekdays": [0]},
+    )
+    got = signed_in.get(
+        f"{API}/intake/today", params={"day_start": "2027-02-28T23:00:00Z", "day": "2027-03-01"}
+    ).json()
+    assert got["day"] == "2027-03-01" and len(got["slots"]) == 1
+    assert got["slots"][0]["due_at"].startswith("2027-03-01T07:00:00")
+
+
+def test_home_has_a_card_while_a_dose_of_today_has_nothing_logged(
+    signed_in: TestClient,
+) -> None:
+    params = {"day_start": "2027-02-28T23:00:00Z", "today": "2027-03-01"}
+
+    def cards() -> list[dict[str, object]]:
+        found: list[dict[str, object]] = signed_in.get(f"{API}/home", params=params).json()["cards"]
+        return [card for card in found if card["href"] == "/medication"]
+
+    assert cards() == []
+    _regimen(signed_in, _substance(signed_in)["id"], schedule={"kind": "daily", "times": ["08:00"]})
+    (card,) = cards()
+    assert (card["title"], card["detail"]) == ("Medication", "For today")
+    slot = signed_in.get(
+        f"{API}/intake/today", params={"day_start": params["day_start"], "day": params["today"]}
+    ).json()["slots"][0]
+    signed_in.post(
+        f"{API}/intake",
+        json={"regimen_id": slot["regimen_id"], "due_at": slot["due_at"], "outcome": "skipped"},
+    )
+    assert cards() == []
+
+
 # --- Labs ---------------------------------------------------------------------
 
 

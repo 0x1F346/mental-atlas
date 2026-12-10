@@ -1,0 +1,239 @@
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { afterEach, expect, test, vi } from 'vitest'
+
+import { dayStart, periodLine, scheduleLine, shiftDay, toDay } from './labels'
+import MedicationPage from './MedicationPage'
+
+afterEach(async () => {
+  // Unmount first, and let a request already on its way finish against the stub:
+  // nothing may reach the real network.
+  cleanup()
+  await new Promise((done) => setTimeout(done, 0))
+  vi.unstubAllGlobals()
+})
+
+const TODAY = toDay(new Date())
+
+const SUBSTANCE = { id: 'sub1', name: 'Inventol', kind: 'medication', form: '', notes: '' }
+
+function regimen(id: string, more: object = {}) {
+  return {
+    id,
+    substance_id: 'sub1',
+    substance_name: 'Inventol',
+    substance_kind: 'medication',
+    dose_text: 'one tablet',
+    schedule: { kind: 'daily', times: ['08:00'], weekdays: [] },
+    started_on: '2027-02-01',
+    ended_on: null,
+    reason_text: '',
+    prescriber: '',
+    ...more,
+  }
+}
+
+function slot(time: string, intake: object | null = null) {
+  return { regimen_id: 'r1', substance_name: 'Inventol', dose_text: 'one tablet', time, due_at: `2027-03-01T${time}:00Z`, intake }
+}
+
+interface Sent {
+  method: string
+  path: string
+  query: URLSearchParams
+  body: unknown
+}
+
+interface Stub {
+  substances?: unknown[]
+  regimens?: unknown[]
+  labs?: unknown[]
+  slots?: unknown[]
+  asNeeded?: unknown[]
+}
+
+/** Answer the page's lists, and keep every request. */
+function stub({ substances = [SUBSTANCE], regimens = [], labs = [], slots = [], asNeeded = [] }: Stub = {}) {
+  const sent: Sent[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const url = new URL(request.url)
+      const path = url.pathname.replace('/api/v1', '')
+      const json = { 'content-type': 'application/json' }
+      const body = request.method === 'GET' || request.method === 'DELETE' ? null : await request.json()
+      sent.push({ method: request.method, path, query: url.searchParams, body })
+      if (request.method === 'DELETE') return new Response(null, { status: 204 })
+      if (request.method !== 'GET') {
+        const made = path === '/substances' ? { ...SUBSTANCE, id: 'sub-new' } : path === '/labs' ? { id: 'lab-new', upload: null } : { id: 'new' }
+        return new Response(JSON.stringify(made), { status: request.method === 'POST' ? 201 : 200, headers: json })
+      }
+      const answer =
+        path === '/substances'
+          ? { substances }
+          : path === '/regimens'
+            ? { regimens }
+            : path === '/labs'
+              ? { results: labs }
+              : { day: url.searchParams.get('day'), slots, as_needed: asNeeded }
+      return new Response(JSON.stringify(answer), { status: 200, headers: json })
+    }),
+  )
+  return sent
+}
+
+const changes = (sent: Sent[]) => sent.filter((request) => request.method !== 'GET')
+
+test('a schedule and a period are worded plainly', () => {
+  expect(scheduleLine({ kind: 'daily', times: ['08:00', '21:30'], weekdays: [] })).toBe('Every day at 08:00 and 21:30')
+  expect(scheduleLine({ kind: 'weekly', times: ['09:00'], weekdays: [0, 3] })).toBe('Monday and Thursday at 09:00')
+  expect(scheduleLine({ kind: 'as_needed', times: [], weekdays: [] })).toBe('As needed')
+  expect(periodLine({ started_on: '2027-02-01', ended_on: null })).toMatch(/^Since .*1/)
+  expect(periodLine({ started_on: '2027-02-01', ended_on: '2027-02-20' })).toMatch(/ to .*20/)
+})
+
+test('a day is this device’s own, and can be stepped', () => {
+  expect(shiftDay('2027-03-01', -1)).toBe('2027-02-28')
+  expect(shiftDay('2027-12-31', 1)).toBe('2028-01-01')
+  expect(new Date(dayStart('2027-03-01')).getHours()).toBe(0)
+  expect(toDay(new Date(dayStart('2027-03-01')))).toBe('2027-03-01')
+})
+
+test('today lists what is due, and a tap logs it', async () => {
+  const sent = stub({ slots: [slot('08:00'), slot('21:30', { id: 'i1', regimen_id: 'r1', outcome: 'skipped', at: '2027-03-01T21:40:00Z', due_at: null, note: '' })] })
+  render(<MedicationPage />)
+  const morning = await screen.findByRole('group', { name: 'Inventol at 08:00' })
+  expect(sent.find((request) => request.path === '/intake/today')?.query.get('day')).toBe(TODAY)
+  expect(within(morning).getByRole('button', { name: 'Taken' })).toHaveAttribute('aria-pressed', 'false')
+  const evening = screen.getByRole('group', { name: 'Inventol at 21:30' })
+  expect(within(evening).getByRole('button', { name: 'Skipped' })).toHaveAttribute('aria-pressed', 'true')
+
+  fireEvent.click(within(morning).getByRole('button', { name: 'Taken' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({
+    method: 'POST',
+    path: '/intake',
+    body: { regimen_id: 'r1', outcome: 'taken', due_at: '2027-03-01T08:00:00Z' },
+  })
+
+  // Pressing what is already chosen takes it back.
+  fireEvent.click(within(screen.getByRole('group', { name: 'Inventol at 21:30' })).getByRole('button', { name: 'Skipped' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(2))
+  expect(changes(sent)[1]).toMatchObject({ method: 'DELETE', path: '/intake/i1' })
+})
+
+test('a dose with nothing logged says nothing about being missed', async () => {
+  stub({ slots: [slot('08:00')] })
+  const { container } = render(<MedicationPage />)
+  await screen.findByRole('group', { name: 'Inventol at 08:00' })
+  expect(container.textContent).not.toMatch(/missed|overdue|forgot|streak|in a row|%/i)
+})
+
+test('an earlier day can be opened and filled in', async () => {
+  const sent = stub({ slots: [slot('08:00')] })
+  render(<MedicationPage />)
+  await screen.findByRole('heading', { name: 'Today' })
+  fireEvent.click(screen.getByRole('button', { name: 'Day before' }))
+  await waitFor(() => expect(screen.queryByRole('heading', { name: 'Today' })).not.toBeInTheDocument())
+  const asked = sent.filter((request) => request.path === '/intake/today').map((request) => request.query.get('day'))
+  expect(asked).toContain(shiftDay(TODAY, -1))
+  fireEvent.click(screen.getByRole('button', { name: 'Today' }))
+  await screen.findByRole('heading', { name: 'Today' })
+})
+
+test('something taken as needed is logged with one tap', async () => {
+  const sent = stub({ asNeeded: [{ regimen_id: 'r2', substance_name: 'Calmex', dose_text: 'one, when needed', intakes: [] }] })
+  render(<MedicationPage />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Took it now' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]?.body).toMatchObject({ regimen_id: 'r2', outcome: 'taken' })
+  expect((changes(sent)[0]?.body as { due_at?: string }).due_at).toBeUndefined()
+})
+
+test('adding something new makes the substance and its regimen, with the dose as typed', async () => {
+  const sent = stub({ substances: [] })
+  render(<MedicationPage />)
+  const form = await screen.findByRole('form', { name: 'Add something you take' })
+  fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Newol' } })
+  fireEvent.change(within(form).getByLabelText('Kind'), { target: { value: 'supplement' } })
+  fireEvent.change(within(form).getByLabelText('Dose, in your own words'), { target: { value: ' ½ tablet ' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Add a time' }))
+  fireEvent.change(within(form).getByLabelText('Time 2'), { target: { value: '21:30' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Add to the list' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(2))
+  expect(changes(sent)[0]).toMatchObject({ path: '/substances', body: { name: 'Newol', kind: 'supplement' } })
+  expect(changes(sent)[1]).toMatchObject({
+    path: '/regimens',
+    body: { substance_id: 'sub-new', dose_text: ' ½ tablet ', schedule: { kind: 'daily', times: ['08:00', '21:30'] }, started_on: TODAY },
+  })
+})
+
+test('a name already on the list is used again, and weekly needs a day', async () => {
+  const sent = stub()
+  render(<MedicationPage />)
+  const form = await screen.findByRole('form', { name: 'Add something you take' })
+  fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'inventol' } })
+  expect(within(form).queryByLabelText('Kind')).not.toBeInTheDocument()
+  fireEvent.change(within(form).getByLabelText('Dose, in your own words'), { target: { value: 'two' } })
+  fireEvent.change(within(form).getByLabelText('How often'), { target: { value: 'weekly' } })
+  expect(within(form).getByRole('button', { name: 'Add to the list' })).toBeDisabled()
+  fireEvent.click(within(form).getByLabelText('Thursday'))
+  fireEvent.click(within(form).getByRole('button', { name: 'Add to the list' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({
+    path: '/regimens',
+    body: { substance_id: 'sub1', schedule: { kind: 'weekly', weekdays: [3] } },
+  })
+})
+
+test('a change of dose replaces the regimen, and ending one keeps it', async () => {
+  const sent = stub({ regimens: [regimen('r1'), regimen('r0', { dose_text: 'half a tablet', ended_on: '2027-01-31', started_on: '2027-01-01' })] })
+  render(<MedicationPage />)
+  const running = await screen.findByRole('list', { name: 'What you take now' })
+  expect(within(running).getAllByRole('listitem')).toHaveLength(1)
+  expect(screen.getByText('Earlier (1)')).toBeInTheDocument()
+
+  fireEvent.click(within(running).getByRole('button', { name: 'Change the dose' }))
+  const change = screen.getByRole('form', { name: 'Change the dose of Inventol' })
+  fireEvent.change(within(change).getByLabelText('New dose, in your own words'), { target: { value: 'two tablets' } })
+  fireEvent.click(within(change).getByRole('button', { name: 'Save the change' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/regimens', body: { dose_text: 'two tablets', replaces: 'r1', started_on: TODAY } })
+
+  fireEvent.click(within(await screen.findByRole('list', { name: 'What you take now' })).getByRole('button', { name: 'End' }))
+  fireEvent.click(within(screen.getByRole('form', { name: 'End Inventol' })).getByRole('button', { name: 'End it' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(2))
+  expect(changes(sent)[1]).toMatchObject({ method: 'PATCH', path: '/regimens/r1', body: { ended_on: TODAY } })
+})
+
+test('removing a regimen asks first', async () => {
+  const sent = stub({ regimens: [regimen('r1')] })
+  const confirm = vi.fn(() => false)
+  vi.stubGlobal('confirm', confirm)
+  render(<MedicationPage />)
+  const running = await screen.findByRole('list', { name: 'What you take now' })
+  fireEvent.click(within(running).getByRole('button', { name: 'Remove' }))
+  expect(confirm).toHaveBeenCalledOnce()
+  expect(changes(sent)).toHaveLength(0)
+  confirm.mockReturnValue(true)
+  fireEvent.click(within(running).getByRole('button', { name: 'Remove' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({ method: 'DELETE', path: '/regimens/r1' })
+})
+
+test('a lab result is shown as typed and one can be added', async () => {
+  const sent = stub({
+    labs: [{ id: 'l1', at: '2027-02-05T09:00:00Z', name: 'Invented level', value: '4,2', unit: 'u/l', range_text: '3 to 5', file_url: 'https://files.example/l1', file_mime: 'application/pdf' }],
+  })
+  render(<MedicationPage />)
+  const results = await screen.findByRole('list', { name: 'Lab results' })
+  expect(results).toHaveTextContent('Invented level')
+  expect(results).toHaveTextContent('4,2 u/l')
+  expect(results).toHaveTextContent('Range as printed: 3 to 5')
+  expect(within(results).getByRole('link', { name: 'Open the file' })).toHaveAttribute('href', 'https://files.example/l1')
+  const form = screen.getByRole('form', { name: 'Add a lab result' })
+  fireEvent.change(within(form).getByLabelText('What was measured'), { target: { value: 'Another level' } })
+  fireEvent.change(within(form).getByLabelText('Value'), { target: { value: '<0.5' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Keep this result' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({ path: '/labs', body: { name: 'Another level', value: '<0.5', content_type: null } })
+})

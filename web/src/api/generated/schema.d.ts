@@ -544,8 +544,9 @@ export interface paths {
         };
         /**
          * Get Today
-         * @description What is due on one day. `day_start` is the owner's own midnight with its zone
-         *     offset; any day can be asked for. Without it, today in UTC.
+         * @description What is due on one day; any day can be asked for. `day_start` is the owner's own
+         *     midnight and `day` its date on their calendar. Without `day` the date is read from
+         *     `day_start` in the zone it was given with; without either, today in UTC.
          */
         get: operations["get_today_api_v1_intake_today_get"];
         put?: never;
@@ -5839,6 +5840,7 @@ export interface operations {
         parameters: {
             query?: {
                 day_start?: string | null;
+                day?: string | null;
             };
             header?: never;
             path?: never;

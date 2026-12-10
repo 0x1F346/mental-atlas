@@ -3939,6 +3939,78 @@ a.cited-chip:focus-visible {
   color: var(--text-3);
 }
 
+/* --- Medication (M21) -------------------------------------------------------- */
+
+.med-days {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin: 0.5rem 0;
+}
+
+.med-what {
+  font-family: var(--serif);
+  font-size: 1.15rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.med-time {
+  font-family: var(--sans, inherit);
+  font-size: 0.95rem;
+  color: var(--text-3);
+  margin-right: 0.35rem;
+}
+
+.med-dose {
+  color: var(--text-2);
+}
+
+.med-outcomes {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.med-outcome {
+  min-height: 2.75rem;
+  min-width: 5.25rem;
+}
+
+.med-outcome.pressed {
+  font-weight: 600;
+}
+
+.med-logged {
+  margin: 0 0 0.5rem;
+  padding: 0;
+  list-style: none;
+  color: var(--text-2);
+}
+
+.med-add {
+  max-width: 32rem;
+  margin: 0.75rem 0 1rem;
+}
+
+.med-add input[type='text'],
+.med-add select {
+  width: 100%;
+}
+
+.med-weekdays,
+.med-times {
+  display: grid;
+  gap: 0.4rem;
+  border: 1px solid var(--line-2);
+  border-radius: var(--radius-sm);
+  padding: 0.6rem 0.8rem;
+}
+
+.med-weekdays .check {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* --- The recording and what was drawn from a transcript (M20-T2) ------------ */
 
 .player {

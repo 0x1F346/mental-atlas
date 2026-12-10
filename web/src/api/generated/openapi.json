@@ -9860,7 +9860,7 @@
     },
     "/api/v1/intake/today": {
       "get": {
-        "description": "What is due on one day. `day_start` is the owner's own midnight with its zone\noffset; any day can be asked for. Without it, today in UTC.",
+        "description": "What is due on one day; any day can be asked for. `day_start` is the owner's own\nmidnight and `day` its date on their calendar. Without `day` the date is read from\n`day_start` in the zone it was given with; without either, today in UTC.",
         "operationId": "get_today_api_v1_intake_today_get",
         "parameters": [
           {
@@ -9878,6 +9878,23 @@
                 }
               ],
               "title": "Day Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
             }
           }
         ],

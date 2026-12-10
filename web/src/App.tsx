@@ -14,6 +14,7 @@ import JournalPage from './journal/JournalPage'
 import Ljos from './ljos/Ljos'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
+import MedicationPage from './medication/MedicationPage'
 import PlanPage from './plan/PlanPage'
 import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
@@ -34,6 +35,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
       { to: '/check-in', label: 'Check-in' },
       { to: '/journal', label: 'Journal' },
       { to: '/therapy', label: 'Therapy' },
+      { to: '/medication', label: 'Medication' },
       { to: '/sources', label: 'Sources' },
       { to: '/review', label: 'Review' },
     ],
@@ -125,6 +127,7 @@ export default function App() {
             <Route path="/journal/:entryId" element={<EntryPage />} />
             <Route path="/plan" element={<PlanPage />} />
             <Route path="/therapy" element={<TherapyPage />} />
+            <Route path="/medication" element={<MedicationPage />} />
             <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

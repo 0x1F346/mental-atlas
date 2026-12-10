@@ -327,15 +327,18 @@ def utc_midnight() -> datetime.datetime:
 
 
 @router.get("/intake/today")
-def get_today(db: DbDep, day_start: AwareDatetime | None = None) -> TodayOut:
-    """What is due on one day. `day_start` is the owner's own midnight with its zone
-    offset; any day can be asked for. Without it, today in UTC."""
+def get_today(
+    db: DbDep, day_start: AwareDatetime | None = None, day: datetime.date | None = None
+) -> TodayOut:
+    """What is due on one day; any day can be asked for. `day_start` is the owner's own
+    midnight and `day` its date on their calendar. Without `day` the date is read from
+    `day_start` in the zone it was given with; without either, today in UTC."""
     try:
-        day = intake.for_day(db, day_start or utc_midnight())
+        found = intake.for_day(db, day_start or utc_midnight(), day)
     except MedicationError as error:
         raise _refused(error) from error
     return TodayOut(
-        day=day.day,
+        day=found.day,
         slots=[
             SlotOut(
                 regimen_id=slot.regimen.id,
@@ -345,7 +348,7 @@ def get_today(db: DbDep, day_start: AwareDatetime | None = None) -> TodayOut:
                 due_at=slot.due_at,
                 intake=_intake_out(slot.intake) if slot.intake is not None else None,
             )
-            for slot in day.slots
+            for slot in found.slots
         ],
         as_needed=[
             AsNeededOut(
@@ -354,7 +357,7 @@ def get_today(db: DbDep, day_start: AwareDatetime | None = None) -> TodayOut:
                 dose_text=entry.regimen.dose_text,
                 intakes=[_intake_out(row) for row in entry.intakes],
             )
-            for entry in day.as_needed
+            for entry in found.as_needed
         ],
     )
 

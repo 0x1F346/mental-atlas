@@ -1,7 +1,8 @@
 """Everything the home page needs in one document (plan v2 sections 7 and 9.1).
 
 For now: Ljós's state, how brightly he glows, the check-in card and what is due for
-therapy (an appointment within a week, homework with a date in the next three days).
+therapy (an appointment within a week, homework with a date in the next three days)
+and for medication (one card while a dose of today has nothing logged).
 His glow shows what he knows, as the share of the owner's life areas that hold at
 least one concept. It never measures how the owner is doing or how often they visit
 (rule 17), and a card never says that something is late. The card for what the atlas
@@ -19,6 +20,7 @@ from atlas.api.deps import DbDep
 from atlas.api.routes.conversations import GreetingOut, greeting_out
 from atlas.db.models import CheckIn, CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
+from atlas.medication import intake
 from atlas.signals import check_ins
 from atlas.therapy import appointments, homework
 
@@ -103,6 +105,18 @@ def due_cards(db: DbDep, now: datetime.datetime, today: datetime.date | None) ->
     return cards
 
 
+def medication_cards(
+    db: DbDep, day_start: datetime.datetime | None, today: datetime.date | None
+) -> list[HomeCard]:
+    """One card while a dose scheduled for today has nothing logged. It names nothing
+    and counts nothing; an earlier day is never brought up."""
+    if day_start is None or day_start.tzinfo is None:
+        return []
+    if not intake.anything_open(db, day_start, today):
+        return []
+    return [HomeCard(kind="due", title="Medication", detail="For today", href="/medication")]
+
+
 @router.get("/home")
 def get_home(
     db: DbDep, day_start: datetime.datetime | None = None, today: datetime.date | None = None
@@ -123,5 +137,6 @@ def get_home(
         cards=[
             *([] if checked_in_since(db, day_start) else [CHECK_IN_CARD]),
             *(due_cards(db, now, today) if now is not None else []),
+            *medication_cards(db, day_start, today),
         ],
     )
