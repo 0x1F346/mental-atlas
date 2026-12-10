@@ -583,6 +583,57 @@ class LabResult(Row):
     file_mime: Mapped[str | None]
 
 
+# --- Practices (M24) -----------------------------------------------------------
+
+
+class Practice(Row):
+    """Something the owner can do: a built-in script, a link to an app of their own,
+    or a script generated from their atlas (plan v2 section 9.7). A generated one is
+    a draft until the owner has read it and said it may be used."""
+
+    __tablename__ = "practices"
+
+    # meditation, breathwork, guided or other.
+    kind: Mapped[str]
+    # Content for a link or a generated practice: never logged.
+    title: Mapped[str]
+    # built_in, generated or link.
+    origin: Mapped[str]
+    # Which built-in script this row stands for.
+    built_in_key: Mapped[str | None]
+    # Content for a generated practice: never logged.
+    script: Mapped[str] = mapped_column(default="", server_default="")
+    # For audio, which arrives with M31.
+    audio_key: Mapped[str | None]
+    url: Mapped[str | None]
+    minutes: Mapped[int | None]
+    # The run that wrote a generated script.
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+    # draft (generated, not yet read by the owner) or ready.
+    status: Mapped[str] = mapped_column(default="ready", server_default="ready")
+    reviewed_at: Mapped[datetime.datetime | None]
+    # For a generated practice: the ids of the atlas items it was written around.
+    cited: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # A Behaviour of kind coping_tool in the atlas that the owner linked this to.
+    coping_tool_id: Mapped[uuid.UUID | None] = mapped_column(_fk("nodes.id", "SET NULL"))
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class PracticeSession(Row):
+    """One time the owner did a practice. Started and ended by the owner's own taps;
+    never inferred and never written by a model (rule 15). The note is not here: it is
+    a source of kind `note`, and this row points at it."""
+
+    __tablename__ = "practice_sessions"
+
+    practice_id: Mapped[uuid.UUID] = mapped_column(_fk("practices.id"))
+    started_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+    ended_at: Mapped[datetime.datetime | None]
+    before_check_in_id: Mapped[uuid.UUID | None] = mapped_column(_fk("check_ins.id", "SET NULL"))
+    after_check_in_id: Mapped[uuid.UUID | None] = mapped_column(_fk("check_ins.id", "SET NULL"))
+    note_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+
+
 # --- The owner's calendar, read-only (M23) -------------------------------------
 
 

@@ -1192,6 +1192,25 @@
         "title": "ConversationStart",
         "type": "object"
       },
+      "CopingTool": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CopingTool",
+        "type": "object"
+      },
       "DeleteEverythingIn": {
         "properties": {
           "password": {
@@ -2722,6 +2741,19 @@
           "target_id"
         ],
         "title": "FlagPut",
+        "type": "object"
+      },
+      "Generating": {
+        "properties": {
+          "generating": {
+            "title": "Generating",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "generating"
+        ],
+        "title": "Generating",
         "type": "object"
       },
       "GreetingOut": {
@@ -5124,6 +5156,302 @@
         "title": "PointOut",
         "type": "object"
       },
+      "PracticeCreate": {
+        "description": "A practice that lives in an app or on a page of the owner's own.",
+        "properties": {
+          "kind": {
+            "default": "other",
+            "enum": [
+              "meditation",
+              "breathwork",
+              "guided",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 240.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "title": {
+            "maxLength": 120,
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2000,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url"
+        ],
+        "title": "PracticeCreate",
+        "type": "object"
+      },
+      "PracticeEdit": {
+        "properties": {
+          "coping_tool_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coping Tool Id"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "meditation",
+                  "breathwork",
+                  "guided",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "maximum": 240.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "reviewed": {
+            "anyOf": [
+              {
+                "const": true,
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "maxLength": 12000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "title": "PracticeEdit",
+        "type": "object"
+      },
+      "PracticeList": {
+        "properties": {
+          "coping_tools": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CopingTool"
+            },
+            "title": "Coping Tools",
+            "type": "array"
+          },
+          "generating": {
+            "default": false,
+            "title": "Generating",
+            "type": "boolean"
+          },
+          "last_generation": {
+            "anyOf": [
+              {
+                "enum": [
+                  "written",
+                  "refused",
+                  "nothing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Generation"
+          },
+          "practices": {
+            "items": {
+              "$ref": "#/components/schemas/PracticeOut"
+            },
+            "title": "Practices",
+            "type": "array"
+          }
+        },
+        "required": [
+          "practices"
+        ],
+        "title": "PracticeList",
+        "type": "object"
+      },
+      "PracticeOut": {
+        "properties": {
+          "coping_tool_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coping Tool Id"
+          },
+          "coping_tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coping Tool Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "meditation",
+              "breathwork",
+              "guided",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minutes"
+          },
+          "origin": {
+            "enum": [
+              "built_in",
+              "generated",
+              "link"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "script": {
+            "title": "Script",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "written_around": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Written Around",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "origin",
+          "script",
+          "url",
+          "minutes",
+          "status",
+          "coping_tool_id"
+        ],
+        "title": "PracticeOut",
+        "type": "object"
+      },
       "ProfileOut": {
         "properties": {
           "about": {
@@ -7166,6 +7494,173 @@
         "title": "SeriesOut",
         "type": "object"
       },
+      "SessionCreate": {
+        "properties": {
+          "before_check_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Check In Id"
+          },
+          "practice_id": {
+            "format": "uuid",
+            "title": "Practice Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "practice_id"
+        ],
+        "title": "SessionCreate",
+        "type": "object"
+      },
+      "SessionEdit": {
+        "properties": {
+          "after_check_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Check In Id"
+          },
+          "before_check_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Check In Id"
+          },
+          "end": {
+            "default": false,
+            "title": "End",
+            "type": "boolean"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "SessionEdit",
+        "type": "object"
+      },
+      "SessionList": {
+        "properties": {
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "sessions"
+        ],
+        "title": "SessionList",
+        "type": "object"
+      },
+      "SessionOut": {
+        "properties": {
+          "after_check_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Check In Id"
+          },
+          "before_check_in_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Check In Id"
+          },
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note_source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Source Id"
+          },
+          "practice_id": {
+            "format": "uuid",
+            "title": "Practice Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "practice_id",
+          "started_at",
+          "ended_at",
+          "before_check_in_id",
+          "after_check_in_id",
+          "note_source_id"
+        ],
+        "title": "SessionOut",
+        "type": "object"
+      },
       "SettingsIn": {
         "properties": {
           "review_modes": {
@@ -7713,6 +8208,7 @@
           "archive",
           "chat",
           "check_in",
+          "note",
           "test_data"
         ],
         "title": "SourceKind",
@@ -8623,7 +9119,8 @@
               "regimen_started",
               "regimen_changed",
               "regimen_ended",
-              "calendar"
+              "calendar",
+              "practice_session"
             ],
             "title": "Kind",
             "type": "string"
@@ -12143,6 +12640,418 @@
         ]
       }
     },
+    "/api/v1/practice-sessions": {
+      "get": {
+        "operationId": "list_sessions_api_v1_practice_sessions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "practice_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Practice Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          },
+          {
+            "in": "query",
+            "name": "until",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Until"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Sessions",
+        "tags": [
+          "practices"
+        ]
+      },
+      "post": {
+        "operationId": "start_session_api_v1_practice_sessions_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Start Session",
+        "tags": [
+          "practices"
+        ]
+      }
+    },
+    "/api/v1/practice-sessions/{session_id}": {
+      "delete": {
+        "operationId": "delete_session_api_v1_practice_sessions__session_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Session",
+        "tags": [
+          "practices"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_session_api_v1_practice_sessions__session_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Edit Session",
+        "tags": [
+          "practices"
+        ]
+      }
+    },
+    "/api/v1/practices": {
+      "get": {
+        "description": "The owner's library. The built-in set is put there the first time it is read.",
+        "operationId": "list_practices_api_v1_practices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Practices",
+        "tags": [
+          "practices"
+        ]
+      },
+      "post": {
+        "operationId": "create_practice_api_v1_practices_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Create Practice",
+        "tags": [
+          "practices"
+        ]
+      }
+    },
+    "/api/v1/practices/generate": {
+      "post": {
+        "description": "Ask for one practice to be written from what the atlas has seen lately. It\narrives as a draft, to be read before it can be used.",
+        "operationId": "generate_practice_api_v1_practices_generate_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Generating"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Generate Practice",
+        "tags": [
+          "practices"
+        ]
+      }
+    },
+    "/api/v1/practices/{practice_id}": {
+      "delete": {
+        "operationId": "delete_practice_api_v1_practices__practice_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "practice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Practice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Practice",
+        "tags": [
+          "practices"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_practice_api_v1_practices__practice_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "practice_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Practice Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PracticeEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PracticeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Edit Practice",
+        "tags": [
+          "practices"
+        ]
+      }
+    },
     "/api/v1/regimens": {
       "get": {
         "operationId": "list_regimens_api_v1_regimens_get",
@@ -14649,7 +15558,8 @@
                       "regimen_started",
                       "regimen_changed",
                       "regimen_ended",
-                      "calendar"
+                      "calendar",
+                      "practice_session"
                     ],
                     "type": "string"
                   },

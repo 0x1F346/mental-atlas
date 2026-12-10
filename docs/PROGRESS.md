@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
-- Current task: the unattended night of D-107. M21 (D-108) and M22 (D-109) are merged. M23 Timeline (T1 to T4, D-110) is built on `m23-timeline` and merged into `main` under D-107 once its pull request's checks pass.
-- Next step for Claude Code: M24 Practices, then M25 Journeys (plan v2 section 11), under D-107. Both stay open as pull requests; M25 branches from M24's branch. M26 is not started.
-- Next step for the owner: `make migrate` (to 0039) and restart `make dev` to see M20 to M23; items 133 to 140 (M23); items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: the unattended night of D-107. M21 (D-108), M22 (D-109) and M23 (D-110) are merged. M24 Practices (T1 to T5, D-111) is built on `m24-practices`; its pull request is open for the owner and not merged.
+- Next step for Claude Code: M25 Journeys (plan v2 section 11) on a branch from `m24-practices`, under D-107; its pull request also stays open. M26 is not started.
+- Next step for the owner: review and merge M24's pull request (items 141 to 149); then `make migrate` (to 0039) and restart `make dev` to see M20 to M23; items 133 to 140 (M23); items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -162,6 +162,15 @@ In order. Nothing below has been done unless marked.
 138. Read the new wording, none of which the owner has seen: the page `/atlas/timeline` ("What you recorded and what happened, side by side. Nothing here says that one thing caused another."; the labels in `web/src/timeline/labels.ts`; the calendar section and its failure lines in `web/src/timeline/CalendarFeeds.tsx`).
 139. The timeline shows mood and each body series as separate charts on one time axis, with changes to what you take as dashed lines. It computes nothing across them. Confirm, or say what else should be seen together.
 140. An atlas event appears only when the atlas has a date for it. Say if undated events should be listed somewhere on the page.
+141. M24 was built unattended under D-107 and its pull request is open, not merged. Read D-111, every choice of T1 to T5, then merge it or say what to change. To try it: check out `m24-practices`, `make migrate` (to 0042), restart `make dev`. Claude Code did not touch the development database or the running stack.
+142. Vocabulary version 7 adds the source kind `note`, as approved in D-059. Nothing else in the vocabulary changed. Confirm it was applied as meant: a practice note is a source of its own kind, under its own review setting (Settings lists it).
+143. Read the four built-in practices in `backend/atlas/practices/built_in.py`. Claude Code wrote them; nobody has reviewed them. They tell the owner to do things with breath and attention. Change or remove any; a change in the code rewords the library.
+144. Read the new prompt `backend/atlas/practices/prompts/practice_script_v1.md`. It is a draft and has met no model: every script tonight came from the fake. Before trusting "Write one from my atlas" with live providers, ask for one, read it, and say what is off. With live providers each asking is one small model call.
+145. Read the checks a generated script must pass (D-111, T3; `backend/atlas/practices/generate.py`). They are phrase lists by Claude Code: say what else must never appear in a practice.
+146. Ljós is now given the name of a practice you linked to a coping tool, in a block whose wording is a draft (`backend/atlas/companion/practices.py`, `practices_v1`). The persona file is unchanged. No live model has met the block. Read it; say if he should be held more tightly (for instance refused when he names a practice that is not linked).
+147. The companion's database role may now read `practices` (migration 0042) and nothing of the sessions. Confirm.
+148. Nothing says whether a practice helped, and no reminder exists. Plan 9.7 speaks of "a practice that keeps helping": tonight that is your own judgement when you link it. Say if the check-ins before and after should be shown side by side for you.
+149. Read the new wording on `/practices` and in the player (`web/src/practices/`): the page's opening line, the drafts section, the line about Ljós under "Your practices", the player's buttons.
 
 ## Milestones
 
@@ -216,7 +225,7 @@ Stage F. Body and time. No gate. F and G can swap.
 
 Stage G. Acting on it. No gate.
 
-- [ ] M24 Practices
+- [x] M24 Practices (built unattended under D-107, 2026-12-10; D-111; pull request open, not merged)
 - [ ] M25 Journeys
 - [ ] M26 Experiments
 - [ ] M27 Library
@@ -262,6 +271,16 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M24 Practices (branch `m24-practices`, D-111; built unattended under D-107; pull request open)
+
+- [x] M24-T1: Vocabulary version 7 with the source kind `note` (D-059); `practices` and `practice_sessions` (migration 0040) and their routes.
+- [x] M24-T2: Four built-in practices, links to the owner's own apps, and the page `/practices`.
+- [x] M24-T3: A practice written from what the atlas has seen lately: a new draft prompt, checks in code, and a draft the owner must read before it can be used (migration 0041).
+- [x] M24-T4: The session player: the words, a timer, a check-in before and after, a note. Sessions on the timeline.
+- [x] M24-T5: A practice linked to a coping tool in the atlas, and Ljós given its name beside that tool's handle (migration 0042).
+
+Done when a generated practice is run and its note reaches the atlas. It is a backend test (`test_a_generated_practice_is_run_and_its_note_reaches_the_atlas`) and a browser test (`e2e/practices.spec.ts`).
 
 ### M23 Timeline (branch `m23-timeline`, D-110; built unattended under D-107)
 
@@ -443,6 +462,19 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+
+### M24 Practices (2026-12-10), branch `m24-practices`, built unattended under D-107; pull request open, not merged
+
+- Built, one commit per task, T1 to T5 of plan v2 section 11. Choices in D-111. One vocabulary change, the one approved in D-059 (`note`). One new prompt (a draft for practice scripts) and one new block in Ljós's context (a draft); the persona file is unchanged. No notification. No safety script or threshold changed, no check loosened.
+- T1: vocabulary 7 and the tables. T2: the built-in set, links, the page. T3: a practice written from the atlas, checked in code, a draft until read. T4: the player, and sessions on the timeline. T5: the link to a coping tool, and Ljós.
+- Migrations 0040 to 0042. New tables: `practices`, `practice_sessions`, each with `user_id` and a row-level policy, each in the full export. The companion's role reads `practices` and nothing of the sessions.
+- Done when ("a generated practice is run and its note reaches the atlas"): met with the fake model. In a browser on the scratch stack: a journal entry today, "Write one from my atlas", the draft read and kept, the practice begun and ended, a note written, the note's source processed, the session on the timeline. The backend test follows the note through the pipeline to a statement.
+- Verified: `make verify` in one run before every commit (last: 1343 backend, 288 web). `make e2e` on the scratch stack (33 passed, one new). `make eval-fake`, `make eval-companion-fake`, `make eval-safety-fake` and `make eval-analysis-fake`: every target met. Test and scratch databases only.
+- Not verified: any generated script from a real model; the practice prompt and Ljós's new block against a live model; linking in a browser (backend and component tests only); how the pages look, by eye; migrations 0040 to 0042 on the development database.
+- Live runs: none. No batch call.
+- Not built, with reasons in D-111: audio; reminders; anything that says a practice helped; a stricter check on Ljós naming practices; practices in a curated export.
+- Departures from the plan: columns beside the plan's on `practices`; `audio_key` exists and is never written.
+- For the owner: items 141 to 149 under "Needs the owner".
 
 ### M23 Timeline (2026-12-10), branch `m23-timeline`, built unattended and merged under D-107
 
@@ -739,6 +771,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-10 (M24 Practices; unattended, D-107)
+
+- Done: M23's pull request merged with a merge commit after its checks passed, `main` pulled. M24-T1 to T5 on `m24-practices`, one commit per task, then the records (D-111). The pull request is open and not merged, as D-107 says.
+- Verified by: `make verify` in one full run before each of the five commits (last: 1343 backend, 288 web). `make e2e` on the scratch stack (33 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
+- Live runs: none.
+- Seen: the companion's wording checks did not catch a clinical term in a practice script ("anxiety disorder"); a stricter check was added for scripts only, and the companion's own checks were left as they are.
+- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
+- Next: M25 Journeys, on a branch from `m24-practices`.
+
 ### 2026-12-10 (M23 Timeline; unattended, D-107)
 
 - Done: M22's pull request merged with a merge commit after its checks passed, `main` pulled. M23-T1 to T4 on `m23-timeline`, one commit per task, then the records (D-110).
@@ -824,19 +865,11 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Unfinished: the 16 findings not reached and what is left of the 9 fixed in part. Not verified: see the review's report above.
 - Merged into `main` the same day on the owner's word ("looks great"); not pushed. Next: M16, once the owner allows Stage D and names the archive formats.
 
-### 2026-12-08 (M14 Journal)
-
-- Done: M14-T1 to T5 on the branch `m14-journal`, one commit each (D-099). Not merged; stopped for the owner's review as asked.
-- Verified by: `make verify` before every commit (last: 668 backend, 158 web), `make e2e-scratch` (22 passed). Scratch databases only; the development database and the running dev stack were not touched.
-- Live runs: one, after the owner's word at the end: the page reader's smoke check (a blank image; the adapter works and the reader answered `[no text]`; 366 tokens). Nothing else.
-- Mistakes: T4 was committed with a circular import that stops the worker (found and fixed in T5; see the M14 report). During T2 a second test run was started while `make verify` was running and spoiled it, since both use the `atlas_test` database; the run was repeated clean before the commit. One `make verify` hung for four hours while the session was paused and was stopped and run again.
-- Seen: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in two full runs in a row and once in three shorter runs, then passed (Known issues, now with a likely cause). `checkin.spec.ts` "a check-in from the conversation" failed once in a full browser run on a radio that did not take the click, and passed alone twice and in the next full run.
-- Unfinished: nothing in M14's tasks. Not verified: see the M14 report.
-- Merged into `main` the same day on the owner's word; items 53 to 55 stay open.
-- Next: M15 Curiosity.
-
 ## Known issues
 
+- M24 (open pull request, branch `m24-practices`) adds migrations 0040 to 0042 and vocabulary version 7. Once merged, until `make migrate` is run and `make dev` restarted, `/practices` fails on the dev stack and the worker does not know the source kind `note`.
+- A practice written from the atlas has only ever come from the fake model. The checks on it are phrase lists (D-111, T3): a script can pass them and still be poor, which is why it stays a draft until read.
+- Ljós's `practices_v1` block has met no live model. Nothing but the citation check holds him to linked practices: he could name a built-in practice from his own knowledge of the app, uncited, if a model chose to.
 - M23 (merged into `main` under D-107) adds migration 0039. Until `make migrate` is run and `make dev` restarted, `/atlas/timeline` fails on the dev stack.
 - The real calendar fetcher (`HttpCalendarFetcher`) has never fetched a real address (D-110, T3; item 134). It checks where a name resolves before it connects, and the connection resolves the name again: a name that changes between the two is not caught.
 - A calendar is read only when added or when the owner asks. "Atlas" and "Timeline" are both lit in the navigation on `/atlas/timeline`.

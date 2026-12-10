@@ -4562,3 +4562,51 @@ button.bring-button.flagged {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* Practices (M24) */
+.practice-link {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 24rem;
+  margin-block: 0.5rem;
+}
+
+.practice-script {
+  max-width: 34rem;
+  margin-top: 0.5rem;
+}
+
+.practice-script p {
+  margin: 0 0 0.75rem;
+  line-height: 1.6;
+}
+
+.practice-player {
+  max-width: 38rem;
+  margin-top: 1.5rem;
+}
+
+.practice-timer {
+  margin: 1rem 0;
+}
+
+.practice-clock {
+  font-size: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.practice-steps {
+  margin: 1rem 0 1.5rem;
+  padding-left: 1.4rem;
+  font-size: 1.1rem;
+  line-height: 1.65;
+}
+
+.practice-steps li {
+  margin-bottom: 0.9rem;
+}
+
+.practice-player textarea,
+.practice-draft textarea {
+  width: 100%;
+}
