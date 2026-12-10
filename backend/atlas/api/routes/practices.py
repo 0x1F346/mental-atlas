@@ -48,6 +48,8 @@ class PracticeOut(BaseModel):
     status: PracticeStatus
     # The coping tool in the atlas the owner linked it to, if any.
     coping_tool_id: uuid.UUID | None
+    # Its name, while it is still in the atlas.
+    coping_tool_name: str | None = None
     # For a generated practice: the names of the atlas items it was written around
     # that are still in the atlas.
     written_around: list[str] = []
@@ -56,8 +58,15 @@ class PracticeOut(BaseModel):
 Outcome = Literal["written", "refused", "nothing"]
 
 
+class CopingTool(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class PracticeList(BaseModel):
     practices: list[PracticeOut]
+    # The coping tools in the atlas a practice can be linked to.
+    coping_tools: list[CopingTool] = []
     # A script is being written.
     generating: bool = False
     # What became of the latest asking: a draft was written, a script came and was not
@@ -87,6 +96,8 @@ class PracticeEdit(BaseModel):
     script: str | None = Field(default=None, max_length=library.MAX_SCRIPT_CHARS)
     # The owner has read a generated draft and keeps it.
     reviewed: Literal[True] | None = None
+    # Link it to a coping tool in the atlas; null takes the link away.
+    coping_tool_id: uuid.UUID | None = None
 
     @model_validator(mode="after")
     def something(self) -> "PracticeEdit":
@@ -125,10 +136,14 @@ class SessionEdit(BaseModel):
     note: str | None = Field(default=None, max_length=sessions.MAX_NOTE_CHARS)
 
 
-def practice_out(row: Practice, names: dict[str, str] | None = None) -> PracticeOut:
+def practice_out(
+    row: Practice, names: dict[str, str] | None = None, tools: dict[uuid.UUID, str] | None = None
+) -> PracticeOut:
     around = [names[item] for item in row.cited if item in names] if names else []
+    tool = (tools or {}).get(row.coping_tool_id) if row.coping_tool_id else None
     return PracticeOut(
         written_around=around,
+        coping_tool_name=tool,
         id=row.id,
         kind=row.kind,
         title=row.title,
@@ -162,8 +177,11 @@ def list_practices(auth: AuthDep, db: DbDep) -> PracticeList:
     if any(row.cited for row in rows):
         # Read through the graph store, so a deleted item is not named again.
         names = {str(node.id): node.name for node in load_graph(db).nodes()}
+    tools = library.coping_tools(db)
+    by_id = {node.id: node.name for node in tools}
     return PracticeList(
-        practices=[practice_out(row, names) for row in rows],
+        practices=[practice_out(row, names, by_id) for row in rows],
+        coping_tools=[CopingTool(id=node.id, name=node.name) for node in tools],
         generating=generate.pending(db),
         last_generation=generate.last_outcome(db),
     )
@@ -206,9 +224,11 @@ def edit_practice(practice_id: uuid.UUID, body: PracticeEdit, db: DbDep) -> Prac
             script=body.script,
             reviewed=body.reviewed,
         )
+        if "coping_tool_id" in body.model_fields_set:
+            row = library.link(db, row, body.coping_tool_id)
     except PracticeError as error:
         raise refused(error) from error
-    return practice_out(row)
+    return practice_out(row, tools={node.id: node.name for node in library.coping_tools(db)})
 
 
 @router.delete("/practices/{practice_id}", status_code=204)

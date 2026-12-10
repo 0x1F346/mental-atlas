@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import type { Practice } from '../api/client'
+import type { CopingTool, Practice } from '../api/client'
 import { aboutLine, steps } from './labels'
 import { clock } from './Player'
 import PracticesPage from './PracticesPage'
@@ -41,11 +41,12 @@ interface Stub {
   generating?: boolean
   outcome?: string | null
   practices?: Practice[]
+  tools?: CopingTool[]
   answers?: Record<string, unknown>
 }
 
 /** Answer the page's lists, and keep every request. `answers` gives a body by "METHOD path". */
-function stub({ practices = [], answers = {}, generating = false, outcome = null }: Stub = {}) {
+function stub({ practices = [], tools = [], answers = {}, generating = false, outcome = null }: Stub = {}) {
   const sent: Sent[] = []
   vi.stubGlobal(
     'fetch',
@@ -61,7 +62,7 @@ function stub({ practices = [], answers = {}, generating = false, outcome = null
       if (request.method !== 'GET') return new Response(JSON.stringify({ id: 'new' }), { status: request.method === 'POST' ? 201 : 200, headers: json })
       const answer =
         path === '/practices'
-          ? { practices, generating, last_generation: outcome }
+          ? { practices, coping_tools: tools, generating, last_generation: outcome }
           : path === '/practice-sessions'
             ? { sessions: [] }
             : { check_ins: [], tags: [] }
@@ -234,4 +235,28 @@ test('“Not now” leaves without starting anything', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
   expect(await screen.findByRole('list', { name: 'Your practices' })).toBeInTheDocument()
   expect(changes(sent)).toHaveLength(0)
+})
+
+test('a practice is linked to a coping tool from the atlas, and the link can be taken away', async () => {
+  const sent = stub({
+    practices: [practice('p1', 'Slow breathing'), practice('p2', 'Body scan', { coping_tool_id: 'n1', coping_tool_name: 'walking by the water' })],
+    tools: [{ id: 'n1', name: 'walking by the water' }],
+  })
+  show()
+  const first = await screen.findByRole('combobox', { name: /Linked to a coping tool in your atlas\s*: Slow breathing/ })
+  expect(first).toHaveValue('')
+  fireEvent.change(first, { target: { value: 'n1' } })
+  await waitFor(() => expect(changes(sent)).toEqual([{ method: 'PATCH', path: '/practices/p1', body: { coping_tool_id: 'n1' } }]))
+  const second = screen.getByRole('combobox', { name: /Linked to a coping tool in your atlas\s*: Body scan/ })
+  expect(second).toHaveValue('n1')
+  fireEvent.change(second, { target: { value: '' } })
+  await waitFor(() => expect(changes(sent)[1]).toEqual({ method: 'PATCH', path: '/practices/p2', body: { coping_tool_id: null } }))
+})
+
+test('with no coping tool in the atlas nothing about linking is shown', async () => {
+  stub({ practices: [practice('p1', 'Slow breathing')] })
+  show()
+  await screen.findByRole('list', { name: 'Your practices' })
+  expect(screen.queryByRole('combobox', { name: /coping tool/ })).not.toBeInTheDocument()
+  expect(screen.queryByText(/Ljós may mention/)).not.toBeInTheDocument()
 })

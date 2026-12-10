@@ -2470,6 +2470,16 @@ export interface components {
             /** State */
             state?: ("listening" | "curious" | "playful" | "quiet") | null;
         };
+        /** CopingTool */
+        CopingTool: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** DeleteEverythingIn */
         DeleteEverythingIn: {
             /** Password */
@@ -3957,6 +3967,8 @@ export interface components {
         };
         /** PracticeEdit */
         PracticeEdit: {
+            /** Coping Tool Id */
+            coping_tool_id?: string | null;
             /** Kind */
             kind?: ("meditation" | "breathwork" | "guided" | "other") | null;
             /** Minutes */
@@ -3973,6 +3985,11 @@ export interface components {
         /** PracticeList */
         PracticeList: {
             /**
+             * Coping Tools
+             * @default []
+             */
+            coping_tools: components["schemas"]["CopingTool"][];
+            /**
              * Generating
              * @default false
              */
@@ -3986,6 +4003,8 @@ export interface components {
         PracticeOut: {
             /** Coping Tool Id */
             coping_tool_id: string | null;
+            /** Coping Tool Name */
+            coping_tool_name?: string | null;
             /**
              * Id
              * Format: uuid

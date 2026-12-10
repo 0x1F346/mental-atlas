@@ -1192,6 +1192,25 @@
         "title": "ConversationStart",
         "type": "object"
       },
+      "CopingTool": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "CopingTool",
+        "type": "object"
+      },
       "DeleteEverythingIn": {
         "properties": {
           "password": {
@@ -5184,6 +5203,18 @@
       },
       "PracticeEdit": {
         "properties": {
+          "coping_tool_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coping Tool Id"
+          },
           "kind": {
             "anyOf": [
               {
@@ -5268,6 +5299,14 @@
       },
       "PracticeList": {
         "properties": {
+          "coping_tools": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CopingTool"
+            },
+            "title": "Coping Tools",
+            "type": "array"
+          },
           "generating": {
             "default": false,
             "title": "Generating",
@@ -5316,6 +5355,17 @@
               }
             ],
             "title": "Coping Tool Id"
+          },
+          "coping_tool_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coping Tool Name"
           },
           "id": {
             "format": "uuid",

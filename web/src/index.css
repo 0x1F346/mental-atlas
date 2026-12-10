@@ -4564,6 +4564,13 @@ button.bring-button.flagged {
 }
 
 /* Practices (M24) */
+.practice-link {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 24rem;
+  margin-block: 0.5rem;
+}
+
 .practice-script {
   max-width: 34rem;
   margin-top: 0.5rem;

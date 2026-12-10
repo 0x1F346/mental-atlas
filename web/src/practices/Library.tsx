@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 
-import { api, unwrap, type Practice } from '../api/client'
+import { api, unwrap, type CopingTool, type Practice } from '../api/client'
 import { aboutLine, KIND_LABELS, KIND_ORDER, steps } from './labels'
 
 interface Props {
   practices: Practice[]
+  // The coping tools in the atlas a practice can be linked to.
+  tools?: CopingTool[]
   onChange: () => void
   // Open the session player on a practice.
   onBegin?: (practice: Practice) => void
@@ -14,7 +16,7 @@ interface Props {
  * The owner's library: the built-in set, links to apps and pages of their own, and
  * scripts written from their atlas once they have read and kept them.
  */
-export default function Library({ practices, onChange, onBegin }: Props) {
+export default function Library({ practices, tools = [], onChange, onBegin }: Props) {
   const [title, setTitle] = useState('')
   const [url, setUrl] = useState('')
   const [kind, setKind] = useState<Practice['kind']>('meditation')
@@ -59,12 +61,29 @@ export default function Library({ practices, onChange, onBegin }: Props) {
     })
   }
 
+  async function link(practice: Practice, tool: string) {
+    await run(async () =>
+      unwrap(
+        await api.PATCH('/api/v1/practices/{practice_id}', {
+          params: { path: { practice_id: practice.id } },
+          body: { coping_tool_id: tool === '' ? null : tool },
+        }),
+      ),
+    )
+  }
+
   return (
     <section aria-labelledby="practice-library-heading" className="therapy-section">
       <h2 id="practice-library-heading">Your practices</h2>
       {error && (
         <p role="alert" className="error">
           {error}
+        </p>
+      )}
+      {tools.length > 0 && (
+        <p className="muted">
+          A practice linked to a coping tool is one Ljós may mention by name when you are looking for something to do. He is not told
+          whether you did it.
         </p>
       )}
       <ul className="therapy-list" aria-label="Your practices">
@@ -85,6 +104,23 @@ export default function Library({ practices, onChange, onBegin }: Props) {
                   ))}
                 </div>
               </details>
+            )}
+            {(tools.length > 0 || practice.coping_tool_id) && (
+              <label className="practice-link">
+                Linked to a coping tool in your atlas
+                <span className="visually-hidden">: {practice.title}</span>
+                <select value={practice.coping_tool_id ?? ''} disabled={busy} onChange={(event) => link(practice, event.target.value)}>
+                  <option value="">Not linked</option>
+                  {practice.coping_tool_id && !tools.some((tool) => tool.id === practice.coping_tool_id) && (
+                    <option value={practice.coping_tool_id}>No longer in your atlas</option>
+                  )}
+                  {tools.map((tool) => (
+                    <option key={tool.id} value={tool.id}>
+                      {tool.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             )}
             <div className="row therapy-actions">
               {onBegin && (

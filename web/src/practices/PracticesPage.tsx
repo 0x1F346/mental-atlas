@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { api, unwrap, type Practice } from '../api/client'
+import { api, unwrap, type CopingTool, type Practice } from '../api/client'
 import Drafts from './Drafts'
 import Library from './Library'
 import Player from './Player'
@@ -14,6 +14,7 @@ const POLL_MS = 2000
  */
 export default function PracticesPage() {
   const [practices, setPractices] = useState<Practice[] | null>(null)
+  const [tools, setTools] = useState<CopingTool[]>([])
   const [generating, setGenerating] = useState(false)
   const [outcome, setOutcome] = useState<'written' | 'refused' | 'nothing' | null>(null)
   const [failed, setFailed] = useState(false)
@@ -31,6 +32,7 @@ export default function PracticesPage() {
         if (cancelled) return
         const listed = unwrap(result)
         setPractices(listed.practices)
+        setTools(listed.coping_tools ?? [])
         setGenerating(listed.generating ?? false)
         setOutcome(listed.last_generation ?? null)
         setFailed(false)
@@ -66,6 +68,7 @@ export default function PracticesPage() {
         <>
           <Library
             practices={practices.filter((practice) => practice.status === 'ready')}
+            tools={tools}
             onChange={refresh}
             onBegin={setActive}
           />

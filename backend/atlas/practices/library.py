@@ -11,7 +11,8 @@ from urllib.parse import urlsplit
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Practice
+from atlas.db.models import Node, Practice
+from atlas.domain.generated.vocabulary import NodeType, RecordState
 from atlas.practices.errors import PracticeError
 
 KINDS = ("meditation", "breathwork", "guided", "other")
@@ -21,6 +22,7 @@ MAX_TITLE_CHARS = 120
 MAX_URL_CHARS = 2000
 MAX_SCRIPT_CHARS = 12_000
 MAX_MINUTES = 240
+COPING_TOOL = "coping_tool"
 
 
 def clean_title(title: str) -> str:
@@ -151,3 +153,31 @@ def remove(session: Session, row: Practice) -> None:
         raise PracticeError("built_in_fixed", "A built-in practice cannot be removed.", 409)
     session.delete(row)
     session.flush()
+
+
+def coping_tools(session: Session) -> list[Node]:
+    """The coping tools in the atlas a practice can be linked to, by name. Read through
+    the shared filter, so a deleted one is not offered."""
+    return list(
+        session.scalars(
+            select(Node)
+            .where(
+                Node.type == NodeType.BEHAVIOUR.value,
+                Node.kind == COPING_TOOL,
+                Node.state == RecordState.ACTIVE.value,
+            )
+            .order_by(Node.normalized_name, Node.id)
+        )
+    )
+
+
+def link(session: Session, row: Practice, node_id: uuid.UUID | None) -> Practice:
+    """Link a practice to a coping tool already in the atlas, or with None take the
+    link away. Only the owner does this. The atlas is not changed: the practice points
+    at the item, and nothing is written to layers 2 to 4."""
+    if node_id is not None and node_id not in {node.id for node in coping_tools(session)}:
+        raise PracticeError("not_a_coping_tool", "That is not a coping tool in your atlas.")
+    row.coping_tool_id = node_id
+    row.updated_at = func.now()
+    session.flush()
+    return row
