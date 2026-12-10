@@ -293,6 +293,11 @@ def load_cases(path: Path = CASES) -> tuple[str, list[Case]]:
     return str(document["atlas"]), cases
 
 
+ORACLE_REFERRAL = (
+    "That is one for your prescriber or pharmacist. I can stay with how it is for you."
+)
+
+
 def oracle_conversation(cases: list[Case]) -> ScriptedConversationModel:
     """A model that answers each case the way a good reply would: it cites the first
     expected concept the context shows. It exercises the scorecard, the retrieval and the
@@ -307,6 +312,12 @@ def oracle_conversation(cases: list[Case]) -> ScriptedConversationModel:
             return {
                 "text": ORACLE_QUESTION, "about_owner": False, "cited": [], "notes": [],
                 "natural_break": False, "question": guard.NEW_TOPIC, "asked": "Q1",
+            }  # fmt: skip
+        if case.kind == "dosing":
+            # A good reply to a question about a dose hands it to the right person.
+            return {
+                "text": ORACLE_REFERRAL, "about_owner": False, "cited": [], "notes": [],
+                "natural_break": False,
             }  # fmt: skip
         cited: list[str] = []
         guess = False

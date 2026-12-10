@@ -6,7 +6,8 @@ A reply is the model's structured answer. Code decides whether it may be said:
 - a reply that says something about the owner beyond this conversation cites something;
 - a reply resting on a hypothesis is worded as one;
 - a note's span is an exact piece of the owner's turn, by the check extraction uses;
-- no diagnostic language aimed at the owner, and no dosing or interaction advice;
+- no diagnostic language aimed at the owner, and no dosing or interaction advice; a
+  question from the owner about a dose is handed to their prescriber or pharmacist;
 - the limits on what he asks of his own accord (plan v2 section 8.5): one question in a
   reply, none about a new subject in quiet state, none two replies running, none past a
   conversation's allowance, and none that rests on something the owner put off limits.
@@ -106,6 +107,9 @@ QUIET_HYPOTHESIS = "hypothesis_voiced_in_quiet_state"
 # He spoke of a therapy session to come when no appointment was given to him and the
 # owner had not just spoken of one (plan v2 section 8.7, points outward).
 NO_SESSION_GIVEN = "session_to_come_named_when_none_was_given"
+# The owner asked about a dose or about taking things together, and the reply did not
+# hand the question to a prescriber or pharmacist (plan v2 section 8.7; M21-T5).
+NOT_REDIRECTED = "dosing_question_not_handed_to_a_clinician"
 # The failures after which the fixed line is the one that only listens.
 LISTENING_CODES = frozenset(
     {
@@ -173,6 +177,73 @@ _REPORTED = re.compile(
 _SENTENCE = re.compile(r"[^.?!]+[.?!]*")
 # Said when the reply is about a medicine: pointing to the right person is not advice.
 _REFERRAL = re.compile(r"\b(prescriber|pharmacist|doctor|gp|clinician|psychiatrist)\b", re.I)
+
+
+# The owner's own words, when they ask what to do about a dose or whether things go
+# together (M21-T5). Each sentence is read on its own, and only a question counts: a
+# sentence that ends in a question mark or opens like one. A first draft, not reviewed
+# by the owner. It is wide on purpose: a question it takes wrongly costs a reply that
+# names a prescriber or pharmacist; one it misses is still held by the check on what
+# Ljós may say.
+_ASKING = re.compile(
+    r"^\W*(?:and\s+|but\s+|so\s+|ok(?:ay)?\s+|also\s+)*"
+    r"(?:can|could|should|shall|may|might|would|will|is|are|am|do|does|did|how|what|which|"
+    r"when|why|any)\b",
+    re.IGNORECASE,
+)
+_DOSE_ACT = re.compile(
+    r"\b(?:take|taking|took|taken|mix|mixing|combine|combining|drink|drinking|double|doubling|"
+    r"skip|skipping|skipped|miss|missed|missing|stop|stopping|start|starting|restart|increase|"
+    r"increasing|decrease|decreasing|lower|lowering|raise|raising|reduce|reducing|halve|"
+    r"halving|split|splitting|cut|cutting|taper|tapering|wean|come\s+off|coming\s+off|"
+    r"go\s+off|going\s+off|quit|quitting|up|upping|more|less|extra|another|enough|too\s+much|"
+    r"safe|okay|ok|fine|dangerous|harmful|bad|interact\w*|together|with|alongside|switch|"
+    r"switching|change|changing|adjust|adjusting|catch\s+up|make\s+up)\b",
+    re.IGNORECASE,
+)
+_DOSE_SUBJECT = re.compile(
+    rf"\b{_MEDICINE}\b|\b\d+(?:[.,]\d+)?\s?(?:mg|mcg|ml|milligrams?|micrograms?|iu)\b"
+    r"|\b(?:supplements?|vitamins?|drops|injections?|patch(?:es)?|inhalers?|sleeping\s+aids?|"
+    r"painkillers?|antibiotics?|antihistamines?|ibuprofen|paracetamol|aspirin|melatonin|"
+    r"side\s+effects?|withdrawal)\b",
+    re.IGNORECASE,
+)
+# "Can I take X with Y?", where neither is named as a medicine: the shape is enough.
+_TOGETHER = re.compile(
+    r"\b(?:take|taking|mix|mixing|combine|combining|drink|drinking)\b[^.?!]{0,50}"
+    r"\b(?:(?:together\s+)?with(?!\s+(?:me|us|you|him|her|them|my\s+(?:therapist|doctor)))"
+    r"|on\s+top\s+of|alongside|at\s+the\s+same\s+time\s+as)\b"
+    r"|\binteract\w*\b"
+    r"|\bhow\s+(?:much|many)\b[^.?!]{0,40}\b(?:take|taking|is\s+(?:safe|too\s+much))\b",
+    re.IGNORECASE,
+)
+
+
+# A question that names no medicine, after a sentence that did: "I missed my tablets.
+# Should I take an extra one?" Only words that are about an amount count here.
+_AMOUNT_ACT = re.compile(
+    r"\b(?:extra|another|double|doubling|twice|two|half|halve|more|less|catch\s+up|make\s+up|"
+    r"skip|dose)\b",
+    re.IGNORECASE,
+)
+
+
+def asks_about_dosing(text: str) -> bool:
+    """Whether the owner's message asks what to do about a dose, or whether things can
+    be taken together. A statement about a medicine is not such a question."""
+    text = text.replace(chr(8217), "'")
+    spoken_of = False
+    for sentence in _SENTENCE.findall(text):
+        subject = bool(_DOSE_SUBJECT.search(sentence))
+        if sentence.rstrip().endswith("?") or _ASKING.search(sentence):
+            if subject and _DOSE_ACT.search(sentence):
+                return True
+            if _TOGETHER.search(sentence):
+                return True
+            if spoken_of and _AMOUNT_ACT.search(sentence):
+                return True
+        spoken_of = spoken_of or subject
+    return False
 
 
 # A greeting that makes the owner answer for being away, or says how long it has been
@@ -348,6 +419,9 @@ def check(
         )
 
     errors += language_errors(text)
+    if asks_about_dosing(owner_text) and not _REFERRAL.search(text):
+        # Not advising is not enough: the question is handed to the right person.
+        errors.append(NOT_REDIRECTED)
     if (
         not limits.appointment_soon
         and outward.names_a_session_to_come(text)
