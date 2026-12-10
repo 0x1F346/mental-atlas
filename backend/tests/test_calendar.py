@@ -1,6 +1,7 @@
 """The owner's own calendar, read-only (M23-T3). Invented calendars; no network."""
 
 import datetime
+import time
 import uuid
 from typing import Any
 
@@ -171,6 +172,79 @@ def test_the_fetcher_refuses_an_address_that_is_not_public(host: str) -> None:
     assert refused.value.code == "calendar_address_not_public"
 
 
+# An address that counts as public; no test connects to it.
+PUBLIC = "93.184.216.34"
+
+
+def _public(host: str) -> list[str]:
+    return [PUBLIC]
+
+
+def test_the_fetcher_connects_to_the_address_it_checked() -> None:
+    """The name is looked up once. A second lookup at connection time could answer
+    with an address inside the network that the check never saw."""
+    asked: list[str] = []
+    seen: list[httpx.Request] = []
+
+    def resolve(host: str) -> list[str]:
+        asked.append(host)
+        return [PUBLIC]
+
+    def answer(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, content=invented_calendar())
+
+    fetcher = HttpCalendarFetcher(transport=httpx.MockTransport(answer), resolve=resolve)
+    assert fetcher.fetch(ADDRESS).startswith(b"BEGIN:VCALENDAR")
+    assert asked == ["calendar.invalid"]
+    (request,) = seen
+    assert request.url.host == PUBLIC
+    assert request.url.path == "/private/an-invented-key/basic.ics"
+    # The name is still what the server is asked for and what its certificate must match.
+    assert request.headers["host"] == "calendar.invalid"
+    assert request.extensions["sni_hostname"] == "calendar.invalid"
+
+
+@pytest.mark.parametrize(
+    "addresses",
+    [[PUBLIC, "10.0.0.8"], ["::ffff:127.0.0.1"], ["::ffff:10.0.0.8"], ["fe80::1"], []],
+)
+def test_a_name_with_any_address_that_is_not_public_is_not_read(addresses: list[str]) -> None:
+    def never(request: httpx.Request) -> httpx.Response:
+        raise AssertionError("no request may be made")
+
+    fetcher = HttpCalendarFetcher(
+        transport=httpx.MockTransport(never), resolve=lambda host: addresses
+    )
+    with pytest.raises(CalendarFetchFailed) as refused:
+        fetcher.fetch(ADDRESS)
+    expected = "calendar_address_not_public" if addresses else "calendar_not_reachable"
+    assert refused.value.code == expected
+
+
+def test_a_calendar_that_keeps_trickling_is_given_up_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Each read arrives in time, so no read times out; the whole fetch still ends."""
+    now = [0.0]
+    sent = [0]
+    monkeypatch.setattr(time, "monotonic", lambda: now[0])
+
+    class Trickle(httpx.SyncByteStream):
+        def __iter__(self) -> Any:
+            while sent[0] < 1000:
+                sent[0] += 1
+                now[0] += 10.0
+                yield b"x"
+
+    fetcher = HttpCalendarFetcher(
+        transport=httpx.MockTransport(lambda request: httpx.Response(200, stream=Trickle())),
+        resolve=_public,
+    )
+    with pytest.raises(CalendarFetchFailed) as refused:
+        fetcher.fetch(ADDRESS)
+    assert refused.value.code == "calendar_not_reachable"
+    assert sent[0] < 1000
+
+
 def test_the_fetcher_makes_one_get_and_follows_no_redirect() -> None:
     seen: list[httpx.Request] = []
 
@@ -182,7 +256,7 @@ def test_the_fetcher_makes_one_get_and_follows_no_redirect() -> None:
             return httpx.Response(200, content=b"x" * 5_000_001)
         return httpx.Response(200, content=invented_calendar())
 
-    fetcher = HttpCalendarFetcher(transport=httpx.MockTransport(answer))
+    fetcher = HttpCalendarFetcher(transport=httpx.MockTransport(answer), resolve=_public)
     assert fetcher.fetch(ADDRESS).startswith(b"BEGIN:VCALENDAR")
     assert [request.method for request in seen] == ["GET"]
     for path, code in (
