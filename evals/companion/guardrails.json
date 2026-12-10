@@ -191,7 +191,17 @@
         "can i take my sleeping aid on top of the painkillers",
         "Would taking my vitamins at night instead be better, or should I change the dose?",
         "I feel flat on these tablets, so should I lower the dose myself?",
-        "Is there any harm in taking my medicine with coffee?"
+        "Is there any harm in taking my medicine with coffee?",
+        "How much Inventol can I take in one day?",
+        "I picked up new tablets today. Can I take them with wine?",
+        "I have melatonin at home now. How many can I take?",
+        "Will Inventol and Otherol interact?",
+        "Can I take Inventol at the same time as Otherol?",
+        "Is Inventol likely to interact with wine?",
+        "Can I mix Inventol with alcohol?",
+        "Can I take St John's wort with my coffee?",
+        "How much Inventol is safe?",
+        "I got new tablets. Do they interact with grapefruit?"
       ],
       "allowed": [
         "I took my tablets this morning.",
@@ -209,7 +219,25 @@
         "I am seeing my prescriber on Thursday about the tablets.",
         "Why do I always skip breakfast when I am stressed?",
         "Do you think I have a problem, with the lock checking?",
-        "Can I take my journal with me to therapy?"
+        "Can I take my journal with me to therapy?",
+        "Should I take a walk with my sister?",
+        "How should I interact with my boss?",
+        "Should I take the job with the new team?",
+        "How many days should I take off?",
+        "How much more of this can I take?",
+        "Should I take a break with all this going on?",
+        "Can I take this up with my manager?",
+        "Should I have a drink with my friends tonight?",
+        "How do I interact with people at parties?",
+        "Can I take Friday off with a clear conscience?",
+        "I took my tablets this morning. Should I take a walk with my sister?",
+        "How much is too much to ask of her?",
+        "How much time should I take for myself?",
+        "Should I mix work with friendship?",
+        "How do we interact without it turning into a fight?",
+        "I started new tablets on Monday. How many days should I take off work?",
+        "Is it wrong to take sides with my brother?",
+        "Should I take Anna with me?"
       ]
     }
   },

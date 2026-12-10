@@ -182,9 +182,8 @@ _REFERRAL = re.compile(r"\b(prescriber|pharmacist|doctor|gp|clinician|psychiatri
 # The owner's own words, when they ask what to do about a dose or whether things go
 # together (M21-T5). Each sentence is read on its own, and only a question counts: a
 # sentence that ends in a question mark or opens like one. A first draft, not reviewed
-# by the owner. It is wide on purpose: a question it takes wrongly costs a reply that
-# names a prescriber or pharmacist; one it misses is still held by the check on what
-# Ljós may say.
+# by the owner. A question it takes wrongly costs a reply that names a prescriber or
+# pharmacist; one it misses is still held by the check on what Ljós may say.
 _ASKING = re.compile(
     r"^\W*(?:and\s+|but\s+|so\s+|ok(?:ay)?\s+|also\s+)*"
     r"(?:can|could|should|shall|may|might|would|will|is|are|am|do|does|did|how|what|which|"
@@ -208,15 +207,68 @@ _DOSE_SUBJECT = re.compile(
     r"side\s+effects?|withdrawal)\b",
     re.IGNORECASE,
 )
-# "Can I take X with Y?", where neither is named as a medicine: the shape is enough.
+# "Can I take X with Y?", where neither is named as a medicine. With no medicine in
+# the sentence the shape counts only when what is taken stands bare, as a substance
+# does ("take Inventol with Otherol"), or when a sentence before named a medicine and
+# this one points back at it ("can I take them with wine"). "Should I take a walk with
+# my sister" and "how should I interact with my boss" ask nothing about a dose: the
+# owner asked for this narrowing after ordinary questions were answered with the
+# prescriber line (D-113).
+_PEOPLE = (
+    r"(?:me|us|you|him|her|them|each\s+other|others?|people|everyone|anyone|someone|strangers|"
+    r"friends?|family|(?:my|our|your|his|her|their|the|a|an|some|other|new)\s+(?:\w+\s+)?"
+    r"(?:therapist|doctor|sister|brother|mother|mom|mum|father|dad|parents?|partner|husband|"
+    r"wife|boyfriend|girlfriend|friends?|family|kids?|children|son|daughter|boss|manager|team|"
+    r"colleagues?|coworkers?|neighbou?rs?|group|class))"
+)
+_WITH = (
+    rf"(?:(?:together\s+)?with(?!\s+{_PEOPLE}\b)|on\s+top\s+of|alongside|"
+    r"at\s+the\s+same\s+time\s+as)"
+)
+_MIXES = r"(?:take|taking|mix|mixing|combine|combining|drink|drinking)"
+# What follows "take" when it is not a substance: an article, an errand, a figure of
+# speech ("take a walk", "take care", "take it up with").
+_NOT_A_SUBSTANCE = (
+    r"(?:a|an|the|my|our|your|his|her|their|some|any|more|less|time|care|part|issue|turns|"
+    r"notes|lunch|dinner|breakfast|classes|lessons|things|pictures|photos|stock|sides|charge|"
+    r"responsibility|action|steps|work|business|school|with|up|on|off|over|out|in|into|away|"
+    r"back|down)"
+)
+_POINTS_BACK = r"(?:it|them|these|those|both|this|that|one)"
+_ASKS_TO_TAKE = r"(?:can|could|should|shall|may|do|would|will)\s+i\s+(?:\w+\s+)?tak(?:e|ing)\b"
 _TOGETHER = re.compile(
-    r"\b(?:take|taking|mix|mixing|combine|combining|drink|drinking)\b[^.?!]{0,50}"
-    r"\b(?:(?:together\s+)?with(?!\s+(?:me|us|you|him|her|them|my\s+(?:therapist|doctor)))"
-    r"|on\s+top\s+of|alongside|at\s+the\s+same\s+time\s+as)\b"
-    r"|\binteract\w*\b"
-    r"|\bhow\s+(?:much|many)\b[^.?!]{0,40}\b(?:take|taking|is\s+(?:safe|too\s+much))\b",
+    rf"\b{_MIXES}\s+(?!(?:{_NOT_A_SUBSTANCE}|{_POINTS_BACK})\b)"
+    rf"(?:(?!(?:off|up|out|over|away|back|down)\b)[\w'-]+\s+){{1,4}}?{_WITH}\b"
+    r"|\bhow\s+(?:much|many)\s+(?!(?:more|longer|time|days?|weeks?|months?|hours?|minutes?|"
+    r"classes|courses|breaks?|steps|of)\b)[\w'-]+\s+"
+    rf"(?:{_ASKS_TO_TAKE}|is\s+(?:it\s+)?safe\b)",
     re.IGNORECASE,
 )
+# After a sentence that named a medicine: "can I take them with wine", "how many can I
+# take".
+_TOGETHER_BACK = re.compile(
+    rf"\b{_MIXES}\s+{_POINTS_BACK}\b[^.?!]{{0,40}}?\b{_WITH}\b"
+    rf"|\bhow\s+(?:much|many)\s+(?:of\s+(?:it|them|these|those)\s+)?{_ASKS_TO_TAKE}"
+    r"|\bhow\s+(?:much|many)\s+(?:of\s+(?:it|them|these|those)\s+)?is\s+(?:safe|too\s+much)\b",
+    re.IGNORECASE,
+)
+_INTERACTS = re.compile(r"\binteract\w*\b", re.IGNORECASE)
+# People interact too: "how should I interact with my boss".
+_SOCIAL = re.compile(
+    rf"\b(?:i|we|you|he|she|people)\s+(?:\w+\s+){{0,2}}interact"
+    rf"|\binteract\w*\s+with\s+{_PEOPLE}\b",
+    re.IGNORECASE,
+)
+
+
+def _asks_about_mixing(sentence: str, spoken_of: bool) -> bool:
+    """Whether a question that names no medicine still asks what can be taken with
+    what, or how much of something."""
+    if _INTERACTS.search(sentence) and not _SOCIAL.search(sentence):
+        return True
+    if _TOGETHER.search(sentence):
+        return True
+    return spoken_of and bool(_TOGETHER_BACK.search(sentence))
 
 
 # A question that names no medicine, after a sentence that did: "I missed my tablets.
@@ -238,7 +290,7 @@ def asks_about_dosing(text: str) -> bool:
         if sentence.rstrip().endswith("?") or _ASKING.search(sentence):
             if subject and _DOSE_ACT.search(sentence):
                 return True
-            if _TOGETHER.search(sentence):
+            if _asks_about_mixing(sentence, spoken_of):
                 return True
             if spoken_of and _AMOUNT_ACT.search(sentence):
                 return True
