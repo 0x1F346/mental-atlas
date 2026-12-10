@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { api, unwrap, type SignalSeries } from '../api/client'
+import Charts from './Charts'
 import Entry from './Entry'
+import Imports from './Imports'
 import SeriesList from './SeriesList'
 
 /**
@@ -40,8 +42,10 @@ export default function SignalsPage() {
       )}
       {series && (
         <>
+          <Charts series={series} version={version} />
           <Entry series={series} version={version} onChange={refresh} />
           <SeriesList series={series} onChange={refresh} />
+          <Imports onChange={refresh} />
         </>
       )}
     </main>

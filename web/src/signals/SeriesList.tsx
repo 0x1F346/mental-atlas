@@ -8,7 +8,10 @@ interface Props {
   onChange: () => void
 }
 
-/** The owner's series: make one to enter by hand, or remove one with all its values. */
+/**
+ * The owner's series: switch one on to chart it, make one to enter by hand, or remove
+ * one with all its values.
+ */
 export default function SeriesList({ series, onChange }: Props) {
   const [name, setName] = useState('')
   const [unit, setUnit] = useState('')
@@ -40,6 +43,12 @@ export default function SeriesList({ series, onChange }: Props) {
     }
   }
 
+  async function show(row: SignalSeries, visible: boolean) {
+    await run(async () =>
+      unwrap(await api.PATCH('/api/v1/signals/{key}', { params: { path: { key: row.key } }, body: { visible } })),
+    )
+  }
+
   async function remove(row: SignalSeries) {
     if (!window.confirm(`Remove ${row.name} and every value of it?`)) return
     await run(async () => {
@@ -67,6 +76,10 @@ export default function SeriesList({ series, onChange }: Props) {
               {originLine(row)} · {spanLine(row)}
             </p>
             <div className="row therapy-actions">
+              <label className="signal-switch">
+                <input type="checkbox" checked={row.visible} disabled={busy} onChange={(event) => show(row, event.target.checked)} />
+                Chart<span className="visually-hidden"> {row.name}</span>
+              </label>
               <button type="button" className="quiet small danger" disabled={busy} onClick={() => remove(row)}>
                 Remove<span className="visually-hidden"> {row.name}</span>
               </button>

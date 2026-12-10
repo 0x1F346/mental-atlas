@@ -17,7 +17,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.db.ids import new_id
-from atlas.db.models import Job, SignalImport
+from atlas.db.models import SignalImport
 from atlas.db.session import user_session
 from atlas.pipeline import queue
 from atlas.providers.base import BlobStore
@@ -168,15 +168,3 @@ def failed(session: Session, payload: dict[str, Any], code: str, blobs: BlobStor
     row.status, row.error, row.file_key = FAILED, code, None
     row.finished_at = func.now()
     session.flush()
-
-
-def pending(session: Session) -> bool:
-    """Whether an import is waiting for the worker or being read."""
-    return (
-        session.scalar(
-            select(Job.id)
-            .where(Job.payload["action"].astext == ACTION, Job.status.in_(["queued", "running"]))
-            .limit(1)
-        )
-        is not None
-    )

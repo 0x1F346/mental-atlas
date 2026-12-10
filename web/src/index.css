@@ -4470,3 +4470,20 @@ button.bring-button.flagged {
   gap: 0.75rem;
   flex-wrap: wrap;
 }
+
+.signal-chart {
+  margin-top: 1.5rem;
+}
+
+.signal-chart h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+}
+
+.signal-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 32px;
+  font-size: 0.9rem;
+}
