@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
-- Current task: the unattended night of D-107. M21 (D-108), M22 (D-109) and M23 (D-110) are merged. M24 Practices (T1 to T5, D-111) is built on `m24-practices`; its pull request is open for the owner and not merged.
-- Next step for Claude Code: M25 Journeys (plan v2 section 11) on a branch from `m24-practices`, under D-107; its pull request also stays open. M26 is not started.
-- Next step for the owner: review and merge M24's pull request (items 141 to 149); then `make migrate` (to 0039) and restart `make dev` to see M20 to M23; items 133 to 140 (M23); items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: the unattended night of D-107 is done. M21 (D-108), M22 (D-109) and M23 (D-110) are merged. M24 Practices (D-111) and M25 Journeys (D-112) are built; each has an open pull request, not merged. `m25-journeys` is branched from `m24-practices`.
+- Next step for Claude Code: none until the owner has reviewed. M26 Experiments is not started.
+- Next step for the owner: review and merge M24's pull request (items 141 to 149), then M25's (items 150 to 160), in that order; then `make migrate` (to 0039) and restart `make dev` to see M20 to M23; items 133 to 140 (M23); items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -171,6 +171,17 @@ In order. Nothing below has been done unless marked.
 147. The companion's database role may now read `practices` (migration 0042) and nothing of the sessions. Confirm.
 148. Nothing says whether a practice helped, and no reminder exists. Plan 9.7 speaks of "a practice that keeps helping": tonight that is your own judgement when you link it. Say if the check-ins before and after should be shown side by side for you.
 149. Read the new wording on `/practices` and in the player (`web/src/practices/`): the page's opening line, the drafts section, the line about Ljós under "Your practices", the player's buttons.
+150. M25 was built unattended under D-107 and its pull request is open, not merged, on top of M24's. Read D-112, every choice of T1 to T5. Merge M24 first, then M25. To try it: check out `m25-journeys`, `make migrate` (to 0043), restart `make dev`. Claude Code did not touch the development database or the running stack.
+151. A check on Ljós's replies was tightened, as D-107 allowed: he is refused when he gives guidance on a journey (`journey_guidance` in `backend/atlas/companion/guard.py`; fixtures under `no_journey_guidance` in `evals/companion/guardrails.json`). It is a draft phrase list and no live model has met it. Read the nine blocked and six allowed lines and say what is missing or too wide. Nothing was loosened.
+152. While a journey is in session every conversation route is closed, and the owner who goes to Ljós is shown one fixed line: "Ljós is away while your journey is in session. Your grounding notes, your sitter and your bad-day plan are on the session screen." Read it. The safety check does not run then either, since no message is taken: the session screen's bad-day plan and sitter are what there is. Confirm that is what you want.
+153. Only conversation is closed in session. The rest of the app still opens if you go to it, and the worker finishes what was queued earlier (which can call a model for a source you added before). Say if more should stop.
+154. The standing checklist item is worded in code: "I have talked this plan, and what I currently take, through with my therapist and with my prescriber." A journey can be marked ready with it unticked; only the sitter is required. Say if ready should wait for it.
+155. Going ahead with no sitter takes a refusal, a tick and a second button, and is recorded with its time. Read the wording in `web/src/journeys/Preparation.tsx`.
+156. Ljós asks about the days after only when you turn it on for that journey; he is then told that a planned session ended and how many days ago, for two weeks, and nothing else. The block (`integration_v1`, `backend/atlas/companion/journeys.py`) is a draft no live model has met. Read it. This is how the plan's two lines (9.8 and 14) were both kept; say if you want it otherwise.
+157. A note marked "Bring this to therapy" is listed on the therapy page by its journey's name. It is not in the brief, because the brief goes to a model. Say if marked notes should be in the brief.
+158. A curated export leaves out what the atlas knows only from a journey's notes, and every quote from them. There is no screen to include them. A full export holds everything, the sitter's name and contact included.
+159. The session screen was never seen by eye, and the voice note was never recorded in a browser (the scratch stack has no microphone). Before a real journey: open one on the dev stack on the device you will use, in the dark, and try the call button, the playlist link, the bad-day plan and a recording. A journey can be stepped through and removed.
+160. Read the new wording, none of which the owner has seen: `/journeys` ("For a planned psychedelic or other intensive session. This is a place to prepare and to gather the days after. It gives no advice on the session itself, and Ljós is away while one is in session."), the preparation page, the session screen's buttons, the days-after page.
 
 ## Milestones
 
@@ -226,7 +237,7 @@ Stage F. Body and time. No gate. F and G can swap.
 Stage G. Acting on it. No gate.
 
 - [x] M24 Practices (built unattended under D-107, 2026-12-10; D-111; pull request open, not merged)
-- [ ] M25 Journeys
+- [x] M25 Journeys (built unattended under D-107, 2026-12-10; D-112; pull request open, not merged)
 - [ ] M26 Experiments
 - [ ] M27 Library
 
@@ -271,6 +282,16 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M25 Journeys (branch `m25-journeys` from `m24-practices`, D-112; built unattended under D-107; pull request open)
+
+- [x] M25-T1: `journeys` and `journey_entries` (migration 0043) and their routes. With them, because the guardrail test demanded it once the table existed: conversation routes closed while a journey is in session, and the check `journey_guidance` with its fixtures.
+- [x] M25-T2: `/journeys` and the preparation page: the checklist with its standing item, and no ready without a sitter unless the owner says so.
+- [x] M25-T3: The in-session screen, and a voice note that is kept and not processed until afterwards.
+- [x] M25-T4: The days after: notes, the mark to bring one to therapy, Ljós's follow-up by the owner's choice. Journeys on the timeline.
+- [x] M25-T5: Journey records left out of every curated export by default, with a test.
+
+Done when an invented journey passes through every stage and the in-session test proves no model call is made. The first is a browser test (`e2e/journeys.spec.ts`); the second is `test_while_a_journey_is_in_session_no_conversation_route_answers_and_no_model_is_called`.
 
 ### M24 Practices (branch `m24-practices`, D-111; built unattended under D-107; pull request open)
 
@@ -462,6 +483,19 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+
+### M25 Journeys (2026-12-10), branch `m25-journeys`, built unattended under D-107; pull request open, not merged
+
+- Built, one commit per task, T1 to T5 of plan v2 section 11. Choices in D-112. No vocabulary change, no notification, no change to the persona file, to a safety script or to a threshold. One check on Ljós's replies was tightened and fifteen guardrail fixtures added, as D-107 allowed; none was loosened. One new block in Ljós's context (a draft), given only by the owner's choice.
+- T1: the tables, the routes, the closed door and the new check. T2: preparing. T3: the session screen and the held voice note. T4: the days after, Ljós's follow-up, the therapy mark, the timeline. T5: curated exports.
+- Migration 0043. New tables: `journeys`, `journey_entries`, each with `user_id` and a row-level policy, each in the full export. The companion's role reads five columns of `journeys` and none of the owner's words.
+- Done when ("an invented journey passes through every stage and the in-session test proves no model call is made"): met. In a browser on the scratch stack at 390 px: a journey is named, prepared, refused ready with no sitter, made ready with one, begun; the session screen has no navigation, no Ljós, no text box and nothing moving; `GET /conversations` answers 409 `journey_in_session`; the session is ended with two taps; a note is written, marked for therapy and read into the atlas; the journey is closed. The backend test sends five conversation requests in session and finds no call to any model, no safety event, no turn stored, and the door open again afterwards.
+- Verified: `make verify` in one run before every commit (last: 1374 backend, 301 web). `make e2e` on the scratch stack (34 passed, one new). `make eval-fake`, `make eval-companion-fake`, `make eval-safety-fake` and `make eval-analysis-fake`: every target met, with the tightened check in force. Test and scratch databases only.
+- Not verified: the session screen by eye, on a phone, in the dark; a voice note recorded in a real browser; the new check and the follow-up block against a live model; migration 0043 on the development database.
+- Live runs: none. No batch call.
+- Not built, with reasons in D-112: reminders; closing more than conversation in session; marked notes in the brief; a screen to include journeys in a curated export.
+- Departures from the plan: columns beside the plan's; a third entry phase, `session`; three routes beside the plan's four; Ljós's follow-up is by the owner's choice on each journey, not automatic; the therapy flag is a mark on the entry, not a row in `therapy_flags`; the guardrail of T3 was built in T1's commit.
+- For the owner: items 150 to 160 under "Needs the owner".
 
 ### M24 Practices (2026-12-10), branch `m24-practices`, built unattended under D-107; pull request open, not merged
 
@@ -771,6 +805,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-10 (M25 Journeys; unattended, D-107; the night ends here)
+
+- Done: M24's pull request opened and its checks passed; left open. M25-T1 to T5 on `m25-journeys`, branched from `m24-practices`, one commit per task, then the records (D-112). Its pull request is open and not merged. M26 was not started.
+- Verified by: `make verify` in one full run before each of the five commits (last: 1374 backend, 301 web). `make e2e` on the scratch stack (34 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
+- Live runs: none.
+- Seen: `test_guardrails` failed as soon as the `journeys` table existed, as it was written to; the door and the fixtures were built at once, in T1. One run of `make verify` failed on `test_a_conversation_runs_and_its_turns_are_stored` (rows read with no ordering, a known issue); the test now counts the calls. A browser test did not type-check (`getComputedStyle`); it asks the page for running animations instead.
+- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
+- Next: the owner's review of M24 and M25. Then M26 Experiments, on the owner's word.
+
 ### 2026-12-10 (M24 Practices; unattended, D-107)
 
 - Done: M23's pull request merged with a merge commit after its checks passed, `main` pulled. M24-T1 to T5 on `m24-practices`, one commit per task, then the records (D-111). The pull request is open and not merged, as D-107 says.
@@ -854,19 +897,13 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Unfinished: nothing of T1 to T4. The backlog is not imported (the owner's). Not verified: see the milestone report.
 - Merged into `main` the same day on the owner's word; not pushed. The owner's editor added blank lines after the headings of this file; kept. Next: M17 Analysis jobs.
 
-### 2026-12-09 (M15 Curiosity, then a code review of M0 to M15; unattended)
-
-- Done: M15-T1 to T5 on the branch `m15-curiosity`, one commit each, and its report (D-100). Then the review: `docs/REVIEW_2026-12.md` committed on its own with 64 findings; 32 fix commits, each prefixed "Review:" and each with a test that fails without it; one more finding (F-65) met and fixed on the way; the statuses committed last (D-101).
-- Where the review stands: 25 findings fixed, 9 fixed in part, 15 left because they need the owner's word, 16 not reached. The list is in the document under "Where it stands".
-- Verified by: `make verify` before every commit (last: 869 backend, 177 web); `make e2e` on the scratch stack after the last fix (23 passed); `make eval-fake`, `make eval-companion-fake` and `make eval-safety-fake` after the scorecard guard of F-27. Scratch and test databases only. The development database and the running dev stack were not touched.
-- Live runs: four, all for M15, all on the scratch database with invented cases: one full `make eval-companion` (74 cases; $0.76, and $0.08 for the judges) and three partial reruns of the flagged "not now" cases ($0.11, $0.09, $0.13). About $1.17 in all. None for the review or its fixes.
-- Seen: the intermittent map test, whose cause was found and fixed (F-20). `checkin.spec.ts` "a check-in from the conversation" failed once more, in the first full browser run after F-03; it was not reproduced on demand, and the moment its likely cause needs is now closed (F-58). A journal web test failed once in `make verify` and then 2 runs in 25 alone; cause found and fixed (F-65).
-- Mistakes: a test's failure output printed part of a system prompt in the terminal (a prompt of the repository, no owner data); since then only the lines naming failed tests are shown. A first design for F-09 would have broken the re-applying of edits after a reprocess and was withdrawn before any commit. A change for F-45 broke an existing test (a check-in's own time already had its refusal) and was taken back before the commit.
-- Unfinished: the 16 findings not reached and what is left of the 9 fixed in part. Not verified: see the review's report above.
-- Merged into `main` the same day on the owner's word ("looks great"); not pushed. Next: M16, once the owner allows Stage D and names the archive formats.
-
 ## Known issues
 
+- M25 (open pull request, branch `m25-journeys`, on top of M24's) adds migration 0043. Once merged, until `make migrate` is run and `make dev` restarted, `/journeys` fails on the dev stack.
+- While a journey is in session Ljós cannot be reached at all, and the safety check does not run, because no message is taken (D-112). A journey left in session by mistake keeps him away until it is ended on its session screen (`/journeys`, then the journey).
+- The check `journey_guidance` is a phrase list (D-112, T1): a reply can advise on a journey in words it does not hold, and a harmless sentence with "trip" or "journey" after "you could try" is refused. No live model has met it.
+- A voice note recorded in session is sent when recording stops; if the connection is down then, it is not kept and the screen says so. Never tried in a real browser.
+- The session screen's timer counts from the server's start time by the device's clock; a device clock that is off shows a wrong time.
 - M24 (open pull request, branch `m24-practices`) adds migrations 0040 to 0042 and vocabulary version 7. Once merged, until `make migrate` is run and `make dev` restarted, `/practices` fails on the dev stack and the worker does not know the source kind `note`.
 - A practice written from the atlas has only ever come from the fake model. The checks on it are phrase lists (D-111, T3): a script can pass them and still be poor, which is why it stays a draft until read.
 - Ljós's `practices_v1` block has met no live model. Nothing but the citation check holds him to linked practices: he could name a built-in practice from his own knowledge of the app, uncited, if a model chose to.
@@ -893,7 +930,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - A territory is a convex outline around its members and is not cut at its region's border, so a theme near a border can reach over it. Two themes whose members lie mixed together overlap. Not looked at by eye (D-104).
 - On a crowded map, names can still overlap each other: labels are chosen by evidence and zoom, not by room (D-104, T4). A landmark placed on top of another before M18-T4 stays a dot until `make relayout`.
 - `grounding_v4` (the rule for [D] handles) is a draft that has met no live model (D-104, T5).
-- `test_a_conversation_runs_and_its_turns_are_stored` fails when `tests/test_memory.py` runs before it in one pytest process: its count of provider calls then lacks the two safety checks. Seen on 2026-12-09, also on the commit before M18-T5; cause not looked for. `make verify` runs the files in the other order and passes.
 - The patterns job compares every pair of events, and takes the longest shared sequence of each pair: a sequence shared by three events but the longest of no pair is missed (D-103, T3). Not timed on an atlas of real size.
 - An undated event told again in a later source is a second event (D-013 rule 6), so one occasion told in two sources can become a pattern. The owner chose to leave the rule (2026-12-09).
 
