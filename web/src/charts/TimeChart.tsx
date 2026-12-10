@@ -25,7 +25,7 @@ type Props = {
   height?: number
 }
 
-const MARGIN = { top: 12, right: 16, bottom: 28, left: 28 }
+export const MARGIN = { top: 12, right: 16, bottom: 28, left: 28 }
 const FALLBACK_WIDTH = 640
 const DAY = 86_400_000
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' })
@@ -38,7 +38,7 @@ const momentFormat = new Intl.DateTimeFormat(undefined, {
 })
 
 /** Follow the width the chart is given, so text keeps its size on a phone. */
-function useWidth() {
+export function useWidth() {
   const ref = useRef<HTMLDivElement>(null)
   const [width, setWidth] = useState(FALLBACK_WIDTH)
   useEffect(() => {

@@ -17,6 +17,8 @@ interface Props {
   period: Period
   // Changes when a value was saved or a file read.
   version: number
+  // A window given from outside, so several charts share one time axis.
+  span?: { from: Date; to: Date }
 }
 
 interface Loaded {
@@ -53,14 +55,14 @@ export function axisTicks(values: number[]): number[] {
  * One series over time (plan v2 section 9.6), drawn by the app's one chart. It shows
  * the values and says nothing about them: no average, no target, no good or bad.
  */
-export default function SignalChart({ series, period, version }: Props) {
+export default function SignalChart({ series, period, version, span }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
   const { key, first_at: firstAt, last_at: lastAt } = series
 
   useEffect(() => {
     let cancelled = false
-    const { from, to } = windowOf({ first_at: firstAt, last_at: lastAt } as SignalSeries, period)
+    const { from, to } = span ?? windowOf({ first_at: firstAt, last_at: lastAt } as SignalSeries, period)
     api
       .GET('/api/v1/signals/{key}', {
         params: { path: { key }, query: { since: from.toISOString(), until: to.toISOString() } },
@@ -74,7 +76,7 @@ export default function SignalChart({ series, period, version }: Props) {
     return () => {
       cancelled = true
     }
-  }, [key, firstAt, lastAt, period, version])
+  }, [key, firstAt, lastAt, period, version, span])
 
   const drawn: Series[] = useMemo(
     () => [
