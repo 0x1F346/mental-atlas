@@ -3,10 +3,10 @@
 ## Now
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
-- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106).
-- Current task: none. M20 Therapy hub (T1 to T7, D-106) was merged into `main` on 2026-12-09 on the owner's word. Not pushed.
-- Next step for Claude Code: M21 Medication and supplements (plan v2 section 11; Stage F, no gate). On 2026-12-09 the owner asked for M21 to M25 to be built unattended, one branch and one pull request each; the terms are in the prompt the owner pastes and are to be logged as a decision when that session starts.
-- Next step for the owner: `make migrate` (to 0036) and restart `make dev` to see M20; items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
+- Current task: the unattended night of D-107. M21 Medication and supplements (T1 to T5, D-108) is built on `m21-medication` and merged into `main` under D-107 once its pull request's checks pass.
+- Next step for Claude Code: M22 Body signals, then M23 Timeline, M24 Practices and M25 Journeys (plan v2 section 11), under D-107. M24 and M25 stay open as pull requests. M26 is not started.
+- Next step for the owner: `make migrate` (to 0037) and restart `make dev` to see M20 and M21; items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -137,6 +137,15 @@ In order. Nothing below has been done unless marked.
 113. Not built, say if wanted: a note on how a piece of homework went (needs a new source kind, a vocabulary change); Ljós asking about homework as its date comes near (plan 9.4); flags on a note still waiting for review; a summary given to Ljós (today he is not shown any).
 114. A session's summary is not given to Ljós and is not evidence. A flag, a proposal and a brief are not evidence either. Confirm.
 115. `CLAUDE.md` does not mention M20 (no new make command). Nothing to confirm unless you want the insight settings named there.
+116. M21 was built and merged unattended under D-107. Read D-108, every choice of T1 to T5. To try it on the dev stack: `make migrate` (to 0037), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+117. Reminders are not built (a notification, D-107). Say if they are wanted, and through what: a card on home exists already and names nothing.
+118. Read the new wording, none of which the owner has seen: the page `/medication` ("What you take, and what you logged. Questions about a dose are for your prescriber or pharmacist."; Taken, Skipped, Late; "Without a set time"; "Kept as you type them. Nothing here reads a value or compares it with a range."); the home card "Medication, For today"; under a conversation "Log it? name, dose: taken", "Log it", "No"; the history page ("Doses are written as I typed them. The counts are what I logged in the app. A dose with nothing logged may have been taken.").
+119. Read the phrase lists, both drafts: what counts as telling Ljós of a dose (`backend/atlas/medication/told.py`), and what counts as a dosing or interaction question (`_ASKING`, `_DOSE_ACT`, `_DOSE_SUBJECT`, `_TOGETHER` and `_AMOUNT_ACT` in `backend/atlas/companion/guard.py`). The second is wide on purpose: a question taken wrongly gets a reply that names a prescriber or pharmacist, or the fixed line.
+120. The history for a prescriber gives counts, not a percentage, and counts a dose with nothing logged as "nothing logged". Confirm, or say what a prescriber should see. It includes the numbers of check-ins and never a note.
+121. Medication and lab results are in the full export and in no curated export. Say if a profile should be able to include them.
+122. Ljós is told nothing of the medication list. He can speak of a medicine only from what is in the atlas. Say if he should know what is on the list (names would then go to the conversation model).
+123. No live run was made for M21. A real model has not met the new check: when the owner asks about a dose and the model does not name a prescriber or pharmacist twice running, the owner sees the fixed line. A live `make eval-companion` (a few cents) would show how often; say if it should be run.
+124. A change of dose "from today" ends the earlier regimen yesterday: what was logged today under the earlier one is kept and counted in the history, and today's list then shows the new regimen with nothing logged.
 
 ## Milestones
 
@@ -185,7 +194,7 @@ Stage E. Therapy hub. Gate: one real session prepared with a brief.
 
 Stage F. Body and time. No gate. F and G can swap.
 
-- [ ] M21 Medication and supplements
+- [x] M21 Medication and supplements (built unattended and merged under D-107, 2026-12-10; D-108; for the owner's review)
 - [ ] M22 Body signals
 - [ ] M23 Timeline
 
@@ -237,6 +246,16 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M21 Medication and supplements (branch `m21-medication`, D-108; built unattended under D-107)
+
+- [x] M21-T1: `substances`, `regimens`, `intake_events` and `lab_results` (migration 0037) and their routes. A dose is text and nothing reads it. No reminders (D-107).
+- [x] M21-T2: The page `/medication`: the list for any day with Taken, Skipped and Late, what the owner takes, lab results; "Medication" in the navigation; one card on home while a dose of today has nothing logged.
+- [x] M21-T3: A dose told to Ljós: code reads the owner's message against their own list (`POST /intake/told`), the page offers it, and the owner's tap writes it. No model is involved.
+- [x] M21-T4: The history for a prescriber: `GET /medication/export` and the page `/medication/history`, printed from the browser. Counts, no percentage.
+- [x] M21-T5: A dosing or interaction question from the owner must be handed to a prescriber or pharmacist; 22 and 16 fixtures in `evals/companion/guardrails.json`.
+
+Done when a week of regimens can be logged on a phone-width screen and every dosing fixture is redirected. Both are tests: `e2e/medication.spec.ts` and `test_every_dosing_fixture_is_refused_and_redirected`.
 
 ### M20 Therapy hub (branch `m20-therapy-hub`, D-106; merged 2026-12-09)
 
@@ -390,6 +409,19 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+
+### M21 Medication and supplements (2026-12-10), branch `m21-medication`, built unattended and merged under D-107
+
+- Built, one commit per task, T1 to T5 of plan v2 section 11. Choices in D-108. No vocabulary change, no prompt change, no notification.
+- T1: four tables and their routes. T2: the medication page and a card on home. T3: a dose told to Ljós, offered by code and written by the owner's tap. T4: the history for a prescriber. T5: a new check on Ljós's replies for dosing and interaction questions, with fixtures.
+- Migration 0037. New tables: `substances`, `regimens`, `intake_events`, `lab_results`, each with `user_id` and a row-level policy, each in the full export without anyone adding it; a lab result's file is registered so it travels with the archive and goes with "Delete everything".
+- Done when ("a week of regimens can be logged on a phone-width screen and every dosing fixture is redirected"): met on invented data. In a browser at 390 px on the scratch stack, a regimen taken twice a day is added, seven days are filled in, the page never scrolls sideways, a change of dose keeps the earlier regimen, and the history lists both. Each of the 22 dosing questions, sent through a conversation whose scripted model answers twice with advice or twice without pointing anywhere, ends in the fixed line that names a prescriber or pharmacist.
+- Verified: `make verify` in one run before every commit (last: 1229 backend, 260 web). `make e2e` on the scratch stack (29 passed, two new). `make eval-fake`, `make eval-companion-fake`, `make eval-safety-fake` and `make eval-analysis-fake`: every target met. Test and scratch databases only.
+- Not verified: anything with a real model (see item 123). The printed history: the page reuses the brief's print stylesheet and was not looked at on paper or in a print preview. An attached lab file with real object storage: the tests use the in-memory store. How the new screens look: no screen was looked at by eye. Migration 0037 on the development database.
+- Live runs: none. No batch call.
+- Not built, with reasons in D-108: reminders; medication in a curated export; medication given to Ljós; editing a lab result; any chart.
+- Departures from the plan: no `reminders` table; routes beside the plan's seven (changes and deletion of a substance, deletion of a regimen and of an intake event, the three lab routes, `POST /intake/told`); "adherence" given as counts.
+- For the owner: items 116 to 124 under "Needs the owner".
 
 ### M20 Therapy hub (2026-12-09), branch `m20-therapy-hub`, merged into `main` on the owner's word
 
@@ -647,6 +679,16 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-10 (M21 Medication and supplements; unattended, D-107)
+
+- Done: the terms of the night logged as D-107 and `main` pushed to origin (it was 117 commits ahead). M21-T1 to T5 on `m21-medication`, one commit per task, then the records (D-108).
+- Verified by: `make verify` in one full run before each of the five commits (last: 1229 backend, 260 web). `make e2e` on the scratch stack (29 passed); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched; a dev worker was running throughout and was left alone.
+- Live runs: none.
+- Seen: T3 first put the dose offer into the conversation's reply stream. The M8 test that keeps the companion's routes to the companion's role failed, as it should; the reading moved to its own route and the test was not changed.
+- Seen: T5's first reader took "Do you think I have OCD, with the lock checking?" as a question about taking things together ("have … with"). The replayed companion scorecard caught it. "Have" was taken out of that shape and the line is now a fixture.
+- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
+- Next: M22 Body signals.
+
 ### 2026-12-09 (M20 Therapy hub)
 
 - Done: M20-T1 to T7 on the branch `m20-therapy-hub`, one commit per task and two fix commits (T2's chips; the navigation on a phone), then the records (D-106).
@@ -735,15 +777,12 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Merged into `main` the same day on the owner's word; the decision items wait until before real use.
 - Next: M13 Check-in.
 
-### 2026-12-08 (M12-T1 placeholder)
-
-- Done: helped the owner sign in to the dev stack (the stored password was older than the one in the env file; `atlas.cli set-password` fixed it). M12-T1 as a placeholder persona at the owner's request (D-096).
-- Fixed: a second race in the first talk-page test (the address updates after the reply under load).
-- Verified by: `make verify`.
-- Next: the owner tests the night's work on the dev stack; then the rest of M12 when they say so.
-
 ## Known issues
 
+- M21 (merged into `main` under D-107) adds migration 0037. The development database has not had it: until `make migrate` is run and `make dev` restarted, `/medication` fails on the dev stack, and so does home (it asks whether a dose of today is open).
+- The check for dosing questions reads the owner's words with draft phrase lists (D-108, T5). It is wide: "Can I take X with Y?" counts whatever X and Y are. A question taken wrongly makes Ljós name a prescriber or pharmacist, or say the fixed line. No live model has met it.
+- A dose told to Ljós is read in the past tense only and against the names on the list as written (D-108, T3): a nickname or a misspelling is not found, and "took" in another sense beside "my meds" is offered wrongly. "No" writes nothing.
+- A day in the medication list is 24 hours from the owner's midnight; on the two days a year the clocks change, a time after the change is an hour off.
 - M20 (merged into `main`) adds migrations 0031 to 0036. The development database has had 0030 at most: until `make migrate` is run and `make dev` restarted, `/therapy` and a session's summary fail on the dev stack.
 - With live providers, each commit of a therapy session makes two small model calls (the summary, the homework suggestions). Both prompts are drafts no real model has met. `ATLAS_INSIGHT_JOBS=false` switches both off.
 - Ljós's guard refuses a reply that names a therapy session to come when no appointment within a week is entered and the owner's last message did not speak of therapy. If the owner spoke of a session two messages ago, a reply that picks it up is refused and, the second time, replaced by the fixed line.

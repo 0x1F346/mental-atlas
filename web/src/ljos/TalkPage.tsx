@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Conversation, type Greeting, type Turn } from '../api/client'
 import CheckInForm from '../checkin/CheckInForm'
+import DoseOffers from '../medication/DoseOffers'
 import PlanContacts from '../plan/PlanContacts'
 import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
@@ -38,6 +39,8 @@ export default function TalkPage() {
   const [error, setError] = useState<string | null>(null)
   // "Not now" for a part of life, just said by the button or in the owner's own words.
   const [notNow, setNotNow] = useState<string | null>(null)
+  // The owner's latest message, read for a dose they said they took or skipped.
+  const [told, setTold] = useState<{ id: string; text: string } | null>(null)
   // The return greeting, shown before the owner has written anything.
   const [greeting, setGreeting] = useState<Greeting | null>(null)
   // `?opening=catch_up` or `pick_up`: the owner's answer to the choice after a long gap.
@@ -204,6 +207,7 @@ export default function TalkPage() {
           if (event.type === 'owner_turn' && event.turn) {
             const said = event.turn
             setTurns((before) => [...before, said])
+            setTold({ id: said.id, text: said.text })
             setWriting('')
           } else if (event.type === 'delta') {
             setWriting((before) => (before ?? '') + (event.text ?? ''))
@@ -438,6 +442,8 @@ export default function TalkPage() {
           Checked in.
         </p>
       )}
+
+      {told && <DoseOffers key={told.id} said={told.text} />}
 
       {notNow && (
         <p className="talk-checked-in" role="status">

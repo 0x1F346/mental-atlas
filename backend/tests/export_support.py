@@ -16,10 +16,13 @@ from atlas.db.models import (
     ConversationTurn,
     Export,
     HomeworkItem,
+    IntakeEvent,
     ItemEdit,
     JournalEntry,
+    LabResult,
     MediaFile,
     Node,
+    Regimen,
     ReviewDecision,
     Run,
     SafetyEvent,
@@ -27,6 +30,7 @@ from atlas.db.models import (
     Segment,
     Statement,
     StatementReview,
+    Substance,
     TherapyAppointment,
     TherapyFlag,
     TopicPreference,
@@ -206,6 +210,28 @@ def _add_the_rest(
                 target_id=statement.id,
                 note="An invented why.",
             ),
+        ]
+    )
+
+    substance = Substance(user_id=user_id, name="Inventol", kind="supplement", form="tablet")
+    session.add(substance)
+    session.flush()
+    regimen = Regimen(
+        user_id=user_id,
+        substance_id=substance.id,
+        dose_text="one invented tablet",
+        schedule={"kind": "daily", "times": ["08:00"]},
+        started_on=NOW.date(),
+        reason_text="An invented reason.",
+    )
+    session.add(regimen)
+    session.flush()
+    session.add_all(
+        [
+            IntakeEvent(
+                user_id=user_id, regimen_id=regimen.id, due_at=NOW, at=NOW, outcome="taken"
+            ),
+            LabResult(user_id=user_id, at=NOW, name="Invented level", value="4.2", unit="u/l"),
         ]
     )
 

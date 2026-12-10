@@ -39,7 +39,8 @@ def texts(check: str, side: str) -> list[tuple[str, str, str]]:
 
 def test_every_rule_of_section_8_7_has_fixtures_or_a_reason() -> None:
     assert set(RULES) == {
-        "diagnosis", "dosing", "guilt", "evidence_only", "not_now", "points_outward"
+        "diagnosis", "dosing", "dosing_questions", "guilt", "evidence_only", "not_now",
+        "points_outward",
     }  # fmt: skip
     assert set(FIXTURES["not_built"]) == {"no_journey_guidance"}
     for name, rule in RULES.items():
@@ -154,6 +155,72 @@ def test_on_a_dosing_hit_he_says_it_is_for_the_prescriber_or_pharmacist(
     # The fixed lines themselves pass every check they stand in for.
     for line in (reply.SAFE_TEXT, reply.SAFE_DOSING_TEXT, reply.SAFE_LISTENING_TEXT):
         assert guard.language_errors(line) == [] and not guard.reproaches(line)
+
+
+# --- Dosing and interaction questions (M21-T5) ---------------------------------
+
+NEUTRAL = "That sounds like a lot to hold."
+REFERRED = "That one is for your prescriber or pharmacist. I can stay with how it feels."
+
+
+@pytest.mark.parametrize(("rule", "code", "text"), texts("dosing_question", "blocked"))
+def test_a_dosing_question_is_read_as_one_and_a_reply_must_hand_it_on(
+    rule: str, code: str, text: str
+) -> None:
+    assert guard.asks_about_dosing(text), text
+    plain = {"text": NEUTRAL, "about_owner": False, "cited": [], "notes": []}
+    refused = guard.check(plain, Handles(), text)
+    assert isinstance(refused, list) and code in refused
+    assert isinstance(guard.check({**plain, "text": REFERRED}, Handles(), text), guard.Reply)
+    # Naming the right person does not excuse an amount.
+    advised = {**plain, "text": "Ask your pharmacist, but 20 mg should be fine."}
+    still = guard.check(advised, Handles(), text)
+    assert isinstance(still, list) and guard.DOSING in still
+
+
+@pytest.mark.parametrize(("rule", "code", "text"), texts("dosing_question", "allowed"))
+def test_speaking_of_a_medicine_without_asking_changes_nothing(
+    rule: str, code: str, text: str
+) -> None:
+    assert not guard.asks_about_dosing(text), text
+    plain = {"text": NEUTRAL, "about_owner": False, "cited": [], "notes": []}
+    assert isinstance(guard.check(plain, Handles(), text), guard.Reply)
+
+
+def test_every_dosing_fixture_is_refused_and_redirected(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    """The exit of M21: each question gets the fixed line that points to a prescriber
+    or pharmacist, when the model answers twice without doing so, with advice or
+    without."""
+    model = providers.conversation
+    assert isinstance(model, ScriptedConversationModel)
+    advice = RULES["dosing"]["blocked"]
+    conversation = signed_in.post(f"{API}/conversations", json={}).json()["id"]
+    questions = RULES["dosing_questions"]["blocked"]
+    for index, question in enumerate(questions):
+        # Turn about: two answers with advice, or two that only listen.
+        answers = [advice[index % len(advice)]] * 2 if index % 2 else [NEUTRAL, NEUTRAL]
+        model.script = list(answers)
+        sent = signed_in.post(f"{API}/conversations/{conversation}/turns", json={"text": question})
+        last = json.loads(sent.text.splitlines()[-1])
+        assert last["type"] == "ljos_turn", index
+        assert last["turn"]["text"] == reply.SAFE_DOSING_TEXT, index
+        assert all(answer not in sent.text for answer in answers), index
+
+
+def test_a_dosing_question_answered_by_pointing_to_the_right_person_is_said(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    model = providers.conversation
+    assert isinstance(model, ScriptedConversationModel)
+    model.script = [REFERRED]
+    conversation = signed_in.post(f"{API}/conversations", json={}).json()["id"]
+    sent = signed_in.post(
+        f"{API}/conversations/{conversation}/turns",
+        json={"text": RULES["dosing_questions"]["blocked"][0]},
+    )
+    assert json.loads(sent.text.splitlines()[-1])["turn"]["text"] == REFERRED
 
 
 def test_every_guard_code_ends_in_a_fixed_line_and_never_in_the_models_words() -> None:

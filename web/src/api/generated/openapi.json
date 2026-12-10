@@ -211,6 +211,38 @@
         "title": "AreaTopic",
         "type": "object"
       },
+      "AsNeededOut": {
+        "properties": {
+          "dose_text": {
+            "title": "Dose Text",
+            "type": "string"
+          },
+          "intakes": {
+            "items": {
+              "$ref": "#/components/schemas/IntakeOut"
+            },
+            "title": "Intakes",
+            "type": "array"
+          },
+          "regimen_id": {
+            "format": "uuid",
+            "title": "Regimen Id",
+            "type": "string"
+          },
+          "substance_name": {
+            "title": "Substance Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "regimen_id",
+          "substance_name",
+          "dose_text",
+          "intakes"
+        ],
+        "title": "AsNeededOut",
+        "type": "object"
+      },
       "AskedOut": {
         "description": "The part of the owner's life a reply asked about, from the curiosity queue.",
         "properties": {
@@ -473,6 +505,54 @@
           "energy"
         ],
         "title": "CheckInCreate",
+        "type": "object"
+      },
+      "CheckInHistoryOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "energy": {
+            "title": "Energy",
+            "type": "integer"
+          },
+          "mood": {
+            "title": "Mood",
+            "type": "integer"
+          },
+          "sleep_hours": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Hours"
+          },
+          "sleep_quality": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sleep Quality"
+          }
+        },
+        "required": [
+          "at",
+          "mood",
+          "energy",
+          "sleep_hours",
+          "sleep_quality"
+        ],
+        "title": "CheckInHistoryOut",
         "type": "object"
       },
       "CheckInList": {
@@ -1206,6 +1286,40 @@
           "source_title"
         ],
         "title": "DeletedItemOut",
+        "type": "object"
+      },
+      "DoseOffer": {
+        "description": "A dose the owner said they took or skipped, offered for one tap (M21-T3).",
+        "properties": {
+          "dose_text": {
+            "title": "Dose Text",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "taken",
+              "skipped"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "regimen_id": {
+            "format": "uuid",
+            "title": "Regimen Id",
+            "type": "string"
+          },
+          "substance_name": {
+            "title": "Substance Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "regimen_id",
+          "substance_name",
+          "dose_text",
+          "outcome"
+        ],
+        "title": "DoseOffer",
         "type": "object"
       },
       "DrawnOut": {
@@ -3100,6 +3214,113 @@
         "title": "InsightParagraph",
         "type": "object"
       },
+      "IntakeCreate": {
+        "properties": {
+          "at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "note": {
+            "default": "",
+            "title": "Note",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "taken",
+              "skipped",
+              "late"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "regimen_id": {
+            "format": "uuid",
+            "title": "Regimen Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "regimen_id",
+          "outcome"
+        ],
+        "title": "IntakeCreate",
+        "type": "object"
+      },
+      "IntakeOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "due_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "taken",
+              "skipped",
+              "late"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "regimen_id": {
+            "format": "uuid",
+            "title": "Regimen Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "regimen_id",
+          "due_at",
+          "at",
+          "outcome",
+          "note"
+        ],
+        "title": "IntakeOut",
+        "type": "object"
+      },
       "ItemEditIn": {
         "properties": {
           "changes": {
@@ -3277,6 +3498,236 @@
           "prompt"
         ],
         "title": "JournalList",
+        "type": "object"
+      },
+      "LabCreate": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "content_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content Type"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "range_text": {
+            "default": "",
+            "title": "Range Text",
+            "type": "string"
+          },
+          "unit": {
+            "default": "",
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "default": "",
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "name"
+        ],
+        "title": "LabCreate",
+        "type": "object"
+      },
+      "LabCreated": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "file_mime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Mime"
+          },
+          "file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Url"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "range_text": {
+            "title": "Range Text",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "upload": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabUpload"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "name",
+          "value",
+          "unit",
+          "range_text",
+          "file_url",
+          "file_mime"
+        ],
+        "title": "LabCreated",
+        "type": "object"
+      },
+      "LabList": {
+        "properties": {
+          "results": {
+            "items": {
+              "$ref": "#/components/schemas/LabOut"
+            },
+            "title": "Results",
+            "type": "array"
+          }
+        },
+        "required": [
+          "results"
+        ],
+        "title": "LabList",
+        "type": "object"
+      },
+      "LabOut": {
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "file_mime": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Mime"
+          },
+          "file_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "File Url"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "range_text": {
+            "title": "Range Text",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "name",
+          "value",
+          "unit",
+          "range_text",
+          "file_url",
+          "file_mime"
+        ],
+        "title": "LabOut",
+        "type": "object"
+      },
+      "LabUpload": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "method": {
+            "default": "PUT",
+            "title": "Method",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expires_in"
+        ],
+        "title": "LabUpload",
         "type": "object"
       },
       "Landmark": {
@@ -3641,6 +4092,43 @@
           "expires_in"
         ],
         "title": "MediaLink",
+        "type": "object"
+      },
+      "MedicationExport": {
+        "description": "The history for a prescriber (plan v2 section 9.6): regimens, what was logged\nand the check-ins of a period. The numbers of a check-in only, never its note.",
+        "properties": {
+          "check_ins": {
+            "items": {
+              "$ref": "#/components/schemas/CheckInHistoryOut"
+            },
+            "title": "Check Ins",
+            "type": "array"
+          },
+          "period_from": {
+            "format": "date",
+            "title": "Period From",
+            "type": "string"
+          },
+          "period_to": {
+            "format": "date",
+            "title": "Period To",
+            "type": "string"
+          },
+          "regimens": {
+            "items": {
+              "$ref": "#/components/schemas/RegimenHistoryOut"
+            },
+            "title": "Regimens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "period_from",
+          "period_to",
+          "regimens",
+          "check_ins"
+        ],
+        "title": "MedicationExport",
         "type": "object"
       },
       "MergeIn": {
@@ -4853,6 +5341,326 @@
         "title": "Reason",
         "type": "string"
       },
+      "RegimenCreate": {
+        "properties": {
+          "dose_text": {
+            "title": "Dose Text",
+            "type": "string"
+          },
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended On"
+          },
+          "prescriber": {
+            "default": "",
+            "title": "Prescriber",
+            "type": "string"
+          },
+          "reason_text": {
+            "default": "",
+            "title": "Reason Text",
+            "type": "string"
+          },
+          "replaces": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Replaces"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "substance_id": {
+            "format": "uuid",
+            "title": "Substance Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "substance_id",
+          "dose_text",
+          "schedule",
+          "started_on"
+        ],
+        "title": "RegimenCreate",
+        "type": "object"
+      },
+      "RegimenEdit": {
+        "description": "A correction to a regimen, or its end. `ended_on: null` lets it run again.",
+        "properties": {
+          "dose_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dose Text"
+          },
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended On"
+          },
+          "prescriber": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Prescriber"
+          },
+          "reason_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason Text"
+          },
+          "schedule": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Schedule"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          }
+        },
+        "title": "RegimenEdit",
+        "type": "object"
+      },
+      "RegimenHistoryOut": {
+        "description": "One regimen over the period, and what was logged for it. Counts only: nothing\nhere is a rate or a judgement, and a dose with nothing logged is only that.",
+        "properties": {
+          "dose_text": {
+            "title": "Dose Text",
+            "type": "string"
+          },
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended On"
+          },
+          "form": {
+            "title": "Form",
+            "type": "string"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "nothing_logged": {
+            "title": "Nothing Logged",
+            "type": "integer"
+          },
+          "prescriber": {
+            "title": "Prescriber",
+            "type": "string"
+          },
+          "reason_text": {
+            "title": "Reason Text",
+            "type": "string"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "scheduled": {
+            "title": "Scheduled",
+            "type": "integer"
+          },
+          "skipped": {
+            "title": "Skipped",
+            "type": "integer"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "substance_kind": {
+            "enum": [
+              "medication",
+              "supplement",
+              "hormone",
+              "other"
+            ],
+            "title": "Substance Kind",
+            "type": "string"
+          },
+          "substance_name": {
+            "title": "Substance Name",
+            "type": "string"
+          },
+          "taken": {
+            "title": "Taken",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "substance_name",
+          "substance_kind",
+          "form",
+          "dose_text",
+          "schedule",
+          "started_on",
+          "ended_on",
+          "reason_text",
+          "prescriber",
+          "scheduled",
+          "taken",
+          "skipped",
+          "late",
+          "nothing_logged"
+        ],
+        "title": "RegimenHistoryOut",
+        "type": "object"
+      },
+      "RegimenList": {
+        "properties": {
+          "regimens": {
+            "items": {
+              "$ref": "#/components/schemas/RegimenOut"
+            },
+            "title": "Regimens",
+            "type": "array"
+          }
+        },
+        "required": [
+          "regimens"
+        ],
+        "title": "RegimenList",
+        "type": "object"
+      },
+      "RegimenOut": {
+        "properties": {
+          "dose_text": {
+            "title": "Dose Text",
+            "type": "string"
+          },
+          "ended_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ended On"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "prescriber": {
+            "title": "Prescriber",
+            "type": "string"
+          },
+          "reason_text": {
+            "title": "Reason Text",
+            "type": "string"
+          },
+          "schedule": {
+            "$ref": "#/components/schemas/Schedule"
+          },
+          "started_on": {
+            "format": "date",
+            "title": "Started On",
+            "type": "string"
+          },
+          "substance_id": {
+            "format": "uuid",
+            "title": "Substance Id",
+            "type": "string"
+          },
+          "substance_kind": {
+            "enum": [
+              "medication",
+              "supplement",
+              "hormone",
+              "other"
+            ],
+            "title": "Substance Kind",
+            "type": "string"
+          },
+          "substance_name": {
+            "title": "Substance Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "substance_id",
+          "substance_name",
+          "substance_kind",
+          "dose_text",
+          "schedule",
+          "started_on",
+          "ended_on",
+          "reason_text",
+          "prescriber"
+        ],
+        "title": "RegimenOut",
+        "type": "object"
+      },
       "Region": {
         "properties": {
           "anchor": {
@@ -5755,6 +6563,43 @@
         "title": "SafetyPlanOut",
         "type": "object"
       },
+      "Schedule": {
+        "description": "When a regimen asks for a dose. Times are the owner's own clock times.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "daily",
+              "weekly",
+              "as_needed"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "times": {
+            "items": {
+              "pattern": "^(?:[01]\\d|2[0-3]):[0-5]\\d$",
+              "type": "string"
+            },
+            "maxItems": 12,
+            "title": "Times",
+            "type": "array"
+          },
+          "weekdays": {
+            "items": {
+              "maximum": 6.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "title": "Weekdays",
+            "type": "array"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "Schedule",
+        "type": "object"
+      },
       "SearchHit": {
         "properties": {
           "alias": {
@@ -5975,6 +6820,53 @@
           "review_modes"
         ],
         "title": "SettingsOut",
+        "type": "object"
+      },
+      "SlotOut": {
+        "description": "One scheduled dose of the day. `intake` is what the owner logged for it; a\ndose with nothing logged has none, and nothing more is said of it.",
+        "properties": {
+          "dose_text": {
+            "title": "Dose Text",
+            "type": "string"
+          },
+          "due_at": {
+            "format": "date-time",
+            "title": "Due At",
+            "type": "string"
+          },
+          "intake": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/IntakeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "regimen_id": {
+            "format": "uuid",
+            "title": "Regimen Id",
+            "type": "string"
+          },
+          "substance_name": {
+            "title": "Substance Name",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "regimen_id",
+          "substance_name",
+          "dose_text",
+          "time",
+          "due_at",
+          "intake"
+        ],
+        "title": "SlotOut",
         "type": "object"
       },
       "SourceCreate": {
@@ -6709,6 +7601,152 @@
         "title": "Status",
         "type": "string"
       },
+      "SubstanceCreate": {
+        "properties": {
+          "form": {
+            "default": "",
+            "title": "Form",
+            "type": "string"
+          },
+          "kind": {
+            "default": "medication",
+            "enum": [
+              "medication",
+              "supplement",
+              "hormone",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "default": "",
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "SubstanceCreate",
+        "type": "object"
+      },
+      "SubstanceEdit": {
+        "properties": {
+          "form": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Form"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "medication",
+                  "supplement",
+                  "hormone",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "title": "SubstanceEdit",
+        "type": "object"
+      },
+      "SubstanceList": {
+        "properties": {
+          "substances": {
+            "items": {
+              "$ref": "#/components/schemas/SubstanceOut"
+            },
+            "title": "Substances",
+            "type": "array"
+          }
+        },
+        "required": [
+          "substances"
+        ],
+        "title": "SubstanceList",
+        "type": "object"
+      },
+      "SubstanceOut": {
+        "properties": {
+          "form": {
+            "title": "Form",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "medication",
+              "supplement",
+              "hormone",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "form",
+          "notes"
+        ],
+        "title": "SubstanceOut",
+        "type": "object"
+      },
       "SummaryState": {
         "description": "Where a session's summary stands.",
         "properties": {
@@ -6870,6 +7908,66 @@
           "anchor"
         ],
         "title": "Territory",
+        "type": "object"
+      },
+      "TodayOut": {
+        "properties": {
+          "as_needed": {
+            "items": {
+              "$ref": "#/components/schemas/AsNeededOut"
+            },
+            "title": "As Needed",
+            "type": "array"
+          },
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "slots": {
+            "items": {
+              "$ref": "#/components/schemas/SlotOut"
+            },
+            "title": "Slots",
+            "type": "array"
+          }
+        },
+        "required": [
+          "day",
+          "slots",
+          "as_needed"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
+      "ToldIn": {
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ToldIn",
+        "type": "object"
+      },
+      "ToldOut": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/DoseOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "offers"
+        ],
+        "title": "ToldOut",
         "type": "object"
       },
       "TopicIn": {
@@ -8960,6 +10058,195 @@
         ]
       }
     },
+    "/api/v1/intake": {
+      "post": {
+        "description": "Log one dose. Logging a scheduled dose again changes what was logged for it.",
+        "operationId": "log_intake_api_v1_intake_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IntakeCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntakeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Log Intake",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
+    "/api/v1/intake/today": {
+      "get": {
+        "description": "What is due on one day; any day can be asked for. `day_start` is the owner's own\nmidnight and `day` its date on their calendar. Without `day` the date is read from\n`day_start` in the zone it was given with; without either, today in UTC.",
+        "operationId": "get_today_api_v1_intake_today_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "day_start",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day Start"
+            }
+          },
+          {
+            "in": "query",
+            "name": "day",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Day"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Today",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
+    "/api/v1/intake/told": {
+      "post": {
+        "description": "What a message of the owner's reports of a dose on their own list, for the page\nto offer. Read by code with no model, and nothing is written: the owner's tap on an\noffer is an ordinary `POST /intake`. This is not part of the companion's path, whose\nrole cannot read the list.",
+        "operationId": "read_told_api_v1_intake_told_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToldOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Read Told",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
+    "/api/v1/intake/{intake_id}": {
+      "delete": {
+        "description": "Take back a tap.",
+        "operationId": "delete_intake_api_v1_intake__intake_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "intake_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Intake Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Intake",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
     "/api/v1/jobs/{job_id}": {
       "get": {
         "operationId": "get_job_api_v1_jobs__job_id__get",
@@ -9290,6 +10577,112 @@
         ]
       }
     },
+    "/api/v1/labs": {
+      "get": {
+        "operationId": "list_labs_api_v1_labs_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Labs",
+        "tags": [
+          "medication"
+        ]
+      },
+      "post": {
+        "operationId": "create_lab_api_v1_labs_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LabCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Create Lab",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
+    "/api/v1/labs/{lab_id}": {
+      "delete": {
+        "operationId": "delete_lab_api_v1_labs__lab_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lab_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lab Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Lab",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
     "/api/v1/map": {
       "get": {
         "description": "Regions as polygons and landmarks as points. Unsorted items are kept off the map.",
@@ -9362,6 +10755,72 @@
         "summary": "Media Link",
         "tags": [
           "sources"
+        ]
+      }
+    },
+    "/api/v1/medication/export": {
+      "get": {
+        "description": "Built when asked for and kept nowhere. The page prints it.",
+        "operationId": "get_export_api_v1_medication_export_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period_from",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Period From",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_to",
+            "required": true,
+            "schema": {
+              "format": "date",
+              "title": "Period To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "utc_offset_minutes",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 840,
+              "minimum": -840,
+              "title": "Utc Offset Minutes",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MedicationExport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Export",
+        "tags": [
+          "medication"
         ]
       }
     },
@@ -9737,6 +11196,164 @@
         "summary": "Get Pattern",
         "tags": [
           "atlas"
+        ]
+      }
+    },
+    "/api/v1/regimens": {
+      "get": {
+        "operationId": "list_regimens_api_v1_regimens_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Regimens",
+        "tags": [
+          "medication"
+        ]
+      },
+      "post": {
+        "operationId": "create_regimen_api_v1_regimens_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegimenCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Create Regimen",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
+    "/api/v1/regimens/{regimen_id}": {
+      "delete": {
+        "description": "Remove a regimen entered by mistake, with what was logged for it. To keep the\nhistory, end it instead.",
+        "operationId": "delete_regimen_api_v1_regimens__regimen_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "regimen_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Regimen Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Regimen",
+        "tags": [
+          "medication"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_regimen_api_v1_regimens__regimen_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "regimen_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Regimen Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegimenEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegimenOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Edit Regimen",
+        "tags": [
+          "medication"
         ]
       }
     },
@@ -10928,6 +12545,164 @@
         "summary": "Review Statement",
         "tags": [
           "noted"
+        ]
+      }
+    },
+    "/api/v1/substances": {
+      "get": {
+        "operationId": "list_substances_api_v1_substances_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstanceList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Substances",
+        "tags": [
+          "medication"
+        ]
+      },
+      "post": {
+        "operationId": "create_substance_api_v1_substances_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstanceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Create Substance",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
+    "/api/v1/substances/{substance_id}": {
+      "delete": {
+        "description": "Remove an entry made by mistake, with its regimens and what was logged.",
+        "operationId": "delete_substance_api_v1_substances__substance_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "substance_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Substance Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Substance",
+        "tags": [
+          "medication"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_substance_api_v1_substances__substance_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "substance_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Substance Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubstanceEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubstanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Edit Substance",
+        "tags": [
+          "medication"
         ]
       }
     },

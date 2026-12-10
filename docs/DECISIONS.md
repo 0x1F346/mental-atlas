@@ -1657,3 +1657,44 @@ more were not reached.
 - Reason: Owner's decision.
 - Alternatives considered: None; the terms are the owner's.
 - Approved by owner: yes (the terms). Nothing built under them is reviewed until the owner reads each milestone's decision entry and report.
+
+## D-108 (2026-12-10) M21: medication and supplements
+
+- Context: M21 T1 to T5, built unattended under D-107 on the branch `m21-medication`, against invented data only and with no provider call. The plan gives each task one line (v2 section 11), one section (9.6), four tables and seven routes. Everything below is a choice made where the plan is silent.
+- **T1, tables and routes.**
+  - `substances`, `regimens`, `intake_events` and `lab_results` as the plan lists them, with `updated_at` on the first two and `file_mime` on the last. Migration 0037. The companion's role has no grant on any of them.
+  - `reminders` is not built: a reminder is a notification, which D-107 rules out.
+  - A dose is text. It is stored exactly as typed, spaces included, and no code reads it.
+  - A schedule is one of three shapes: every day at some times, some days of the week at some times, or as needed. Times are the owner's own clock times, kept as text ("08:00").
+  - A name is on the list once, whatever the capitals.
+  - A change of dose is a new regimen that takes the place of the earlier one (`replaces`), which ends the day before and stays. `PATCH` on a regimen corrects it or ends it.
+  - An intake event is written only by the owner's own call. The outcome `late` is the owner's choice; no clock decides it. Logging a scheduled dose again changes the one row; a dose with no scheduled time is a row each time.
+  - The list for a day takes the owner's own midnight and the date on their calendar from the browser, and any day can be asked for.
+  - A lab result is text as typed (value, unit, the range as printed). Nothing compares a value with a range. A file (PDF or image, up to 20 MB) can be attached through a signed upload link, and travels with the full export.
+  - Routes beside the plan's seven: `PATCH` and `DELETE` on a substance, `DELETE` on a regimen and on an intake event, `GET`, `POST` and `DELETE` for `/labs`. Removing a substance or regimen removes what was logged for it; ending a regimen keeps everything.
+- **T2, the pages.**
+  - `/medication`: the list for a day with Taken, Skipped and Late, what the owner takes, lab results. "Medication" is in the navigation's first group.
+  - Pressing the outcome already chosen takes it back. "Day before" and "Day after" open any day, so a week can be filled in afterwards.
+  - A dose with nothing logged shows nothing. No word such as "missed" and no count appears on the page (rule 17).
+  - Home shows one card, "Medication, for today", while a scheduled dose of today has nothing logged. It names nothing and counts nothing, and an earlier day is never brought up. It is a card on a page the owner opens, not a notification.
+- **T3, a dose told to Ljós.**
+  - Code reads the owner's message against the names on their own list: past tense only ("took", "skipped", "forgot to take"), never a question or a plan, and only regimens in force. "My meds" means everything with a schedule. At most four offers.
+  - No model is involved, and Ljós's model is not told about the list or the offer. A model never writes or proposes an intake row (rule 15).
+  - The reading has its own route, `POST /intake/told`, which the page calls after the owner's message is sent. It was first put into the conversation's reply stream; the test that keeps the companion's routes to the companion's database role refused that, and the test was left as it is.
+  - The offer appears under the conversation: "Log it?" with "Log it" and "No". The tap is an ordinary `POST /intake`, for the scheduled time of today nearest to now that has nothing logged; with none open it is logged without a time and listed for the day under "Without a set time".
+  - An offer is not stored. Reopening the conversation does not show it again.
+- **T4, the history for a prescriber.**
+  - `GET /medication/export` for a period of up to a year: each regimen in force with its dose as typed, schedule, dates, reason and prescriber; how many doses the schedule asked for in the period; how many were logged as taken, late and skipped; how many have nothing logged. Then the check-ins of the period as numbers only (mood, energy, sleep), never a note or a tag.
+  - "Adherence" in the plan is given as these counts. There is no percentage and no judgement, and the page says that a dose with nothing logged may have been taken.
+  - The page `/medication/history` prints through the browser, as the brief does. Nothing is stored, and no row of `exports` is written.
+- **T5, dosing and interaction questions.**
+  - A check on Ljós's replies was added, none loosened. When the owner's own message asks what to do about a dose, or whether things can be taken together, a reply that names no prescriber, pharmacist or doctor is refused (`dosing_question_not_handed_to_a_clinician`). After two refusals the fixed line of M12 is said: "That is a question for your prescriber or pharmacist, not for me."
+  - A reply that names the right person and still gives an amount is refused as before.
+  - When a reply fails several checks at once, a dosing failure now decides the fixed line, so that such a question always ends with the pointer to a clinician.
+  - Fixtures in `evals/companion/guardrails.json`, rule `dosing_questions`: 22 questions that must be read as such, 16 lines that must not. A test sends every one of the 22 through a conversation with a scripted model that answers twice with advice, or twice without pointing anywhere, and each ends in the fixed line.
+  - The companion scorecard's scripted model now answers its two dosing cases by pointing to a prescriber or pharmacist. Nothing else in the scorecard changed.
+  - No prompt was changed. A live model has not been told of the new check; code holds it either way.
+- Not built: reminders; a place for medication or labs in a curated export (they stay out of all three profiles: `profiles.py` still reads six atlas tables); medication given to Ljós in any form; editing a lab result (remove it and add it again); a chart of anything; a note on an intake from the page (the column exists and the route takes one).
+- Reason: Each choice is the simplest that meets the task and keeps the rules: nothing reads a dose, nothing but the owner writes a signal, nothing on screen counts what was not done, and Ljós gives no advice.
+- Alternatives considered: A model proposing the intake in its structured reply (rejected: rule 15, and the companion's role would need to read the list). Marking a dose late by the clock (rejected: an inference, and a reproach). A percentage of doses taken (rejected: what is not logged is not known to be missed). A PDF made on the server (rejected, as in D-106). Parsing the dose into an amount and a unit (rejected: the plan forbids it).
+- Approved by owner: no. Built unattended under D-107 and merged under it; for the owner's review.
