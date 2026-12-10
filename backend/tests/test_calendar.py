@@ -4,6 +4,7 @@ import datetime
 import time
 import uuid
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -103,6 +104,125 @@ def test_a_repeating_occasion_is_laid_out_without_its_exceptions() -> None:
         (25, 18, "A class"),
         (1, 18, "A class"),
     ]
+
+
+def test_a_repeating_occasion_keeps_its_clock_time_when_the_clocks_change() -> None:
+    """Six in the evening in London is 18:00 UTC in January and 17:00 UTC in June."""
+    found = _read(
+        _event(
+            "UID:class",
+            "DTSTART;TZID=Europe/London:20270104T180000",
+            "RRULE:FREQ=WEEKLY",
+            # One summer date is left out: it is found only if the summer dates are right.
+            "EXDATE;TZID=Europe/London:20270607T180000",
+            "SUMMARY:A class",
+        )
+    )
+    london = ZoneInfo("Europe/London")
+    assert {occasion.starts_at.astimezone(london).hour for occasion in found} == {18}
+    assert {o.starts_at.hour for o in found if o.starts_at.month == 1} == {18}
+    assert {o.starts_at.hour for o in found if o.starts_at.month == 6} == {17}
+    days = [(o.starts_at.month, o.starts_at.day) for o in found]
+    assert (5, 31) in days and (6, 14) in days and (6, 7) not in days
+
+
+def test_a_weekday_in_a_rule_is_the_weekday_where_the_occasion_is() -> None:
+    """Half past midnight on a Tuesday in Helsinki is still Monday in UTC."""
+    found = _read(
+        _event(
+            "UID:late",
+            "DTSTART;TZID=Europe/Helsinki:20270105T003000",
+            "RRULE:FREQ=WEEKLY;BYDAY=TU;COUNT=4",
+            "SUMMARY:Late",
+        )
+    )
+    helsinki = ZoneInfo("Europe/Helsinki")
+    local = [occasion.starts_at.astimezone(helsinki) for occasion in found]
+    assert [(at.day, at.weekday(), at.hour, at.minute) for at in local] == [
+        (5, 1, 0, 30),
+        (12, 1, 0, 30),
+        (19, 1, 0, 30),
+        (26, 1, 0, 30),
+    ]
+
+
+# A zone as Outlook and Exchange write one: their own name for it, and what it means.
+OUTLOOK_ZONE = "\r\n".join(
+    [
+        "BEGIN:VTIMEZONE",
+        "TZID:W. Europe Standard Time",
+        "X-INVENTED-PROPERTY:passed over",
+        "BEGIN:STANDARD",
+        "DTSTART:16010101T030000",
+        "TZOFFSETFROM:+0200",
+        "TZOFFSETTO:+0100",
+        "RRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=10",
+        "END:STANDARD",
+        "BEGIN:DAYLIGHT",
+        "DTSTART:16010101T020000",
+        "TZOFFSETFROM:+0100",
+        "TZOFFSETTO:+0200",
+        "RRULE:FREQ=YEARLY;INTERVAL=1;BYDAY=-1SU;BYMONTH=3",
+        "END:DAYLIGHT",
+        "END:VTIMEZONE",
+    ]
+)
+
+
+def test_a_zone_the_file_defines_for_itself_is_read_from_the_file() -> None:
+    """Nine in the morning in western Europe is 08:00 UTC in winter, 07:00 in summer."""
+    found = _read(
+        OUTLOOK_ZONE,
+        _event("UID:w", "DTSTART;TZID=W. Europe Standard Time:20270105T090000", "SUMMARY:w"),
+        _event("UID:s", "DTSTART;TZID=W. Europe Standard Time:20270615T090000", "SUMMARY:s"),
+        _event(
+            "UID:r",
+            'DTSTART;TZID="W. Europe Standard Time":20270301T090000',
+            "RRULE:FREQ=MONTHLY;COUNT=2",
+            "SUMMARY:r",
+        ),
+    )
+    assert [(o.title, o.starts_at.month, o.starts_at.hour) for o in found] == [
+        ("w", 1, 8),
+        ("r", 3, 8),
+        ("r", 4, 7),
+        ("s", 6, 7),
+    ]
+
+
+def test_a_time_in_a_zone_nothing_can_place_is_left_out() -> None:
+    """Read as UTC it would be shown hours off, with nothing to say so."""
+    found = _read(
+        _event("UID:a", "DTSTART;TZID=Nowhere Standard Time:20270105T090000", "SUMMARY:lost"),
+        _event("UID:b", "DTSTART:20270105T090000Z", "SUMMARY:kept"),
+    )
+    assert [occasion.title for occasion in found] == ["kept"]
+
+
+def test_an_occasion_that_repeats_often_keeps_the_dates_nearest_now() -> None:
+    """Counted from the start of the window, the dates kept would all be long past."""
+    now = datetime.datetime(2027, 6, 1, tzinfo=UTC)
+    twice_a_day = _event(
+        "UID:a", "DTSTART:20200101T080000Z", "RRULE:FREQ=DAILY;BYHOUR=8,20", "SUMMARY:x"
+    )
+    found = ics.read(
+        _calendar(twice_a_day),
+        now - datetime.timedelta(days=732),
+        now + datetime.timedelta(days=366),
+        now,
+    )
+    before = [occasion.starts_at for occasion in found if occasion.starts_at < now]
+    after = [occasion.starts_at for occasion in found if occasion.starts_at >= now]
+    assert len(before) == len(after) == ics.MAX_REPEATS // 2
+    assert before[-1] == datetime.datetime(2027, 5, 31, 20, tzinfo=UTC)
+    assert after[0] == datetime.datetime(2027, 6, 1, 8, tzinfo=UTC)
+
+
+def test_a_rule_that_fires_every_second_does_not_hold_the_reader() -> None:
+    started = time.monotonic()
+    every_second = _event("UID:a", "DTSTART:20000101T000000Z", "RRULE:FREQ=SECONDLY", "SUMMARY:x")
+    assert _read(every_second) == []
+    assert time.monotonic() - started < 30
 
 
 def test_an_endless_repetition_stops_at_the_window() -> None:
@@ -369,6 +489,28 @@ def test_a_failed_read_keeps_what_was_read_before(
     assert _feeds(signed_in)[0]["status"] == "failed"
     with user_session(account[0]) as session:
         assert session.scalar(select(func.count()).select_from(CalendarItem)) == 8
+
+
+@pytest.mark.parametrize(
+    "typed",
+    [
+        "HTTPS://calendar.invalid/private/an-invented-key/basic.ics",
+        "Https://Calendar.Invalid/private/an-invented-key/basic.ics",
+        "WEBCAL://CALENDAR.INVALID/private/an-invented-key/basic.ics",
+    ],
+)
+def test_an_address_typed_with_capitals_is_the_same_address(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str], typed: str
+) -> None:
+    """A phone's keyboard writes "Https://". The address is kept in lower case, and is
+    the feed it would be without the capitals."""
+    _with_calendar(providers, FakeCalendarFetcher())
+    made = _add(signed_in, typed)
+    assert made["host"] == "calendar.invalid"
+    with user_session(account[0]) as session:
+        assert session.scalars(select(CalendarFeed.url)).one() == ADDRESS
+    twice = signed_in.post(f"{API}/calendar-feeds", json={"url": ADDRESS})
+    assert twice.status_code == 409 and twice.json()["error"]["code"] == "feed_exists"
 
 
 def test_addresses_are_checked_and_feeds_are_few(

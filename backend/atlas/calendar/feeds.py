@@ -9,7 +9,7 @@ nothing read from one goes to a model.
 import datetime
 import uuid
 from typing import Any
-from urllib.parse import urlsplit
+from urllib.parse import urlsplit, urlunsplit
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
@@ -56,7 +56,10 @@ def clean_url(url: str) -> str:
         raise CalendarError(
             "address_invalid", "Give the calendar's address, starting with https:// or webcal://."
         )
-    return cleaned
+    # "HTTPS://Calendar.Example" is the same address as its lower case, which is how it
+    # is kept: the table takes only `https://`, and one address must be one feed.
+    userinfo, at, host = parts.netloc.rpartition("@")
+    return urlunsplit(parts._replace(scheme="https", netloc=f"{userinfo}{at}{host.lower()}"))
 
 
 def host_of(row: CalendarFeed) -> str:
@@ -131,7 +134,7 @@ def run(user_id: uuid.UUID, payload: dict[str, Any], fetcher: CalendarFetcher) -
     data = fetcher.fetch(url)
     now = datetime.datetime.now(datetime.UTC)
     try:
-        occasions = ics.read(data, now - BACK, now + AHEAD)
+        occasions = ics.read(data, now - BACK, now + AHEAD, now)
     except ics.NotACalendar as error:
         raise CalendarFetchFailed("not_a_calendar") from error
     with user_session(user_id) as session:
