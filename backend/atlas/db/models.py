@@ -464,6 +464,73 @@ class JournalEntry(Row):
     read_prompt_version: Mapped[str | None]
 
 
+# --- Medication and supplements (M21) ------------------------------------------
+
+
+class Substance(Row):
+    """Something the owner takes: a medication, a supplement, a hormone or other
+    (plan v2 section 9.6). The owner's own record; no model writes one (rule 15)."""
+
+    __tablename__ = "substances"
+
+    # Content: never logged.
+    name: Mapped[str]
+    kind: Mapped[str] = mapped_column(default="medication", server_default="medication")
+    form: Mapped[str] = mapped_column(default="", server_default="")
+    notes: Mapped[str] = mapped_column(default="", server_default="")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class Regimen(Row):
+    """How the owner takes a substance, from one date to another. `dose_text` is
+    stored exactly as typed: code never parses, converts or compares a dose. Ending a
+    regimen keeps it; a change of dose is a new regimen."""
+
+    __tablename__ = "regimens"
+
+    substance_id: Mapped[uuid.UUID] = mapped_column(_fk("substances.id"))
+    # Content: never logged.
+    dose_text: Mapped[str]
+    # {"kind": "daily" | "weekly" | "as_needed", "times": ["08:00"], "weekdays": [0..6]}
+    schedule: Mapped[Json]
+    started_on: Mapped[datetime.date]
+    ended_on: Mapped[datetime.date | None]
+    reason_text: Mapped[str] = mapped_column(default="", server_default="")
+    prescriber: Mapped[str] = mapped_column(default="", server_default="")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class IntakeEvent(Row):
+    """What the owner logged for one dose: taken, skipped or late. Written only by
+    the owner's own tap. `due_at` is the scheduled time it answers, absent for a dose
+    taken as needed."""
+
+    __tablename__ = "intake_events"
+
+    regimen_id: Mapped[uuid.UUID] = mapped_column(_fk("regimens.id"))
+    due_at: Mapped[datetime.datetime | None]
+    at: Mapped[datetime.datetime]
+    outcome: Mapped[str]
+    # Content: never logged.
+    note: Mapped[str] = mapped_column(default="", server_default="")
+
+
+class LabResult(Row):
+    """A lab result the owner chose to keep, as they typed it, with a file if they
+    attached one. Nothing reads a value: no range is checked and nothing is flagged."""
+
+    __tablename__ = "lab_results"
+
+    at: Mapped[datetime.datetime]
+    # Content: never logged.
+    name: Mapped[str]
+    value: Mapped[str] = mapped_column(default="", server_default="")
+    unit: Mapped[str] = mapped_column(default="", server_default="")
+    range_text: Mapped[str] = mapped_column(default="", server_default="")
+    file_key: Mapped[str | None]
+    file_mime: Mapped[str | None]
+
+
 # --- Therapy hub (M20) --------------------------------------------------------
 
 

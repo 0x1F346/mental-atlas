@@ -515,6 +515,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/intake": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Log Intake
+         * @description Log one dose. Logging a scheduled dose again changes what was logged for it.
+         */
+        post: operations["log_intake_api_v1_intake_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intake/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Today
+         * @description What is due on one day. `day_start` is the owner's own midnight with its zone
+         *     offset; any day can be asked for. Without it, today in UTC.
+         */
+        get: operations["get_today_api_v1_intake_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/intake/{intake_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Intake
+         * @description Take back a tap.
+         */
+        delete: operations["delete_intake_api_v1_intake__intake_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{job_id}": {
         parameters: {
             query?: never;
@@ -607,6 +668,41 @@ export interface paths {
          */
         post: operations["read_page_api_v1_journal__entry_id__read_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Labs */
+        get: operations["list_labs_api_v1_labs_get"];
+        put?: never;
+        /** Create Lab */
+        post: operations["create_lab_api_v1_labs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/labs/{lab_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Lab */
+        delete: operations["delete_lab_api_v1_labs__lab_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -822,6 +918,46 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regimens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Regimens */
+        get: operations["list_regimens_api_v1_regimens_get"];
+        put?: never;
+        /** Create Regimen */
+        post: operations["create_regimen_api_v1_regimens_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/regimens/{regimen_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Regimen
+         * @description Remove a regimen entered by mistake, with what was logged for it. To keep the
+         *     history, end it instead.
+         */
+        delete: operations["delete_regimen_api_v1_regimens__regimen_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Regimen */
+        patch: operations["edit_regimen_api_v1_regimens__regimen_id__patch"];
         trace?: never;
     };
     "/api/v1/review": {
@@ -1225,6 +1361,45 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/substances": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Substances */
+        get: operations["list_substances_api_v1_substances_get"];
+        put?: never;
+        /** Create Substance */
+        post: operations["create_substance_api_v1_substances_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/substances/{substance_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Substance
+         * @description Remove an entry made by mistake, with its regimens and what was logged.
+         */
+        delete: operations["delete_substance_api_v1_substances__substance_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Substance */
+        patch: operations["edit_substance_api_v1_substances__substance_id__patch"];
+        trace?: never;
+    };
     "/api/v1/tensions": {
         parameters: {
             query?: never;
@@ -1602,6 +1777,20 @@ export interface components {
             preference?: ("not_now" | "never" | "welcome") | null;
             /** Until */
             until?: string | null;
+        };
+        /** AsNeededOut */
+        AsNeededOut: {
+            /** Dose Text */
+            dose_text: string;
+            /** Intakes */
+            intakes: components["schemas"]["IntakeOut"][];
+            /**
+             * Regimen Id
+             * Format: uuid
+             */
+            regimen_id: string;
+            /** Substance Name */
+            substance_name: string;
         };
         /**
          * AskedOut
@@ -2583,6 +2772,55 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** IntakeCreate */
+        IntakeCreate: {
+            /** At */
+            at?: string | null;
+            /** Due At */
+            due_at?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "taken" | "skipped" | "late";
+            /**
+             * Regimen Id
+             * Format: uuid
+             */
+            regimen_id: string;
+        };
+        /** IntakeOut */
+        IntakeOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Due At */
+            due_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "taken" | "skipped" | "late";
+            /**
+             * Regimen Id
+             * Format: uuid
+             */
+            regimen_id: string;
+        };
         /** ItemEditIn */
         ItemEditIn: {
             /** Changes */
@@ -2652,6 +2890,105 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["EntrySummary"][];
             prompt: components["schemas"]["PromptOut"] | null;
+        };
+        /** LabCreate */
+        LabCreate: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Content Type */
+            content_type?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Range Text
+             * @default
+             */
+            range_text: string;
+            /**
+             * Unit
+             * @default
+             */
+            unit: string;
+            /**
+             * Value
+             * @default
+             */
+            value: string;
+        };
+        /** LabCreated */
+        LabCreated: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** File Mime */
+            file_mime: string | null;
+            /** File Url */
+            file_url: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Range Text */
+            range_text: string;
+            /** Unit */
+            unit: string;
+            upload?: components["schemas"]["LabUpload"] | null;
+            /** Value */
+            value: string;
+        };
+        /** LabList */
+        LabList: {
+            /** Results */
+            results: components["schemas"]["LabOut"][];
+        };
+        /** LabOut */
+        LabOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** File Mime */
+            file_mime: string | null;
+            /** File Url */
+            file_url: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Range Text */
+            range_text: string;
+            /** Unit */
+            unit: string;
+            /** Value */
+            value: string;
+        };
+        /** LabUpload */
+        LabUpload: {
+            /** Expires In */
+            expires_in: number;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Method
+             * @default PUT
+             */
+            method: string;
+            /** Url */
+            url: string;
         };
         /** Landmark */
         Landmark: {
@@ -3293,6 +3630,92 @@ export interface components {
          * @enum {string}
          */
         Reason: "wrong_quote" | "wrong_speaker" | "wrong_type" | "over_reach" | "duplicate" | "other";
+        /** RegimenCreate */
+        RegimenCreate: {
+            /** Dose Text */
+            dose_text: string;
+            /** Ended On */
+            ended_on?: string | null;
+            /**
+             * Prescriber
+             * @default
+             */
+            prescriber: string;
+            /**
+             * Reason Text
+             * @default
+             */
+            reason_text: string;
+            /** Replaces */
+            replaces?: string | null;
+            schedule: components["schemas"]["Schedule"];
+            /**
+             * Started On
+             * Format: date
+             */
+            started_on: string;
+            /**
+             * Substance Id
+             * Format: uuid
+             */
+            substance_id: string;
+        };
+        /**
+         * RegimenEdit
+         * @description A correction to a regimen, or its end. `ended_on: null` lets it run again.
+         */
+        RegimenEdit: {
+            /** Dose Text */
+            dose_text?: string | null;
+            /** Ended On */
+            ended_on?: string | null;
+            /** Prescriber */
+            prescriber?: string | null;
+            /** Reason Text */
+            reason_text?: string | null;
+            schedule?: components["schemas"]["Schedule"] | null;
+            /** Started On */
+            started_on?: string | null;
+        };
+        /** RegimenList */
+        RegimenList: {
+            /** Regimens */
+            regimens: components["schemas"]["RegimenOut"][];
+        };
+        /** RegimenOut */
+        RegimenOut: {
+            /** Dose Text */
+            dose_text: string;
+            /** Ended On */
+            ended_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Prescriber */
+            prescriber: string;
+            /** Reason Text */
+            reason_text: string;
+            schedule: components["schemas"]["Schedule"];
+            /**
+             * Started On
+             * Format: date
+             */
+            started_on: string;
+            /**
+             * Substance Id
+             * Format: uuid
+             */
+            substance_id: string;
+            /**
+             * Substance Kind
+             * @enum {string}
+             */
+            substance_kind: "medication" | "supplement" | "hormone" | "other";
+            /** Substance Name */
+            substance_name: string;
+        };
         /** Region */
         Region: {
             /** Anchor */
@@ -3586,6 +4009,21 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
         };
+        /**
+         * Schedule
+         * @description When a regimen asks for a dose. Times are the owner's own clock times.
+         */
+        Schedule: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "daily" | "weekly" | "as_needed";
+            /** Times */
+            times?: string[];
+            /** Weekdays */
+            weekdays?: number[];
+        };
         /** SearchHit */
         SearchHit: {
             /** Alias */
@@ -3676,6 +4114,30 @@ export interface components {
             review_modes: {
                 [key: string]: components["schemas"]["ReviewMode"];
             };
+        };
+        /**
+         * SlotOut
+         * @description One scheduled dose of the day. `intake` is what the owner logged for it; a
+         *     dose with nothing logged has none, and nothing more is said of it.
+         */
+        SlotOut: {
+            /** Dose Text */
+            dose_text: string;
+            /**
+             * Due At
+             * Format: date-time
+             */
+            due_at: string;
+            intake: components["schemas"]["IntakeOut"] | null;
+            /**
+             * Regimen Id
+             * Format: uuid
+             */
+            regimen_id: string;
+            /** Substance Name */
+            substance_name: string;
+            /** Time */
+            time: string;
         };
         /** SourceCreate */
         SourceCreate: {
@@ -3940,6 +4402,62 @@ export interface components {
          * @enum {string}
          */
         Status: "stated" | "observed" | "hypothesis";
+        /** SubstanceCreate */
+        SubstanceCreate: {
+            /**
+             * Form
+             * @default
+             */
+            form: string;
+            /**
+             * Kind
+             * @default medication
+             * @enum {string}
+             */
+            kind: "medication" | "supplement" | "hormone" | "other";
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+        };
+        /** SubstanceEdit */
+        SubstanceEdit: {
+            /** Form */
+            form?: string | null;
+            /** Kind */
+            kind?: ("medication" | "supplement" | "hormone" | "other") | null;
+            /** Name */
+            name?: string | null;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** SubstanceList */
+        SubstanceList: {
+            /** Substances */
+            substances: components["schemas"]["SubstanceOut"][];
+        };
+        /** SubstanceOut */
+        SubstanceOut: {
+            /** Form */
+            form: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "medication" | "supplement" | "hormone" | "other";
+            /** Name */
+            name: string;
+            /** Notes */
+            notes: string;
+        };
         /**
          * SummaryState
          * @description Where a session's summary stands.
@@ -3997,6 +4515,18 @@ export interface components {
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
+        };
+        /** TodayOut */
+        TodayOut: {
+            /** As Needed */
+            as_needed: components["schemas"]["AsNeededOut"][];
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Slots */
+            slots: components["schemas"]["SlotOut"][];
         };
         /** TopicIn */
         TopicIn: {
@@ -5272,6 +5802,99 @@ export interface operations {
             };
         };
     };
+    log_intake_api_v1_intake_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IntakeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntakeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_today_api_v1_intake_today_get: {
+        parameters: {
+            query?: {
+                day_start?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_intake_api_v1_intake__intake_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                intake_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_job_api_v1_jobs__job_id__get: {
         parameters: {
             query?: never;
@@ -5510,6 +6133,97 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["EntryOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_labs_api_v1_labs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_lab_api_v1_labs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LabCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabCreated"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_lab_api_v1_labs__lab_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lab_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {
@@ -5848,6 +6562,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatternDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_regimens_api_v1_regimens_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegimenList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_regimen_api_v1_regimens_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegimenCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegimenOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_regimen_api_v1_regimens__regimen_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                regimen_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_regimen_api_v1_regimens__regimen_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                regimen_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegimenEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegimenOut"];
                 };
             };
             /** @description Client Error */
@@ -6714,6 +7554,132 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatementReviewOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_substances_api_v1_substances_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubstanceList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_substance_api_v1_substances_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubstanceCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubstanceOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_substance_api_v1_substances__substance_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                substance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_substance_api_v1_substances__substance_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                substance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubstanceEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubstanceOut"];
                 };
             };
             /** @description Client Error */
