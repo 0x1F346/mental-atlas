@@ -1,0 +1,159 @@
+"""Practices and their sessions (M24). Invented data only."""
+
+import uuid
+from typing import Any
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from atlas.db.models import PracticeSession, Source
+from atlas.db.session import user_session
+from atlas.practices import library, sessions
+from atlas.providers.base import Providers
+
+API = "/api/v1"
+LINK = {"title": "Body scan", "url": "https://app.invalid/body-scan", "kind": "meditation"}
+
+
+def _link(client: TestClient, **body: Any) -> Any:
+    made = client.post(f"{API}/practices", json={**LINK, **body})
+    assert made.status_code == 201, made.json()["error"]["code"]
+    return made.json()
+
+
+def _start(client: TestClient, practice_id: str, **body: Any) -> Any:
+    made = client.post(f"{API}/practice-sessions", json={"practice_id": practice_id, **body})
+    assert made.status_code == 201, made.json()["error"]["code"]
+    return made.json()
+
+
+def _check_in(client: TestClient) -> str:
+    made = client.post(f"{API}/check-ins", json={"mood": 3, "energy": 2})
+    assert made.status_code == 201
+    return str(made.json()["id"])
+
+
+def _mine(client: TestClient) -> list[dict[str, Any]]:
+    """The practices the owner added, without the built-in set."""
+    listed = client.get(f"{API}/practices").json()["practices"]
+    return [row for row in listed if row["origin"] != "built_in"]
+
+
+def test_practices_need_sign_in_and_the_csrf_token(
+    client: TestClient, signed_in: TestClient
+) -> None:
+    del signed_in.headers["x-csrf-token"]
+    assert signed_in.post(f"{API}/practices", json=LINK).status_code == 403
+    signed_in.cookies.clear()
+    assert client.get(f"{API}/practices").status_code == 401
+    assert client.get(f"{API}/practice-sessions").status_code == 401
+
+
+def test_a_link_to_the_owners_own_app_is_kept_and_can_be_corrected(signed_in: TestClient) -> None:
+    made = _link(signed_in, title="  Body   scan ", minutes=20)
+    assert made["title"] == "Body scan" and made["origin"] == "link" and made["status"] == "ready"
+    assert made["url"] == LINK["url"] and made["minutes"] == 20 and made["script"] == ""
+    edited = signed_in.patch(
+        f"{API}/practices/{made['id']}", json={"minutes": 10, "kind": "guided"}
+    )
+    assert edited.status_code == 200 and edited.json()["minutes"] == 10
+    assert [row["kind"] for row in _mine(signed_in)] == ["guided"]
+    for body, code in (
+        ({"url": "javascript:alert(1)"}, "link_invalid"),
+        ({"url": "app.invalid/x"}, "link_invalid"),
+        ({"title": "   "}, "title_empty"),
+        ({"script": "Some words"}, "not_generated"),
+    ):
+        refused = signed_in.patch(f"{API}/practices/{made['id']}", json=body)
+        assert refused.status_code in (409, 422) and refused.json()["error"]["code"] == code
+    assert signed_in.patch(f"{API}/practices/{made['id']}", json={}).status_code == 422
+    assert signed_in.post(f"{API}/practices", json={**LINK, "minutes": 0}).status_code == 422
+    assert signed_in.delete(f"{API}/practices/{made['id']}").status_code == 204
+    assert _mine(signed_in) == []
+    assert signed_in.delete(f"{API}/practices/{made['id']}").status_code == 404
+
+
+def test_a_session_records_start_end_and_a_check_in_before_and_after(
+    signed_in: TestClient,
+) -> None:
+    practice = _link(signed_in)
+    before = _check_in(signed_in)
+    started = _start(signed_in, practice["id"], before_check_in_id=before)
+    assert started["ended_at"] is None and started["before_check_in_id"] == before
+    after = _check_in(signed_in)
+    ended = signed_in.patch(
+        f"{API}/practice-sessions/{started['id']}", json={"end": True, "after_check_in_id": after}
+    )
+    assert ended.status_code == 200
+    body = ended.json()
+    assert body["ended_at"] >= body["started_at"] and body["after_check_in_id"] == after
+    assert body["note_source_id"] is None
+    # Ending again changes nothing.
+    again = signed_in.patch(f"{API}/practice-sessions/{started['id']}", json={"end": True})
+    assert again.json()["ended_at"] == body["ended_at"]
+    listed = signed_in.get(f"{API}/practice-sessions", params={"practice_id": practice["id"]})
+    assert [row["id"] for row in listed.json()["sessions"]] == [started["id"]]
+    missing = signed_in.patch(
+        f"{API}/practice-sessions/{started['id']}", json={"after_check_in_id": str(uuid.uuid4())}
+    )
+    assert missing.status_code == 404
+    assert _start_refused(signed_in, str(uuid.uuid4())) == 404
+
+
+def _start_refused(client: TestClient, practice_id: str) -> int:
+    return client.post(f"{API}/practice-sessions", json={"practice_id": practice_id}).status_code
+
+
+def test_a_note_becomes_a_source_of_kind_note_written_once(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    practice = _link(signed_in)
+    started = _start(signed_in, practice["id"])
+    noted = signed_in.patch(
+        f"{API}/practice-sessions/{started['id']}",
+        json={"end": True, "note": "  My shoulders came down a little.  "},
+    )
+    assert noted.status_code == 200
+    source_id = noted.json()["note_source_id"]
+    with user_session(account[0]) as session:
+        source = session.get(Source, uuid.UUID(source_id))
+        assert source is not None
+        assert source.kind == "note" and source.title == "Practice note"
+    again = signed_in.patch(f"{API}/practice-sessions/{started['id']}", json={"note": "More."})
+    assert again.status_code == 409 and again.json()["error"]["code"] == "note_exists"
+    # The note is on the list of sources, as a note.
+    listed = signed_in.get(f"{API}/sources").json()
+    assert [row["kind"] for row in listed if row["id"] == source_id] == ["note"]
+
+
+def test_a_note_cannot_be_uploaded_as_a_source(signed_in: TestClient) -> None:
+    refused = signed_in.post(
+        f"{API}/sources",
+        json={"kind": "note", "title": "x", "occurred_at": "2027-02-01T10:00:00Z", "text": "x"},
+    )
+    assert refused.status_code == 422
+    assert refused.json()["error"]["code"] == "kind_not_uploadable"
+
+
+def test_removing_a_practice_removes_its_sessions_and_keeps_the_note(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    practice = _link(signed_in)
+    started = _start(signed_in, practice["id"])
+    noted = signed_in.patch(
+        f"{API}/practice-sessions/{started['id']}", json={"end": True, "note": "A few words."}
+    ).json()
+    assert signed_in.delete(f"{API}/practices/{practice['id']}").status_code == 204
+    with user_session(account[0]) as session:
+        assert session.scalars(select(PracticeSession)).all() == []
+        assert session.get(Source, uuid.UUID(noted["note_source_id"])) is not None
+
+
+def test_one_owner_never_sees_anothers_practices(
+    signed_in: TestClient, other_user_id: uuid.UUID
+) -> None:
+    practice = _link(signed_in)
+    _start(signed_in, practice["id"])
+    with user_session(other_user_id) as session:
+        assert library.listing(session) == []
+        assert sessions.listing(session) == []

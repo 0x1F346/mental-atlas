@@ -323,6 +323,9 @@ def create_source(
     if body.kind is SourceKind.CHECK_IN:
         # A check-in note is written on a check-in (POST /check-ins).
         raise ApiError(422, "kind_not_uploadable", "A check-in note is written on a check-in.")
+    if body.kind is SourceKind.NOTE:
+        # A note is written where it belongs: on a practice session, a journey.
+        raise ApiError(422, "kind_not_uploadable", "A note is written on what it is about.")
     names = [name.strip() for name in body.expected_names if name.strip()]
     if body.test_data is not None:
         try:

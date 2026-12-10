@@ -1022,6 +1022,78 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/practice-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Sessions */
+        get: operations["list_sessions_api_v1_practice_sessions_get"];
+        put?: never;
+        /** Start Session */
+        post: operations["start_session_api_v1_practice_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practice-sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Session */
+        delete: operations["delete_session_api_v1_practice_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Session */
+        patch: operations["edit_session_api_v1_practice_sessions__session_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/practices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Practices */
+        get: operations["list_practices_api_v1_practices_get"];
+        put?: never;
+        /** Create Practice */
+        post: operations["create_practice_api_v1_practices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/practices/{practice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Practice */
+        delete: operations["delete_practice_api_v1_practices__practice_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Practice */
+        patch: operations["edit_practice_api_v1_practices__practice_id__patch"];
+        trace?: never;
+    };
     "/api/v1/regimens": {
         parameters: {
             query?: never;
@@ -3836,6 +3908,77 @@ export interface components {
             /** Value */
             value: number;
         };
+        /**
+         * PracticeCreate
+         * @description A practice that lives in an app or on a page of the owner's own.
+         */
+        PracticeCreate: {
+            /**
+             * Kind
+             * @default other
+             * @enum {string}
+             */
+            kind: "meditation" | "breathwork" | "guided" | "other";
+            /** Minutes */
+            minutes?: number | null;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+        };
+        /** PracticeEdit */
+        PracticeEdit: {
+            /** Kind */
+            kind?: ("meditation" | "breathwork" | "guided" | "other") | null;
+            /** Minutes */
+            minutes?: number | null;
+            /** Reviewed */
+            reviewed?: true | null;
+            /** Script */
+            script?: string | null;
+            /** Title */
+            title?: string | null;
+            /** Url */
+            url?: string | null;
+        };
+        /** PracticeList */
+        PracticeList: {
+            /** Practices */
+            practices: components["schemas"]["PracticeOut"][];
+        };
+        /** PracticeOut */
+        PracticeOut: {
+            /** Coping Tool Id */
+            coping_tool_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "meditation" | "breathwork" | "guided" | "other";
+            /** Minutes */
+            minutes: number | null;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "built_in" | "generated" | "link";
+            /** Script */
+            script: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "ready";
+            /** Title */
+            title: string;
+            /** Url */
+            url: string | null;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** About */
@@ -4569,6 +4712,61 @@ export interface components {
             /** Visible */
             visible: boolean;
         };
+        /** SessionCreate */
+        SessionCreate: {
+            /** Before Check In Id */
+            before_check_in_id?: string | null;
+            /**
+             * Practice Id
+             * Format: uuid
+             */
+            practice_id: string;
+        };
+        /** SessionEdit */
+        SessionEdit: {
+            /** After Check In Id */
+            after_check_in_id?: string | null;
+            /** Before Check In Id */
+            before_check_in_id?: string | null;
+            /**
+             * End
+             * @default false
+             */
+            end: boolean;
+            /** Note */
+            note?: string | null;
+        };
+        /** SessionList */
+        SessionList: {
+            /** Sessions */
+            sessions: components["schemas"]["SessionOut"][];
+        };
+        /** SessionOut */
+        SessionOut: {
+            /** After Check In Id */
+            after_check_in_id: string | null;
+            /** Before Check In Id */
+            before_check_in_id: string | null;
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note Source Id */
+            note_source_id: string | null;
+            /**
+             * Practice Id
+             * Format: uuid
+             */
+            practice_id: string;
+            /**
+             * Started At
+             * Format: date-time
+             */
+            started_at: string;
+        };
         /** SettingsIn */
         SettingsIn: {
             /**
@@ -4766,7 +4964,7 @@ export interface components {
          * @description What sort of input a source is.
          * @enum {string}
          */
-        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in" | "test_data";
+        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in" | "note" | "test_data";
         /** SourceOut */
         SourceOut: {
             /** Audio Media Id */
@@ -7383,6 +7581,263 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatternDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_practice_sessions_get: {
+        parameters: {
+            query?: {
+                practice_id?: string | null;
+                since?: string | null;
+                until?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_session_api_v1_practice_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_session_api_v1_practice_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_session_api_v1_practice_sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SessionEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessionOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_practices_api_v1_practices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_practice_api_v1_practices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_practice_api_v1_practices__practice_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_practice_api_v1_practices__practice_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                practice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PracticeEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PracticeOut"];
                 };
             };
             /** @description Client Error */

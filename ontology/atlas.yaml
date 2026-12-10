@@ -5,7 +5,7 @@
 # To change it: get the owner's approval, edit this file, raise `version`,
 # run `make generate`, and add a migration.
 
-version: 6
+version: 7
 
 # ---------------------------------------------------------------------------
 # Node types
@@ -273,6 +273,7 @@ enums:
       archive: An item from an existing archive (bulk import, phase 2).
       chat: A conversation with Ljós. Only the owner's turns become segments.
       check_in: The free-text note on a check-in. The numbers are a signal and are not in it.
+      note: The owner's note on a practice, a journey, an experiment or a library item.
       test_data: Invented concepts uploaded as JSON, to fill the atlas without a recording or a model.
   source_status:
     meaning: Where a source is in the pipeline.
