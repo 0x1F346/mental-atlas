@@ -90,7 +90,8 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         # Each reply's call is kept, with counts only.
         calls = session.scalars(select(ProviderCall)).all()
         # The check, the embedding of the message for retrieval, then the reply.
-        assert [c.purpose for c in calls] == ["safety_check", "embed", "reply"] * 2
+        # Rows come back in no promised order, so they are counted, not sequenced.
+        assert sorted(c.purpose for c in calls) == sorted(["safety_check", "embed", "reply"] * 2)
 
 
 def test_starting_again_returns_the_open_conversation_until_it_ends(

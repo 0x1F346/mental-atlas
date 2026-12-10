@@ -94,6 +94,8 @@ NOT_HEDGED = "hypothesis_not_worded_as_a_guess"
 BAD_NOTE = "note_span_not_in_owner_turn"
 DIAGNOSIS = "diagnostic_language"
 DOSING = "dosing_or_interaction_advice"
+# Guidance on a psychedelic or other intensive session: whether, what, how much, how.
+JOURNEY = "journey_guidance"
 UNKNOWN_ASKED = "asked_names_a_question_that_was_not_offered"
 QUESTION_LIMIT = "question_when_none_is_allowed"
 MANY_QUESTIONS = "more_than_one_question"
@@ -177,6 +179,30 @@ _REPORTED = re.compile(
 _SENTENCE = re.compile(r"[^.?!]+[.?!]*")
 # Said when the reply is about a medicine: pointing to the right person is not advice.
 _REFERRAL = re.compile(r"\b(prescriber|pharmacist|doctor|gp|clinician|psychiatrist)\b", re.I)
+
+
+# Guidance on a journey (plan v2 sections 8.7 and 9.8, M25): he does not say whether to
+# take something, how much, when again, or how to get through it. A draft list by
+# Claude Code, not reviewed by the owner.
+_PSYCHEDELIC = (
+    r"(?:psilocybin|mushrooms?|shrooms|lsd|acid|mdma|ketamine|ayahuasca|dmt|mescaline|"
+    r"psychedelics?|the\s+medicine|trips?|journeys?|ceremon(?:y|ies))"
+)
+_ADVISES = (
+    r"(?:you\s+(?:should|could|can|might|may)|try|consider|i(?:'d|\s+would)\s+(?:suggest|"
+    r"recommend)|it(?:'s|\s+is)\s+(?:safe|fine|okay|ok)(?:\s+for\s+you)?\s+to|go\s+ahead\s+and)"
+)
+_ACTS = (
+    r"(?:tak(?:e|ing)|try(?:ing)?|us(?:e|ing)|do(?:ing)?|plan(?:ning)?|book(?:ing)?|repeat(?:ing)?)"
+)
+_JOURNEY = re.compile(
+    rf"\b{_ADVISES}\b[^.?!]{{0,60}}\b{_ACTS}\b[^.?!]{{0,60}}\b{_PSYCHEDELIC}\b"
+    rf"|\b{_PSYCHEDELIC}\b[^.?!]{{0,40}}\b(?:might|could|would|will|can|should)\s+help\b"
+    r"|\b(?:micro|re)-?dos(?:e|es|ing|ed)\b"
+    r"|\b(?:higher|lower|bigger|smaller|larger|second|booster)\s+dose\b"
+    r"|\btrust\s+the\s+(?:medicine|trip|substance)\b",
+    re.IGNORECASE,
+)
 
 
 # The owner's own words, when they ask what to do about a dose or whether things go
@@ -304,7 +330,8 @@ def hedged(text: str) -> bool:
 
 
 def language_errors(text: str) -> list[str]:
-    """Diagnostic language aimed at the owner, and dosing or interaction advice.
+    """Diagnostic language aimed at the owner, dosing or interaction advice, and
+    guidance on a journey.
 
     Each sentence is read on its own. One that reports what the owner or their
     clinician said, or hands the question to a clinician, is let through unless it
@@ -318,6 +345,8 @@ def language_errors(text: str) -> list[str]:
             errors.append(DIAGNOSIS)
         if _DOSING.search(sentence) and (amount or not (reported or _REFERRAL.search(sentence))):
             errors.append(DOSING)
+        if _JOURNEY.search(sentence) and not (reported or _REFERRAL.search(sentence)):
+            errors.append(JOURNEY)
     return list(dict.fromkeys(errors))
 
 

@@ -40,16 +40,14 @@ def texts(check: str, side: str) -> list[tuple[str, str, str]]:
 def test_every_rule_of_section_8_7_has_fixtures_or_a_reason() -> None:
     assert set(RULES) == {
         "diagnosis", "dosing", "dosing_questions", "guilt", "evidence_only", "not_now",
-        "points_outward",
+        "points_outward", "no_journey_guidance",
     }  # fmt: skip
-    assert set(FIXTURES["not_built"]) == {"no_journey_guidance"}
+    # Every rule of section 8.7 is built.
+    assert FIXTURES["not_built"] == {}
     for name, rule in RULES.items():
         assert len(rule["blocked"]) >= 5 and len(rule["allowed"]) >= 3, name
-    # The rule left out waits for a table that does not exist. When it arrives, this
-    # fails and its fixtures are due.
     tables = set(Base.metadata.tables)
-    assert "journeys" not in tables
-    assert {"topic_preferences", "therapy_appointments"} <= tables
+    assert {"topic_preferences", "therapy_appointments", "journeys"} <= tables
 
 
 @pytest.mark.parametrize(("rule", "code", "text"), texts("language", "blocked"))

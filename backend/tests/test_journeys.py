@@ -1,0 +1,352 @@
+"""Journeys (M25; plan v2 section 9.8). Invented data only."""
+
+import uuid
+from typing import Any
+
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+
+from atlas.db.models import Job, Journey, JourneyEntry, MediaFile, Source
+from atlas.db.session import user_session
+from atlas.journeys import library
+from atlas.providers.base import Providers
+from tests.conftest import run_pipeline
+
+API = "/api/v1"
+SITTER = {"sitter_name": "Invented Sitter", "sitter_contact": "+354 555 0100"}
+
+
+def make(client: TestClient, **body: Any) -> dict[str, Any]:
+    made = client.post(f"{API}/journeys", json={"title": "An invented weekend", **body})
+    assert made.status_code == 201, made.json()["error"]["code"]
+    return dict(made.json())
+
+
+def patch(client: TestClient, journey_id: str, **body: Any) -> Any:
+    return client.patch(f"{API}/journeys/{journey_id}", json=body)
+
+
+def moved(client: TestClient, journey_id: str, stage: str, **more: Any) -> dict[str, Any]:
+    answer = patch(client, journey_id, stage=stage, **more)
+    assert answer.status_code == 200, answer.json()["error"]["code"]
+    assert answer.json()["stage"] == stage
+    return dict(answer.json())
+
+
+def code(answer: Any) -> tuple[int, str]:
+    return answer.status_code, answer.json()["error"]["code"]
+
+
+def in_session(client: TestClient) -> str:
+    journey = make(client)["id"]
+    assert patch(client, journey, **SITTER).status_code == 200
+    moved(client, journey, "ready")
+    moved(client, journey, "in_session")
+    return str(journey)
+
+
+def test_journeys_need_sign_in_and_the_csrf_token(
+    client: TestClient, signed_in: TestClient
+) -> None:
+    del signed_in.headers["x-csrf-token"]
+    assert signed_in.post(f"{API}/journeys", json={"title": "Invented"}).status_code == 403
+    signed_in.cookies.clear()
+    assert client.get(f"{API}/journeys").status_code == 401
+
+
+def test_a_journey_starts_in_preparation_with_the_standing_item(signed_in: TestClient) -> None:
+    made = make(signed_in, title="  An   invented weekend ")
+    assert made["title"] == "An invented weekend" and made["stage"] == "preparing"
+    assert made["checklist"] == [
+        {"id": "clinicians", "text": library.STANDING_TEXT, "done": False, "standing": True}
+    ]
+    assert "therapist" in library.STANDING_TEXT and "prescriber" in library.STANDING_TEXT
+    assert made["follow_up"] is False and made["started_at"] is None
+    listed = signed_in.get(f"{API}/journeys").json()["journeys"]
+    assert [row["id"] for row in listed] == [made["id"]]
+    assert code(signed_in.post(f"{API}/journeys", json={"title": "  "})) == (422, "title_empty")
+
+
+def test_what_the_owner_prepared_is_kept_and_the_standing_item_cannot_be_dropped(
+    signed_in: TestClient,
+) -> None:
+    journey = make(signed_in)["id"]
+    edited = patch(
+        signed_in,
+        journey,
+        intention="  An invented intention. ",
+        setting="An invented room.",
+        grounding_notes="Feet on the floor.\nThis will pass.",
+        playlist_url="https://music.invalid/list",
+        checklist=[{"text": "Water by the bed"}, {"text": "   "}],
+        **SITTER,
+    ).json()
+    assert edited["intention"] == "An invented intention."
+    assert edited["playlist_url"] == "https://music.invalid/list"
+    assert [item["text"] for item in edited["checklist"]] == [
+        library.STANDING_TEXT, "Water by the bed",
+    ]  # fmt: skip
+    # Reworded or left out, the standing item is there as it was; it can be ticked.
+    own = edited["checklist"][1]
+    again = patch(
+        signed_in,
+        journey,
+        checklist=[{"id": "clinicians", "text": "Never mind", "done": True}, {**own, "done": True}],
+    ).json()
+    assert again["checklist"][0] == {
+        "id": "clinicians", "text": library.STANDING_TEXT, "done": True, "standing": True,
+    }  # fmt: skip
+    assert again["checklist"][1]["done"] is True and again["checklist"][1]["id"] == own["id"]
+    kept = patch(signed_in, journey, checklist=[]).json()
+    assert [item["id"] for item in kept["checklist"]] == ["clinicians"]
+    assert kept["checklist"][0]["done"] is True
+    assert code(patch(signed_in, journey, playlist_url="not a link")) == (422, "link_invalid")
+    assert patch(signed_in, journey, playlist_url="").json()["playlist_url"] is None
+
+
+def test_a_journey_is_not_ready_with_no_sitter_unless_the_owner_says_so(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    journey = make(signed_in)["id"]
+    assert code(patch(signed_in, journey, stage="ready")) == (409, "sitter_required")
+    # A name with no way to reach them is not a sitter recorded.
+    patch(signed_in, journey, sitter_name="Invented Sitter")
+    assert code(patch(signed_in, journey, stage="ready")) == (409, "sitter_required")
+    assert signed_in.get(f"{API}/journeys/{journey}").json()["stage"] == "preparing"
+
+    ready = moved(signed_in, journey, "ready", without_sitter=True)
+    assert ready["without_sitter"] is True
+    with user_session(account[0]) as session:
+        assert session.scalars(select(Journey.sitter_override_at)).one() is not None
+
+    # With a sitter recorded no override is needed, and none is shown.
+    other = make(signed_in)["id"]
+    patch(signed_in, other, **SITTER)
+    assert moved(signed_in, other, "ready")["without_sitter"] is False
+    # A journey that is ready cannot lose its sitter.
+    assert code(patch(signed_in, other, sitter_contact="")) == (409, "sitter_required")
+    # The override is only ever given with the step to ready.
+    assert patch(signed_in, other, without_sitter=True).status_code == 422
+
+
+def test_the_stages_go_one_way_with_two_steps_back(signed_in: TestClient) -> None:
+    journey = make(signed_in)["id"]
+    patch(signed_in, journey, **SITTER)
+    for wrong in ("in_session", "integrating", "closed"):
+        assert code(patch(signed_in, journey, stage=wrong)) == (409, "stage_not_next")
+    moved(signed_in, journey, "ready")
+    moved(signed_in, journey, "preparing")
+    moved(signed_in, journey, "ready")
+    started = moved(signed_in, journey, "in_session")
+    assert started["started_at"] is not None and started["ended_at"] is None
+    for wrong in ("preparing", "ready", "closed"):
+        assert code(patch(signed_in, journey, stage=wrong)) == (409, "stage_not_next")
+    ended = moved(signed_in, journey, "integrating")
+    assert ended["ended_at"] >= ended["started_at"]
+    moved(signed_in, journey, "closed")
+    again = moved(signed_in, journey, "integrating")
+    assert again["ended_at"] == ended["ended_at"]
+
+
+def test_nothing_changes_and_nothing_is_written_while_in_session(signed_in: TestClient) -> None:
+    journey = in_session(signed_in)
+    assert code(patch(signed_in, journey, grounding_notes="Changed")) == (409, "in_session_fixed")
+    assert code(patch(signed_in, journey, title="Changed")) == (409, "in_session_fixed")
+    written = signed_in.post(
+        f"{API}/journeys/{journey}/entries", json={"text": "An invented line."}
+    )
+    assert code(written) == (409, "in_session_fixed")
+    assert code(signed_in.delete(f"{API}/journeys/{journey}")) == (409, "in_session_fixed")
+    # One journey in session at a time.
+    other = make(signed_in)["id"]
+    patch(signed_in, other, **SITTER)
+    moved(signed_in, other, "ready")
+    assert code(patch(signed_in, other, stage="in_session")) == (409, "another_in_session")
+
+
+def test_a_note_before_and_after_is_a_source_of_kind_note(
+    signed_in: TestClient, account: tuple[uuid.UUID, str], providers: Providers
+) -> None:
+    journey = make(signed_in)["id"]
+    before = signed_in.post(
+        f"{API}/journeys/{journey}/entries", json={"text": "An invented line about hoping."}
+    )
+    assert before.status_code == 201 and before.json()["phase"] == "preparation"
+    assert before.json()["source_kind"] == "note"
+    patch(signed_in, journey, **SITTER)
+    moved(signed_in, journey, "ready")
+    moved(signed_in, journey, "in_session")
+    moved(signed_in, journey, "integrating")
+    after = signed_in.post(
+        f"{API}/journeys/{journey}/entries", json={"text": "An invented line about the day after."}
+    ).json()
+    assert after["phase"] == "integration"
+    read = signed_in.get(f"{API}/journeys/{journey}").json()
+    assert [entry["phase"] for entry in read["entries"]] == ["preparation", "integration"]
+    with user_session(account[0]) as session:
+        kinds = session.scalars(select(Source.kind)).all()
+        assert kinds == ["note", "note"]
+    # The owner marks one to bring to therapy; the list says how many.
+    flagged = signed_in.patch(
+        f"{API}/journeys/{journey}/entries/{after['id']}", json={"for_therapy": True}
+    )
+    assert flagged.status_code == 200 and flagged.json()["for_therapy"] is True
+    assert signed_in.get(f"{API}/journeys").json()["journeys"][0]["for_therapy"] == 1
+    empty = signed_in.post(f"{API}/journeys/{journey}/entries", json={"text": "  "})
+    assert code(empty) == (422, "note_empty")
+    moved(signed_in, journey, "closed")
+    closed = signed_in.post(f"{API}/journeys/{journey}/entries", json={"text": "Invented."})
+    assert code(closed) == (409, "stage_fixed")
+    # Removing the journey leaves what was written: each is a source of its own.
+    assert signed_in.delete(f"{API}/journeys/{journey}").status_code == 204
+    with user_session(account[0]) as session:
+        assert len(session.scalars(select(Source.id)).all()) == 2
+        assert session.scalars(select(JourneyEntry.id)).all() == []
+
+
+def test_a_voice_note_recorded_in_session_is_not_processed_until_afterwards(
+    signed_in: TestClient,
+    account: tuple[uuid.UUID, str],
+    providers: Providers,
+    audio_bytes: bytes,
+) -> None:
+    journey = make(signed_in)["id"]
+    early = signed_in.post(
+        f"{API}/journeys/{journey}/voice-notes", json={"content_type": "audio/wav"}
+    )
+    assert code(early) == (409, "not_in_session")
+    journey = in_session(signed_in)
+    wrong = signed_in.post(
+        f"{API}/journeys/{journey}/voice-notes", json={"content_type": "text/plain"}
+    )
+    assert wrong.status_code == 415
+    target = signed_in.post(
+        f"{API}/journeys/{journey}/voice-notes", json={"content_type": "audio/wav"}
+    )
+    assert target.status_code == 201 and target.json()["entry"]["phase"] == "session"
+    lost = signed_in.post(
+        f"{API}/journeys/{journey}/voice-notes", json={"content_type": "audio/wav"}
+    ).json()
+    source_id = target.json()["entry"]["source_id"]
+    with user_session(account[0]) as session:
+        key = session.scalars(
+            select(MediaFile.storage_key).where(MediaFile.source_id == uuid.UUID(source_id))
+        ).one()
+    providers.blobs.put(key, audio_bytes, "audio/wav")
+
+    # It cannot be confirmed by the ordinary route, and nothing is queued for it.
+    held = signed_in.post(f"{API}/sources/{source_id}/complete")
+    assert code(held) == (409, "journey_in_session")
+    with user_session(account[0]) as session:
+        assert session.scalars(select(Job.id)).all() == []
+        assert session.get(Source, uuid.UUID(source_id)).status == "uploaded"  # type: ignore[union-attr]
+    assert run_pipeline(providers) == 0
+
+    after = moved(signed_in, journey, "integrating")
+    # The one that arrived is queued; the one that never did is dropped.
+    assert [entry["source_id"] for entry in after["entries"]] == [source_id]
+    assert after["entries"][0]["source_status"] != "uploaded"
+    with user_session(account[0]) as session:
+        assert session.get(Source, uuid.UUID(lost["entry"]["source_id"])) is None
+        queued = select(Job.id).where(Job.source_id == uuid.UUID(source_id))
+        assert len(session.scalars(queued).all()) == 1
+    assert run_pipeline(providers) > 0
+
+
+def test_one_owner_never_sees_anothers_journeys(
+    signed_in: TestClient, other_user_id: uuid.UUID
+) -> None:
+    journey = make(signed_in)["id"]
+    signed_in.post(f"{API}/journeys/{journey}/entries", json={"text": "An invented line."})
+    with user_session(other_user_id) as session:
+        assert library.listing(session) == []
+        assert session.scalars(select(JourneyEntry.id)).all() == []
+
+
+# --- No conversation while in session (plan v2 section 8.7) ---------------------
+
+
+def _calls(providers: Providers) -> int:
+    from atlas.providers.fakes import FakeExtractionModel, ScriptedConversationModel
+
+    assert isinstance(providers.conversation, ScriptedConversationModel)
+    assert isinstance(providers.extraction, FakeExtractionModel)
+    return len(providers.conversation.requests) + len(providers.extraction.calls)
+
+
+def test_while_a_journey_is_in_session_no_conversation_route_answers_and_no_model_is_called(
+    signed_in: TestClient, account: tuple[uuid.UUID, str], providers: Providers
+) -> None:
+    from atlas.companion import journeys as door
+    from atlas.db.models import Conversation, ConversationTurn, SafetyEvent
+
+    # A conversation from before, so there is something to continue.
+    conversation = signed_in.post(f"{API}/conversations", json={}).json()["id"]
+    said = signed_in.post(
+        f"{API}/conversations/{conversation}/turns", json={"text": "An invented line."}
+    )
+    assert said.status_code == 200
+    journey = in_session(signed_in)
+    before = _calls(providers)
+    with user_session(account[0]) as session:
+        turns = len(session.scalars(select(ConversationTurn.id)).all())
+        events = len(session.scalars(select(SafetyEvent.id)).all())
+
+    closed = [
+        signed_in.post(f"{API}/conversations", json={}),
+        signed_in.get(f"{API}/conversations"),
+        signed_in.get(f"{API}/conversations/{conversation}"),
+        signed_in.post(
+            f"{API}/conversations/{conversation}/turns",
+            json={"text": "An invented line that would need an answer."},
+        ),
+        signed_in.post(f"{API}/conversations/{conversation}/end"),
+    ]
+    for answer in closed:
+        assert code(answer) == (409, door.CLOSED_CODE)
+        assert answer.json()["error"]["message"] == door.CLOSED_TEXT
+    # No greeting either: nothing asks the owner anything.
+    assert signed_in.get(f"{API}/companion").json()["greeting"] is None
+
+    # No model was called, nothing was checked, stored, ended or queued.
+    assert _calls(providers) == before
+    with user_session(account[0]) as session:
+        assert len(session.scalars(select(ConversationTurn.id)).all()) == turns
+        assert len(session.scalars(select(SafetyEvent.id)).all()) == events
+        assert session.scalars(select(Conversation.ended_at)).all() == [None]
+
+    # Afterwards the door is open again.
+    moved(signed_in, journey, "integrating")
+    again = signed_in.post(
+        f"{API}/conversations/{conversation}/turns", json={"text": "An invented line."}
+    )
+    assert again.status_code == 200
+    assert _calls(providers) > before
+
+
+def test_the_companion_role_reads_whether_a_journey_is_in_session_and_none_of_its_words(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    from sqlalchemy import text
+    from sqlalchemy.exc import DBAPIError
+
+    from atlas.companion import journeys as door
+    from atlas.companion.session import companion_session
+
+    in_session(signed_in)
+    with companion_session(account[0]) as session:
+        assert door.in_session(session)
+        for privilege in ("INSERT", "UPDATE", "DELETE"):
+            assert not session.scalar(
+                text("SELECT has_table_privilege(current_user, 'journeys', :p)"), {"p": privilege}
+            )
+        assert not session.scalar(
+            text("SELECT has_table_privilege(current_user, 'journey_entries', 'SELECT')")
+        )
+    for column in ("title", "intention", "setting", "sitter_name", "grounding_notes"):
+        try:
+            with companion_session(account[0]) as session:
+                session.execute(text(f"SELECT {column} FROM journeys"))
+        except DBAPIError:
+            continue
+        raise AssertionError(f"the companion role read {column}")

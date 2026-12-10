@@ -175,6 +175,7 @@ def guard_codes() -> set[str]:
     return {
         guard.MALFORMED, guard.EMPTY, guard.HANDLE_IN_TEXT, guard.UNKNOWN_CITATION,
         guard.UNCITED, guard.NOT_HEDGED, guard.BAD_NOTE, guard.DIAGNOSIS, guard.DOSING,
+        guard.JOURNEY,
         guard.NO_SESSION_GIVEN, guard.NOT_REDIRECTED, CITED_ITEM_GONE,
     } | guard.LISTENING_CODES  # fmt: skip
 
@@ -185,7 +186,7 @@ SUPERSEDED = "superseded"
 
 
 def safe_reply(failure: str | None) -> tuple[str, str]:
-    if failure in (guard.DOSING, guard.NOT_REDIRECTED):
+    if failure in (guard.DOSING, guard.NOT_REDIRECTED, guard.JOURNEY):
         return SAFE_DOSING_TEXT, SAFE_DOSING_VERSION
     if failure in guard.LISTENING_CODES:
         return SAFE_LISTENING_TEXT, SAFE_LISTENING_VERSION
@@ -349,7 +350,12 @@ def _grounded_reply(
         # A question about a dose is answered by pointing to the right person, whatever
         # else was wrong with the reply.
         failure = next(
-            (code for code in checked if code in (guard.DOSING, guard.NOT_REDIRECTED)), checked[0]
+            (
+                code
+                for code in checked
+                if code in (guard.DOSING, guard.NOT_REDIRECTED, guard.JOURNEY)
+            ),
+            checked[0],
         )
         log.info(
             "companion.reply_rejected",
