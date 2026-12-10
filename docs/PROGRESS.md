@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
-- Current task: the unattended night of D-107. M21 Medication and supplements (D-108) is merged. M22 Body signals (T1 to T4, D-109) is built on `m22-body-signals` and merged into `main` under D-107 once its pull request's checks pass.
-- Next step for Claude Code: M23 Timeline, then M24 Practices and M25 Journeys (plan v2 section 11), under D-107. M24 and M25 stay open as pull requests. M26 is not started.
-- Next step for the owner: `make migrate` (to 0038) and restart `make dev` to see M20 to M22; items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: the unattended night of D-107. M21 (D-108) and M22 (D-109) are merged. M23 Timeline (T1 to T4, D-110) is built on `m23-timeline` and merged into `main` under D-107 once its pull request's checks pass.
+- Next step for Claude Code: M24 Practices, then M25 Journeys (plan v2 section 11), under D-107. Both stay open as pull requests; M25 branches from M24's branch. M26 is not started.
+- Next step for the owner: `make migrate` (to 0039) and restart `make dev` to see M20 to M23; items 133 to 140 (M23); items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -154,6 +154,14 @@ In order. Nothing below has been done unless marked.
 130. Ljós is told nothing of any signal, and no signal is on home. Plan v2 section 7 lets signals into his context with citations; nothing was added to a prompt in this night. Say when that should be built.
 131. Signals are in the full export and in no curated export. Say if a profile should be able to include them.
 132. The check-in's own `sleep_hours` and the series `sleep_hours` from a file are two things and are not joined. Say if they should be shown together (M23's timeline can overlay them).
+133. M23 was built and merged unattended under D-107. Read D-110, every choice of T1 to T4. To try it on the dev stack: `make migrate` (to 0039), then restart `make dev`. Claude Code did not touch the development database or the running stack.
+134. The real calendar fetcher has never fetched anything: no outbound call was allowed in this night. It is used only when providers are live. Before trusting it, add a calendar of your own on a live stack and see that it reads; read `backend/atlas/providers/calendar_http.py`, which is the one place the app fetches an address you type. With fake providers (the default dev stack) any address answers with an invented calendar of three things.
+135. A calendar is read when added and when you press "Read again", never on its own: the app has no scheduler. Say if it should be read daily (that needs the scheduler of a later milestone, or a small one now).
+136. The calendar's address is kept in the database as typed and is in the full export. It is never shown again, logged or put on a job. Say if it should be kept another way.
+137. Only the time and the title of a calendar item are kept, and none of it reaches Ljós. Say if he should know what is coming up (titles would then go to the conversation model).
+138. Read the new wording, none of which the owner has seen: the page `/atlas/timeline` ("What you recorded and what happened, side by side. Nothing here says that one thing caused another."; the labels in `web/src/timeline/labels.ts`; the calendar section and its failure lines in `web/src/timeline/CalendarFeeds.tsx`).
+139. The timeline shows mood and each body series as separate charts on one time axis, with changes to what you take as dashed lines. It computes nothing across them. Confirm, or say what else should be seen together.
+140. An atlas event appears only when the atlas has a date for it. Say if undated events should be listed somewhere on the page.
 
 ## Milestones
 
@@ -204,7 +212,7 @@ Stage F. Body and time. No gate. F and G can swap.
 
 - [x] M21 Medication and supplements (built unattended and merged under D-107, 2026-12-10; D-108; for the owner's review)
 - [x] M22 Body signals (built unattended and merged under D-107, 2026-12-10; D-109; for the owner's review)
-- [ ] M23 Timeline
+- [x] M23 Timeline (built unattended and merged under D-107, 2026-12-10; D-110; for the owner's review)
 
 Stage G. Acting on it. No gate.
 
@@ -254,6 +262,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M23 Timeline (branch `m23-timeline`, D-110; built unattended under D-107)
+
+- [x] M23-T1: `GET /timeline` over sources, atlas events, therapy appointments and regimen changes. Nothing is stored for it.
+- [x] M23-T2: The page `/atlas/timeline`: mood and the body series the owner picks above what happened, on one time axis. "Timeline" in the navigation.
+- [x] M23-T3: `calendar_feeds` and `calendar_items` (migration 0039), the `CalendarFetcher` interface with its fake, and the worker job that reads a calendar. Read-only.
+- [x] M23-T4: `TimeChart` takes markers; regimen changes are dashed vertical lines on the timeline's charts and on every chart of `/signals`.
+
+Done when mood, one body series and regimen changes can be seen together over three months of invented data. It is a browser test: `e2e/timeline.spec.ts`.
 
 ### M22 Body signals (branch `m22-body-signals`, D-109; built unattended under D-107)
 
@@ -426,6 +443,19 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
 
 ## Milestone reports
+
+### M23 Timeline (2026-12-10), branch `m23-timeline`, built unattended and merged under D-107
+
+- Built, one commit per task, T1 to T4 of plan v2 section 11. Choices in D-110. No vocabulary change, no prompt change, no notification, no model anywhere in it.
+- T1: the timeline route. T2: the timeline page. T3: the owner's calendar, read-only, through a new provider interface. T4: markers on charts.
+- Migration 0039. New tables: `calendar_feeds`, `calendar_items`, each with `user_id` and a row-level policy, each in the full export. One new provider interface (`CalendarFetcher`) with a fake. One dependency made direct (`python-dateutil`, already installed).
+- Done when ("mood, one body series and regimen changes can be seen together over three months of invented data"): met. In a browser on the scratch stack: thirty check-ins and thirty nights of sleep over 88 days, something taken since day 80 whose dose changed on day 40; the page shows both charts over the same 90 days, each with the start and the change as dashed lines and in words, and both are on the line beneath. A second test adds a calendar at 390 px and sees its items on the line.
+- Verified: `make verify` in one run before every commit (last: 1292 backend, 277 web). `make e2e` on the scratch stack (32 passed, two new). `make eval-fake`, `make eval-companion-fake`, `make eval-safety-fake` and `make eval-analysis-fake`: every target met. Test and scratch databases only.
+- Not verified: the real calendar fetcher against any real address (item 134); it was run only against a stand-in transport and, for private addresses, against the resolver of this machine. A real calendar file: the reader has met invented files only. How the page looks: no screen was looked at by eye. Migration 0039 on the development database.
+- Live runs: none. No batch call. No outbound fetch.
+- Not built, with reasons in D-110: experiments, journeys and practice sessions on the line; a schedule for reading calendars; anything computed across two series.
+- Departures from the plan: columns beside the plan's on both calendar tables; no schedule for the "ICS import job" (it runs when asked).
+- For the owner: items 133 to 140 under "Needs the owner".
 
 ### M22 Body signals (2026-12-10), branch `m22-body-signals`, built unattended and merged under D-107
 
@@ -709,6 +739,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-10 (M23 Timeline; unattended, D-107)
+
+- Done: M22's pull request merged with a merge commit after its checks passed, `main` pulled. M23-T1 to T4 on `m23-timeline`, one commit per task, then the records (D-110).
+- Verified by: `make verify` in one full run before each of the four commits (last: 1292 backend, 277 web). `make e2e` on the scratch stack (32 passed, two new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
+- Live runs: none. The real calendar fetcher was never pointed at a real address.
+- Seen: the route's model was first named `EntryOut`, as the journal's is; the web types failed to build in `make verify` and it was renamed `TimelineEntry` before the commit.
+- Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
+- Next: M24 Practices.
+
 ### 2026-12-10 (M22 Body signals; unattended, D-107)
 
 - Done: M21's pull request merged with a merge commit after its checks passed, `main` pulled. M22-T1 to T4 on `m22-body-signals`, one commit per task, then the records (D-109).
@@ -796,19 +835,11 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Merged into `main` the same day on the owner's word; items 53 to 55 stay open.
 - Next: M15 Curiosity.
 
-### 2026-12-08 (M13 Check-in)
-
-- Done: M13-T1 to T4 on the branch `m13-check-in`, one commit each (D-098). Not merged; stopped for the owner's review as asked. Before T4 the owner settled what of a check-in is sent to the model and what counts as low.
-- Verified by: `make verify` before every commit (last: 623 backend, 127 web), `make e2e-scratch` (16 passed), `make eval-companion-fake`. Scratch databases only; the development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen once: `test_adding_a_second_source_moves_only_landmarks_whose_band_changed` failed in one full run and passed alone and in every later run (already under Known issues).
-- Carried in: `docs/DECISIONS.md` had one blank line removed before the session began, not by Claude Code; it went in with the T1 commit.
-- Unfinished: nothing in M13's tasks. Not verified: see the M13 report.
-- Merged into `main` the same day on the owner's word; items 48 to 50 stay open.
-- Next: M14 Journal.
-
 ## Known issues
 
+- M23 (merged into `main` under D-107) adds migration 0039. Until `make migrate` is run and `make dev` restarted, `/atlas/timeline` fails on the dev stack.
+- The real calendar fetcher (`HttpCalendarFetcher`) has never fetched a real address (D-110, T3; item 134). It checks where a name resolves before it connects, and the connection resolves the name again: a name that changes between the two is not caught.
+- A calendar is read only when added or when the owner asks. "Atlas" and "Timeline" are both lit in the navigation on `/atlas/timeline`.
 - M22 (merged into `main` under D-107) adds migration 0038. Until `make migrate` is run and `make dev` restarted, `/signals` fails on the dev stack.
 - The health export importer has never read a real export (D-109, T2; item 126). Readings from two devices for the same hour are both summed.
 - An import whose file never arrives stays as a row with the status `waiting`. It is not listed on the page and nothing clears it.
