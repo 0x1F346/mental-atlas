@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, unwrap, type Practice } from '../api/client'
 import Drafts from './Drafts'
 import Library from './Library'
+import Player from './Player'
 
 const POLL_MS = 2000
 
@@ -16,6 +17,8 @@ export default function PracticesPage() {
   const [generating, setGenerating] = useState(false)
   const [outcome, setOutcome] = useState<'written' | 'refused' | 'nothing' | null>(null)
   const [failed, setFailed] = useState(false)
+  // The practice a session is being held on, in place of the lists.
+  const [active, setActive] = useState<Practice | null>(null)
   const [version, setVersion] = useState(0)
   const refresh = useCallback(() => setVersion((value) => value + 1), [])
 
@@ -50,9 +53,22 @@ export default function PracticesPage() {
           Could not load this page.
         </p>
       )}
-      {practices && (
+      {active && (
+        <Player
+          practice={active}
+          onClose={() => {
+            setActive(null)
+            refresh()
+          }}
+        />
+      )}
+      {practices && !active && (
         <>
-          <Library practices={practices.filter((practice) => practice.status === 'ready')} onChange={refresh} />
+          <Library
+            practices={practices.filter((practice) => practice.status === 'ready')}
+            onChange={refresh}
+            onBegin={setActive}
+          />
           <Drafts
             drafts={practices.filter((practice) => practice.status === 'draft')}
             generating={generating}

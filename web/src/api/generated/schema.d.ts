@@ -5352,7 +5352,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar";
+            kind: "source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar" | "practice_session";
             /** Planned */
             planned: boolean;
             /** Ref Id */
@@ -9743,7 +9743,7 @@ export interface operations {
             query?: {
                 since?: string | null;
                 until?: string | null;
-                kinds?: ("source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar")[] | null;
+                kinds?: ("source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar" | "practice_session")[] | null;
             };
             header?: never;
             path?: never;

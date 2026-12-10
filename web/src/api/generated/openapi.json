@@ -9069,7 +9069,8 @@
               "regimen_started",
               "regimen_changed",
               "regimen_ended",
-              "calendar"
+              "calendar",
+              "practice_session"
             ],
             "title": "Kind",
             "type": "string"
@@ -15507,7 +15508,8 @@
                       "regimen_started",
                       "regimen_changed",
                       "regimen_ended",
-                      "calendar"
+                      "calendar",
+                      "practice_session"
                     ],
                     "type": "string"
                   },

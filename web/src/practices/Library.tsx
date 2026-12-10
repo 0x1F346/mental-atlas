@@ -6,7 +6,7 @@ import { aboutLine, KIND_LABELS, KIND_ORDER, steps } from './labels'
 interface Props {
   practices: Practice[]
   onChange: () => void
-  // Given once the page can hold a session (M24-T4).
+  // Open the session player on a practice.
   onBegin?: (practice: Practice) => void
 }
 

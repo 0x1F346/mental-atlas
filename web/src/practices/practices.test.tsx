@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import type { Practice } from '../api/client'
 import { aboutLine, steps } from './labels'
+import { clock } from './Player'
 import PracticesPage from './PracticesPage'
 
 afterEach(async () => {
@@ -58,7 +59,12 @@ function stub({ practices = [], answers = {}, generating = false, outcome = null
       const given = answers[`${request.method} ${path}`]
       if (given !== undefined) return new Response(JSON.stringify(given), { status: request.method === 'POST' ? 201 : 200, headers: json })
       if (request.method !== 'GET') return new Response(JSON.stringify({ id: 'new' }), { status: request.method === 'POST' ? 201 : 200, headers: json })
-      const answer = path === '/practices' ? { practices, generating, last_generation: outcome } : path === '/practice-sessions' ? { sessions: [] } : {}
+      const answer =
+        path === '/practices'
+          ? { practices, generating, last_generation: outcome }
+          : path === '/practice-sessions'
+            ? { sessions: [] }
+            : { check_ins: [], tags: [] }
       return new Response(JSON.stringify(answer), { status: 200, headers: json })
     }),
   )
@@ -164,4 +170,68 @@ test('while a practice is being written the page says so and does not ask again'
   show()
   expect(await screen.findByRole('status')).toHaveTextContent('Being written')
   expect(screen.getByRole('button', { name: 'Write one from my atlas' })).toBeDisabled()
+})
+
+test('a session is begun, timed, ended and noted', async () => {
+  const started = { id: 's1', practice_id: 'p1', started_at: '2027-03-01T08:00:00Z', ended_at: null, before_check_in_id: null, after_check_in_id: null, note_source_id: null }
+  const sent = stub({
+    practices: [practice('p1', 'Slow breathing')],
+    answers: {
+      'POST /practice-sessions': started,
+      'PATCH /practice-sessions/s1': { ...started, ended_at: '2027-03-01T08:05:00Z' },
+    },
+  })
+  expect(clock(0)).toBe('0:00')
+  expect(clock(305.9)).toBe('5:05')
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: /Begin\s*Slow breathing/ }))
+  // The lists make way for the session.
+  expect(screen.queryByRole('list', { name: 'Your practices' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Begin' }))
+  const words = await screen.findByRole('list', { name: 'The practice' })
+  expect(within(words).getAllByRole('listitem').map((item) => item.textContent)).toEqual(['Sit down.', 'Breathe out slowly.'])
+  expect(screen.getByRole('timer')).toHaveTextContent(/0:0\d of about 5 minutes/)
+  expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/practice-sessions', body: { practice_id: 'p1', before_check_in_id: null } })
+
+  fireEvent.click(screen.getByRole('button', { name: 'I’m done' }))
+  const noteBox = await screen.findByLabelText(/A few words about it/)
+  expect(changes(sent)[1]).toMatchObject({ method: 'PATCH', path: '/practice-sessions/s1', body: { end: true } })
+  expect(screen.queryByRole('timer')).toBeNull()
+  fireEvent.change(noteBox, { target: { value: '  My shoulders came down.  ' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save and close' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(3))
+  expect(changes(sent)[2]).toMatchObject({
+    method: 'PATCH',
+    path: '/practice-sessions/s1',
+    body: { end: false, after_check_in_id: null, note: 'My shoulders came down.' },
+  })
+  // Back to the lists.
+  expect(await screen.findByRole('list', { name: 'Your practices' })).toBeInTheDocument()
+})
+
+test('a session can be closed with no note and no check-in, and nothing more is sent', async () => {
+  const started = { id: 's1', practice_id: 'p1', started_at: '2027-03-01T08:00:00Z', ended_at: null, before_check_in_id: null, after_check_in_id: null, note_source_id: null }
+  const sent = stub({
+    practices: [practice('p1', 'Slow breathing')],
+    answers: {
+      'POST /practice-sessions': started,
+      'PATCH /practice-sessions/s1': { ...started, ended_at: '2027-03-01T08:05:00Z' },
+    },
+  })
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: /Begin\s*Slow breathing/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Begin' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'I’m done' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Close' }))
+  expect(await screen.findByRole('list', { name: 'Your practices' })).toBeInTheDocument()
+  expect(changes(sent)).toHaveLength(2)
+})
+
+test('“Not now” leaves without starting anything', async () => {
+  const sent = stub({ practices: [practice('p1', 'Slow breathing')] })
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: /Begin\s*Slow breathing/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+  expect(await screen.findByRole('list', { name: 'Your practices' })).toBeInTheDocument()
+  expect(changes(sent)).toHaveLength(0)
 })

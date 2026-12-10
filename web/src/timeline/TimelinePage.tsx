@@ -18,6 +18,7 @@ const LANE_COLORS: Record<Lane, string> = {
   appointments: 'var(--text-2)',
   medication: 'var(--accent)',
   calendar: 'var(--text-3)',
+  practices: 'var(--chart-2)',
 }
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 
