@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 
 import { api, unwrap, type Regimen, type Substance } from '../api/client'
 import { localToday } from '../therapy/labels'
@@ -76,7 +76,12 @@ function AddForm({ substances, busy, run }: { substances: Substance[]; busy: boo
   const [reason, setReason] = useState('')
   const [prescriber, setPrescriber] = useState('')
 
-  const known = substances.find((substance) => substance.name.toLowerCase() === name.trim().toLowerCase())
+  // A name made here on a try that then failed. The list is read again only after a
+  // save, so without this a second try would make the name again and be refused.
+  const made = useRef<Substance | null>(null)
+
+  const typed = name.trim().toLowerCase()
+  const known = substances.find((substance) => substance.name.toLowerCase() === typed)
   const scheduled = scheduleKind !== 'as_needed'
   const ready = name.trim() && dose.trim() && startedOn && (!scheduled || times.every(Boolean)) && (scheduleKind !== 'weekly' || weekdays.length > 0)
 
@@ -84,7 +89,9 @@ function AddForm({ substances, busy, run }: { substances: Substance[]; busy: boo
     event.preventDefault()
     if (!ready) return
     const saved = await run(async () => {
-      const substance = known ?? unwrap(await api.POST('/api/v1/substances', { body: { name, kind, form: '', notes: '' } }))
+      const before = made.current?.name.toLowerCase() === typed ? made.current : null
+      const substance = known ?? before ?? unwrap(await api.POST('/api/v1/substances', { body: { name, kind, form: '', notes: '' } }))
+      made.current = substance
       unwrap(
         await api.POST('/api/v1/regimens', {
           body: {
