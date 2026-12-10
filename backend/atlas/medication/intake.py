@@ -90,7 +90,9 @@ class Slot:
 
 @dataclass(frozen=True)
 class AsNeeded:
-    """A regimen taken as needed, and what the owner logged of it that day."""
+    """What the owner logged of a regimen that day without a scheduled time: every
+    regimen taken as needed, and a scheduled one when something was logged beside
+    its times."""
 
     regimen: Regimen
     substance: Substance
@@ -149,10 +151,12 @@ def for_day(
     slots: list[Slot] = []
     as_needed: list[AsNeeded] = []
     for regimen, substance in rows:
+        mine = [r for r in logged if r.regimen_id == regimen.id and r.due_at is None]
         if regimen.schedule.get("kind") == regimens.AS_NEEDED:
-            mine = [r for r in logged if r.regimen_id == regimen.id and r.due_at is None]
             as_needed.append(AsNeeded(regimen, substance, mine))
             continue
+        if mine:
+            as_needed.append(AsNeeded(regimen, substance, mine))
         for time in regimens.times_on(regimen, day):
             due = due_at(start, time)
             slots.append(Slot(regimen, substance, time, due, by_due.get((regimen.id, due))))

@@ -118,8 +118,8 @@ export default function TodayList({ version }: Props) {
       )}
       {shown && shown.as_needed.length > 0 && (
         <>
-          <h3 className="therapy-sub">As needed</h3>
-          <ul className="therapy-list" aria-label="As needed">
+          <h3 className="therapy-sub">Without a set time</h3>
+          <ul className="therapy-list" aria-label="Without a set time">
             {shown.as_needed.map((entry) => (
               <li key={entry.regimen_id} className="therapy-item med-slot">
                 <p className="med-what">

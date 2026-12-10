@@ -557,6 +557,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/intake/told": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Told
+         * @description What a message of the owner's reports of a dose on their own list, for the page
+         *     to offer. Read by code with no model, and nothing is written: the owner's tap on an
+         *     offer is an ordinary `POST /intake`. This is not part of the companion's path, whose
+         *     role cannot read the list.
+         */
+        post: operations["read_told_api_v1_intake_told_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/intake/{intake_id}": {
         parameters: {
             query?: never;
@@ -2148,6 +2171,26 @@ export interface components {
             title: string;
             /** Type */
             type: string | null;
+        };
+        /**
+         * DoseOffer
+         * @description A dose the owner said they took or skipped, offered for one tap (M21-T3).
+         */
+        DoseOffer: {
+            /** Dose Text */
+            dose_text: string;
+            /**
+             * Outcome
+             * @enum {string}
+             */
+            outcome: "taken" | "skipped";
+            /**
+             * Regimen Id
+             * Format: uuid
+             */
+            regimen_id: string;
+            /** Substance Name */
+            substance_name: string;
         };
         /** DrawnOut */
         DrawnOut: {
@@ -4529,6 +4572,16 @@ export interface components {
             /** Slots */
             slots: components["schemas"]["SlotOut"][];
         };
+        /** ToldIn */
+        ToldIn: {
+            /** Text */
+            text: string;
+        };
+        /** ToldOut */
+        ToldOut: {
+            /** Offers */
+            offers: components["schemas"]["DoseOffer"][];
+        };
         /** TopicIn */
         TopicIn: {
             /**
@@ -5855,6 +5908,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_told_api_v1_intake_told_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToldIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToldOut"];
                 };
             };
             /** @description Client Error */

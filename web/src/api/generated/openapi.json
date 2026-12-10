@@ -1240,6 +1240,40 @@
         "title": "DeletedItemOut",
         "type": "object"
       },
+      "DoseOffer": {
+        "description": "A dose the owner said they took or skipped, offered for one tap (M21-T3).",
+        "properties": {
+          "dose_text": {
+            "title": "Dose Text",
+            "type": "string"
+          },
+          "outcome": {
+            "enum": [
+              "taken",
+              "skipped"
+            ],
+            "title": "Outcome",
+            "type": "string"
+          },
+          "regimen_id": {
+            "format": "uuid",
+            "title": "Regimen Id",
+            "type": "string"
+          },
+          "substance_name": {
+            "title": "Substance Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "regimen_id",
+          "substance_name",
+          "dose_text",
+          "outcome"
+        ],
+        "title": "DoseOffer",
+        "type": "object"
+      },
       "DrawnOut": {
         "properties": {
           "concepts": {
@@ -7728,6 +7762,36 @@
         "title": "TodayOut",
         "type": "object"
       },
+      "ToldIn": {
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "ToldIn",
+        "type": "object"
+      },
+      "ToldOut": {
+        "properties": {
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/DoseOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "offers"
+        ],
+        "title": "ToldOut",
+        "type": "object"
+      },
       "TopicIn": {
         "properties": {
           "origin": {
@@ -9921,6 +9985,48 @@
           }
         },
         "summary": "Get Today",
+        "tags": [
+          "medication"
+        ]
+      }
+    },
+    "/api/v1/intake/told": {
+      "post": {
+        "description": "What a message of the owner's reports of a dose on their own list, for the page\nto offer. Read by code with no model, and nothing is written: the owner's tap on an\noffer is an ordinary `POST /intake`. This is not part of the companion's path, whose\nrole cannot read the list.",
+        "operationId": "read_told_api_v1_intake_told_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToldIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToldOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Read Told",
         "tags": [
           "medication"
         ]

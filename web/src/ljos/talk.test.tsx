@@ -61,6 +61,7 @@ test('a first message starts a conversation and shows the reply as it is written
     'GET /conversations': () => json([]),
     'GET /companion': () => json({ onboarding_stage: 'met' }),
     'POST /conversations': () => json({ ...OPEN, turns: [] }, 201),
+    'POST /intake/told': () => json({ offers: [] }),
     'POST /conversations/c1/turns': async (request) => {
       expect(await request.json()).toEqual({ text: 'An invented line.' })
       return ndjson([
@@ -91,7 +92,8 @@ test('a first message starts a conversation and shows the reply as it is written
   // The router applies the new address as a deferred update, which can land after the reply.
   await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1'))
   expect(screen.getByRole('button', { name: 'End conversation' })).toBeInTheDocument()
-  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations', 'POST /conversations/c1/turns'])
+  // The last call reads the owner's message for a dose they said they took (M21-T3).
+  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations', 'POST /conversations/c1/turns', 'POST /intake/told'])
 })
 
 test('opening /talk picks up the conversation that is still open', async () => {

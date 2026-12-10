@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import DoseOffers from './DoseOffers'
 import { dayStart, periodLine, scheduleLine, shiftDay, toDay } from './labels'
 import MedicationPage from './MedicationPage'
 
@@ -236,4 +238,66 @@ test('a lab result is shown as typed and one can be added', async () => {
   fireEvent.click(within(form).getByRole('button', { name: 'Keep this result' }))
   await waitFor(() => expect(changes(sent)).toHaveLength(1))
   expect(changes(sent)[0]).toMatchObject({ path: '/labs', body: { name: 'Another level', value: '<0.5', content_type: null } })
+})
+
+// --- A dose told to Ljós (M21-T3) ---
+
+function stubTold(offers: unknown[], slots: unknown[] = []) {
+  const sent: Sent[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const url = new URL(request.url)
+      const path = url.pathname.replace('/api/v1', '')
+      const body = request.method === 'GET' ? null : await request.json()
+      sent.push({ method: request.method, path, query: url.searchParams, body })
+      const answer = path === '/intake/told' ? { offers } : path === '/intake/today' ? { day: TODAY, slots, as_needed: [] } : { id: 'i-new' }
+      return new Response(JSON.stringify(answer), { status: path === '/intake' ? 201 : 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  return sent
+}
+
+const OFFER = { regimen_id: 'r1', substance_name: 'Inventol', dose_text: 'one tablet', outcome: 'taken' }
+
+function showOffers(said: string) {
+  render(
+    <MemoryRouter>
+      <DoseOffers said={said} />
+    </MemoryRouter>,
+  )
+}
+
+test('a dose told to Ljós is offered, and written only on the tap', async () => {
+  const sent = stubTold([OFFER], [slot('08:00')])
+  showOffers('I took my Inventol.')
+  const offered = await screen.findByRole('list', { name: 'Log a dose' })
+  expect(offered).toHaveTextContent('Log it? Inventol, one tablet: taken')
+  expect(sent.map((request) => request.path)).toEqual(['/intake/told'])
+  expect(sent[0]?.body).toEqual({ text: 'I took my Inventol.' })
+
+  fireEvent.click(screen.getByRole('button', { name: 'Log Inventol as taken' }))
+  expect(await screen.findByRole('status')).toHaveTextContent('Logged: Inventol.')
+  const logged = sent.find((request) => request.path === '/intake')
+  // It answers the open dose of today.
+  expect(logged?.body).toMatchObject({ regimen_id: 'r1', outcome: 'taken', due_at: '2027-03-01T08:00:00Z' })
+  expect(screen.queryByRole('list', { name: 'Log a dose' })).not.toBeInTheDocument()
+})
+
+test('“No” writes nothing, and a message with no dose shows nothing', async () => {
+  const sent = stubTold([{ ...OFFER, outcome: 'skipped' }])
+  showOffers('I skipped the Inventol.')
+  fireEvent.click(await screen.findByRole('button', { name: 'Do not log Inventol' }))
+  await waitFor(() => expect(screen.queryByRole('list', { name: 'Log a dose' })).not.toBeInTheDocument())
+  expect(sent.filter((request) => request.path === '/intake')).toHaveLength(0)
+  cleanup()
+
+  stubTold([])
+  const { container } = render(
+    <MemoryRouter>
+      <DoseOffers said="An invented line." />
+    </MemoryRouter>,
+  )
+  await new Promise((done) => setTimeout(done, 0))
+  expect(container).toBeEmptyDOMElement()
 })

@@ -17,7 +17,7 @@ from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.db.models import IntakeEvent, LabResult, Regimen, Substance
 from atlas.logging import get_logger
-from atlas.medication import intake, labs, regimens
+from atlas.medication import intake, labs, regimens, told
 from atlas.medication.errors import MedicationError
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
@@ -388,6 +388,43 @@ def delete_intake(intake_id: uuid.UUID, db: DbDep) -> None:
         intake.remove(db, intake.get(db, intake_id))
     except MedicationError as error:
         raise _refused(error) from error
+
+
+class ToldIn(BaseModel):
+    # What the owner just wrote to Ljós. Read here and kept nowhere.
+    text: str = Field(max_length=20000)
+
+
+class DoseOffer(BaseModel):
+    """A dose the owner said they took or skipped, offered for one tap (M21-T3)."""
+
+    regimen_id: uuid.UUID
+    substance_name: str
+    dose_text: str
+    outcome: Literal["taken", "skipped"]
+
+
+class ToldOut(BaseModel):
+    offers: list[DoseOffer]
+
+
+@router.post("/intake/told")
+def read_told(body: ToldIn, db: DbDep) -> ToldOut:
+    """What a message of the owner's reports of a dose on their own list, for the page
+    to offer. Read by code with no model, and nothing is written: the owner's tap on an
+    offer is an ordinary `POST /intake`. This is not part of the companion's path, whose
+    role cannot read the list."""
+    return ToldOut(
+        offers=[
+            DoseOffer(
+                regimen_id=offer.regimen_id,
+                substance_name=offer.substance_name,
+                dose_text=offer.dose_text,
+                outcome="skipped" if offer.outcome == intake.SKIPPED else "taken",
+            )
+            for offer in told.offers(db, body.text)
+        ]
+    )
 
 
 # --- Lab results --------------------------------------------------------------

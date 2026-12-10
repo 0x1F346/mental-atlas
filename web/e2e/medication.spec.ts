@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, signIn, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, meetLjos, signIn, waitForApi } from './helpers.ts'
 
 /** Take the medication list back to empty. Regimens and what was logged go with a substance. */
 async function emptyMedication(request: APIRequestContext) {
@@ -94,4 +94,30 @@ test('a week of a regimen is logged on a phone-width screen', async ({ page }) =
   await expect(page.getByRole('list', { name: 'What you take now' })).toContainText('two invented tablets')
   await expect(page.getByText('Earlier (1)')).toBeVisible()
   expect(await overflows(page)).toBe(false)
+})
+
+test('a dose told to Ljós is logged with one tap', async ({ page, request }) => {
+  await meetLjos(request)
+  await signIn(page)
+  await page.goto('/medication')
+  const form = page.getByRole('form', { name: 'Add something you take' })
+  await form.getByLabel('Name').fill('Inventol')
+  await form.getByLabel('Dose, in your own words').fill('one invented tablet')
+  await form.getByRole('button', { name: 'Add to the list' }).click()
+  await expect(page.getByRole('group', { name: 'Inventol at 08:00' })).toBeVisible()
+
+  await page.goto('/talk')
+  const box = page.getByLabel('Write to Ljós')
+  await box.fill('I took my Inventol this morning, and it was an invented kind of day.')
+  await box.press('Enter')
+  await expect(page.getByRole('list', { name: 'Log a dose' })).toContainText('Log it? Inventol, one invented tablet: taken')
+  expect(await overflows(page)).toBe(false)
+  await page.getByRole('button', { name: 'Log Inventol as taken' }).click()
+  await expect(page.getByText('Logged: Inventol.')).toBeVisible()
+  // Leave no conversation open for the specs that follow.
+  await page.getByRole('button', { name: 'End conversation' }).click()
+  await expect(page.getByText('This conversation has ended.')).toBeVisible()
+
+  await page.goto('/medication')
+  await expect(page.getByRole('group', { name: 'Inventol at 08:00' }).getByRole('button', { name: 'Taken' })).toHaveAttribute('aria-pressed', 'true')
 })
