@@ -9,18 +9,23 @@ import datetime
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Path, Query
+from fastapi import APIRouter, Depends, Path, Query
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
-from atlas.db.models import SignalPoint
+from atlas.db.models import SignalImport, SignalPoint
 from atlas.logging import get_logger
+from atlas.providers.base import Providers
+from atlas.providers.registry import get_providers
+from atlas.settings import get_settings
+from atlas.signals import imports
 from atlas.signals import series as signals
 from atlas.signals.errors import SignalError
 
 router = APIRouter(tags=["signals"])
 log = get_logger("atlas.api.signals")
+ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 Origin = Literal["manual", "import"]
 Value = Annotated[float, Field(allow_inf_nan=False)]
@@ -187,3 +192,107 @@ def delete_point(key: Key, point_id: uuid.UUID, db: DbDep) -> None:
         signals.remove_point(db, signals.get(db, key), point_id)
     except SignalError as error:
         raise refused(error) from error
+
+
+# --- Bringing a file in (M22-T2) ---
+
+Importer = Literal["apple_health", "csv"]
+ImportStatus = Literal["waiting", "queued", "done", "failed"]
+
+
+class ImportCreate(BaseModel):
+    importer: Importer
+    content_type: str = Field(max_length=100)
+
+
+class ImportOut(BaseModel):
+    id: uuid.UUID
+    importer: Importer
+    status: ImportStatus
+    # A fixed code for why a file could not be read; never anything from the file.
+    error: str | None
+    range_from: datetime.datetime | None
+    range_to: datetime.datetime | None
+    points_read: int
+    points_added: int
+    created_at: datetime.datetime
+    finished_at: datetime.datetime | None
+
+
+class ImportUpload(BaseModel):
+    url: str
+    headers: dict[str, str]
+    expires_in: int
+
+
+class ImportCreated(ImportOut):
+    upload: ImportUpload
+
+
+class ImportComplete(BaseModel):
+    # For a CSV file with no column naming its series: the owner's name for it.
+    series_name: str | None = Field(default=None, max_length=signals.MAX_NAME_CHARS)
+
+
+def _import_out(row: SignalImport) -> ImportOut:
+    return ImportOut(
+        id=row.id,
+        importer=row.importer,
+        status=row.status,
+        error=row.error,
+        range_from=row.range_from,
+        range_to=row.range_to,
+        points_read=row.points_read,
+        points_added=row.points_added,
+        created_at=row.created_at,
+        finished_at=row.finished_at,
+    )
+
+
+class ImportList(BaseModel):
+    # Newest first.
+    imports: list[ImportOut]
+
+
+@router.get("/signal-imports", response_model=ImportList)
+def list_imports(db: DbDep) -> ImportList:
+    return ImportList(imports=[_import_out(row) for row in imports.listing(db)])
+
+
+@router.post("/signal-imports", response_model=ImportCreated, status_code=201)
+def create_import(
+    body: ImportCreate, db: DbDep, auth: AuthDep, providers: ProvidersDep
+) -> ImportCreated:
+    """The record of an import and a link the browser sends the file to."""
+    try:
+        row, mime = imports.start(
+            db, auth.user_id, importer=body.importer, content_type=body.content_type
+        )
+    except SignalError as error:
+        raise refused(error) from error
+    db.refresh(row)
+    ttl = get_settings().signed_link_ttl_seconds
+    assert row.file_key is not None
+    upload = ImportUpload(
+        url=providers.blobs.signed_upload_url(row.file_key, mime, ttl),
+        headers={"Content-Type": mime},
+        expires_in=ttl,
+    )
+    log.info("signals.import_created", import_id=str(row.id), importer=row.importer)
+    return ImportCreated(**_import_out(row).model_dump(), upload=upload)
+
+
+@router.post("/signal-imports/{import_id}/complete", response_model=ImportOut, status_code=202)
+def complete_import(
+    import_id: uuid.UUID, body: ImportComplete, db: DbDep, providers: ProvidersDep
+) -> ImportOut:
+    """The file has arrived: hand it to the worker."""
+    try:
+        row = imports.complete(db, imports.get(db, import_id), providers.blobs, body.series_name)
+    except SignalError as error:
+        if error.code == "file_too_large":
+            db.commit()  # the refusal is recorded on the import
+        raise refused(error) from error
+    db.refresh(row)
+    log.info("signals.import_queued", import_id=str(row.id))
+    return _import_out(row)

@@ -1106,6 +1106,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/signal-imports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Imports */
+        get: operations["list_imports_api_v1_signal_imports_get"];
+        put?: never;
+        /**
+         * Create Import
+         * @description The record of an import and a link the browser sends the file to.
+         */
+        post: operations["create_import_api_v1_signal_imports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/signal-imports/{import_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Complete Import
+         * @description The file has arrived: hand it to the worker.
+         */
+        post: operations["complete_import_api_v1_signal_imports__import_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/signals": {
         parameters: {
             query?: never;
@@ -2848,14 +2889,72 @@ export interface components {
             /** Text */
             text: string;
         };
-        /** ImportOut */
-        ImportOut: {
+        /** ImportComplete */
+        ImportComplete: {
+            /** Series Name */
+            series_name?: string | null;
+        };
+        /** ImportCreate */
+        ImportCreate: {
+            /** Content Type */
+            content_type: string;
+            /**
+             * Importer
+             * @enum {string}
+             */
+            importer: "apple_health" | "csv";
+        };
+        /** ImportCreated */
+        ImportCreated: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
             /**
              * Id
              * Format: uuid
              */
             id: string;
-            upload: components["schemas"]["UploadTarget"];
+            /**
+             * Importer
+             * @enum {string}
+             */
+            importer: "apple_health" | "csv";
+            /** Points Added */
+            points_added: number;
+            /** Points Read */
+            points_read: number;
+            /** Range From */
+            range_from: string | null;
+            /** Range To */
+            range_to: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "queued" | "done" | "failed";
+            upload: components["schemas"]["ImportUpload"];
+        };
+        /** ImportList */
+        ImportList: {
+            /** Imports */
+            imports: components["schemas"]["atlas__api__routes__signals__ImportOut"][];
+        };
+        /** ImportUpload */
+        ImportUpload: {
+            /** Expires In */
+            expires_in: number;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Url */
+            url: string;
         };
         /**
          * InsightCited
@@ -5125,6 +5224,50 @@ export interface components {
          * @enum {string}
          */
         Verdict: "approved" | "edited" | "rejected";
+        /** ImportOut */
+        atlas__api__routes__exports__ImportOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            upload: components["schemas"]["UploadTarget"];
+        };
+        /** ImportOut */
+        atlas__api__routes__signals__ImportOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error */
+            error: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Importer
+             * @enum {string}
+             */
+            importer: "apple_health" | "csv";
+            /** Points Added */
+            points_added: number;
+            /** Points Read */
+            points_read: number;
+            /** Range From */
+            range_from: string | null;
+            /** Range To */
+            range_to: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "queued" | "done" | "failed";
+        };
     };
     responses: never;
     parameters: never;
@@ -6026,7 +6169,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ImportOut"];
+                    "application/json": components["schemas"]["atlas__api__routes__exports__ImportOut"];
                 };
             };
             /** @description Client Error */
@@ -7302,6 +7445,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingsOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_imports_api_v1_signal_imports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_import_api_v1_signal_imports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportCreated"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    complete_import_api_v1_signal_imports__import_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportComplete"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["atlas__api__routes__signals__ImportOut"];
                 };
             };
             /** @description Client Error */

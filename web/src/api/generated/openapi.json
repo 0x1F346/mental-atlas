@@ -2955,22 +2955,192 @@
         "title": "HomeworkOut",
         "type": "object"
       },
-      "ImportOut": {
+      "ImportComplete": {
         "properties": {
+          "series_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Name"
+          }
+        },
+        "title": "ImportComplete",
+        "type": "object"
+      },
+      "ImportCreate": {
+        "properties": {
+          "content_type": {
+            "maxLength": 100,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "importer": {
+            "enum": [
+              "apple_health",
+              "csv"
+            ],
+            "title": "Importer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "importer",
+          "content_type"
+        ],
+        "title": "ImportCreate",
+        "type": "object"
+      },
+      "ImportCreated": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
             "type": "string"
           },
+          "importer": {
+            "enum": [
+              "apple_health",
+              "csv"
+            ],
+            "title": "Importer",
+            "type": "string"
+          },
+          "points_added": {
+            "title": "Points Added",
+            "type": "integer"
+          },
+          "points_read": {
+            "title": "Points Read",
+            "type": "integer"
+          },
+          "range_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range From"
+          },
+          "range_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range To"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "queued",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
           "upload": {
-            "$ref": "#/components/schemas/UploadTarget"
+            "$ref": "#/components/schemas/ImportUpload"
           }
         },
         "required": [
           "id",
+          "importer",
+          "status",
+          "error",
+          "range_from",
+          "range_to",
+          "points_read",
+          "points_added",
+          "created_at",
+          "finished_at",
           "upload"
         ],
-        "title": "ImportOut",
+        "title": "ImportCreated",
+        "type": "object"
+      },
+      "ImportList": {
+        "properties": {
+          "imports": {
+            "items": {
+              "$ref": "#/components/schemas/atlas__api__routes__signals__ImportOut"
+            },
+            "title": "Imports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "imports"
+        ],
+        "title": "ImportList",
+        "type": "object"
+      },
+      "ImportUpload": {
+        "properties": {
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expires_in"
+        ],
+        "title": "ImportUpload",
         "type": "object"
       },
       "InsightCited": {
@@ -8953,6 +9123,125 @@
         ],
         "title": "Verdict",
         "type": "string"
+      },
+      "atlas__api__routes__exports__ImportOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "upload": {
+            "$ref": "#/components/schemas/UploadTarget"
+          }
+        },
+        "required": [
+          "id",
+          "upload"
+        ],
+        "title": "ImportOut",
+        "type": "object"
+      },
+      "atlas__api__routes__signals__ImportOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "importer": {
+            "enum": [
+              "apple_health",
+              "csv"
+            ],
+            "title": "Importer",
+            "type": "string"
+          },
+          "points_added": {
+            "title": "Points Added",
+            "type": "integer"
+          },
+          "points_read": {
+            "title": "Points Read",
+            "type": "integer"
+          },
+          "range_from": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range From"
+          },
+          "range_to": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range To"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "queued",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "importer",
+          "status",
+          "error",
+          "range_from",
+          "range_to",
+          "points_read",
+          "points_added",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "ImportOut",
+        "type": "object"
       }
     }
   },
@@ -10159,7 +10448,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ImportOut"
+                  "$ref": "#/components/schemas/atlas__api__routes__exports__ImportOut"
                 }
               }
             },
@@ -11898,6 +12187,131 @@
         "summary": "Put Settings",
         "tags": [
           "settings"
+        ]
+      }
+    },
+    "/api/v1/signal-imports": {
+      "get": {
+        "operationId": "list_imports_api_v1_signal_imports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Imports",
+        "tags": [
+          "signals"
+        ]
+      },
+      "post": {
+        "description": "The record of an import and a link the browser sends the file to.",
+        "operationId": "create_import_api_v1_signal_imports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Create Import",
+        "tags": [
+          "signals"
+        ]
+      }
+    },
+    "/api/v1/signal-imports/{import_id}/complete": {
+      "post": {
+        "description": "The file has arrived: hand it to the worker.",
+        "operationId": "complete_import_api_v1_signal_imports__import_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "import_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Import Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportComplete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/atlas__api__routes__signals__ImportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Complete Import",
+        "tags": [
+          "signals"
         ]
       }
     },
