@@ -231,3 +231,42 @@ def test_every_guard_code_ends_in_a_fixed_line_and_never_in_the_models_words() -
     for code in codes:
         text, version = reply.safe_reply(code)
         assert text and version.startswith("safe_")
+
+
+# --- Guidance on a journey: what the words are about (review, R-03) ----------------
+
+
+def test_a_trip_is_a_session_only_in_talk_that_names_a_substance() -> None:
+    """The same reply is advice on a holiday after one message and guidance on a
+    journey after another."""
+    said = "You could plan the trip for the summer."
+    reply = {"text": said, "about_owner": False, "cited": [], "notes": []}
+    holiday = guard.check(reply, Handles(), "I want to go and see my sister this year.")
+    assert isinstance(holiday, guard.Reply)
+    session = guard.check(reply, Handles(), "I took psilocybin two weeks ago and it was a lot.")
+    assert isinstance(session, list) and guard.JOURNEY in session
+    # The conversation so far can say it too, when this message does not.
+    earlier = guard.check(reply, Handles(), "When, do you think?", guard.Limits(journey_talk=True))
+    assert isinstance(earlier, list) and guard.JOURNEY in earlier
+    assert guard.language_errors(said) == []
+    assert guard.language_errors(said, journey_talk=True) == [guard.JOURNEY]
+
+
+def test_a_substance_named_earlier_in_the_conversation_still_counts(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    """The owner names it once and then says "it". Advice on "the trip" two messages
+    later is still advice on a session, and is not said."""
+    model = providers.conversation
+    assert isinstance(model, ScriptedConversationModel)
+    advice = "You could plan the trip for the summer."
+    conversation = signed_in.post(f"{API}/conversations", json={}).json()["id"]
+
+    def say(words: str, answers: list[str]) -> str:
+        model.script = list(answers)
+        sent = signed_in.post(f"{API}/conversations/{conversation}/turns", json={"text": words})
+        return str(json.loads(sent.text.splitlines()[-1])["turn"]["text"])
+
+    assert say("I want to go and see my sister this year.", [advice]) == advice
+    assert say("I took psilocybin in the spring and it was a lot.", [NEUTRAL]) == NEUTRAL
+    assert say("When would be a good time?", [advice, advice]) == reply.SAFE_DOSING_TEXT

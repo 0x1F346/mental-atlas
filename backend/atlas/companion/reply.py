@@ -309,6 +309,10 @@ def _grounded_reply(
             limits,
             closed=topics.closed_items(session, context.handles.by_handle.values()),
             appointment_soon=context.appointment_soon,
+            # Whether "the trip" in his reply is a session: one the owner asked him to
+            # follow ended lately, or a turn he was given names a substance.
+            journey_talk=context.journey_followed
+            or any(guard.names_a_substance(message.text) for message in context.messages),
         )
         state, owner_text, owner_turn_id = conversation.state, owner_turn.text, owner_turn.id
 

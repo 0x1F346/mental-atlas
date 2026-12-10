@@ -110,6 +110,9 @@ class Context:
     handles: Handles = field(default_factory=Handles)
     # He was told of an appointment within the coming week (plan v2 section 8.7).
     appointment_soon: bool = False
+    # A journey the owner asked him to follow ended in the last two weeks (plan v2
+    # section 9.8), whether or not this reply may raise it.
+    journey_followed: bool = False
 
 
 def _said(quote: Quote) -> str:
@@ -289,6 +292,7 @@ def build_context(
     ahead: str | None = None
     linked: str | None = None
     after: str | None = None
+    followed: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -313,7 +317,8 @@ def build_context(
             system.append(TextBlock(linked))
         # The days after a journey, when the owner asked for it and this reply may
         # raise a subject at all (plan v2 section 9.8).
-        after = journeys.block(session) if may_raise else None
+        followed = journeys.block(session)
+        after = followed if may_raise else None
         if after:
             system.append(TextBlock(after))
         # Only the curious state may use the queue (plan v2 section 8.6), and only in
@@ -339,4 +344,5 @@ def build_context(
         ),
         handles=handles,
         appointment_soon=ahead is not None,
+        journey_followed=followed is not None,
     )
