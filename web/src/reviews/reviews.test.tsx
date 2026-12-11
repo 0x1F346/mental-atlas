@@ -153,7 +153,10 @@ test('the list names each review by its period, says nothing is sent, and marks 
   })
   expect(link.getAttribute('href')).toBe('/reviews/r1')
   expect(screen.getByText(/are not sent anywhere/)).toBeTruthy()
-  await waitFor(() => expect(sent.some((request) => request.path === '/reviews/seen')).toBe(true))
+  // Seen up to the newest review listed, so one made after this page loaded is still offered.
+  await waitFor(() =>
+    expect(sent.find((request) => request.path === '/reviews/seen')?.body).toEqual({ until: REVIEW.written_at }),
+  )
 })
 
 test('with no review yet the page says when one is built, and one can be asked for', async () => {

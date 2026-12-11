@@ -65,8 +65,9 @@ def parse(line: str) -> Cron:
         months=months,
         # 7 is Sunday too.
         weekdays=frozenset(day % 7 for day in weekdays),
-        days_given=parts[2] != "*",
-        weekdays_given=parts[4] != "*",
+        # As cron does: a field that starts with `*` (`*`, `*/2`) is not a narrowing.
+        days_given=not parts[2].startswith("*"),
+        weekdays_given=not parts[4].startswith("*"),
     )
 
 

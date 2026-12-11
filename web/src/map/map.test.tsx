@@ -180,6 +180,47 @@ test('only prominent landmarks carry a label until one is selected or the map is
   expect(screen.getByRole('button', { name: /m13/ }).querySelector('.lm-label')).toBeNull()
 })
 
+test('a framework switched on shows its own names beside the plain ones, and off again takes them away', async () => {
+  const frameworks = [
+    { key: 'cbt', name: 'Cognitive behavioural therapy', terms: [{ node_type: 'feeling', term: 'Emotion' }] },
+    { key: 'nvc', name: 'Nonviolent communication', terms: [{ node_type: 'need', term: 'Need' }] },
+  ]
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname
+      const body = path.endsWith('/map')
+        ? { ...MAP, landmarks: [landmark('a'), landmark('b', { type: 'person' })] }
+        : path.endsWith('/overlays')
+          ? { frameworks }
+          : []
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  render(
+    <MemoryRouter>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  const types = await screen.findByRole('group', { name: 'Filter by type' })
+  const lenses = await screen.findByRole('group', { name: 'Framework terms' })
+  const cbt = within(lenses).getByRole('button', { name: 'Cognitive behavioural therapy' })
+  // Plain language until a framework is switched on.
+  expect(cbt).toHaveAttribute('aria-pressed', 'false')
+  expect(within(types).getAllByRole('button').map((button) => button.textContent)).toEqual(['Person', 'Feeling'])
+
+  fireEvent.click(cbt)
+  expect(cbt).toHaveAttribute('aria-pressed', 'true')
+  expect(within(types).getAllByRole('button').map((button) => button.textContent)).toEqual([
+    'Person',
+    'Feeling · Emotion',
+  ])
+
+  fireEvent.click(cbt)
+  expect(within(types).getAllByRole('button').map((button) => button.textContent)).toEqual(['Person', 'Feeling'])
+  vi.unstubAllGlobals()
+})
+
 test('the map page lists filters, with the rarer types under More', async () => {
   const marks = [
     landmark('a'),

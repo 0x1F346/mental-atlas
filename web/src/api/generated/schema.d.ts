@@ -265,6 +265,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{conversation_id}/stance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Stance
+         * @description Change the stance of this conversation and of no other. Unlike starting a
+         *     conversation, this never ends one or begins another.
+         */
+        put: operations["set_stance_api_v1_conversations__conversation_id__stance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{conversation_id}/turns": {
         parameters: {
             query?: never;
@@ -1089,6 +1110,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/network": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Network
+         * @description The owner's concepts and what relates them. The owner's own node is left out: it
+         *     touches nearly everything and would hide the rest.
+         */
+        get: operations["get_network_api_v1_network_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/nodes/{node_id}": {
         parameters: {
             query?: never;
@@ -1202,6 +1244,50 @@ export interface paths {
          */
         post: operations["dismiss_note_api_v1_noted_notes__note_id__dismiss_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overlays": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Overlays
+         * @description The frameworks and their terms. The starting terms are made on the first read.
+         */
+        get: operations["list_overlays_api_v1_overlays_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/overlays/{framework}/{node_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Term
+         * @description Change what one kind of concept is called in a framework.
+         */
+        put: operations["put_term_api_v1_overlays__framework___node_type__put"];
+        post?: never;
+        /**
+         * Remove Term
+         * @description Take one kind of concept out of a framework.
+         */
+        delete: operations["remove_term_api_v1_overlays__framework___node_type__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1499,7 +1585,8 @@ export interface paths {
         put?: never;
         /**
          * Mark Seen
-         * @description The owner has opened their reviews: home stops offering the ones made so far.
+         * @description The owner has opened their reviews, up to the one the page names: home stops
+         *     offering those. The mark only moves forward, and never past now.
          */
         post: operations["mark_seen_api_v1_reviews_seen_post"];
         delete?: never;
@@ -2778,6 +2865,12 @@ export interface components {
             /** Source Id */
             source_id?: string | null;
             /**
+             * Stance
+             * @default mirror
+             * @enum {string}
+             */
+            stance: "mirror" | "coach" | "challenger";
+            /**
              * Started At
              * Format: date-time
              */
@@ -2819,6 +2912,12 @@ export interface components {
             /** Source Id */
             source_id?: string | null;
             /**
+             * Stance
+             * @default mirror
+             * @enum {string}
+             */
+            stance: "mirror" | "coach" | "challenger";
+            /**
              * Started At
              * Format: date-time
              */
@@ -2837,6 +2936,8 @@ export interface components {
             opened_from?: string | null;
             /** Opening */
             opening?: ("first_meeting" | "greeting" | "pick_up" | "catch_up") | null;
+            /** Stance */
+            stance?: ("mirror" | "coach" | "challenger") | null;
             /** State */
             state?: ("listening" | "curious" | "playful" | "quiet") | null;
         };
@@ -3447,6 +3548,15 @@ export interface components {
              * @enum {string}
              */
             target_kind: "node" | "edge" | "statement" | "derived" | "insight";
+        };
+        /** FrameworkOut */
+        FrameworkOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Terms */
+            terms: components["schemas"]["OverlayTerm"][];
         };
         /** Generating */
         Generating: {
@@ -4304,6 +4414,67 @@ export interface components {
                 };
             };
         };
+        /** NetworkEdge */
+        NetworkEdge: {
+            /**
+             * Edge Id
+             * Format: uuid
+             */
+            edge_id: string;
+            /**
+             * From Id
+             * Format: uuid
+             */
+            from_id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            /**
+             * To Id
+             * Format: uuid
+             */
+            to_id: string;
+            type: components["schemas"]["RelationshipType"];
+        };
+        /** NetworkNode */
+        NetworkNode: {
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Kind */
+            kind: string | null;
+            /**
+             * Labels
+             * @default {}
+             */
+            labels: {
+                [key: string]: string;
+            };
+            life_area: components["schemas"]["LifeArea"];
+            /** Name */
+            name: string;
+            status: components["schemas"]["Status"];
+            /** Status Line */
+            status_line: string;
+            type: components["schemas"]["NodeType"];
+        };
+        /** NetworkOut */
+        NetworkOut: {
+            /** Edges */
+            edges: components["schemas"]["NetworkEdge"][];
+            /** Nodes */
+            nodes: components["schemas"]["NetworkNode"][];
+            /** Total */
+            total: number;
+        };
         /** NodeDetail */
         NodeDetail: {
             /** Aliases */
@@ -4537,6 +4708,17 @@ export interface components {
             target: string;
             /** Until */
             until?: string | null;
+        };
+        /** OverlayList */
+        OverlayList: {
+            /** Frameworks */
+            frameworks: components["schemas"]["FrameworkOut"][];
+        };
+        /** OverlayTerm */
+        OverlayTerm: {
+            node_type: components["schemas"]["NodeType"];
+            /** Term */
+            term: string;
         };
         /** PatternDetail */
         PatternDetail: {
@@ -5453,6 +5635,14 @@ export interface components {
             /** Q */
             q: string;
         };
+        /** SeenIn */
+        SeenIn: {
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
         /** SegmentDrawn */
         SegmentDrawn: {
             /** Concepts */
@@ -5981,6 +6171,14 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** StanceIn */
+        StanceIn: {
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "mirror" | "coach" | "challenger";
+        };
         /** StatementDiff */
         StatementDiff: {
             /** Both */
@@ -6120,6 +6318,11 @@ export interface components {
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
+        };
+        /** TermIn */
+        TermIn: {
+            /** Term */
+            term: string;
         };
         /**
          * Territory
@@ -7090,6 +7293,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_stance_api_v1_conversations__conversation_id__stance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StanceIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -9003,6 +9241,35 @@ export interface operations {
             };
         };
     };
+    get_network_api_v1_network_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NetworkOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_node_api_v1_nodes__node_id__get: {
         parameters: {
             query?: never;
@@ -9181,6 +9448,103 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_overlays_api_v1_overlays_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_term_api_v1_overlays__framework___node_type__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework: "cbt" | "act" | "nvc";
+                node_type: components["schemas"]["NodeType"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TermIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_term_api_v1_overlays__framework___node_type__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                framework: "cbt" | "act" | "nvc";
+                node_type: components["schemas"]["NodeType"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverlayList"];
+                };
             };
             /** @description Client Error */
             "4XX": {
@@ -9885,7 +10249,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

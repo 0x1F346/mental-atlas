@@ -45,6 +45,9 @@ log = get_logger("atlas.api.conversations")
 
 ProvidersDep = Annotated[Providers, Depends(get_providers)]
 LjosState = Literal["listening", "curious", "playful", "quiet"]
+# How Ljós meets the owner in one conversation: the mirror, or one of the two extra
+# stances the owner can pick (M29-T1).
+Stance = Literal["mirror", "coach", "challenger"]
 
 
 class NdjsonResponse(StreamingResponse):
@@ -136,6 +139,7 @@ class ConversationOut(BaseModel):
     started_at: datetime.datetime
     ended_at: datetime.datetime | None
     state: LjosState
+    stance: Stance = "mirror"
     turn_count: int
     # The conversation's source, once the owner has said something.
     source_id: uuid.UUID | None = None
@@ -154,6 +158,9 @@ class ConversationDetail(ConversationOut):
 class ConversationStart(BaseModel):
     # Ljós's state, when the owner picks one by hand.
     state: LjosState | None = None
+    # His stance for this conversation, when the owner picks one. A new conversation
+    # is a mirror without it; the first meeting is always a mirror.
+    stance: Stance | None = None
     # Where in the space the conversation was opened from, such as "home".
     opened_from: str | None = Field(default=None, max_length=40)
     # "first_meeting": if the owner has not met Ljós, a new conversation begins with his
@@ -371,6 +378,7 @@ def _summary(
         started_at=conversation.started_at,
         ended_at=conversation.ended_at,
         state=conversation.state,
+        stance=conversation.stance,
         turn_count=turn_count,
     )
 
@@ -395,7 +403,12 @@ def start_conversation(
     """The conversation of this sitting: the open one if there is one (200), otherwise a
     new one (201)."""
     conversation, created = conversations.start(
-        db, auth.user_id, state=body.state, opened_from=body.opened_from, opening=body.opening
+        db,
+        auth.user_id,
+        state=body.state,
+        opened_from=body.opened_from,
+        opening=body.opening,
+        stance=body.stance,
     )
     if created:
         response.status_code = 201
@@ -535,6 +548,23 @@ def list_notes(db: CompanionDb) -> list[NoteOut]:
         )
         for note, said in rows
     ]
+
+
+class StanceIn(BaseModel):
+    stance: Stance
+
+
+@router.put("/conversations/{conversation_id}/stance", dependencies=[Door])
+def set_stance(conversation_id: uuid.UUID, body: StanceIn, db: CompanionDb) -> ConversationDetail:
+    """Change the stance of this conversation and of no other. Unlike starting a
+    conversation, this never ends one or begins another."""
+    try:
+        conversation = conversations.set_stance(
+            db, conversations.get(db, conversation_id), body.stance
+        )
+    except ConversationError as error:
+        raise _refuse(error) from error
+    return _detail(db, conversation)
 
 
 @router.post("/conversations/{conversation_id}/end", dependencies=[Door])

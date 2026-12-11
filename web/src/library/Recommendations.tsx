@@ -48,6 +48,9 @@ export default function Recommendations({ onSaved }: { onSaved: () => void }) {
       unwrap(await api.POST('/api/v1/recommendations'))
       setAsked(true)
       setSuggesting(true)
+      // Read again from now. An answer still on its way from before the asking is
+      // dropped, so it cannot say that nothing is being made and stop the looking.
+      setVersion((value) => value + 1)
     } catch (failure) {
       setError(said(failure, 'Could not ask for suggestions.'))
     }
@@ -92,7 +95,9 @@ export default function Recommendations({ onSaved }: { onSaved: () => void }) {
                   · {recommendation.creator} · {KIND_LABELS[recommendation.kind]}
                 </span>
               </p>
-              <p>{recommendation.reason}</p>
+              <p>
+                <span className="tag hypothesis">AI’s suggestion</span> {recommendation.reason}
+              </p>
               <p className="muted">Suggested because of:</p>
               <ul className="chips" aria-label={`What prompted ${recommendation.title}`}>
                 {recommendation.cited.map((item) => (

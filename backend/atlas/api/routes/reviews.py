@@ -93,13 +93,25 @@ def build_review(ask: ReviewAsk, auth: AuthDep, db: DbDep, graph: GraphDep) -> R
     return _listing(db, graph)
 
 
+class SeenIn(BaseModel):
+    # When the newest review the page showed was written. A review made after that
+    # has not been seen, and home still offers it.
+    until: datetime.datetime
+
+
 @router.post("/reviews/seen", status_code=204)
-def mark_seen(auth: AuthDep, db: DbDep) -> None:
-    """The owner has opened their reviews: home stops offering the ones made so far."""
+def mark_seen(body: SeenIn, auth: AuthDep, db: DbDep) -> None:
+    """The owner has opened their reviews, up to the one the page names: home stops
+    offering those. The mark only moves forward, and never past now."""
     now: datetime.datetime | None = db.scalar(select(func.now()))
+    until = body.until
+    if until.tzinfo is None:
+        until = until.replace(tzinfo=datetime.UTC)
+    if now is not None:
+        until = min(until, now)
     row = db.scalars(select(UserSettings)).first()
     if row is None:
-        db.add(UserSettings(user_id=auth.user_id, reviews_seen_at=now))
-    else:
-        row.reviews_seen_at = now
+        db.add(UserSettings(user_id=auth.user_id, reviews_seen_at=until))
+    elif row.reviews_seen_at is None or row.reviews_seen_at < until:
+        row.reviews_seen_at = until
     db.flush()

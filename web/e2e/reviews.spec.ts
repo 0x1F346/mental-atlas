@@ -61,7 +61,7 @@ async function clearFlags(request: APIRequestContext) {
   const listed = (await (await request.get('/api/v1/therapy/flags')).json()) as { flags: { id: string }[] }
   for (const flag of listed.flags) await request.delete(`/api/v1/therapy/flags/${flag.id}`, { headers })
   // Whatever review is left is marked as opened, so home in other tests does not offer it.
-  await request.post('/api/v1/reviews/seen', { headers })
+  await request.post('/api/v1/reviews/seen', { headers, data: { until: new Date().toISOString() } })
   await request.post('/api/v1/auth/logout', { headers })
 }
 
