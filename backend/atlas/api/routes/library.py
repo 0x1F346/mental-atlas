@@ -1,8 +1,8 @@
 """The library (plan v2 section 9.10): what the owner reads, listens to or watches,
-and the passages they marked.
+the passages they marked, and titles suggested from the atlas.
 
 A highlight's text is the author's words. It is stored and shown back to the owner
-and goes nowhere else. Titles and passages are never logged.
+and goes nowhere else. Titles, reasons and passages are never logged.
 """
 
 import datetime
@@ -14,8 +14,10 @@ from pydantic import BaseModel, Field, model_validator
 
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
-from atlas.db.models import Highlight, LibraryItem
-from atlas.library import shelf
+from atlas.api.routes.map import NodeSummary, summary_of
+from atlas.db.models import Highlight, LibraryItem, Recommendation
+from atlas.graph.store import GraphStore, load_graph
+from atlas.library import recommend, shelf
 from atlas.library.errors import LibraryError
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
@@ -214,3 +216,100 @@ def delete_highlight(item_id: uuid.UUID, highlight_id: uuid.UUID, db: DbDep) -> 
         shelf.remove_highlight(db, shelf.get_highlight(db, shelf.get(db, item_id), highlight_id))
     except LibraryError as error:
         raise refused(error) from error
+
+
+# --- Recommendations (M27-T3, T4) -------------------------------------------------
+
+
+class RecommendationOut(BaseModel):
+    """A title a job proposed from the atlas. It was found by the title search before
+    it was stored. Derived: a model wrote the reason, and nothing here is evidence."""
+
+    id: uuid.UUID
+    kind: Kind
+    title: str
+    creator: str
+    # Written by a model. Content: never logged.
+    reason: str
+    # The atlas items that prompted it and are in the atlas now.
+    cited: list[NodeSummary]
+    created_at: datetime.datetime
+
+
+class RecommendationList(BaseModel):
+    # Waiting for the owner, newest first.
+    recommendations: list[RecommendationOut]
+    # Suggestions are being made now.
+    suggesting: bool
+    # What became of the latest asking: suggested, unchecked, refused or nothing.
+    last_outcome: Literal["suggested", "unchecked", "refused", "nothing"] | None
+
+
+class RecommendationAnswer(BaseModel):
+    action: Literal["save", "dismiss"]
+
+
+class RecommendationAnswered(BaseModel):
+    state: Literal["saved", "dismissed"]
+    # The library item a saved suggestion became.
+    library_item_id: uuid.UUID | None
+
+
+class SuggestStarted(BaseModel):
+    queued: bool
+
+
+def _recommendation_out(row: Recommendation, graph: GraphStore) -> RecommendationOut | None:
+    """A suggestion with what prompted it. One whose items are all gone from the atlas
+    is not shown: it would say why with nothing behind it."""
+    nodes = [graph.node(node_id) for node_id in recommend.cited_ids(row)]
+    cited = [summary_of(node) for node in nodes if node is not None]
+    if not cited:
+        return None
+    return RecommendationOut(
+        id=row.id,
+        kind=row.kind,
+        title=row.title,
+        creator=row.creator,
+        reason=row.reason,
+        cited=cited,
+        created_at=row.created_at,
+    )
+
+
+@router.get("/recommendations")
+def list_recommendations(db: DbDep) -> RecommendationList:
+    graph = load_graph(db)
+    shown = [_recommendation_out(row, graph) for row in recommend.listing(db)]
+    return RecommendationList(
+        recommendations=[one for one in shown if one is not None],
+        suggesting=recommend.pending(db),
+        last_outcome=recommend.last_outcome(db),
+    )
+
+
+@router.post("/recommendations", status_code=202)
+def suggest(auth: AuthDep, db: DbDep) -> SuggestStarted:
+    """Ask for suggestions from the atlas as it is now. The worker makes them."""
+    try:
+        queued = recommend.enqueue(db, auth.user_id)
+    except LibraryError as error:
+        raise refused(error) from error
+    return SuggestStarted(queued=queued)
+
+
+@router.post("/recommendations/{recommendation_id}")
+def answer_recommendation(
+    recommendation_id: uuid.UUID, body: RecommendationAnswer, db: DbDep
+) -> RecommendationAnswered:
+    """Save a suggestion to the library, or dismiss it."""
+    try:
+        row = recommend.get(db, recommendation_id)
+        if body.action == "save":
+            recommend.save(db, row)
+        else:
+            recommend.dismiss(db, row)
+    except LibraryError as error:
+        raise refused(error) from error
+    log.info("library.recommendation_answered", action=body.action)
+    return RecommendationAnswered(state=row.state, library_item_id=row.library_item_id)

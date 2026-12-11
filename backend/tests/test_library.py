@@ -41,6 +41,7 @@ def test_the_library_needs_sign_in_and_the_csrf_token(
     assert signed_in.post(f"{API}/library", json={"title": "Invented"}).status_code == 403
     signed_in.cookies.clear()
     assert client.get(f"{API}/library").status_code == 401
+    assert client.get(f"{API}/recommendations").status_code == 401
 
 
 def test_an_item_has_a_kind_a_state_and_the_owners_reason(signed_in: TestClient) -> None:
@@ -190,7 +191,7 @@ def test_the_companion_role_reads_nothing_of_the_library(
 ) -> None:
     make(signed_in)
     with companion_session(account[0]) as session:
-        for table in ("library_items", "highlights"):
+        for table in ("library_items", "highlights", "recommendations"):
             assert not session.scalar(
                 text("SELECT has_table_privilege(current_user, :t, 'SELECT')"), {"t": table}
             )

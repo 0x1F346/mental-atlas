@@ -246,7 +246,7 @@ Stage G. Acting on it. No gate.
 - [x] M24 Practices (built unattended under D-107, 2026-12-10; D-111; pull request open, not merged)
 - [x] M25 Journeys (built unattended under D-107, 2026-12-10; D-112; pull request open, not merged)
 - [x] M26 Experiments (built unattended under D-114, 2026-12-10; D-115; pull request open, not merged)
-- [ ] M27 Library
+- [x] M27 Library (built unattended under D-114, 2026-12-10; D-116; pull request open, not merged)
 
 Stage H. Rhythm and depth. No gate.
 
@@ -294,8 +294,8 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 
 - [x] M27-T1: `library_items` and `highlights` (migration 0045), their routes and the page `/library`.
 - [x] M27-T2: A test that highlight text never reaches the pipeline and the owner's note does: `test_highlight_text_never_reaches_the_pipeline_and_the_owners_note_does`.
-- [ ] M27-T3: The recommendations job, with the existence check for every title.
-- [ ] M27-T4: Save and dismiss, and why each was suggested.
+- [x] M27-T3: The recommendations job (migration 0046) and the `TitleSearch` interface. No real search adapter: with live providers nothing is suggested until the owner chooses one.
+- [x] M27-T4: Save and dismiss, and why each was suggested.
 
 Done when a recommendation shows the atlas items behind it and no fixture run produces a title that fails the existence check.
 

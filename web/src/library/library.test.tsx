@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import type { Highlight, LibraryItem } from '../api/client'
+import type { Highlight, LibraryItem, Recommendation } from '../api/client'
 import LibraryPage from './LibraryPage'
 
 afterEach(async () => {
@@ -28,6 +28,17 @@ function item(more: Partial<LibraryItem> = {}): LibraryItem {
 }
 
 const HIGHLIGHT: Highlight = { id: 'h1', text: 'An invented passage about still water.', location: 'p. 41', note_source_id: 's7', created_at: '2026-03-02T10:00:00Z' }
+const CITED = { id: 'n2', type: 'need', kind: null, name: 'rest', status: 'hypothesis', status_line: 'A guess', is_hypothesis: true, labels: {} }
+const SUGGESTED: Recommendation = {
+  id: 'r1',
+  kind: 'book',
+  title: 'The Invented Book of Rest',
+  creator: 'B. Maker',
+  reason: 'It is about rest, which you have named as a need.',
+  cited: [CITED as Recommendation['cited'][number]],
+  created_at: '2026-03-02T10:00:00Z',
+}
+
 interface Sent {
   method: string
   path: string
@@ -36,6 +47,9 @@ interface Sent {
 
 interface World {
   items: LibraryItem[]
+  recommendations: Recommendation[]
+  outcome?: string | null
+  suggesting?: boolean
 }
 
 function stub(world: World) {
@@ -49,9 +63,19 @@ function stub(world: World) {
       sent.push({ method: request.method, path, body })
       if (request.method === 'DELETE') return new Response(null, { status: 204 })
       let answer: unknown = world.items[0]
-      const status = request.method === 'POST' ? 201 : 200
+      let status = request.method === 'POST' ? 201 : 200
       if (path === '/library' && request.method === 'GET') answer = { items: world.items.map((one) => ({ ...one, highlights: [] })) }
-      else if (path.endsWith('/highlights')) answer = { ...HIGHLIGHT, id: 'h2', text: (body as { text: string }).text, note_source_id: null }
+      else if (path === '/recommendations' && request.method === 'GET') {
+        answer = { recommendations: world.recommendations, suggesting: world.suggesting ?? false, last_outcome: world.outcome ?? null }
+      } else if (path === '/recommendations') {
+        answer = { queued: true }
+        status = 202
+        world.suggesting = false
+        world.outcome = 'unchecked'
+      } else if (path.startsWith('/recommendations/')) {
+        answer = { state: (body as { action: string }).action === 'save' ? 'saved' : 'dismissed', library_item_id: null }
+        status = 200
+      } else if (path.endsWith('/highlights')) answer = { ...HIGHLIGHT, id: 'h2', text: (body as { text: string }).text, note_source_id: null }
       else if (request.method === 'PATCH') {
         world.items = [{ ...(world.items[0] as LibraryItem), ...(body as Partial<LibraryItem>) }]
         answer = world.items[0]
@@ -73,7 +97,7 @@ function show() {
 const changes = (sent: Sent[]) => sent.filter((request) => request.method !== 'GET')
 
 test('the library lists what is there with the owner’s reason, and takes something new', async () => {
-  const sent = stub({ items: [item()] })
+  const sent = stub({ items: [item()], recommendations: [] })
   show()
   const list = await screen.findByRole('list', { name: 'Your library' })
   expect(within(list).getByText('An Invented Book of Stillness')).toBeInTheDocument()
@@ -90,7 +114,7 @@ test('the library lists what is there with the owner’s reason, and takes somet
 })
 
 test('where the owner is with an item is theirs to set, and nothing counts what was finished', async () => {
-  const sent = stub({ items: [item()] })
+  const sent = stub({ items: [item()], recommendations: [] })
   show()
   fireEvent.change(await screen.findByLabelText('Where you are with An Invented Book of Stillness'), { target: { value: 'finished' } })
   await waitFor(() => expect(changes(sent)).toEqual([{ method: 'PATCH', path: '/library/b1', body: { state: 'finished' } }]))
@@ -98,7 +122,7 @@ test('where the owner is with an item is theirs to set, and nothing counts what 
 })
 
 test('a highlight is kept in the author’s words, and only the owner’s note is sent as theirs', async () => {
-  const sent = stub({ items: [item({ highlight_count: 1, highlights: [HIGHLIGHT] })] })
+  const sent = stub({ items: [item({ highlight_count: 1, highlights: [HIGHLIGHT] })], recommendations: [] })
   show()
   fireEvent.click(await screen.findByRole('button', { name: 'Highlights' }))
   const kept = await screen.findByRole('list', { name: 'Highlights from An Invented Book of Stillness' })
@@ -115,4 +139,30 @@ test('a highlight is kept in the author’s words, and only the owner’s note i
   )
   expect(await within(kept).findByText('Another invented passage.')).toBeInTheDocument()
   expect(within(kept).getByText(/No note of yours/)).toBeInTheDocument()
+})
+
+test('a suggestion says why it was suggested, with a guess labelled, and is saved or dismissed', async () => {
+  const second = { ...SUGGESTED, id: 'r2', title: 'A Second Invented Title', reason: 'It looks at something that keeps coming up.' }
+  const sent = stub({ items: [], recommendations: [SUGGESTED, second] })
+  show()
+  const list = await screen.findByRole('list', { name: 'Suggestions' })
+  expect(within(list).getByText('It is about rest, which you have named as a need.')).toBeInTheDocument()
+  const why = within(list).getByRole('list', { name: 'What prompted The Invented Book of Rest' })
+  expect(within(why).getByRole('link', { name: 'rest' })).toHaveAttribute('href', '/atlas?node=n2')
+  expect(within(why).getByText('A guess')).toBeInTheDocument()
+  expect(screen.getByText(/These are suggestions, not advice/)).toBeInTheDocument()
+  fireEvent.click(within(list).getByRole('button', { name: 'Save The Invented Book of Rest' }))
+  await waitFor(() => expect(changes(sent)).toEqual([{ method: 'POST', path: '/recommendations/r1', body: { action: 'save' } }]))
+  await waitFor(() => expect(within(list).queryByText('The Invented Book of Rest')).not.toBeInTheDocument())
+  fireEvent.click(within(list).getByRole('button', { name: 'Dismiss A Second Invented Title' }))
+  await waitFor(() => expect(changes(sent)[1]).toEqual({ method: 'POST', path: '/recommendations/r2', body: { action: 'dismiss' } }))
+  await waitFor(() => expect(screen.queryByRole('list', { name: 'Suggestions' })).not.toBeInTheDocument())
+})
+
+test('asked for suggestions that could not be looked up, the page says none is shown', async () => {
+  const sent = stub({ items: [], recommendations: [] })
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Suggest some' }))
+  await waitFor(() => expect(changes(sent)).toEqual([{ method: 'POST', path: '/recommendations', body: null }]))
+  expect(await screen.findByText(/A title that was not checked is never shown/, undefined, { timeout: 4000 })).toBeInTheDocument()
 })

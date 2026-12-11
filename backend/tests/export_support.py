@@ -31,6 +31,7 @@ from atlas.db.models import (
     Node,
     Practice,
     PracticeSession,
+    Recommendation,
     Regimen,
     ReviewDecision,
     Run,
@@ -294,6 +295,18 @@ def _add_the_rest(
     session.add(
         Highlight(
             user_id=user_id, library_item_id=book.id, text="Invented.", note_source_id=source_id
+        )
+    )
+    session.add(
+        Recommendation(
+            user_id=user_id,
+            kind="book",
+            title="Invented",
+            creator="Invented",
+            reason="Invented.",
+            cited_node_ids=[str(uuid.uuid4())],
+            run_id=run.id,
+            library_item_id=book.id,
         )
     )
 

@@ -17,15 +17,15 @@ from sqlalchemy.orm import Session
 from atlas.db.models import Highlight, LibraryItem
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.library.errors import LibraryError
+from atlas.library.limits import KINDS, MAX_CREATOR_CHARS, MAX_TITLE_CHARS
 from atlas.pipeline import sources
 from atlas.providers.base import BlobStore
 
-KINDS = ("book", "article", "podcast", "video", "other")
+__all__ = ["KINDS", "MAX_CREATOR_CHARS", "MAX_TITLE_CHARS"]
+
 WANT, READING, FINISHED, SET_ASIDE = "want", "reading", "finished", "set_aside"
 STATES = (WANT, READING, FINISHED, SET_ASIDE)
 
-MAX_TITLE_CHARS = 200
-MAX_CREATOR_CHARS = 200
 MAX_WHY_CHARS = 2000
 MAX_HIGHLIGHT_CHARS = 5000
 MAX_LOCATION_CHARS = 80

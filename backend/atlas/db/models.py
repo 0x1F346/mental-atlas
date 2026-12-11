@@ -742,6 +742,27 @@ class Highlight(Row):
     note_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
 
 
+class Recommendation(Row):
+    """A title a job proposed from the atlas, with the items that prompted it (plan v2
+    section 9.10). Derived: written under a run and goes with it. Only a title the
+    title search found is stored. `reason` is a model's words: never evidence."""
+
+    __tablename__ = "recommendations"
+
+    kind: Mapped[str]
+    title: Mapped[str]
+    creator: Mapped[str]
+    # Content: never logged.
+    reason: Mapped[str]
+    cited_node_ids: Mapped[list[str]] = mapped_column(JSONB)
+    # new, saved or dismissed.
+    state: Mapped[str] = mapped_column(default="new", server_default="new")
+    run_id: Mapped[uuid.UUID] = mapped_column(_fk("runs.id"))
+    # The library item a saved suggestion became.
+    library_item_id: Mapped[uuid.UUID | None] = mapped_column(_fk("library_items.id", "SET NULL"))
+    decided_at: Mapped[datetime.datetime | None]
+
+
 # --- The owner's calendar, read-only (M23) -------------------------------------
 
 

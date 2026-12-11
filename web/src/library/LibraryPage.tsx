@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { api, unwrap, type LibraryItem } from '../api/client'
 import Highlights from './Highlights'
 import { KIND_LABELS, KINDS, said, STATE_LABELS, STATES } from './labels'
+import Recommendations from './Recommendations'
 
 /**
  * The library (plan v2 section 9.10): books, articles, podcasts and videos, each with
@@ -103,6 +104,7 @@ export default function LibraryPage() {
           {error}
         </p>
       )}
+      <Recommendations onSaved={refresh} />
       <section aria-labelledby="library-items-heading" className="therapy-section">
         <h2 id="library-items-heading">Your library</h2>
         {items && items.length === 0 && <p className="muted">Nothing here yet.</p>}

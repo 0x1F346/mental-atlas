@@ -1343,6 +1343,47 @@ export interface paths {
         patch: operations["edit_practice_api_v1_practices__practice_id__patch"];
         trace?: never;
     };
+    "/api/v1/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recommendations */
+        get: operations["list_recommendations_api_v1_recommendations_get"];
+        put?: never;
+        /**
+         * Suggest
+         * @description Ask for suggestions from the atlas as it is now. The worker makes them.
+         */
+        post: operations["suggest_api_v1_recommendations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommendations/{recommendation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Recommendation
+         * @description Save a suggestion to the library, or dismiss it.
+         */
+        post: operations["answer_recommendation_api_v1_recommendations__recommendation_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/regimens": {
         parameters: {
             query?: never;
@@ -4754,6 +4795,63 @@ export interface components {
          * @enum {string}
          */
         Reason: "wrong_quote" | "wrong_speaker" | "wrong_type" | "over_reach" | "duplicate" | "other";
+        /** RecommendationAnswer */
+        RecommendationAnswer: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "save" | "dismiss";
+        };
+        /** RecommendationAnswered */
+        RecommendationAnswered: {
+            /** Library Item Id */
+            library_item_id: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "saved" | "dismissed";
+        };
+        /** RecommendationList */
+        RecommendationList: {
+            /** Last Outcome */
+            last_outcome: ("suggested" | "unchecked" | "refused" | "nothing") | null;
+            /** Recommendations */
+            recommendations: components["schemas"]["RecommendationOut"][];
+            /** Suggesting */
+            suggesting: boolean;
+        };
+        /**
+         * RecommendationOut
+         * @description A title a job proposed from the atlas. It was found by the title search before
+         *     it was stored. Derived: a model wrote the reason, and nothing here is evidence.
+         */
+        RecommendationOut: {
+            /** Cited */
+            cited: components["schemas"]["NodeSummary"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Creator */
+            creator: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "book" | "article" | "podcast" | "video" | "other";
+            /** Reason */
+            reason: string;
+            /** Title */
+            title: string;
+        };
         /** RegimenCreate */
         RegimenCreate: {
             /** Dose Text */
@@ -5857,6 +5955,11 @@ export interface components {
             name: string;
             /** Notes */
             notes: string;
+        };
+        /** SuggestStarted */
+        SuggestStarted: {
+            /** Queued */
+            queued: boolean;
         };
         /**
          * SummaryState
@@ -9293,6 +9396,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_recommendations_api_v1_recommendations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suggest_api_v1_recommendations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestStarted"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_recommendation_api_v1_recommendations__recommendation_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recommendation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationAnswered"];
                 };
             };
             /** @description Client Error */

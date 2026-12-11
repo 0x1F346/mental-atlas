@@ -21,6 +21,7 @@ from atlas.providers.base import (
     ImageReadFailed,
     ImageReading,
     ImageReadRequest,
+    TitleQuery,
     ToolCall,
     ToolResult,
     TranscriptResult,
@@ -429,3 +430,30 @@ class FakeCalendarFetcher:
         if url in self.pages:
             return self.pages[url]
         return self.default if self.default is not None else invented_calendar()
+
+
+# Invented works the fake search knows. None exists; none is a real title.
+INVENTED_TITLES: frozenset[tuple[str, str]] = frozenset(
+    {
+        ("the invented book of rest", "a n author"),
+        ("small invented steps", "b maker"),
+        ("an invented hour on quiet", "the invented podcast"),
+    }
+)
+
+
+class FakeTitleSearch:
+    """Knows a few invented works and reaches nothing. `asked` keeps every query."""
+
+    def __init__(self, known: frozenset[tuple[str, str]] | None = None) -> None:
+        self.known = INVENTED_TITLES if known is None else known
+        self.asked: list[TitleQuery] = []
+
+    def exists(self, query: TitleQuery) -> bool:
+        self.asked.append(query)
+        words = re.compile(r"[^\w]+")
+        key = (
+            words.sub(" ", query.title).strip().casefold(),
+            words.sub(" ", query.creator).strip().casefold(),
+        )
+        return key in self.known

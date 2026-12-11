@@ -6789,6 +6789,148 @@
         "title": "Reason",
         "type": "string"
       },
+      "RecommendationAnswer": {
+        "properties": {
+          "action": {
+            "enum": [
+              "save",
+              "dismiss"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "RecommendationAnswer",
+        "type": "object"
+      },
+      "RecommendationAnswered": {
+        "properties": {
+          "library_item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Library Item Id"
+          },
+          "state": {
+            "enum": [
+              "saved",
+              "dismissed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "library_item_id"
+        ],
+        "title": "RecommendationAnswered",
+        "type": "object"
+      },
+      "RecommendationList": {
+        "properties": {
+          "last_outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "suggested",
+                  "unchecked",
+                  "refused",
+                  "nothing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outcome"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationOut"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "suggesting": {
+            "title": "Suggesting",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recommendations",
+          "suggesting",
+          "last_outcome"
+        ],
+        "title": "RecommendationList",
+        "type": "object"
+      },
+      "RecommendationOut": {
+        "description": "A title a job proposed from the atlas. It was found by the title search before\nit was stored. Derived: a model wrote the reason, and nothing here is evidence.",
+        "properties": {
+          "cited": {
+            "items": {
+              "$ref": "#/components/schemas/NodeSummary"
+            },
+            "title": "Cited",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "creator": {
+            "title": "Creator",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "book",
+              "article",
+              "podcast",
+              "video",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "creator",
+          "reason",
+          "cited",
+          "created_at"
+        ],
+        "title": "RecommendationOut",
+        "type": "object"
+      },
       "RegimenCreate": {
         "properties": {
           "dose_text": {
@@ -9896,6 +10038,19 @@
           "notes"
         ],
         "title": "SubstanceOut",
+        "type": "object"
+      },
+      "SuggestStarted": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "SuggestStarted",
         "type": "object"
       },
       "SummaryState": {
@@ -15229,6 +15384,121 @@
         "summary": "Edit Practice",
         "tags": [
           "practices"
+        ]
+      }
+    },
+    "/api/v1/recommendations": {
+      "get": {
+        "operationId": "list_recommendations_api_v1_recommendations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Recommendations",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "Ask for suggestions from the atlas as it is now. The worker makes them.",
+        "operationId": "suggest_api_v1_recommendations_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Suggest",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}": {
+      "post": {
+        "description": "Save a suggestion to the library, or dismiss it.",
+        "operationId": "answer_recommendation_api_v1_recommendations__recommendation_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationAnswered"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Answer Recommendation",
+        "tags": [
+          "library"
         ]
       }
     },
