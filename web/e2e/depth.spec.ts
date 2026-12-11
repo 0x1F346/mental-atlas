@@ -74,10 +74,12 @@ test('a framework switched on over the map names the kinds of concept its own wa
   await signIn(page)
   await page.goto('/atlas')
 
-  const lenses = page.getByRole('group', { name: 'Framework terms' })
-  const toggle = page.getByRole('button', { name: /^Filters/ })
-  if (!(await lenses.isVisible().catch(() => false))) await toggle.click()
+  // The filters are folded away on a narrow screen and open on a wide one.
   const types = page.getByRole('group', { name: 'Filter by type' })
+  await expect(types).toBeAttached({ timeout: 30_000 })
+  const lenses = page.getByRole('group', { name: 'Framework terms' })
+  await expect(lenses).toBeAttached()
+  if (!(await lenses.isVisible())) await page.getByRole('button', { name: /^Filters/ }).click()
   await expect(types.getByRole('button', { name: 'Feeling', exact: true })).toBeVisible()
 
   await lenses.getByRole('button', { name: 'Cognitive behavioural therapy' }).click()

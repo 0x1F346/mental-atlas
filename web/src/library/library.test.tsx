@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import type { Highlight, LibraryItem, Recommendation } from '../api/client'
 import LibraryPage from './LibraryPage'
+import Recommendations from './Recommendations'
 
 afterEach(async () => {
   cleanup()
@@ -165,4 +166,42 @@ test('asked for suggestions that could not be looked up, the page says none is s
   fireEvent.click(await screen.findByRole('button', { name: 'Suggest some' }))
   await waitFor(() => expect(changes(sent)).toEqual([{ method: 'POST', path: '/recommendations', body: null }]))
   expect(await screen.findByText(/A title that was not checked is never shown/, undefined, { timeout: 4000 })).toBeInTheDocument()
+})
+
+test('an answer from before the asking cannot stop the page from looking for what was asked for', async () => {
+  // The first reading of the list is slow, and comes back only after "Suggest some".
+  let letFirstThrough: () => void = () => undefined
+  const firstMayAnswer = new Promise<void>((resolve) => {
+    letFirstThrough = resolve
+  })
+  let reads = 0
+  let asked = false
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const json = { 'content-type': 'application/json' }
+      if (request.method === 'POST') {
+        asked = true
+        return new Response(JSON.stringify({ queued: true }), { status: 202, headers: json })
+      }
+      reads += 1
+      const before = !asked
+      if (reads === 1) await firstMayAnswer
+      const body = before
+        ? { recommendations: [], suggesting: false, last_outcome: null }
+        : { recommendations: [SUGGESTED], suggesting: false, last_outcome: 'suggested' }
+      return new Response(JSON.stringify(body), { status: 200, headers: json })
+    }),
+  )
+  render(
+    <MemoryRouter>
+      <Recommendations onSaved={() => undefined} />
+    </MemoryRouter>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: 'Suggest some' }))
+  await waitFor(() => expect(asked).toBe(true))
+  letFirstThrough()
+
+  const list = await screen.findByRole('list', { name: 'Suggestions' }, { timeout: 4000 })
+  expect(within(list).getByText('The Invented Book of Rest')).toBeInTheDocument()
 })

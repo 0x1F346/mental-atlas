@@ -48,6 +48,9 @@ export default function Recommendations({ onSaved }: { onSaved: () => void }) {
       unwrap(await api.POST('/api/v1/recommendations'))
       setAsked(true)
       setSuggesting(true)
+      // Read again from now. An answer still on its way from before the asking is
+      // dropped, so it cannot say that nothing is being made and stop the looking.
+      setVersion((value) => value + 1)
     } catch (failure) {
       setError(said(failure, 'Could not ask for suggestions.'))
     }
