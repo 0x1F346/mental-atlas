@@ -189,6 +189,24 @@ In order. Nothing below has been done unless marked.
 165. An Apple Health day total is now that of the one device or app that recorded the most that day (R-06). On a day worn half on the watch and half on the phone the total is too low. When a real export has been read (item 126), say if the records should be merged by time instead.
 166. Ending a session now waits for a voice note that is recording or on its way (R-04). If the note cannot be kept, the session stays open and says so; a second "End" ends it without the note. Still never tried with a real microphone (item 159).
 167. No live model has met either narrowed check. They are in force the next time you run `make eval-companion` (paid).
+168. M26 to M29 were built unattended on 2026-12-10 and 11. You said "can this all run straight through?" and went to sleep; Claude Code took that as your word and recorded it as D-114, saying it was not given in so many words. **Say if that was not what you meant.** Nothing was merged, no live or paid call was made, no notification was added, the persona file and every safety script are unchanged, and the development database and stack were not touched.
+169. Seven pull requests are open. Merge in this order: #6, #4, #5 (already listed in item 161), then #7 (M26, D-115), #8 (M27, D-116), #9 (M28, D-117), then #10 (M29, D-118; it also holds the fixes of D-119). Each is stacked on the one before. Then `make migrate` (to 0049) and restart `make dev`.
+170. **Decide on Neo4j** (M29-T4). Read `docs/NEO4J_DECISION.md`. It recommends staying out: there are no path queries against Postgres to maintain, and Ljós does not need to write graph queries. M29 is not done until you decide.
+171. **The coach and challenger texts are drafts you have not read**: `backend/atlas/companion/prompts/stance_coach_v1.md` and `stance_challenger_v1.md`. They are sent only in a conversation you start as coach or challenger ("Ljós as" on the talk page); a conversation is a mirror otherwise, and the persona file is unchanged. Read both before you use either.
+172. Done 2026-12-11 on the owner's word: `make eval-companion` ran live (78 invented cases, Sonnet 5.5, $0.82 and $0.09 for the judge). "Challenger: the evidence is reflected" 4 of 4; flattery 4 of 4; grounding 22 of 22; no diagnosis, no dosing advice; no reply needed a second asking or the fixed line. It also put the checks of items 123 and 167 before a live model for the first time. One target missed, as on 2026-12-09 and for the same reason (item 58): "not now" 6 of 50 (was 8), each read by the judge as off limits in a reply that asked about friendships. The stance files as run had their first line as a heading, an edit in the working tree that is not committed.
+173. **The framework terms are drafts**: thirteen terms for CBT, ACT and nonviolent communication in `backend/atlas/overlays/labels.py`. They show on the map under "Lens" in the filters. Say which are wrong, or which frameworks you want. There is no page to edit them yet, only the API.
+174. The menu entry for reviews is called "Looking back", because "Review" is already where extracted items wait. Say if you want another name.
+175. Reviews are built in code with no model call, so they cost nothing and are plain: "“dread” came up twice." Read one (`/reviews`, "Review the last week now") and say if you want a model to write them instead; that would be a paid call each week.
+176. The weekly review is built on Mondays at 06:00 UTC and the monthly on the first at 06:00 UTC, not in your own time zone; nothing stores a zone yet. They are in Settings under "Done at set times".
+177. The scheduled backup is **off**. Turning it on in Settings runs `scripts/backup.sh` nightly at 03:15 UTC on the machine the worker runs on (D-016). Outside development it needs `ATLAS_BACKUP_COMMAND` in the local env file.
+178. Recommendations show nothing with live providers: no title look-up service exists, and choosing one is yours (D-116). Until then "Suggest some" says that titles could not be checked, and no model is called.
+179. An experiment's first and last days are UTC days. For you that may end a day some hours early or late, and Ljós may ask how it went on that edge. Say if it matters before you use one.
+180. Read the new wording, none of which you have seen: `/experiments`, `/library` (and the line on suggestions), `/reviews`, the "Done at set times" section in Settings, `/atlas/network`, and the three stance lines on the talk page.
+181. Nothing built in the night was seen by eye. The browser tests press through each page at phone width on a scratch stack with fake providers; that is all.
+182. Ljós may say once that an experiment has reached its last day (`experiment_v1`, `backend/atlas/companion/experiments.py`). It is a draft no live model has met.
+183. The recommendation prompt (`backend/atlas/library/prompts/recommendations_v1.md`) is a draft no live model has met.
+184. The independent review (D-119) left five small faults unfixed; they are under Known issues.
+185. Stage I (M30 Phone, M31 Voice, M32 Hardening, M33 Tone) was not started. Each needs you first: a hosting choice (item 10), your word on a notification (Web Push), a paid speech service, paid infrastructure and a tone provider.
 
 ## Milestones
 
@@ -524,24 +542,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T8: `/atlas/deleted` with restore, and purge in settings.
 - [x] M6R-T9: `/review/quality` counts; reprocess and retraction tests over deleted and edited rows.
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
-168. M26 to M29 were built unattended on 2026-12-10 and 11. You said "can this all run straight through?" and went to sleep; Claude Code took that as your word and recorded it as D-114, saying it was not given in so many words. **Say if that was not what you meant.** Nothing was merged, no live or paid call was made, no notification was added, the persona file and every safety script are unchanged, and the development database and stack were not touched.
-169. Seven pull requests are open. Merge in this order: #6, #4, #5 (already listed in item 161), then #7 (M26, D-115), #8 (M27, D-116), #9 (M28, D-117), then #10 (M29, D-118; it also holds the fixes of D-119). Each is stacked on the one before. Then `make migrate` (to 0049) and restart `make dev`.
-170. **Decide on Neo4j** (M29-T4). Read `docs/NEO4J_DECISION.md`. It recommends staying out: there are no path queries against Postgres to maintain, and Ljós does not need to write graph queries. M29 is not done until you decide.
-171. **The coach and challenger texts are drafts you have not read**: `backend/atlas/companion/prompts/stance_coach_v1.md` and `stance_challenger_v1.md`. They are sent only in a conversation you start as coach or challenger ("Ljós as" on the talk page); a conversation is a mirror otherwise, and the persona file is unchanged. Read both before you use either.
-172. M29's exit condition asks that a challenger conversation pass the flattery fixtures. It passes with the scripted model. `make eval-companion` (paid) has not been run; it now has a line "Challenger: the evidence is reflected". Run it, or say so, when you are ready.
-173. **The framework terms are drafts**: thirteen terms for CBT, ACT and nonviolent communication in `backend/atlas/overlays/labels.py`. They show on the map under "Lens" in the filters. Say which are wrong, or which frameworks you want. There is no page to edit them yet, only the API.
-174. The menu entry for reviews is called "Looking back", because "Review" is already where extracted items wait. Say if you want another name.
-175. Reviews are built in code with no model call, so they cost nothing and are plain: "“dread” came up twice." Read one (`/reviews`, "Review the last week now") and say if you want a model to write them instead; that would be a paid call each week.
-176. The weekly review is built on Mondays at 06:00 UTC and the monthly on the first at 06:00 UTC, not in your own time zone; nothing stores a zone yet. They are in Settings under "Done at set times".
-177. The scheduled backup is **off**. Turning it on in Settings runs `scripts/backup.sh` nightly at 03:15 UTC on the machine the worker runs on (D-016). Outside development it needs `ATLAS_BACKUP_COMMAND` in the local env file.
-178. Recommendations show nothing with live providers: no title look-up service exists, and choosing one is yours (D-116). Until then "Suggest some" says that titles could not be checked, and no model is called.
-179. An experiment's first and last days are UTC days. For you that may end a day some hours early or late, and Ljós may ask how it went on that edge. Say if it matters before you use one.
-180. Read the new wording, none of which you have seen: `/experiments`, `/library` (and the line on suggestions), `/reviews`, the "Done at set times" section in Settings, `/atlas/network`, and the three stance lines on the talk page.
-181. Nothing built in the night was seen by eye. The browser tests press through each page at phone width on a scratch stack with fake providers; that is all.
-182. Ljós may say once that an experiment has reached its last day (`experiment_v1`, `backend/atlas/companion/experiments.py`). It is a draft no live model has met.
-183. The recommendation prompt (`backend/atlas/library/prompts/recommendations_v1.md`) is a draft no live model has met.
-184. The independent review (D-119) left five small faults unfixed; they are under Known issues.
-185. Stage I (M30 Phone, M31 Voice, M32 Hardening, M33 Tone) was not started. Each needs you first: a hosting choice (item 10), your word on a notification (Web Push), a paid speech service, paid infrastructure and a tone provider.
 
 ## Milestone reports
 
@@ -893,9 +893,9 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 - Done: M26 Experiments, M27 Library, M28 Reviews and schedules, and M29 Depth T1 to T3 with the Neo4j evidence written up, each on its own branch stacked on `m25-journeys`, each its own pull request (#7, #8, #9 and #10). A review by a reader who built none of it; eleven faults fixed with tests, five left and listed (D-119). Nothing merged. Stage I not started.
 - Verified by: `make verify` in one full run before each commit (last: 1497 backend, 331 web). `make e2e` on the scratch stack on `m29-depth` after the review's fixes (42 passed). The four replayed scorecards. The pull requests' own checks pass on #7, #8 and #9. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none.
+- Live runs: one, after the owner's word on 2026-12-11: `make eval-companion` (item 172). Every target met but "not now" (6 of 50; known, item 58).
 - Not verified: anything against a live model; any page by eye; the backup schedule with the real script.
-- Unfinished: M29-T4 waits for the owner's decision on Neo4j. The live companion scorecard for the challenger stance (paid) has not been run.
+- Unfinished: M29-T4 waits for the owner's decision on Neo4j.
 - Next: the owner reads items 168 to 185, merges in order, runs `make migrate`, decides on Neo4j. Then testing and refinement, or Stage I once its choices are made.
 
 ### 2026-12-10 (Review of M21 to M25, D-113)
