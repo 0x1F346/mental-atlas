@@ -35,6 +35,23 @@ STANDING = "persona"
 STANDING_VERSION = 1
 GROUNDING = "grounding"
 GROUNDING_VERSION = 4
+# The stances the owner can pick for a conversation (M29-T1). A mirror is the persona
+# alone. Each other stance is one more file, sent after the persona; drafts the owner
+# has not reviewed (D-118).
+MIRROR, COACH, CHALLENGER = "mirror", "coach", "challenger"
+STANCES = (MIRROR, COACH, CHALLENGER)
+STANCE_FILES = {COACH: ("stance_coach", 1), CHALLENGER: ("stance_challenger", 1)}
+
+
+def stance_file(stance: str, state: str, first_meeting: bool = False) -> tuple[str, int] | None:
+    """The stance file this reply is given, if any. Code, not the prompt, decides when a
+    stance is set aside: while Ljós is quiet (a low check-in, or after distress) and in
+    the first meeting he is the mirror, whatever the conversation was started as."""
+    if state == "quiet" or first_meeting:
+        return None
+    return STANCE_FILES.get(stance)
+
+
 # How many of the latest turns are sent as they were said.
 RECENT_TURNS = 30
 # Tokens, estimated at four characters each, for the atlas blocks together.
@@ -251,6 +268,7 @@ def build_context(
     questions_left: int | None = None,
     limits: Sequence[str] = (),
     may_raise: bool = True,
+    stance: str = MIRROR,
 ) -> Context:
     """The blocks for one reply. The turns sent begin with one of the owner's, as the
     model expects; what Ljós said before the owner's first turn is given as a block.
@@ -282,10 +300,13 @@ def build_context(
     rules.extend(limits)
     if opened:
         rules.append(f"{OPENED_LINE}\n" + "\n".join(opened))
-    system = [
-        TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True),
+    system = [TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True)]
+    stance_used = stance_file(stance, state, first_meeting)
+    if stance_used is not None:
+        system.append(TextBlock(load_prompt(*stance_used), cache=True))
+    system.append(
         TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
-    ]
+    )
     current: str | None = None
     curious: str | None = None
     closed: str | None = None
@@ -338,7 +359,8 @@ def build_context(
         messages=[ChatMessage(turn.role, turn.text) for turn in recent],
         prompt_version=(
             f"{prompt_version(STANDING, STANDING_VERSION)}+"
-            f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
+            + (f"{prompt_version(*stance_used)}+" if stance_used is not None else "")
+            + f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
             + (f"+{NOW_VERSION}" if current else "")
             + (f"+{topics.VERSION}" if closed else "")

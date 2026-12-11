@@ -631,3 +631,36 @@ test('the check-in cannot be opened until the page has loaded, so nothing moves 
   expect(await screen.findByText('Good to see you.')).toBeInTheDocument()
   expect(open).toBeEnabled()
 })
+
+test('the owner picks how Ljós meets them, and the conversation keeps it', async () => {
+  const sent: unknown[] = []
+  stub({
+    'GET /conversations': () => json([{ ...OPEN, id: 'c7', turn_count: 2 }]),
+    'GET /conversations/c7': () => json({ ...OPEN, id: 'c7', turns: [turn(0, 'owner', 'Earlier.'), turn(1, 'ljos', 'I heard you.')] }),
+    'POST /conversations': async (request) => {
+      const body = (await request.json()) as { stance: string }
+      sent.push(body)
+      return json({ ...OPEN, id: 'c7', stance: body.stance, turns: [] })
+    },
+  })
+  show('/talk')
+  expect(await screen.findByText('I heard you.')).toBeInTheDocument()
+  const picker = screen.getByLabelText('Ljós as') as HTMLSelectElement
+  expect(picker.value).toBe('mirror')
+  expect(screen.getByText('Reflects what you say and what your atlas holds.')).toBeInTheDocument()
+
+  fireEvent.change(picker, { target: { value: 'challenger' } })
+
+  expect(await screen.findByText('Tests what you say against what your atlas holds.')).toBeInTheDocument()
+  await waitFor(() => expect(sent).toEqual([{ stance: 'challenger' }]))
+  expect((screen.getByLabelText('Ljós as') as HTMLSelectElement).value).toBe('challenger')
+})
+
+test('an ended conversation offers no stance to pick', async () => {
+  stub({
+    'GET /conversations/c7': () => json({ ...OPEN, id: 'c7', ended_at: AT, stance: 'coach', turns: [turn(0, 'owner', 'Earlier.')] }),
+  })
+  show('/talk/c7')
+  expect(await screen.findByText('Earlier.')).toBeInTheDocument()
+  expect(screen.queryByLabelText('Ljós as')).toBeNull()
+})

@@ -303,6 +303,7 @@ def _grounded_reply(
             questions_left=questions_left,
             limits=lines,
             may_raise=limits.may_raise,
+            stance=conversation.stance,
         )
         # What he was shown that lies in a subject the owner has put off limits.
         limits = dataclasses.replace(

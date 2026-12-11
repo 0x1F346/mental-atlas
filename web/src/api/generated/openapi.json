@@ -1055,6 +1055,16 @@
             ],
             "title": "Source Id"
           },
+          "stance": {
+            "default": "mirror",
+            "enum": [
+              "mirror",
+              "coach",
+              "challenger"
+            ],
+            "title": "Stance",
+            "type": "string"
+          },
           "started_at": {
             "format": "date-time",
             "title": "Started At",
@@ -1139,6 +1149,16 @@
             ],
             "title": "Source Id"
           },
+          "stance": {
+            "default": "mirror",
+            "enum": [
+              "mirror",
+              "coach",
+              "challenger"
+            ],
+            "title": "Stance",
+            "type": "string"
+          },
           "started_at": {
             "format": "date-time",
             "title": "Started At",
@@ -1199,6 +1219,22 @@
               }
             ],
             "title": "Opening"
+          },
+          "stance": {
+            "anyOf": [
+              {
+                "enum": [
+                  "mirror",
+                  "coach",
+                  "challenger"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stance"
           },
           "state": {
             "anyOf": [
@@ -3004,6 +3040,32 @@
           "target_id"
         ],
         "title": "FlagPut",
+        "type": "object"
+      },
+      "FrameworkOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/OverlayTerm"
+            },
+            "title": "Terms",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "terms"
+        ],
+        "title": "FrameworkOut",
         "type": "object"
       },
       "Generating": {
@@ -5313,6 +5375,145 @@
         "title": "ModelChoices",
         "type": "object"
       },
+      "NetworkEdge": {
+        "properties": {
+          "edge_id": {
+            "format": "uuid",
+            "title": "Edge Id",
+            "type": "string"
+          },
+          "from_id": {
+            "format": "uuid",
+            "title": "From Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "to_id": {
+            "format": "uuid",
+            "title": "To Id",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RelationshipType"
+          }
+        },
+        "required": [
+          "edge_id",
+          "type",
+          "from_id",
+          "to_id",
+          "status",
+          "status_line",
+          "is_hypothesis"
+        ],
+        "title": "NetworkEdge",
+        "type": "object"
+      },
+      "NetworkNode": {
+        "properties": {
+          "evidence_count": {
+            "title": "Evidence Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "title": "Labels",
+            "type": "object"
+          },
+          "life_area": {
+            "$ref": "#/components/schemas/LifeArea"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/Status"
+          },
+          "status_line": {
+            "title": "Status Line",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NodeType"
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "kind",
+          "name",
+          "status",
+          "status_line",
+          "is_hypothesis",
+          "life_area",
+          "evidence_count"
+        ],
+        "title": "NetworkNode",
+        "type": "object"
+      },
+      "NetworkOut": {
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkEdge"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NetworkNode"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "nodes",
+          "edges",
+          "total"
+        ],
+        "title": "NetworkOut",
+        "type": "object"
+      },
       "NodeDetail": {
         "properties": {
           "aliases": {
@@ -5894,6 +6095,39 @@
           "origin"
         ],
         "title": "OtherTopic",
+        "type": "object"
+      },
+      "OverlayList": {
+        "properties": {
+          "frameworks": {
+            "items": {
+              "$ref": "#/components/schemas/FrameworkOut"
+            },
+            "title": "Frameworks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "frameworks"
+        ],
+        "title": "OverlayList",
+        "type": "object"
+      },
+      "OverlayTerm": {
+        "properties": {
+          "node_type": {
+            "$ref": "#/components/schemas/NodeType"
+          },
+          "term": {
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_type",
+          "term"
+        ],
+        "title": "OverlayTerm",
         "type": "object"
       },
       "PatternDetail": {
@@ -10282,6 +10516,21 @@
           "edge_id"
         ],
         "title": "TensionOut",
+        "type": "object"
+      },
+      "TermIn": {
+        "properties": {
+          "term": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Term",
+            "type": "string"
+          }
+        },
+        "required": [
+          "term"
+        ],
+        "title": "TermIn",
         "type": "object"
       },
       "Territory": {
@@ -14770,6 +15019,38 @@
         ]
       }
     },
+    "/api/v1/network": {
+      "get": {
+        "description": "The owner's concepts and what relates them. The owner's own node is left out: it\ntouches nearly everything and would hide the rest.",
+        "operationId": "get_network_api_v1_network_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetworkOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Network",
+        "tags": [
+          "network"
+        ]
+      }
+    },
     "/api/v1/nodes/{node_id}": {
       "get": {
         "description": "One concept with its neighbours.",
@@ -15031,6 +15312,158 @@
         "summary": "Dismiss Note",
         "tags": [
           "noted"
+        ]
+      }
+    },
+    "/api/v1/overlays": {
+      "get": {
+        "description": "The frameworks and their terms. The starting terms are made on the first read.",
+        "operationId": "list_overlays_api_v1_overlays_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverlayList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Overlays",
+        "tags": [
+          "overlays"
+        ]
+      }
+    },
+    "/api/v1/overlays/{framework}/{node_type}": {
+      "delete": {
+        "description": "Take one kind of concept out of a framework.",
+        "operationId": "remove_term_api_v1_overlays__framework___node_type__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "framework",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cbt",
+                "act",
+                "nvc"
+              ],
+              "title": "Framework",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_type",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NodeType"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverlayList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Remove Term",
+        "tags": [
+          "overlays"
+        ]
+      },
+      "put": {
+        "description": "Change what one kind of concept is called in a framework.",
+        "operationId": "put_term_api_v1_overlays__framework___node_type__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "framework",
+            "required": true,
+            "schema": {
+              "enum": [
+                "cbt",
+                "act",
+                "nvc"
+              ],
+              "title": "Framework",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "node_type",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/NodeType"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TermIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverlayList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Put Term",
+        "tags": [
+          "overlays"
         ]
       }
     },

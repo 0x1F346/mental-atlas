@@ -158,6 +158,7 @@ def start(
     state: str | None,
     opened_from: str | None,
     opening: str | None = None,
+    stance: str | None = None,
 ) -> tuple[Conversation, bool]:
     """The open conversation of this sitting, or a new one. Returns it and whether it is
     new. An open conversation from an earlier sitting is ended first.
@@ -185,6 +186,8 @@ def start(
         current = Conversation(
             user_id=user_id,
             state=state or ("quiet" if low else "listening"),
+            # The first meeting is always the mirror.
+            stance="mirror" if meets else (stance or "mirror"),
             opened_from=FIRST_MEETING if meets else opened_from,
         )
         session.add(current)
@@ -198,9 +201,13 @@ def start(
                 prompt_version=OPENING_VERSION,
             )
             marker.onboarding_stage = MEETING
-    elif state is not None:
-        # The owner can always pick his state by hand.
-        current.state = state
+    else:
+        if state is not None:
+            # The owner can always pick his state by hand.
+            current.state = state
+        if stance is not None and not is_first_meeting(current):
+            # And his stance, for the conversation from here on.
+            current.stance = stance
     marker.last_seen_at = now
     marker.last_conversation_id = current.id
     session.flush()

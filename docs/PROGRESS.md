@@ -251,7 +251,7 @@ Stage G. Acting on it. No gate.
 Stage H. Rhythm and depth. No gate.
 
 - [x] M28 Reviews and schedules (built unattended under D-114, 2026-12-11; D-117; pull request open, not merged)
-- [ ] M29 Depth
+- [ ] M29 Depth (T1 to T3 built unattended under D-114, 2026-12-11; D-118; pull request open, not merged. T4 waits for the owner's decision on Neo4j: `docs/NEO4J_DECISION.md`)
 
 Stage I. Reach. No gate. M32 moves ahead of M30 if the owner chooses public hosting.
 
@@ -289,6 +289,15 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M29 Depth (branch `m29-depth` from `m28-reviews`, D-118; built unattended under D-114; pull request open)
+
+- [x] M29-T1: Coach and challenger as stance files sent after the unchanged persona (migration 0048), picked on the talk page. Drafts the owner has not read.
+- [x] M29-T2: `overlay_labels` (migration 0049) and a "Lens" row on the map. The starting terms are drafts.
+- [x] M29-T3: The network view at `/atlas/network`.
+- [ ] M29-T4: The Neo4j decision. The evidence is written up in `docs/NEO4J_DECISION.md` and recommends staying out. **Stopped here for the owner.**
+
+Done when the owner has decided on Neo4j and a challenger conversation passes the flattery fixtures. The fixtures pass in the replayed scorecard; the live scorecard has not been run and needs the owner's word.
 
 ### M28 Reviews and schedules (branch `m28-reviews` from `m27-library`, D-117; built unattended under D-114; pull request open)
 

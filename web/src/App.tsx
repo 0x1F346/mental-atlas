@@ -27,6 +27,7 @@ import JourneyPage from './journeys/JourneyPage'
 import JourneysPage from './journeys/JourneysPage'
 import SessionScreen from './journeys/SessionScreen'
 import LibraryPage from './library/LibraryPage'
+import NetworkPage from './network/NetworkPage'
 import PeriodReviewPage from './reviews/PeriodReviewPage'
 import ReviewsPage from './reviews/ReviewsPage'
 import PracticesPage from './practices/PracticesPage'
@@ -58,6 +59,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
     links: [
       { to: '/atlas', label: 'Atlas' },
       { to: '/atlas/timeline', label: 'Timeline' },
+      { to: '/atlas/network', label: 'Network' },
       { to: '/reviews', label: 'Looking back' },
     ],
   },
@@ -168,6 +170,7 @@ export default function App() {
             <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
             <Route path="/experiments" element={<ExperimentsPage />} />
             <Route path="/library" element={<LibraryPage />} />
+            <Route path="/atlas/network" element={<NetworkPage />} />
             <Route path="/reviews" element={<ReviewsPage />} />
             <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />
             <Route path="/experiments/:experimentId" element={<ExperimentPage />} />
