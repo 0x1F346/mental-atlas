@@ -54,6 +54,8 @@ SEEDED = frozenset(
         "profile_briefs",
         "question_candidates",
         "exports",
+        # Made the first time the owner opens the space (M28); the archive's replace them.
+        "schedules",
     }
 )
 # A file key in the archive that is not carried: its file is not in the archive.

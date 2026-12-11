@@ -1464,6 +1464,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reviews
+         * @description The owner's reviews. Their schedules are made here if they are not yet.
+         */
+        get: operations["list_reviews_api_v1_reviews_get"];
+        put?: never;
+        /**
+         * Build Review
+         * @description Ask for a review of the period that ends now. No model is called for it.
+         */
+        post: operations["build_review_api_v1_reviews_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reviews/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Seen
+         * @description The owner has opened their reviews: home stops offering the ones made so far.
+         */
+        post: operations["mark_seen_api_v1_reviews_seen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-plan": {
         parameters: {
             query?: never;
@@ -1480,6 +1524,43 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Schedules
+         * @description The owner's schedules. They are made the first time they are read.
+         */
+        get: operations["list_schedules_api_v1_schedules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/schedules/{job_kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Schedule */
+        patch: operations["edit_schedule_api_v1_schedules__job_kind__patch"];
         trace?: never;
     };
     "/api/v1/search": {
@@ -3317,6 +3398,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Insight Kind */
+            insight_kind?: string | null;
             /**
              * Is Hypothesis
              * @default false
@@ -5032,6 +5115,15 @@ export interface components {
             } | null;
             stage: components["schemas"]["Stage"];
         };
+        /** ReviewAsk */
+        ReviewAsk: {
+            /**
+             * Kind
+             * @default weekly_review
+             * @enum {string}
+             */
+            kind: "weekly_review" | "monthly_review";
+        };
         /** ReviewBulkIn */
         ReviewBulkIn: {
             /**
@@ -5124,6 +5216,13 @@ export interface components {
             /** Node Id */
             node_id: string;
             type: components["schemas"]["NodeType"];
+        };
+        /** ReviewList */
+        ReviewList: {
+            /** Building */
+            building: boolean;
+            /** Reviews */
+            reviews: components["schemas"]["InsightOut"][];
         };
         /**
          * ReviewMode
@@ -5285,6 +5384,37 @@ export interface components {
             times?: string[];
             /** Weekdays */
             weekdays?: number[];
+        };
+        /** ScheduleEdit */
+        ScheduleEdit: {
+            /** Cron */
+            cron?: string | null;
+            /** Enabled */
+            enabled?: boolean | null;
+        };
+        /** ScheduleList */
+        ScheduleList: {
+            /** Schedules */
+            schedules: components["schemas"]["ScheduleOut"][];
+        };
+        /** ScheduleOut */
+        ScheduleOut: {
+            /** Cron */
+            cron: string;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Job Kind
+             * @enum {string}
+             */
+            job_kind: "weekly_review" | "monthly_review" | "backup";
+            /** Last Run At */
+            last_run_at: string | null;
+            /**
+             * Next Run At
+             * Format: date-time
+             */
+            next_run_at: string;
         };
         /** SearchHit */
         SearchHit: {
@@ -9686,6 +9816,95 @@ export interface operations {
             };
         };
     };
+    list_reviews_api_v1_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    build_review_api_v1_reviews_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewAsk"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    mark_seen_api_v1_reviews_seen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_safety_plan_api_v1_safety_plan_get: {
         parameters: {
             query?: never;
@@ -9735,6 +9954,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SafetyPlanOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_schedules_api_v1_schedules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_schedule_api_v1_schedules__job_kind__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_kind: "weekly_review" | "monthly_review" | "backup";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScheduleEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScheduleOut"];
                 };
             };
             /** @description Client Error */

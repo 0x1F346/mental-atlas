@@ -1047,6 +1047,23 @@ class UserSettings(Row):
 
     # Source kind -> "always" or "off". A kind that is not listed is "always".
     review_modes: Mapped[Json] = mapped_column(default=dict, server_default="{}")
+    # When the owner last opened their reviews. Never shown.
+    reviews_seen_at: Mapped[datetime.datetime | None]
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class Schedule(Row):
+    """One kind of job the worker runs for the owner at set times (plan v2 section 5).
+    `cron` is a five-field line in UTC. A missed time runs once, never in a burst."""
+
+    __tablename__ = "schedules"
+
+    # weekly_review, monthly_review or backup.
+    job_kind: Mapped[str]
+    cron: Mapped[str]
+    next_run_at: Mapped[datetime.datetime]
+    last_run_at: Mapped[datetime.datetime | None]
+    enabled: Mapped[bool] = mapped_column(default=True, server_default="true")
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 

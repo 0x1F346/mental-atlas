@@ -183,6 +183,14 @@ def _flag_words(graph: GraphStore, ref: Ref) -> tuple[str, str | None]:
     return "To bring up: something that was said.", None
 
 
+# What a flagged paragraph is said to come from, by the kind of insight it is in.
+INSIGHT_WORDS = {
+    "session_summary": "a session summary",
+    "weekly_review": "a weekly review",
+    "monthly_review": "a monthly review",
+}
+
+
 def flagged(session: Session, graph: GraphStore) -> list[Paragraph]:
     """What the owner flagged to bring to therapy, oldest first, each with their note."""
     found = {item.id: item for item in derived.load(session, graph)}
@@ -190,7 +198,9 @@ def flagged(session: Session, graph: GraphStore) -> list[Paragraph]:
     for flag, there in flags.open_flags(session, graph):
         label: str | None
         if there.paragraph is not None:
-            text = f"To bring up, from a session summary: {there.paragraph.text}"
+            kind = there.insight.kind if there.insight is not None else ""
+            where = INSIGHT_WORDS.get(kind, "a session summary")
+            text = f"To bring up, from {where}: {there.paragraph.text}"
             label = there.paragraph.label
         elif flag.target_kind == DERIVED:
             item = found[flag.target_id]

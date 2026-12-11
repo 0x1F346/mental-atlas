@@ -250,7 +250,7 @@ Stage G. Acting on it. No gate.
 
 Stage H. Rhythm and depth. No gate.
 
-- [ ] M28 Reviews and schedules
+- [x] M28 Reviews and schedules (built unattended under D-114, 2026-12-11; D-117; pull request open, not merged)
 - [ ] M29 Depth
 
 Stage I. Reach. No gate. M32 moves ahead of M30 if the owner chooses public hosting.
@@ -289,6 +289,16 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M28 Reviews and schedules (branch `m28-reviews` from `m27-library`, D-117; built unattended under D-114; pull request open)
+
+- [x] M28-T1: `schedules` (migration 0047), a reader of cron lines and the scheduler in the worker. The catch-up rule: a time missed any number of times runs once.
+- [x] M28-T2: Weekly and monthly review jobs, built in code from the atlas with no model call. Every paragraph cites what it rests on.
+- [x] M28-T3: The pages `/reviews` and `/reviews/:id` ("Looking back" in the menu). A new review is one card on home until the owner opens their reviews.
+- [x] M28-T4: "Bring to therapy" on each line of a review and "Bring every line to therapy". A flagged line is in "To bring up" and in the next brief.
+- [x] M28-T5: The backup as a schedule, off until the owner turns it on, running `ATLAS_BACKUP_COMMAND` or, in development, `scripts/backup.sh`.
+
+Done when a weekly review is produced on schedule from invented data, and every paragraph in it carries citations: `test_a_weekly_review_is_produced_on_schedule_and_every_paragraph_is_cited`.
 
 ### M27 Library (branch `m27-library` from `m26-experiments`, D-116; built unattended under D-114; pull request open)
 

@@ -2836,6 +2836,17 @@
             "title": "Id",
             "type": "string"
           },
+          "insight_kind": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Insight Kind"
+          },
           "is_hypothesis": {
             "default": false,
             "title": "Is Hypothesis",
@@ -7417,6 +7428,21 @@
         "title": "ReprocessRequest",
         "type": "object"
       },
+      "ReviewAsk": {
+        "properties": {
+          "kind": {
+            "default": "weekly_review",
+            "enum": [
+              "weekly_review",
+              "monthly_review"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "ReviewAsk",
+        "type": "object"
+      },
       "ReviewBulkIn": {
         "properties": {
           "group": {
@@ -7705,6 +7731,27 @@
           "name"
         ],
         "title": "ReviewEndOut",
+        "type": "object"
+      },
+      "ReviewList": {
+        "properties": {
+          "building": {
+            "title": "Building",
+            "type": "boolean"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/InsightOut"
+            },
+            "title": "Reviews",
+            "type": "array"
+          }
+        },
+        "required": [
+          "reviews",
+          "building"
+        ],
+        "title": "ReviewList",
         "type": "object"
       },
       "ReviewMode": {
@@ -8188,6 +8235,98 @@
           "kind"
         ],
         "title": "Schedule",
+        "type": "object"
+      },
+      "ScheduleEdit": {
+        "properties": {
+          "cron": {
+            "anyOf": [
+              {
+                "maxLength": 100,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cron"
+          },
+          "enabled": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Enabled"
+          }
+        },
+        "title": "ScheduleEdit",
+        "type": "object"
+      },
+      "ScheduleList": {
+        "properties": {
+          "schedules": {
+            "items": {
+              "$ref": "#/components/schemas/ScheduleOut"
+            },
+            "title": "Schedules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "schedules"
+        ],
+        "title": "ScheduleList",
+        "type": "object"
+      },
+      "ScheduleOut": {
+        "properties": {
+          "cron": {
+            "title": "Cron",
+            "type": "string"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "job_kind": {
+            "enum": [
+              "weekly_review",
+              "monthly_review",
+              "backup"
+            ],
+            "title": "Job Kind",
+            "type": "string"
+          },
+          "last_run_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Run At"
+          },
+          "next_run_at": {
+            "format": "date-time",
+            "title": "Next Run At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_kind",
+          "cron",
+          "enabled",
+          "next_run_at",
+          "last_run_at"
+        ],
+        "title": "ScheduleOut",
         "type": "object"
       },
       "SearchHit": {
@@ -15728,6 +15867,103 @@
         ]
       }
     },
+    "/api/v1/reviews": {
+      "get": {
+        "description": "The owner's reviews. Their schedules are made here if they are not yet.",
+        "operationId": "list_reviews_api_v1_reviews_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Reviews",
+        "tags": [
+          "reviews"
+        ]
+      },
+      "post": {
+        "description": "Ask for a review of the period that ends now. No model is called for it.",
+        "operationId": "build_review_api_v1_reviews_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewAsk"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Build Review",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/api/v1/reviews/seen": {
+      "post": {
+        "description": "The owner has opened their reviews: home stops offering the ones made so far.",
+        "operationId": "mark_seen_api_v1_reviews_seen_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Mark Seen",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
     "/api/v1/safety-plan": {
       "get": {
         "operationId": "get_safety_plan_api_v1_safety_plan_get",
@@ -15795,6 +16031,95 @@
         "summary": "Put Safety Plan",
         "tags": [
           "safety"
+        ]
+      }
+    },
+    "/api/v1/schedules": {
+      "get": {
+        "description": "The owner's schedules. They are made the first time they are read.",
+        "operationId": "list_schedules_api_v1_schedules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Schedules",
+        "tags": [
+          "schedules"
+        ]
+      }
+    },
+    "/api/v1/schedules/{job_kind}": {
+      "patch": {
+        "operationId": "edit_schedule_api_v1_schedules__job_kind__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "weekly_review",
+                "monthly_review",
+                "backup"
+              ],
+              "title": "Job Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScheduleEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScheduleOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Edit Schedule",
+        "tags": [
+          "schedules"
         ]
       }
     },

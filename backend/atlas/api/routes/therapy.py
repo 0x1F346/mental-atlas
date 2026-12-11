@@ -275,6 +275,8 @@ class FlagOut(BaseModel):
     edge_id: uuid.UUID | None = None
     source_id: uuid.UUID | None = None
     segment_id: uuid.UUID | None = None
+    # For a flagged paragraph: the kind of insight it is in, a summary or a review.
+    insight_kind: str | None = None
 
 
 class FlagList(BaseModel):
@@ -296,6 +298,7 @@ def _flag_out(db: DbDep, graph: GraphStore, row: TherapyFlag, there: flags.Targe
         out.text = there.paragraph.text
         out.is_hypothesis = there.paragraph.label == "hypothesis"
         out.source_id = there.insight.source_id
+        out.insight_kind = there.insight.kind
         return out
     shown = cited_out(db, graph, list(there.refs))[there.refs[0]]
     out.text, out.status_line, out.is_hypothesis = (

@@ -21,7 +21,7 @@ from sqlalchemy.orm import Session
 from atlas.db.models import Insight, Job, Run, Source, TherapyAppointment
 from atlas.domain.generated.vocabulary import VOCABULARY_VERSION
 from atlas.graph.store import load_graph
-from atlas.insights import body, brief, summary
+from atlas.insights import body, brief, review, summary
 from atlas.pipeline import queue
 from atlas.providers.base import Providers
 from atlas.settings import Settings
@@ -110,6 +110,35 @@ def enqueue_brief(session: Session, user_id: uuid.UUID, appointment_id: uuid.UUI
     return True
 
 
+def review_pending(session: Session, kind: str | None = None) -> bool:
+    """Whether a review is waiting to be built or being built."""
+    kinds = (kind,) if kind else review.KINDS
+    return (
+        session.scalar(
+            select(Job.id)
+            .where(
+                Job.stage == queue.ITEM_STAGE,
+                Job.status.in_(("queued", "running")),
+                Job.payload["action"].astext == ACTION,
+                Job.payload[KIND_KEY].astext.in_(kinds),
+            )
+            .limit(1)
+        )
+        is not None
+    )
+
+
+def enqueue_review(session: Session, user_id: uuid.UUID, kind: str) -> bool:
+    """Queue a weekly or monthly review, unless one of that kind is already on its
+    way. Returns whether a job was queued."""
+    if kind not in review.KINDS:
+        raise UnknownInsight(kind)
+    if review_pending(session, kind):
+        return False
+    queue.enqueue_item(session, user_id, {"action": ACTION, KIND_KEY: kind})
+    return True
+
+
 def _lock(session: Session, user_id: uuid.UUID, key: str) -> None:
     # Held until the transaction ends. A second worker waits, then replaces this output.
     session.execute(
@@ -165,6 +194,8 @@ def run(
         return _propose(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
     if kind == brief.KIND:
         return _brief(session, user_id, uuid.UUID(payload[APPOINTMENT_KEY]))
+    if kind in review.KINDS:
+        return _review(session, user_id, kind)
     raise UnknownInsight(kind)
 
 
@@ -282,5 +313,32 @@ def _propose(
             "suggestions": made.suggestions,
             "dropped": len(made.dropped),
             "removed": made.removed,
+        },
+    )
+
+
+def _review(session: Session, user_id: uuid.UUID, kind: str) -> Run:
+    """Build the weekly or monthly review of the period that ends now, from the atlas
+    as it is. No model is called. A review built again on the same day replaces that
+    day's; earlier reviews stay. With nothing in the period no review is stored."""
+    _lock(session, user_id, run_kind(kind))
+    this = _open(session, user_id, kind)
+    now = session.scalar(select(func.now())) or datetime.datetime.now(datetime.UTC)
+    span, paragraphs = review.build(session, load_graph(session), kind, now)
+    day = now.astimezone(datetime.UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    earlier = list(
+        session.scalars(select(Insight).where(Insight.kind == kind, Insight.period_to >= day))
+    )
+    _replace(session, earlier)
+    stored = body.store(
+        session, user_id, this, kind, paragraphs, period_from=span.start, period_to=span.end
+    )
+    return _close(
+        session,
+        this,
+        {
+            "paragraphs": len(paragraphs),
+            "stored": int(stored is not None),
+            "replaced": len(earlier),
         },
     )
