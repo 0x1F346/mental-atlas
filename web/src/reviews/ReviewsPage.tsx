@@ -27,8 +27,10 @@ export default function ReviewsPage() {
       setReviews(listed.reviews)
       setBuilding(listed.building)
       if (listed.building) timer = setTimeout(() => load().catch(() => undefined), POLL_MS)
-      // Opening this page is what takes the card off home.
-      else api.POST('/api/v1/reviews/seen').catch(() => undefined)
+      // Opening this page is what takes the card off home, for the reviews listed here.
+      else if (listed.reviews[0]) {
+        api.POST('/api/v1/reviews/seen', { body: { until: listed.reviews[0].written_at } }).catch(() => undefined)
+      }
     }
     load().catch(() => !cancelled && setError('Could not load your reviews.'))
     return () => {

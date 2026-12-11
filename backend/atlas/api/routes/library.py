@@ -260,12 +260,12 @@ class SuggestStarted(BaseModel):
 
 
 def _recommendation_out(row: Recommendation, graph: GraphStore) -> RecommendationOut | None:
-    """A suggestion with what prompted it. One whose items are all gone from the atlas
-    is not shown: it would say why with nothing behind it."""
+    """A suggestion with what prompted it. One that rests on anything since deleted is
+    not shown: its reason may speak of what is gone (rule 19)."""
+    if not recommend.shows(row, graph):
+        return None
     nodes = [graph.node(node_id) for node_id in recommend.cited_ids(row)]
     cited = [summary_of(node) for node in nodes if node is not None]
-    if not cited:
-        return None
     return RecommendationOut(
         id=row.id,
         kind=row.kind,

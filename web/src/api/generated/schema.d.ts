@@ -265,6 +265,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/conversations/{conversation_id}/stance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Stance
+         * @description Change the stance of this conversation and of no other. Unlike starting a
+         *     conversation, this never ends one or begins another.
+         */
+        put: operations["set_stance_api_v1_conversations__conversation_id__stance_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/conversations/{conversation_id}/turns": {
         parameters: {
             query?: never;
@@ -1564,7 +1585,8 @@ export interface paths {
         put?: never;
         /**
          * Mark Seen
-         * @description The owner has opened their reviews: home stops offering the ones made so far.
+         * @description The owner has opened their reviews, up to the one the page names: home stops
+         *     offering those. The mark only moves forward, and never past now.
          */
         post: operations["mark_seen_api_v1_reviews_seen_post"];
         delete?: never;
@@ -5613,6 +5635,14 @@ export interface components {
             /** Q */
             q: string;
         };
+        /** SeenIn */
+        SeenIn: {
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
         /** SegmentDrawn */
         SegmentDrawn: {
             /** Concepts */
@@ -6140,6 +6170,14 @@ export interface components {
             started_at: string;
             /** Status */
             status: string;
+        };
+        /** StanceIn */
+        StanceIn: {
+            /**
+             * Stance
+             * @enum {string}
+             */
+            stance: "mirror" | "coach" | "challenger";
         };
         /** StatementDiff */
         StatementDiff: {
@@ -7255,6 +7293,41 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConversationDetail"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    set_stance_api_v1_conversations__conversation_id__stance_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conversation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StanceIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -10176,7 +10249,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SeenIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {

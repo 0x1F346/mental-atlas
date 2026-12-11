@@ -29,9 +29,10 @@ export default function PeriodReviewPage() {
       })
       .then((result) => {
         if (cancelled) return
-        setReview(unwrap(result))
-        // Opening a review from home counts as opening the reviews.
-        api.POST('/api/v1/reviews/seen').catch(() => undefined)
+        const opened = unwrap(result)
+        setReview(opened)
+        // Opening a review from home takes it, and those before it, off home.
+        api.POST('/api/v1/reviews/seen', { body: { until: opened.written_at } }).catch(() => undefined)
       })
       .catch(() => !cancelled && setError('Could not load this review.'))
     return () => {

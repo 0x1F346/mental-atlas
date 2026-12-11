@@ -40,6 +40,7 @@ from atlas.library.prompts import load_prompt, prompt_version
 from atlas.pipeline import queue
 from atlas.providers.base import (
     ExtractionModel,
+    NoTitleSearch,
     TextBlock,
     TitleQuery,
     TitleSearch,
@@ -232,6 +233,11 @@ def propose(
     outcome = Outcome()
     if not shown:
         return outcome
+    if isinstance(titles, NoTitleSearch):
+        # No title could be looked up, so none could be kept: the model is not asked
+        # (and not paid) for titles that would all be dropped.
+        outcome.refused.append(NOT_CHECKED)
+        return outcome
     result = model.call(
         ToolCall(
             settings.insight_model or settings.extraction_model,
@@ -298,13 +304,18 @@ def pending(session: Session) -> bool:
     return session.scalar(_jobs(("queued", "running")).limit(1)) is not None
 
 
+def shows(row: Recommendation, graph: GraphStore) -> bool:
+    """Whether a suggestion may be shown: everything that prompted it is still in the
+    atlas. With one of them deleted its reason may speak of what is gone (rule 19)."""
+    cited = cited_ids(row)
+    return bool(cited) and all(graph.node(node_id) is not None for node_id in cited)
+
+
 def waiting(session: Session) -> int:
-    return (
-        session.scalar(
-            select(func.count()).select_from(Recommendation).where(Recommendation.state == NEW)
-        )
-        or 0
-    )
+    """How many suggestions the owner can see and has not answered. One that is hidden
+    does not count: there is nothing on screen to save or dismiss."""
+    graph = load_graph(session)
+    return sum(shows(row, graph) for row in listing(session))
 
 
 def known(session: Session) -> set[tuple[str, str]]:

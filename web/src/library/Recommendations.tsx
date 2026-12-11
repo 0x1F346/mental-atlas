@@ -95,7 +95,9 @@ export default function Recommendations({ onSaved }: { onSaved: () => void }) {
                   · {recommendation.creator} · {KIND_LABELS[recommendation.kind]}
                 </span>
               </p>
-              <p>{recommendation.reason}</p>
+              <p>
+                <span className="tag hypothesis">AI’s suggestion</span> {recommendation.reason}
+              </p>
               <p className="muted">Suggested because of:</p>
               <ul className="chips" aria-label={`What prompted ${recommendation.title}`}>
                 {recommendation.cited.map((item) => (

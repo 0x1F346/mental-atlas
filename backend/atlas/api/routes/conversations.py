@@ -550,6 +550,23 @@ def list_notes(db: CompanionDb) -> list[NoteOut]:
     ]
 
 
+class StanceIn(BaseModel):
+    stance: Stance
+
+
+@router.put("/conversations/{conversation_id}/stance", dependencies=[Door])
+def set_stance(conversation_id: uuid.UUID, body: StanceIn, db: CompanionDb) -> ConversationDetail:
+    """Change the stance of this conversation and of no other. Unlike starting a
+    conversation, this never ends one or begins another."""
+    try:
+        conversation = conversations.set_stance(
+            db, conversations.get(db, conversation_id), body.stance
+        )
+    except ConversationError as error:
+        raise _refuse(error) from error
+    return _detail(db, conversation)
+
+
 @router.post("/conversations/{conversation_id}/end", dependencies=[Door])
 def end_conversation(
     conversation_id: uuid.UUID, auth: AuthDep, db: CompanionDb

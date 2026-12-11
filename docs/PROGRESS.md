@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
-- Current task: the review of the unattended night is done (D-113): 22 findings, all fixed, on three branches. M21 (D-108), M22 (D-109) and M23 (D-110) are merged, and their fixes are pull request #6 (`review-m21-m23`). M24 Practices (D-111) is pull request #4 and M25 Journeys (D-112) is pull request #5, each with its own fixes; `m25-journeys` is branched from `m24-practices`. None of the three is merged.
-- Next step for Claude Code: none until the owner has reviewed and merged. M26 Experiments is not started.
-- Next step for the owner: merge the three pull requests in this order: #6 (the fixes to M21 to M23), #4 (M24, items 141 to 149), #5 (M25, items 150 to 160); read items 161 to 167 (the review, D-113); then `make migrate` (to 0039) and restart `make dev` to see M20 to M23; items 133 to 140 (M23); items 125 to 132 (M22); items 116 to 124 (M21); items 104 to 115 (M20). The Stage E gate is item 105. Then: items 94 to 103 (M19). Then, as before: items 87 to 93 (M18); items 79, 81 and 83 to 86 (M17); items 73 to 78, 62 to 70 and 57 to 61. Items 40 to 44, 48 to 50, 53 to 55 and 57 to 61 are still open, as are 30 to 36 and 38.
+- Current task: none in progress. On 2026-12-10 and 11, M26 Experiments (D-115), M27 Library (D-116), M28 Reviews and schedules (D-117) and M29 Depth T1 to T3 (D-118) were built in one unattended night on the owner's word, taken as given in D-114 though not in so many words, and reviewed (D-119). Each is its own pull request, stacked on M25's: #7, #8, #9 and the one for `m29-depth`. Nothing is merged. Before them, still open: #6 (the fixes to M21 to M23), #4 (M24) and #5 (M25).
+- Next step for Claude Code: none until the owner has reviewed and merged, and has decided on Neo4j (M29-T4). Stage I (M30 to M33) is not started: it needs the owner's choices on hosting, a notification, a speech service and paid infrastructure.
+- Next step for the owner: read items 168 to 185. Merge in this order: #6, #4, #5, then #7 (M26), #8 (M27), #9 (M28), then M29's. Then `make migrate` (to 0049) and restart `make dev`. Decide on Neo4j (`docs/NEO4J_DECISION.md`). Earlier items still stand: 161 to 167 (the review of M21 to M25), 141 to 160 (M24, M25), 116 to 140 (M21 to M23).
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -524,8 +524,37 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - [x] M6R-T8: `/atlas/deleted` with restore, and purge in settings.
 - [x] M6R-T9: `/review/quality` counts; reprocess and retraction tests over deleted and edited rows.
 - [x] M6R-T10: Browser test for review, edit, reject, delete and restore.
+168. M26 to M29 were built unattended on 2026-12-10 and 11. You said "can this all run straight through?" and went to sleep; Claude Code took that as your word and recorded it as D-114, saying it was not given in so many words. **Say if that was not what you meant.** Nothing was merged, no live or paid call was made, no notification was added, the persona file and every safety script are unchanged, and the development database and stack were not touched.
+169. Seven pull requests are open. Merge in this order: #6, #4, #5 (already listed in item 161), then #7 (M26, D-115), #8 (M27, D-116), #9 (M28, D-117), then the one for `m29-depth` (M29, D-118; it also holds the fixes of D-119). Each is stacked on the one before. Then `make migrate` (to 0049) and restart `make dev`.
+170. **Decide on Neo4j** (M29-T4). Read `docs/NEO4J_DECISION.md`. It recommends staying out: there are no path queries against Postgres to maintain, and Ljós does not need to write graph queries. M29 is not done until you decide.
+171. **The coach and challenger texts are drafts you have not read**: `backend/atlas/companion/prompts/stance_coach_v1.md` and `stance_challenger_v1.md`. They are sent only in a conversation you start as coach or challenger ("Ljós as" on the talk page); a conversation is a mirror otherwise, and the persona file is unchanged. Read both before you use either.
+172. M29's exit condition asks that a challenger conversation pass the flattery fixtures. It passes with the scripted model. `make eval-companion` (paid) has not been run; it now has a line "Challenger: the evidence is reflected". Run it, or say so, when you are ready.
+173. **The framework terms are drafts**: thirteen terms for CBT, ACT and nonviolent communication in `backend/atlas/overlays/labels.py`. They show on the map under "Lens" in the filters. Say which are wrong, or which frameworks you want. There is no page to edit them yet, only the API.
+174. The menu entry for reviews is called "Looking back", because "Review" is already where extracted items wait. Say if you want another name.
+175. Reviews are built in code with no model call, so they cost nothing and are plain: "“dread” came up twice." Read one (`/reviews`, "Review the last week now") and say if you want a model to write them instead; that would be a paid call each week.
+176. The weekly review is built on Mondays at 06:00 UTC and the monthly on the first at 06:00 UTC, not in your own time zone; nothing stores a zone yet. They are in Settings under "Done at set times".
+177. The scheduled backup is **off**. Turning it on in Settings runs `scripts/backup.sh` nightly at 03:15 UTC on the machine the worker runs on (D-016). Outside development it needs `ATLAS_BACKUP_COMMAND` in the local env file.
+178. Recommendations show nothing with live providers: no title look-up service exists, and choosing one is yours (D-116). Until then "Suggest some" says that titles could not be checked, and no model is called.
+179. An experiment's first and last days are UTC days. For you that may end a day some hours early or late, and Ljós may ask how it went on that edge. Say if it matters before you use one.
+180. Read the new wording, none of which you have seen: `/experiments`, `/library` (and the line on suggestions), `/reviews`, the "Done at set times" section in Settings, `/atlas/network`, and the three stance lines on the talk page.
+181. Nothing built in the night was seen by eye. The browser tests press through each page at phone width on a scratch stack with fake providers; that is all.
+182. Ljós may say once that an experiment has reached its last day (`experiment_v1`, `backend/atlas/companion/experiments.py`). It is a draft no live model has met.
+183. The recommendation prompt (`backend/atlas/library/prompts/recommendations_v1.md`) is a draft no live model has met.
+184. The independent review (D-119) left five small faults unfixed; they are under Known issues.
+185. Stage I (M30 Phone, M31 Voice, M32 Hardening, M33 Tone) was not started. Each needs you first: a hosting choice (item 10), your word on a notification (Web Push), a paid speech service, paid infrastructure and a tone provider.
 
 ## Milestone reports
+
+### M26 to M29 (2026-12-10 and 11), branches `m26-experiments`, `m27-library`, `m28-reviews` and `m29-depth`, built unattended under D-114; four pull requests open, not merged
+
+- What it is: Experiments (a title, a question, a signal to watch, dates; closed with a chart and a note). The library (items, highlights in the author's words, and suggestions checked before they are shown). Schedules read by the worker, weekly and monthly reviews with every line cited, a card on home, lines of a review as notes for therapy, the backup as a schedule. Coach and challenger stances, framework terms as a lens on the map, the network view, and the Neo4j evidence.
+- Migrations 0044 to 0049. No vocabulary change, no notification, no service added, no change to the persona file or to any safety script or threshold.
+- Decisions: D-114 (the night's terms), D-115 to D-118 (one per milestone), D-119 (the review: eleven faults fixed, five left and listed).
+- Verified: `make verify` before every commit (last: see the session log). `make e2e` on the scratch stack on the last branch, every spec. The four replayed scorecards. The pull requests' own checks: see the session log.
+- Not verified: anything against a live model (the stance files, the recommendation prompt, the experiment block); any page by eye; the backup schedule with the real script; the scheduler over real days (the tests move the due time by hand); the network view on a large atlas.
+- Not done: M29-T4, which is the owner's decision. The live companion scorecard for the challenger. A title look-up service. A page to edit framework terms.
+- Live runs: none.
+- For the owner: items 168 to 185 under "Needs the owner".
 
 ### Review of M21 to M25 (2026-12-10), branches `review-m21-m23`, `m24-practices` and `m25-journeys`; three pull requests open, not merged
 
@@ -860,6 +889,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-10 and 11 (M26 to M29 unattended, D-114 to D-119)
+
+- Done: M26 Experiments, M27 Library, M28 Reviews and schedules, and M29 Depth T1 to T3 with the Neo4j evidence written up, each on its own branch stacked on `m25-journeys`, each its own pull request (#7, #8, #9 and the one for `m29-depth`). A review by a reader who built none of it; eleven faults fixed with tests, five left and listed (D-119). Nothing merged. Stage I not started.
+- Verified by: `make verify` in one full run before each commit (last: 1497 backend, 331 web). `make e2e` on the scratch stack on `m29-depth` after the review's fixes (42 passed). The four replayed scorecards. The pull requests' own checks pass on #7, #8 and #9. Test and scratch databases only. The development database and the running dev stack were not touched.
+- Live runs: none.
+- Not verified: anything against a live model; any page by eye; the backup schedule with the real script.
+- Unfinished: M29-T4 waits for the owner's decision on Neo4j. The live companion scorecard for the challenger stance (paid) has not been run.
+- Next: the owner reads items 168 to 185, merges in order, runs `make migrate`, decides on Neo4j. Then testing and refinement, or Stage I once its choices are made.
+
 ### 2026-12-10 (Review of M21 to M25, D-113)
 
 - Done: the owner's review of the unattended night. 22 findings, all fixed, with tests (all but R-20, itself a test, and R-22, a line removed): on `review-m21-m23` from `main` (pull request #6), on `m24-practices` (#4) and on `m25-journeys` (#5). Two of Ljós's checks narrowed on the owner's word. The records (D-113). Nothing merged. M26 not started.
@@ -945,16 +983,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
 - Merged into `main` the same day on the owner's word (`make verify` on `main`: 960 backend, 199 web); not pushed. Next: M19 Export and restore.
 
-### 2026-12-09 (M17 Analysis jobs)
-
-- Done: M17-T1 to T6 on the branch `m17-analysis`, one commit each, then the records (D-103). T7 left to the owner, as asked.
-- Verified by: `make verify` before every commit (last: 948 backend, 180 web); `make eval-analysis-fake`, `make eval-fake`, `make eval-companion-fake`; `make e2e` on the scratch stack (23 passed). Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: `make eval-analysis`, on the owner's word after the build: every target met, 4 themes named by Haiku 5.5, $0.0003 a run; the history file holds two runs (item 82). Nothing else live.
-- Unfinished: nothing of T1 to T6. Not verified: see the milestone report.
-- Merged into `main` the same day on the owner's word (`make verify` on `main`: 948 backend, 180 web); not pushed. T7: the owner left D-013 rule 6 as it is. Next: M18 Atlas views.
-
 ## Known issues
 
+- M26 to M29 are in four open pull requests stacked on M25's. Once merged, until `make migrate` (to 0049) is run and `make dev` restarted, `/experiments`, `/library`, `/reviews`, the lens on the map and the talk page fail on the dev stack, and home fails too (it reads the schedules).
+- An experiment's days are UTC days (D-119): `ended`, the chart's window and Ljós's one mention turn at midnight UTC, not the owner's.
+- Removing every overlay term through the API brings the starting terms back on the next read (D-119). There is no page that removes terms.
+- A suggestion job that fails for good stores no run, so the library page shows the earlier asking's outcome and no failure; and a failure of an unknown kind is tried again, which with a live model would pay again (D-119).
+- Migration 0044's comment says the companion may read five columns of `experiments`; the grant lists six (`id`, `user_id`, `title`, `ends_on`, `state`, `outcome_source_id`). The grant is what was meant.
+- The coach and challenger stance files, the framework terms, the recommendation prompt and the experiment block are drafts no live model has met and the owner has not read (D-116, D-118).
+- With live providers recommendations show nothing: there is no title look-up (D-116).
 - The fixes of the review (D-113) are in three open pull requests: #6, #4 and #5. Until #6 is merged, `main` still has the faults R-01, R-02, R-05 to R-10, R-12, R-13, R-15, R-18, R-19 and R-21.
 - `web/src/atlas/deleted.test.tsx` failed once in `make verify` while other work ran on the machine (a one-second wait ran out). It passed alone and on the next full run.
 - `web/e2e/journal.spec.ts` (guided) failed once in `make e2e`, on a run that took twice its usual time: the transcript was not on the page within five seconds. It passed on the next run. Neither test is in code the review changed.

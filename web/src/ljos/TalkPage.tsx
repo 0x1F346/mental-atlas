@@ -311,8 +311,14 @@ export default function TalkPage() {
     setStance(next)
     if (!conversation) return
     try {
-      const current = unwrap(await api.POST('/api/v1/conversations', { body: { stance: next } }))
-      if (current.id === conversation.id) setConversation((before) => before && { ...before, stance: current.stance })
+      // This conversation and no other: starting one could end the one on screen.
+      const current = unwrap(
+        await api.PUT('/api/v1/conversations/{conversation_id}/stance', {
+          params: { path: { conversation_id: conversation.id } },
+          body: { stance: next },
+        }),
+      )
+      setConversation((before) => before && { ...before, stance: current.stance })
     } catch {
       setStance(conversation.stance ?? 'mirror')
       setError('Could not change that. Nothing was changed.')

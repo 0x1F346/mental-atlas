@@ -71,6 +71,18 @@ def get(session: Session, conversation_id: uuid.UUID) -> Conversation:
     return conversation
 
 
+def set_stance(session: Session, conversation: Conversation, stance: str) -> Conversation:
+    """The owner picks how Ljós meets them in this conversation, from here on. An ended
+    conversation keeps the stance it had, and the first meeting is always the mirror."""
+    if conversation.ended_at is not None:
+        raise ConversationError(409, "conversation_ended", "That conversation has ended.")
+    if is_first_meeting(conversation):
+        raise ConversationError(409, "first_meeting", "The first meeting has one stance.")
+    conversation.stance = stance
+    session.flush()
+    return conversation
+
+
 def last_spoken_at(session: Session, conversation: Conversation) -> datetime.datetime:
     latest = session.scalar(
         select(func.max(ConversationTurn.created_at)).where(

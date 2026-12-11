@@ -8655,6 +8655,20 @@
         "title": "SearchIn",
         "type": "object"
       },
+      "SeenIn": {
+        "properties": {
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "until"
+        ],
+        "title": "SeenIn",
+        "type": "object"
+      },
       "SegmentDrawn": {
         "properties": {
           "concepts": {
@@ -10111,6 +10125,24 @@
           "finished_at"
         ],
         "title": "StageOut",
+        "type": "object"
+      },
+      "StanceIn": {
+        "properties": {
+          "stance": {
+            "enum": [
+              "mirror",
+              "coach",
+              "challenger"
+            ],
+            "title": "Stance",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stance"
+        ],
+        "title": "StanceIn",
         "type": "object"
       },
       "StatementDiff": {
@@ -12396,6 +12428,60 @@
           }
         },
         "summary": "End Conversation",
+        "tags": [
+          "conversations"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/stance": {
+      "put": {
+        "description": "Change the stance of this conversation and of no other. Unlike starting a\nconversation, this never ends one or begins another.",
+        "operationId": "set_stance_api_v1_conversations__conversation_id__stance_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StanceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Set Stance",
         "tags": [
           "conversations"
         ]
@@ -16374,8 +16460,18 @@
     },
     "/api/v1/reviews/seen": {
       "post": {
-        "description": "The owner has opened their reviews: home stops offering the ones made so far.",
+        "description": "The owner has opened their reviews, up to the one the page names: home stops\noffering those. The mark only moves forward, and never past now.",
         "operationId": "mark_seen_api_v1_reviews_seen_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SeenIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "204": {
             "description": "Successful Response"

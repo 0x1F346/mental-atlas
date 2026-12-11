@@ -231,22 +231,43 @@ def test_what_was_practised_is_named_once_and_never_counted(
     noted = _practice(db, user_id, "A body scan")
     bare = _practice(db, user_id, "A walk")
     for days in (1, 2, 4):
-        db.add(PracticeSession(user_id=user_id, practice_id=linked.id, started_at=_days_ago(days)))
+        db.add(
+            PracticeSession(
+                user_id=user_id,
+                practice_id=linked.id,
+                started_at=_days_ago(days),
+                ended_at=_days_ago(days),
+            )
+        )
     db.add_all(
         [
             PracticeSession(
                 user_id=user_id,
                 practice_id=noted.id,
                 started_at=_days_ago(2),
+                ended_at=_days_ago(2),
                 note_source_id=note.source.id,
             ),
+            # Started and left: not something the owner did.
+            PracticeSession(
+                user_id=user_id,
+                practice_id=_practice(db, user_id, "Left halfway", coping_tool_id=tool.id).id,
+                started_at=_days_ago(1),
+                ended_at=None,
+            ),
             # Nothing in the atlas stands behind this one, so it is not written.
-            PracticeSession(user_id=user_id, practice_id=bare.id, started_at=_days_ago(1)),
+            PracticeSession(
+                user_id=user_id,
+                practice_id=bare.id,
+                started_at=_days_ago(1),
+                ended_at=_days_ago(1),
+            ),
             # Outside the week.
             PracticeSession(
                 user_id=user_id,
                 practice_id=_practice(db, user_id, "An older one", coping_tool_id=tool.id).id,
                 started_at=_days_ago(20),
+                ended_at=_days_ago(20),
             ),
         ]
     )
@@ -455,8 +476,17 @@ def test_a_new_review_is_on_home_until_the_owner_opens_their_reviews(
             update(Node).where(Node.id.in_(ids)).values(deleted_at=None, deleted_reason=None)
         )
     assert len(surfaced()) == 1
-    assert signed_in.post(f"{API}/reviews/seen").status_code == 204
+    # Seen only up to an earlier moment: the review made after it is still offered.
+    earlier = (_now() - datetime.timedelta(days=1)).isoformat()
+    assert signed_in.post(f"{API}/reviews/seen", json={"until": earlier}).status_code == 204
+    assert len(surfaced()) == 1
+    written = signed_in.get(f"{API}/reviews").json()["reviews"][0]["written_at"]
+    assert signed_in.post(f"{API}/reviews/seen", json={"until": written}).status_code == 204
     assert surfaced() == []
+    # The mark never moves back.
+    signed_in.post(f"{API}/reviews/seen", json={"until": earlier})
+    assert surfaced() == []
+    assert signed_in.post(f"{API}/reviews/seen").status_code == 422
     # Opening home made the owner's schedules.
     assert len(signed_in.get(f"{API}/schedules").json()["schedules"]) == 3
 
@@ -490,7 +520,8 @@ def test_reviews_need_a_signed_in_owner_and_are_the_owners_alone(
     client: TestClient, user_id: uuid.UUID, other_user_id: uuid.UUID, providers: Providers
 ) -> None:
     assert client.get(f"{API}/reviews").status_code == 401
-    assert client.post(f"{API}/reviews/seen").status_code in (401, 403)
+    until = {"until": _now().isoformat()}
+    assert client.post(f"{API}/reviews/seen", json=until).status_code in (401, 403)
     _review_for(user_id, providers)
     with user_session(other_user_id) as session:
         assert session.scalars(select(Insight)).all() == []

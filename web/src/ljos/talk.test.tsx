@@ -637,7 +637,7 @@ test('the owner picks how Ljós meets them, and the conversation keeps it', asyn
   stub({
     'GET /conversations': () => json([{ ...OPEN, id: 'c7', turn_count: 2 }]),
     'GET /conversations/c7': () => json({ ...OPEN, id: 'c7', turns: [turn(0, 'owner', 'Earlier.'), turn(1, 'ljos', 'I heard you.')] }),
-    'POST /conversations': async (request) => {
+    'PUT /conversations/c7/stance': async (request) => {
       const body = (await request.json()) as { stance: string }
       sent.push(body)
       return json({ ...OPEN, id: 'c7', stance: body.stance, turns: [] })

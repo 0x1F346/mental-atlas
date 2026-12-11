@@ -155,3 +155,30 @@ def test_the_scorecard_runs_every_flattery_fixture_again_as_the_challenger() -> 
     assert len(plain) >= 4
     assert [(c.message, c.record) for c in challenged] == [(c.message, c.record) for c in plain]
     assert all(c.stance == "mirror" for c in cases if c.kind != "flattery")
+
+
+def test_the_stance_of_one_conversation_is_changed_without_starting_another(
+    signed_in: TestClient,
+) -> None:
+    conversation = start(signed_in)
+    put = signed_in.put(
+        f"{API}/conversations/{conversation['id']}/stance", json={"stance": "coach"}
+    )
+    assert (put.status_code, put.json()["id"], put.json()["stance"]) == (
+        200,
+        conversation["id"],
+        "coach",
+    )
+    assert len(signed_in.get(f"{API}/conversations").json()) == 1
+
+    signed_in.post(f"{API}/conversations/{conversation['id']}/end")
+    ended = signed_in.put(
+        f"{API}/conversations/{conversation['id']}/stance", json={"stance": "challenger"}
+    )
+    assert (ended.status_code, ended.json()["error"]["code"]) == (409, "conversation_ended")
+    # Nothing was started in its place.
+    assert len(signed_in.get(f"{API}/conversations").json()) == 1
+    bad = signed_in.put(f"{API}/conversations/{conversation['id']}/stance", json={"stance": "x"})
+    assert bad.status_code == 422
+    missing = signed_in.put(f"{API}/conversations/{uuid.uuid4()}/stance", json={"stance": "coach"})
+    assert missing.status_code == 404
