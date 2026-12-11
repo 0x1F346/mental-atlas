@@ -309,8 +309,54 @@ def fake_practice_script(request: ToolCall) -> dict[str, Any]:
     }
 
 
+def fake_recommendations(request: ToolCall) -> dict[str, Any]:
+    """Three invented works the fake search knows, and one it does not, as a model
+    that makes a title up would give. Each cites something shown, never its words.
+    Says nothing about how well a model chooses."""
+    shown = request.context["shown"]
+    if not shown:
+        return {"suggestions": []}
+
+    def cite(place: int) -> list[str]:
+        return [shown[place % len(shown)]["handle"]]
+
+    return {
+        "suggestions": [
+            {
+                "kind": "book",
+                "title": "The Invented Book of Rest",
+                "creator": "A. N. Author",
+                "reason": "It is about something you have named more than once.",
+                "cites": cite(0),
+            },
+            {
+                "kind": "book",
+                "title": "A Title Nobody Wrote",
+                "creator": "N. O. Body",
+                "reason": "It is about something you have named more than once.",
+                "cites": cite(0),
+            },
+            {
+                "kind": "article",
+                "title": "Small Invented Steps",
+                "creator": "B. Maker",
+                "reason": "It looks at something that keeps coming up for you.",
+                "cites": cite(1),
+            },
+            {
+                "kind": "podcast",
+                "title": "An Invented Hour on Quiet",
+                "creator": "The Invented Podcast",
+                "reason": "It sits beside something you have spoken of.",
+                "cites": cite(2),
+            },
+        ]
+    }
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
+        "recommendations": fake_recommendations,
         "practice_script": fake_practice_script,
         "homework_suggestions": fake_homework_suggestions,
         "session_summary": fake_session_summary,

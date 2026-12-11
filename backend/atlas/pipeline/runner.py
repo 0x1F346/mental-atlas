@@ -27,6 +27,7 @@ from atlas.domain.rules import RuleViolation
 from atlas.export import work
 from atlas.export.errors import Refused
 from atlas.insights import runner as insights
+from atlas.library import recommend as recommender
 from atlas.logging import get_logger
 from atlas.pipeline import models, queue
 from atlas.pipeline.models import ModelSet
@@ -342,6 +343,8 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
             _run_calendar_job(claimed, providers, settings, started)
         elif action == practice_generator.ACTION:
             _run_practice_job(claimed, providers, settings, started)
+        elif action == recommender.ACTION:
+            _run_recommend_job(claimed, providers, settings, started)
         elif action == analysis.ACTION:
             run_id = _run_analysis_job(claimed, providers, settings, started)
         elif action == insights.ACTION:
@@ -482,6 +485,46 @@ def _run_signal_import_job(
         return
     elapsed_ms = int((_now() - started).total_seconds() * 1000)
     log.info("signals.import_finished", job_id=claimed.job_id, duration_ms=elapsed_ms)
+
+
+def _run_recommend_job(
+    claimed: ClaimedJob, providers: Providers, settings: Settings, started: datetime.datetime
+) -> None:
+    """Propose titles from the atlas as it is now, and keep those the title search
+    found (M27-T3). It reads the atlas and writes none of it."""
+    run_id: uuid.UUID | None = None
+    counts: dict[str, int] = {}
+    try:
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id, with_for_update=True)
+            if job is None or job.status != "running":
+                return
+            run = recommender.run(
+                session, claimed.user_id, providers.extraction, providers.titles, settings
+            )
+            run_id, counts = run.id, dict(run.usage or {})
+            job.status = "succeeded"
+            job.error = None
+            job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, StageError):
+            code, retryable = error.code, error.retryable
+        else:
+            code, retryable = "unexpected_error", True
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        log.error(
+            "library.recommend_failed", job_id=claimed.job_id, code=code, error=error,
+            will_retry=again,
+        )  # fmt: skip
+        return
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info(
+        "library.recommend_finished",
+        job_id=claimed.job_id,
+        run_id=run_id,
+        duration_ms=elapsed_ms,
+        **counts,
+    )
 
 
 def _run_practice_job(

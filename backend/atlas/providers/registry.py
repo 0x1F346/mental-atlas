@@ -8,6 +8,7 @@ from atlas.providers.fakes import (
     FakeExtractionBatches,
     FakeExtractionModel,
     FakeImageReader,
+    FakeTitleSearch,
     FakeTranscriber,
     FakeTurnClassifier,
     ScriptedConversationModel,
@@ -44,6 +45,7 @@ def build_providers(settings: Settings) -> Providers:
         conversation=ScriptedConversationModel(),
         image_reader=FakeImageReader(),
         calendar=FakeCalendarFetcher(),
+        titles=FakeTitleSearch(),
     )
 
 

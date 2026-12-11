@@ -940,6 +940,81 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Library */
+        get: operations["list_library_api_v1_library_get"];
+        put?: never;
+        /** Create Library Item */
+        post: operations["create_library_item_api_v1_library_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Library Item */
+        get: operations["get_library_item_api_v1_library__item_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Library Item */
+        delete: operations["delete_library_item_api_v1_library__item_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Library Item */
+        patch: operations["edit_library_item_api_v1_library__item_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/library/{item_id}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Highlight */
+        post: operations["add_highlight_api_v1_library__item_id__highlights_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/library/{item_id}/highlights/{highlight_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Highlight */
+        delete: operations["delete_highlight_api_v1_library__item_id__highlights__highlight_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Note Highlight
+         * @description Add the owner's note to a highlight that has none.
+         */
+        patch: operations["note_highlight_api_v1_library__item_id__highlights__highlight_id__patch"];
+        trace?: never;
+    };
     "/api/v1/map": {
         parameters: {
             query?: never;
@@ -1266,6 +1341,47 @@ export interface paths {
         head?: never;
         /** Edit Practice */
         patch: operations["edit_practice_api_v1_practices__practice_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Recommendations */
+        get: operations["list_recommendations_api_v1_recommendations_get"];
+        put?: never;
+        /**
+         * Suggest
+         * @description Ask for suggestions from the atlas as it is now. The worker makes them.
+         */
+        post: operations["suggest_api_v1_recommendations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/recommendations/{recommendation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Recommendation
+         * @description Save a suggestion to the library, or dismiss it.
+         */
+        post: operations["answer_recommendation_api_v1_recommendations__recommendation_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/regimens": {
@@ -3274,6 +3390,45 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** HighlightCreate */
+        HighlightCreate: {
+            /**
+             * Location
+             * @default
+             */
+            location: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Text */
+            text: string;
+        };
+        /** HighlightNote */
+        HighlightNote: {
+            /** Note */
+            note: string;
+        };
+        /** HighlightOut */
+        HighlightOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Location */
+            location: string;
+            /** Note Source Id */
+            note_source_id: string | null;
+            /** Text */
+            text: string;
+        };
         /** HomeCard */
         HomeCard: {
             /** At */
@@ -3819,6 +3974,93 @@ export interface components {
             x: number;
             /** Y */
             y: number;
+        };
+        /** LibraryItemCreate */
+        LibraryItemCreate: {
+            /**
+             * Creator
+             * @default
+             */
+            creator: string;
+            /**
+             * Kind
+             * @default book
+             * @enum {string}
+             */
+            kind: "book" | "article" | "podcast" | "video" | "other";
+            /**
+             * State
+             * @default want
+             * @enum {string}
+             */
+            state: "want" | "reading" | "finished" | "set_aside";
+            /** Title */
+            title: string;
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /** LibraryItemEdit */
+        LibraryItemEdit: {
+            /** Creator */
+            creator?: string | null;
+            /** Finished On */
+            finished_on?: string | null;
+            /** Kind */
+            kind?: ("book" | "article" | "podcast" | "video" | "other") | null;
+            /** Started On */
+            started_on?: string | null;
+            /** State */
+            state?: ("want" | "reading" | "finished" | "set_aside") | null;
+            /** Title */
+            title?: string | null;
+            /** Why */
+            why?: string | null;
+        };
+        /** LibraryItemOut */
+        LibraryItemOut: {
+            /** Creator */
+            creator: string;
+            /** Finished On */
+            finished_on: string | null;
+            /**
+             * Highlight Count
+             * @default 0
+             */
+            highlight_count: number;
+            /**
+             * Highlights
+             * @default []
+             */
+            highlights: components["schemas"]["HighlightOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "book" | "article" | "podcast" | "video" | "other";
+            /** Started On */
+            started_on: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "want" | "reading" | "finished" | "set_aside";
+            /** Title */
+            title: string;
+            /** Why */
+            why: string;
+        };
+        /** LibraryList */
+        LibraryList: {
+            /** Items */
+            items: components["schemas"]["LibraryItemOut"][];
         };
         /**
          * LifeArea
@@ -4553,6 +4795,63 @@ export interface components {
          * @enum {string}
          */
         Reason: "wrong_quote" | "wrong_speaker" | "wrong_type" | "over_reach" | "duplicate" | "other";
+        /** RecommendationAnswer */
+        RecommendationAnswer: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "save" | "dismiss";
+        };
+        /** RecommendationAnswered */
+        RecommendationAnswered: {
+            /** Library Item Id */
+            library_item_id: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "saved" | "dismissed";
+        };
+        /** RecommendationList */
+        RecommendationList: {
+            /** Last Outcome */
+            last_outcome: ("suggested" | "unchecked" | "refused" | "nothing") | null;
+            /** Recommendations */
+            recommendations: components["schemas"]["RecommendationOut"][];
+            /** Suggesting */
+            suggesting: boolean;
+        };
+        /**
+         * RecommendationOut
+         * @description A title a job proposed from the atlas. It was found by the title search before
+         *     it was stored. Derived: a model wrote the reason, and nothing here is evidence.
+         */
+        RecommendationOut: {
+            /** Cited */
+            cited: components["schemas"]["NodeSummary"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Creator */
+            creator: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "book" | "article" | "podcast" | "video" | "other";
+            /** Reason */
+            reason: string;
+            /** Title */
+            title: string;
+        };
         /** RegimenCreate */
         RegimenCreate: {
             /** Dose Text */
@@ -5656,6 +5955,11 @@ export interface components {
             name: string;
             /** Notes */
             notes: string;
+        };
+        /** SuggestStarted */
+        SuggestStarted: {
+            /** Queued */
+            queued: boolean;
         };
         /**
          * SummaryState
@@ -8189,6 +8493,264 @@ export interface operations {
             };
         };
     };
+    list_library_api_v1_library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_library_item_api_v1_library_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryItemCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_library_item_api_v1_library__item_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_library_item_api_v1_library__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_library_item_api_v1_library__item_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LibraryItemEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryItemOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_highlight_api_v1_library__item_id__highlights_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_highlight_api_v1_library__item_id__highlights__highlight_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                highlight_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    note_highlight_api_v1_library__item_id__highlights__highlight_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                item_id: string;
+                highlight_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightNote"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     get_map_api_v1_map_get: {
         parameters: {
             query?: never;
@@ -8834,6 +9396,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_recommendations_api_v1_recommendations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    suggest_api_v1_recommendations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuggestStarted"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_recommendation_api_v1_recommendations__recommendation_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recommendation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecommendationAnswer"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationAnswered"];
                 };
             };
             /** @description Client Error */
