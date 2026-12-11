@@ -226,6 +226,8 @@ label.inline {
   flex-direction: row;
   align-items: center;
   gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 input,
@@ -256,6 +258,9 @@ input[type='checkbox'] {
 }
 
 input[type='file'] {
+  /* A file input is as wide as its button and file name; on a narrow screen it shrinks. */
+  min-width: 0;
+  max-width: 100%;
   color: var(--text-2);
 }
 
