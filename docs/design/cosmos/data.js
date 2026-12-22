@@ -1,0 +1,188 @@
+// Every person, quote and event here is invented.
+// Rune: [type, name, mentions, status, quote]. Status: s stated, o observed by the therapist, g a guess.
+const AREAS = {
+  self: { name: 'Self', c: [183, 148, 255], c2: [255, 122, 200], light: .9, at: null,
+    say: 'How you see yourself, and what you do when it gets hard. Much of the rest of the sky leads back here.' },
+  love: { name: 'Love', c: [255, 122, 168], c2: [255, 170, 120], light: .65, at: 0,
+    say: 'Mostly about Sam, with an older cluster still glowing behind.' },
+  family: { name: 'Family', c: [255, 196, 107], c2: [255, 120, 90], light: .75, at: 1,
+    say: 'Warm in one corner, careful in another.' },
+  friends: { name: 'Friendships', c: [95, 224, 200], c2: [90, 150, 230], light: .2, at: 2,
+    say: 'Mostly dark. You have hardly talked about this part of your life yet.' },
+  work: { name: 'Work', c: [111, 168, 255], c2: [150, 110, 255], light: 1, at: 3,
+    say: 'The brightest part of your sky. Most of the light comes from one constellation.' },
+  body: { name: 'Body and health', c: [255, 138, 100], c2: [240, 90, 150], light: .5, at: 4,
+    say: 'Sleep on one side, running on the other.' },
+};
+
+const CONS = [
+  { area: 'work', name: 'The approval loop', guess: true, early: true,
+    say: 'Before you are judged, you prepare too much. When it goes well, the relief is short.',
+    runes: [
+      ['belief', 'I have to earn my place', 9, 's', 'It feels like I have to earn my place there again every single week.'],
+      ['feeling', 'Dread before reviews', 7, 's', 'The night before a review I already feel it in my stomach.'],
+      ['event', 'The March review', 4, 's', 'She said it was good, and I still went home and reread every note.'],
+      ['person', 'Marta, my manager', 6, 's', 'Marta is fair. I just never know what she is thinking.'],
+      ['behaviour', 'Overpreparing', 6, 'o', 'You had forty slides for a ten-minute conversation.'],
+      ['need', "To hear that it's fine", 3, 'g', 'I only relaxed when she smiled.'],
+    ],
+    links: [[0, 1, 'led'], [1, 4, 'led'], [2, 3, 'involves'], [1, 2, 'in'], [4, 5, 'serves'], [0, 3, 'about']] },
+  { area: 'work', name: 'The move to lead', early: true,
+    say: 'A new role you wanted, and are still growing into.',
+    runes: [
+      ['role', 'Team lead', 6, 's', 'I still look behind me when someone says "ask the lead".'],
+      ['goal', 'Run a calm team', 5, 's', 'I want it to be the calmest team in the building.'],
+      ['situation', 'Two people short', 4, 's', 'We have been two people short since spring.'],
+      ['feeling', 'Pride', 3, 's', 'I was proud. I did not tell anyone, but I was.'],
+      ['event', 'The offer in June', 2, 's', 'They offered it to me on a Friday, in the corridor.'],
+      ['trait', 'Steady in a crisis', 3, 'o', 'You get calmer when other people panic.'],
+      ['person', 'Ana', 1, 's', 'First one-to-one with Ana today.', 'new'],
+      ['event', 'First one-to-one', 1, 's', 'I was nervous the whole morning, and then she said it helped.', 'new'],
+    ],
+    links: [[4, 0, 'led'], [0, 1, 'about'], [2, 1, 'blocks'], [5, 1, 'helps'], [4, 3, 'led'], [7, 6, 'involves'], [7, 3, 'led'], [7, 0, 'part']] },
+  { area: 'work', name: 'Making things',
+    say: 'The part of work that never feels like work.',
+    runes: [
+      ['value', 'Craft', 5, 's', 'I would rather make one thing properly.'],
+      ['behaviour', 'Late-night tinkering', 4, 's', 'I looked up and it was two in the morning.'],
+      ['feeling', 'Absorbed', 4, 's', 'It is the only time my head is quiet.'],
+      ['goal', 'Finish the synth', 2, 's', 'I want to finish the synth before summer.'],
+      ['person', 'Theo', 2, 's', 'Theo gets it. We can solder for hours and not talk.'],
+    ],
+    links: [[1, 2, 'led'], [1, 0, 'serves'], [1, 3, 'helps'], [4, 3, 'helps']] },
+  { area: 'self', name: 'Going quiet', guess: true, early: true,
+    say: 'When something is too much you withdraw. It helps for an evening, and costs something later.',
+    runes: [
+      ['behaviour', 'Going quiet', 8, 's', 'I just go quiet. I do not decide to, it happens.'],
+      ['belief', 'My needs are a burden', 6, 's', 'If I ask for something, I am one more thing on their list.'],
+      ['feeling', 'Relief', 5, 's', 'When the door closes, there is this huge relief.'],
+      ['feeling', 'Shame', 4, 's', 'And then I am ashamed that I left.'],
+      ['sensation', 'Tight chest', 5, 's', 'My chest goes tight, like a strap.'],
+      ['need', 'Time alone', 4, 's', 'I need an evening where nobody wants anything.'],
+    ],
+    links: [[4, 0, 'led'], [0, 2, 'led'], [2, 3, 'led'], [1, 0, 'led'], [0, 5, 'serves']] },
+  { area: 'self', name: 'What I stand on',
+    say: 'What holds when other things move.',
+    runes: [
+      ['value', 'Honesty', 5, 's', 'I would rather hear it straight.'],
+      ['value', 'Curiosity', 4, 's', 'I have never been bored, not really.'],
+      ['belief', 'I can start again', 5, 's', 'I have started from nothing before. I could do it again.'],
+      ['event', 'Moving to Lisbon', 4, 's', 'Two suitcases, and I did not know one person.'],
+      ['trait', 'Stubborn', 3, 's', 'My whole family would tell you I am stubborn.'],
+    ],
+    links: [[2, 3, 'from'], [4, 2, 'helps'], [1, 3, 'led'], [0, 4, 'about']] },
+  { area: 'self', name: 'The inner critic', guess: true,
+    say: 'A voice that moves the finish line.',
+    runes: [
+      ['belief', "Good isn't enough", 5, 's', 'Good is where other people get to stop.'],
+      ['trait', 'Perfectionist', 4, 'o', 'You called that a disaster. It was one typo.'],
+      ['feeling', 'Envy', 2, 's', 'I was envious, and I hated it.'],
+      ['behaviour', 'Rewriting messages', 3, 's', 'I rewrote that message six times.'],
+    ],
+    links: [[0, 3, 'led'], [1, 3, 'led'], [0, 2, 'led']] },
+  { area: 'family', name: "Dad's silences", early: true,
+    say: 'What you learned from a quiet house.',
+    runes: [
+      ['person', 'Dad', 7, 's', 'With Dad you had to listen to the footsteps.'],
+      ['event', "The summer he didn't speak", 5, 's', 'I was nine. He did not speak to us for most of that summer.'],
+      ['feeling', 'On eggshells', 4, 's', 'Everyone was walking on eggshells.'],
+      ['belief', 'Anger is dangerous', 4, 'o', 'It sounds as if anger was the worst thing that could happen.'],
+      ['behaviour', 'Reading the room', 6, 's', 'I can tell you the mood of a room before I sit down.'],
+    ],
+    links: [[1, 0, 'involves'], [1, 2, 'led'], [2, 4, 'led'], [3, 1, 'from']] },
+  { area: 'family', name: 'The Sunday table',
+    say: 'Where family is easy.',
+    runes: [
+      ['group', 'The Sunday table', 5, 's', 'There is always one chair too few and nobody minds.'],
+      ['person', 'Nana', 5, 's', 'Nana never asked how I was. She just put a plate down.'],
+      ['value', 'Hospitality', 3, 's', 'Whoever comes, eats. That was the rule.'],
+      ['feeling', 'Belonging', 4, 's', 'I do not have to be anything there.'],
+      ['event', "Nana's eightieth", 2, 's', 'Forty people in that tiny flat.'],
+    ],
+    links: [[1, 0, 'member'], [2, 1, 'from'], [0, 3, 'led'], [4, 1, 'involves']] },
+  { area: 'family', name: 'Being the older one',
+    say: 'A job nobody gave you.',
+    runes: [
+      ['role', 'The older one', 4, 's', 'I was the older one, so I handled it.'],
+      ['person', 'Clara, my sister', 4, 's', 'Clara calls me first. Always.'],
+      ['situation', "Mum's move", 3, 's', 'Mum has to be out by January.'],
+      ['feeling', 'Responsible', 4, 's', 'If it goes wrong, it is on me.'],
+    ],
+    links: [[0, 3, 'led'], [2, 3, 'led'], [1, 0, 'about']] },
+  { area: 'love', name: 'Learning to stay', early: true,
+    say: 'Trying to stay in the room when it is hard.',
+    runes: [
+      ['person', 'Sam', 9, 's', 'Sam waits. I am not used to someone waiting.'],
+      ['feeling', 'Tenderness', 5, 's', 'I looked over and just felt this tenderness.'],
+      ['goal', 'Say it the same day', 5, 's', 'I want to say it the same day, not three days later.'],
+      ['event', 'The fight in October', 4, 's', 'We fought about the dishes. It was not about the dishes.'],
+      ['behaviour', 'Asking for an hour', 3, 's', 'I said: give me an hour, I am coming back. And I came back.'],
+    ],
+    links: [[1, 0, 'about'], [3, 0, 'involves'], [4, 2, 'helps'], [2, 0, 'about']] },
+  { area: 'love', name: 'After Jonah',
+    say: 'Older light. It still reaches you.',
+    runes: [
+      ['person', 'Jonah', 4, 's', 'I have not thought about Jonah in months, and then that song.'],
+      ['event', 'The breakup', 4, 's', 'He said it in the car, with the engine on.'],
+      ['belief', "I'm too much", 5, 's', 'He said I was too much. I believed him.'],
+      ['feeling', 'Grief', 3, 's', 'It was grief, really. I did not call it that.'],
+    ],
+    links: [[1, 0, 'involves'], [2, 1, 'from'], [1, 3, 'led']] },
+  { area: 'body', name: 'Sunday nights',
+    say: 'Sleep goes first when the week ahead is heavy.',
+    runes: [
+      ['situation', 'Bad sleep', 6, 's', 'I am awake at four and doing arithmetic about how tired I will be.'],
+      ['sensation', 'Clenched jaw', 3, 's', 'I wake up with my jaw locked.'],
+      ['behaviour', 'Phone in bed', 3, 's', 'I tell myself five minutes.'],
+      ['feeling', 'Sunday dread', 5, 's', 'By four on Sunday the weekend is over.'],
+    ],
+    links: [[3, 2, 'led'], [3, 1, 'led'], [2, 0, 'blocks']] },
+  { area: 'body', name: 'Running again',
+    say: 'Something that is getting easier.',
+    runes: [
+      ['goal', 'Run ten kilometres', 3, 's', 'Ten by autumn. Slowly.'],
+      ['behaviour', 'Morning runs', 5, 's', 'If I run, the day has a floor.'],
+      ['feeling', 'Lightness', 3, 's', 'I came back and I was light.'],
+      ['event', 'First five k', 2, 's', 'I ran five without stopping and I laughed out loud.'],
+    ],
+    links: [[1, 2, 'led'], [1, 0, 'helps'], [3, 2, 'led']] },
+  { area: 'friends', name: 'The old four', early: true,
+    say: 'Three people you mention with your guard down.',
+    runes: [
+      ['group', 'The old four', 2, 's', 'The four of us had a whole language.'],
+      ['person', 'Rui', 2, 's', 'I should call Rui.'],
+      ['feeling', 'Missing them', 2, 's', 'I miss them more than I say.'],
+    ],
+    links: [[1, 0, 'member'], [2, 0, 'about']] },
+];
+
+// Links that cross the sky: [from, to, relationship, guess]
+const CROSS = [
+  ['I have to earn my place', "The summer he didn't speak", 'from', 1],
+  ['Dread before reviews', 'Tight chest', 'led'],
+  ['Dread before reviews', 'Bad sleep', 'led'],
+  ['Morning runs', 'Dread before reviews', 'helps'],
+  ['Reading the room', 'Run a calm team', 'helps', 1],
+  ['Going quiet', 'Say it the same day', 'blocks'],
+  ['My needs are a burden', 'The breakup', 'from', 1],
+  ['Going quiet', 'Dad', 'from', 1],
+  ["Good isn't enough", 'Overpreparing', 'led', 1],
+];
+
+const REL = {
+  led: ['led to', 'brought on by'], in: ['showed up in', 'held'], from: ['came from', 'gave rise to'],
+  about: ['is about', 'the subject of'], involves: ['involved', 'was part of'], part: ['part of', 'includes'],
+  member: ['belongs to', 'includes'], serves: ['meets', 'met by'], helps: ['helps', 'helped by'], blocks: ['gets in the way of', 'held back by'],
+};
+
+const ROUTES = [
+  { id: 'r0', kind: 'A pattern', name: 'Dread, then quiet, then relief', steps: ['Dread before reviews', 'Tight chest', 'Going quiet', 'Relief'],
+    say: 'This order came up in three separate weeks. It starts in Work and ends in Self.' },
+  { id: 'r1', kind: 'A tension', name: 'Going quiet, or saying it', steps: ['Going quiet', 'Say it the same day'], clash: true,
+    say: 'One protects you, and the other is what you say you want with Sam.' },
+];
+
+const TYPES = { person: 'Person', group: 'Group', situation: 'Situation', event: 'Event', feeling: 'Feeling', sensation: 'Sensation', belief: 'Belief', behaviour: 'Behaviour', need: 'Need', value: 'Value', goal: 'Goal', trait: 'Trait', role: 'Role' };
+
+const QUIET = ['A long walk', 'A phone call', 'Dinner out', 'A bad night', 'The train home', 'A birthday', "A doctor's visit", 'A day off', 'A hard email', 'A good laugh', 'A missed call', 'Rain all day', 'A slow morning', 'An old photo', 'A late reply', 'A small win'];
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
