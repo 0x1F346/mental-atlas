@@ -37,14 +37,14 @@ const svg = (type, c, size = 26) => `<svg viewBox="-12 -12 24 24" width="${size}
 
 /* ---------- The world. Positions are worked out once and never move. ---------- */
 const canvas = $('#sky'), g = canvas.getContext('2d');
-let w, h, ox, oy, V, phone;
+let w, h, ox, oy, V, phone, sharp = 2;
 const R = 330;
 function size() {
-  const r = Math.min(devicePixelRatio || 1, 2);
+  const r = Math.min(devicePixelRatio || 1, sharp);
   w = innerWidth; h = innerHeight; canvas.width = w * r; canvas.height = h * r; g.setTransform(r, 0, 0, r, 0, 0);
   phone = w <= 760;
-  if (phone) { ox = w / 2; oy = 96 + (h * .58 - 96) / 2; V = Math.min(w, h * .58 - 96); }
-  else { ox = (w + 356) / 2; oy = 66 + (h - 156) / 2; V = Math.min(w - 380, h - 130); }
+  if (phone) { ox = w / 2; oy = 96 + (h * .58 - 96) / 2; V = Math.max(60, Math.min(w, h * .58 - 96)); }
+  else { ox = (w + 356) / 2; oy = 66 + (h - 156) / 2; V = Math.max(60, Math.min(w - 380, h - 130)); }
 }
 size();
 const tall = h > w * 1.1;
@@ -124,7 +124,7 @@ const shownC = (c) => fill > 0 || c.early;
 const shown = (r) => !r.hidden && (r.dust ? r.lv <= fill : shownC(r.c));
 const zoomOf = () => {
   const xs = Object.values(AREAS), bx = Math.max(...xs.map((a) => Math.abs(a.x))) + 270, y0 = Math.min(...xs.map((a) => a.y)) - 270, y1 = Math.max(...xs.map((a) => a.y)) + (phone ? 400 : 290), by = (y1 - y0) / 2;
-  const U = Math.min((phone ? w : w - 370) / (bx * 2), (phone ? V : h - 150) / (by * 2)), G = V / 690, C = V / 215;
+  const U = Math.min((phone ? w : w - 370) / (bx * 2), (phone ? V : Math.max(60, h - 150)) / (by * 2)), G = V / 690, C = V / 215;
   return { U, G, C, y: (y0 + y1) / 2 };
 };
 let Z = zoomOf(); cam.s = Z.U; cam.y = Z.y;
@@ -303,12 +303,17 @@ function draw(now) {
   }
   g.globalAlpha = 1;
 }
-let last = 0;
+let last = 0, slow = 0;
 function frame(now) {
-  const dt = Math.min(now - last, 50); last = now;
+  requestAnimationFrame(frame);
+  if (innerWidth < 40 || innerHeight < 40) return;
+  const gap = now - last, dt = clamp(gap, 0, 50); last = now;
+  if (gap < 400) slow = slow * .95 + gap * .05;
+  if (slow > 38 && sharp > 1) { sharp = 1; slow = 0; size(); }
+  if (![cam.x, cam.y, cam.s].every(Number.isFinite) || cam.s <= 0) { flight = null; Object.assign(cam, { x: 0, y: Z.y, s: Z.U }); }
   if (flight) { flight.t = Math.min(1, flight.t + dt / flight.d); const p = flight.f(ease(flight.t)); cam.x = p.x; cam.y = p.y; cam.s = V / p.w; if (flight.t >= 1) flight = null; }
   const goal = document.body.classList.contains('tool') ? .22 : 1; dim += (goal - dim) * (still ? 1 : .06);
-  sense(); draw(now); requestAnimationFrame(frame);
+  sense(); draw(now);
 }
 
 /* ---------- Pointer ---------- */
@@ -378,7 +383,8 @@ const TOOLS = {
     : ['Review', `<p>Nothing is waiting. ${placed ? 'The sample entry is already in your sky, in The move to lead.' : 'Keep the sample entry in the journal first, then come back here.'}</p>`, ['', 'Close']],
   plan: () => ['Bad-day plan', '<p class="paper">Your own words for a hard day, and the people to call.</p><p class="sub">In the app this opens from anywhere, over a sky that is almost dark. It is a placeholder here.</p>', ['', 'Close']],
 };
-function tool(k) { const [t, body, [act, label]] = TOOLS[k](); dlg.innerHTML = `<form method="dialog"><h1 id="dt">${t}</h1>${body}<div class="acts">${act ? '<button class="pill">Not now</button>' : ''}<button class="pill go" value="${act}">${label}</button></div></form>`; document.body.classList.add('tool'); if (!dlg.open) { dlg.returnValue = ''; dlg.showModal(); } }
+function tool(k) { const [t, body, [act, label]] = TOOLS[k](); dlg.innerHTML = `<div class="tool-body"><h1 id="dt">${t}</h1>${body}<div class="acts">${act ? '<button type="button" class="pill" data-close="">Not now</button>' : ''}<button type="button" class="pill go" data-close="${act}">${label}</button></div></div>`; document.body.classList.add('tool'); if (!dlg.open) { dlg.returnValue = ''; dlg.showModal(); } }
+dlg.addEventListener('click', (e) => { if (e.target === dlg) { const b = dlg.getBoundingClientRect(); if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) dlg.close(''); } });
 dlg.addEventListener('close', () => {
   document.body.classList.remove('tool'); const v = dlg.returnValue; dlg.returnValue = '';
   if (v === 'save') { waiting = true; $('#rev').classList.add('new'); $('#rev').focus(); }
@@ -391,6 +397,7 @@ dlg.addEventListener('close', () => {
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return; const d = b.dataset;
   if (d.go) { const inside = b.closest('#here'); go(d.go); $('#hits').innerHTML = ''; if (inside) $('#here').focus({ preventScroll: true }); }
+  else if (d.close !== undefined) dlg.close(d.close);
   else if (d.tool) tool(d.tool);
   else if (d.z) zoomAt(+d.z);
   else if (d.fill) { fill = +d.fill; panel(); $(`[data-fill="${fill}"]`).focus(); }
@@ -403,7 +410,7 @@ $('#q').addEventListener('input', (e) => {
 });
 $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = $('#hits button'); if (b) { b.click(); e.target.value = ''; e.target.blur(); } } });
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.open) { if ($('#hits').innerHTML) { $('#hits').innerHTML = ''; $('#q').value = ''; } else up(); } });
-addEventListener('resize', () => { const k = cam.s / Z.G, u = cam.s <= Z.U * 1.02; size(); Z = zoomOf(); cam.s = u ? Z.U : Z.G * k; });
+addEventListener('resize', () => { if (innerWidth < 40 || innerHeight < 40) return; const k = cam.s / Z.G, u = cam.s <= Z.U * 1.02; size(); Z = zoomOf(); cam.s = u ? Z.U : Z.G * k; });
 
 window.atlas = { go, cam, RUNES, CONS, BY };
 panel();
