@@ -5,13 +5,19 @@ import { Icon, typeIcon } from '../icons'
 import { TYPE_LABELS } from './appearance'
 import { gather } from './constellations'
 import Legend from './Legend'
-import type { DerivedKind, Landmark, MapDocument, Place } from './types'
+import { CHAPTER_NAMES } from './chapters'
+import type { Chapter, DerivedKind, Landmark, MapDocument, Place } from './types'
 
 interface Props {
   map: MapDocument
   /** Runes that are not shown now, so that the lists say what the sky does. */
   hiddenIds: ReadonlySet<string>
   place: Place
+  /** The chapter that is open; null for the whole life. */
+  chapter?: Chapter | null
+  /** How many runes have no time yet. */
+  undated?: number
+  onArrange?: () => void
   hideThemes: boolean
   hidePatterns: boolean
   hideMarkers: boolean
@@ -66,7 +72,7 @@ function RuneRow({ mark, onSelect }: { mark: Landmark; onSelect: (id: string) =>
  * rather than looking, and is how the sky is reached without a pointer.
  */
 export default function Here(props: Props) {
-  const { map, hiddenIds, place, hideThemes, onGo, onSelectNode, onSelectDerived } = props
+  const { map, hiddenIds, place, chapter = null, undated = 0, onArrange, hideThemes, onGo, onSelectNode, onSelectDerived } = props
   const { constellations } = gather(map)
   const shown = map.landmarks.filter((mark) => !hiddenIds.has(mark.id))
   const byId = new Map(shown.map((mark) => [mark.id, mark]))
@@ -88,6 +94,19 @@ export default function Here(props: Props) {
       .filter((marker) => marker.node_ids.every((id) => byId.has(id)) && marker.node_ids.some((id) => within.has(id)))
       .map((marker) => ({ kind: marker.kind, id: marker.id, name: marker.name, guess: marker.is_hypothesis })),
   ]
+
+  const when = chapter ? `, ${CHAPTER_NAMES[chapter].toLowerCase()}` : ''
+  // Said where the rune would be missed: in a chapter that does not show it, or shows it quietly.
+  const waiting = chapter !== null && undated > 0 && (
+    <p className="here-undated">
+      {chapter === 'adulthood'
+        ? `The quieter ones have no time yet. `
+        : `${count(undated, 'rune has', 'runes have')} no time yet and may belong here. `}
+      <button type="button" className="linklike" onClick={onArrange}>
+        Say when {undated === 1 ? 'it was' : 'they were'}
+      </button>
+    </p>
+  )
 
   const worth = derived.length > 0 && (
     <section aria-label="Worth a look" className="here-section">
@@ -144,10 +163,13 @@ export default function Here(props: Props) {
           <h2 style={{ color: areaCss(area.key) }}>{area.name}</h2>
           <p className="muted">
             {runes.length === 0
-              ? 'Nothing is known here yet.'
-              : `${count(runes.length, 'rune', 'runes')} in ${count(here.length, 'constellation', 'constellations')}`}
+              ? chapter
+                ? `Nothing here from ${CHAPTER_NAMES[chapter].toLowerCase()} yet.`
+                : 'Nothing is known here yet.'
+              : `${count(runes.length, 'rune', 'runes')} in ${count(here.length, 'constellation', 'constellations')}${when}`}
           </p>
         </header>
+        {waiting}
         {here.length > 0 && (
           <ul className="here-list" aria-label="Constellations here">
             {here.map((one) => (
@@ -184,11 +206,12 @@ export default function Here(props: Props) {
   return (
     <div className="here">
       <header className="here-head">
-        <h2>Your sky</h2>
+        <h2>{chapter ? CHAPTER_NAMES[chapter] : 'Your sky'}</h2>
         <p className="muted">
           {count(runes.length, 'rune', 'runes')} in {count(here.length, 'constellation', 'constellations')}
         </p>
       </header>
+      {waiting}
       <ul className="here-list" aria-label="Parts of your life">
         {map.regions.map((region) => {
           const many = runes.filter((mark) => mark.life_area === region.key).length

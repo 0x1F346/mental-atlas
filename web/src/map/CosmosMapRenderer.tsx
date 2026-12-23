@@ -224,7 +224,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
             data-light={light > 0 ? 'lit' : 'dark'}
             data-here={place.level !== 'universe' && place.area === area.key ? '' : undefined}
             style={{ '--c': areaCss(area.key), '--light': light } as CSSProperties}
-            aria-label={`${area.name}${light > 0 ? '' : ', nothing known yet'}`}
+            aria-label={`${area.name}${light > 0 ? '' : props.light ? ', nothing from this time yet' : ', nothing known yet'}`}
             onClick={() => {
               if (selectedNodeId || selectedDerivedId) onSelectNode(null)
               view.go({ level: 'area', area: area.key })

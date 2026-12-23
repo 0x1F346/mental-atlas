@@ -4,6 +4,9 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, unwrap, type Source } from '../api/client'
 import { areaCss } from '../cosmos/areas'
 import { Icon } from '../icons'
+import ChapterCard from './ChapterCard'
+import { CHAPTER_NAMES, CHAPTERS, chapterFrom, chaptersOf, leadsTo, nearest, shownIn, viewChapter, withoutTime } from './chapters'
+import ChapterSlider from './ChapterSlider'
 import ConnectionPanel from './ConnectionPanel'
 import { gather } from './constellations'
 import CosmosMapRenderer from './CosmosMapRenderer'
@@ -16,6 +19,7 @@ import { lensOf, type Framework } from './lens'
 import MapSearch, { type SearchHit } from './MapSearch'
 import { type ConnectionGroup, typesIn } from './relationships'
 import type {
+  Chapter,
   Connections,
   DerivedKind,
   Evidence,
@@ -40,7 +44,7 @@ export default function MapPage() {
   const [failed, setFailed] = useState(false)
   const [filters, setFilters] = useState<Filters>(noFilters)
   // `?node=<id>` opens the map on that concept's evidence, as a chip under a reply does.
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const [nodeId, setNodeId] = useState<string | null>(params.get('node'))
   // `&edge=<id>` opens one of that concept's relationships instead, as a tension card does.
   const [edgeId, setEdgeId] = useState<string | null>(params.get('node') ? params.get('edge') : null)
@@ -48,6 +52,10 @@ export default function MapPage() {
   const [derived, setDerived] = useState<{ kind: DerivedKind; id: string } | null>(null)
   const [node, setNode] = useState<NodeDetail | null>(null)
   const [evidence, setEvidence] = useState<Evidence | null>(null)
+  // `?chapter=childhood` is the slider: only what was lived in that chapter is shown (D-121).
+  const chapter = chapterFrom(params.get('chapter'))
+  // The card that says when things were, in place of the evidence panel.
+  const [arranging, setArranging] = useState(false)
   // A second concept, chosen to see what connects it to the selected one.
   const [compareId, setCompareId] = useState<string | null>(null)
   const [connections, setConnections] = useState<Connections | null>(null)
@@ -170,7 +178,8 @@ export default function MapPage() {
     }
   }, [nodeId, compareId, version])
 
-  const hidden = useMemo(() => (map ? hiddenLandmarks(map.landmarks, filters) : new Set<string>()), [map, filters])
+  const filtered = useMemo(() => (map ? hiddenLandmarks(map.landmarks, filters) : new Set<string>()), [map, filters])
+  const view = useMemo(() => (map && chapter ? viewChapter(map, chapter) : null), [map, chapter])
   const homes = useMemo(() => new Map(map?.landmarks.map((mark) => [mark.id, areaCss(mark.life_area)])), [map])
   const colourOf = (id: string) => homes.get(id)
   const hiddenTypes = useMemo(() => typesIn(hiddenGroups), [hiddenGroups])
@@ -194,6 +203,13 @@ export default function MapPage() {
           : null),
     [derivedIds, comparing, connections, found, nodeId],
   )
+  const hidden = useMemo(() => {
+    if (!view) return filtered
+    // What connects two concepts is shown whole, whichever chapters it runs through, and
+    // what is chosen stays in sight while its card is open.
+    const between = comparing ? highlightIds : null
+    return new Set([...filtered, ...[...view.hidden].filter((id) => id !== nodeId && !between?.has(id))])
+  }, [view, filtered, comparing, highlightIds, nodeId])
   const lines: RelationshipLine[] = useMemo(
     () =>
       comparing && connections
@@ -209,16 +225,62 @@ export default function MapPage() {
         : node && node.id === nodeId
         ? node.relationships
             .filter((relationship) => !hiddenTypes.has(relationship.type))
-            .map((relationship) => ({
-            edgeId: relationship.edge_id,
-            type: relationship.type,
-            otherId: relationship.other.id,
-            isHypothesis: relationship.is_hypothesis,
-            direction: relationship.direction,
-            }))
+            .flatMap((relationship): RelationshipLine[] => {
+              const line = {
+                edgeId: relationship.edge_id,
+                type: relationship.type,
+                otherId: relationship.other.id,
+                isHypothesis: relationship.is_hypothesis,
+                direction: relationship.direction,
+              }
+              if (!chapter) return [line]
+              const shown = chaptersOf(node, relationship)
+              if (shown.includes(chapter)) return [line]
+              // A line no chapter shows whole points to where its other end is. One that
+              // another chapter shows is left to that chapter, or this would be the whole life.
+              return shown.length === 0 ? [{ ...line, awayIn: CHAPTER_NAMES[leadsTo(relationship, chapter)] }] : []
+            })
         : [],
-    [node, nodeId, hiddenTypes, comparing, connections],
+    [node, nodeId, hiddenTypes, comparing, connections, chapter],
   )
+
+  /**
+   * Move the slider. What is open stays open where it is part of the new chapter too, or
+   * where it is about to be (`keep`).
+   */
+  function slide(to: Chapter | null, keep = false) {
+    if (to === chapter) return
+    setParams(
+      (before) => {
+        const next = new URLSearchParams(before)
+        if (to) next.set('chapter', to)
+        else next.delete('chapter')
+        // These opened the page. What is open now is no longer theirs to say.
+        next.delete('node')
+        next.delete('edge')
+        return next
+      },
+      { replace: true },
+    )
+    if (!to || !map || comparing || keep) return
+    const gone = viewChapter(map, to).hidden
+    if (nodeId && gone.has(nodeId)) selectNode(null)
+    if (derivedIds && [...derivedIds].some((id) => gone.has(id))) setDerived(null)
+  }
+
+  /** Slide to where a concept can be seen, when that is not here. */
+  function follow(id: string) {
+    const mark = map?.landmarks.find((one) => one.id === id)
+    if (!chapter || !mark) return
+    const chapters = shownIn(mark)
+    if (!chapters.includes(chapter)) slide(nearest(chapters, chapter))
+  }
+
+  function arrange(open: boolean) {
+    selectNode(null)
+    setArranging(open)
+    if (open) setFolded(false)
+  }
 
   function go(to: Place) {
     selectNode(null)
@@ -233,8 +295,10 @@ export default function MapPage() {
       setPicking(false)
       return
     }
+    if (id) follow(id)
     setNodeId(id)
     if (id) setFolded(false)
+    setArranging(false)
     setEdgeId(null)
     setCompareId(null)
     setPicking(false)
@@ -273,10 +337,15 @@ export default function MapPage() {
 
   const concepts = map.landmarks.filter((mark) => !mark.is_self).length
   const lens = lensOf(frameworks.find((framework) => framework.key === lensKey))
-  const card = comparing || derived !== null || (evidence !== null && nodeId !== null)
+  const card = arranging || comparing || derived !== null || (evidence !== null && nodeId !== null)
+  const undated = withoutTime(map).length
   const area = place.level === 'universe' ? null : map.regions.find((region) => region.key === place.area)
   const constellation =
-    place.level === 'constellation' ? gather(map).constellations.find((one) => one.id === place.id) : undefined
+    place.level === 'constellation'
+      ? gather(map).constellations.find(
+          (one) => one.id === place.id && one.memberIds.filter((id) => !hidden.has(id)).length > 1,
+        )
+      : undefined
 
   return (
     <main className="map-page" ref={body}>
@@ -344,6 +413,14 @@ export default function MapPage() {
               total={concepts}
             />
           )}
+          {arranging && (
+            <ChapterCard
+              map={map}
+              onChanged={() => setVersion((v) => v + 1)}
+              onSelectNode={(id) => selectNode(id)}
+              onClose={() => setArranging(false)}
+            />
+          )}
           {comparing && connections && (
             <ConnectionPanel
               connections={connections}
@@ -374,6 +451,13 @@ export default function MapPage() {
               onCompare={() => setPicking(true)}
               lens={lens}
               colourOf={colourOf}
+              chapter={chapter}
+              onSlide={(to) => slide(to)}
+              onPlaced={(chapters) => {
+                // It is followed to where it was put, so that it is not lost from sight.
+                if (chapter && chapters.length > 0 && !chapters.includes(chapter)) slide(nearest(chapters, chapter), true)
+                applied(false)
+              }}
             />
           )}
           {!card && (
@@ -382,6 +466,9 @@ export default function MapPage() {
                 map={map}
                 hiddenIds={hidden}
                 place={place}
+                chapter={chapter}
+                undated={undated}
+                onArrange={() => arrange(true)}
                 hideThemes={!inferred.themes}
                 hidePatterns={!inferred.patterns}
                 hideMarkers={!inferred.markers}
@@ -400,8 +487,21 @@ export default function MapPage() {
         </div>
       </div>
 
+      <ChapterSlider
+        map={map}
+        chapter={chapter}
+        onSlide={(to) => slide(to)}
+        arranging={arranging}
+        onArrange={() => arrange(!arranging)}
+      />
+
       <Renderer
         document={map}
+        links={view?.links}
+        faintIds={view?.faint}
+        light={view?.light}
+        era={chapter ? CHAPTERS.indexOf(chapter) : 1}
+        onOpenAway={(id) => selectNode(id)}
         hiddenIds={hidden}
         selectedNodeId={nodeId}
         compareNodeId={compareId}

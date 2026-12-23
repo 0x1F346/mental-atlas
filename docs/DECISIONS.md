@@ -1967,3 +1967,21 @@ more were not reached.
 - Alternatives considered: A 3D library (not needed: the depth is a parallax, and one shader draws the gas). Keeping colour for the kind (rejected: thirteen kinds are too many colours to tell apart, six areas are not). Redesigning pages at the same time (left: the owner does that one page at a time next).
 - Known limits: A machine with no graphics card draws the gas more coarsely. Speed on a real phone and with more than a few hundred runes is not measured.
 - Approved by owner: the direction and the prototype, yes. The way it is built here, not yet.
+
+## D-121 (2026-12-23) Chapters: the atlas seen through childhood, adolescence and adulthood
+
+- Context: The owner asked for a slider at the top of the atlas between "Childhood", "Adolescence" and "Adulthood", so that items belong to chapters and the sky is less crowded. Something can be in several (a mother, a value) with different things around it in each, and can still relate to runes of another chapter. They asked for a proposal they can test.
+- Decision:
+  - **A chapter is a way of looking, not a place things are kept.** Nothing is copied or split: Mum is one rune with one history, in every chapter she was part of, and what surrounds her changes with the slider.
+  - **What places a rune**, in order: the owner's own choice; what was said about time (dates against the year of birth, ages, and plain words such as "in high school"); nothing. What has no time is never guessed and says so. The day something was said is never taken for the day it happened.
+  - **What has no time yet** shows in Adulthood, set apart and quieter, so that it is not lost. It is not counted there. A card on the slider lists all of it, to be placed in one go.
+  - **The slider** has "Whole life", on which the atlas opens, and the three chapters. It is in the address, so a chapter can be linked and the back button is not filled by sliding.
+  - **Relationships** show in a chapter where both ends are. When one crosses to another chapter, a sign at the rune names what is there and leads to it. The evidence panel lists what other chapters hold, and reads the quotes about the open chapter first.
+  - **A life area is as bright as what is known of it in that chapter**, so a gap shows as a dark place and not as an empty screen.
+  - **Settings**: the year of birth, and the ages adolescence and adulthood begin (13 and 18 until changed). Without a year of birth only ages and words place things.
+  - **Where it lives**: `nodes.chapters` holds only the owner's choice (migration 0050), logged like every edit. Everything else is worked out when the map is read. The three chapters are in code, not in the vocabulary, which is unchanged.
+  - `make demo` opens the app over an invented life with things in all three chapters, on its own database.
+- Reason: The owner's example, one person with different events in different chapters, only works if the chapter comes from the evidence and not from the rune.
+- Alternatives considered: One chapter per rune (rejected: a mother has three). A copy of a rune per chapter (rejected: three Mums to keep in step, and evidence split between them). Asking a model to place what has no time (not built: it would be a guess shown as a fact; it could be offered as a hypothesis later). Hiding what has no time (rejected: it would look deleted).
+- Known limits: A year of birth without a day can be one year out at the edges. A phrase about somebody else ("when Dad was seven") can place a rune wrongly until the owner corrects it. A relationship's own chapters cannot be set by hand. Themes and patterns are not worked out per chapter: one shows where its runes do.
+- Approved by owner: the idea, yes. The way it works here, not yet: it is for the owner to test.

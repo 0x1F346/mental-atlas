@@ -6,7 +6,7 @@ const POLL_MS = 400
 const POLL_LIMIT = 75
 
 /** The owner's change is checked by the API, then applied by the worker: wait for it. */
-async function finished(job: Job): Promise<Job> {
+export async function finished(job: Job): Promise<Job> {
   let current = job
   for (let i = 0; i < POLL_LIMIT && (current.status === 'queued' || current.status === 'running'); i++) {
     await new Promise((resolve) => setTimeout(resolve, POLL_MS))
