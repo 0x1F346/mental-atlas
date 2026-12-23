@@ -21,6 +21,9 @@ import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
+import JourneyPage from './journeys/JourneyPage'
+import JourneysPage from './journeys/JourneysPage'
+import SessionScreen from './journeys/SessionScreen'
 import PracticesPage from './practices/PracticesPage'
 import SignalsPage from './signals/SignalsPage'
 import LoginPage from './sources/LoginPage'
@@ -52,7 +55,13 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
       { to: '/atlas/timeline', label: 'Timeline' },
     ],
   },
-  { name: 'Act', links: [{ to: '/practices', label: 'Practices' }] },
+  {
+    name: 'Act',
+    links: [
+      { to: '/practices', label: 'Practices' },
+      { to: '/journeys', label: 'Journeys' },
+    ],
+  },
 ]
 
 /** Alt+L opens the conversation with Ljós from anywhere, the keyboard way to the corner link. */
@@ -70,12 +79,16 @@ function useLjosShortcut() {
   }, [navigate])
 }
 
+const IN_SESSION = /^\/journeys\/[^/]+\/session\/?$/
+
 function Shell() {
   const { me, loading, signOut } = useAuth()
   const { pathname } = useLocation()
   useLjosShortcut()
   if (loading) return <main aria-busy="true" />
   if (!me) return <LoginPage />
+  // In session there is one still screen: no navigation, no Ljós, nothing else to tap.
+  if (IN_SESSION.test(pathname)) return <Outlet />
   return (
     <>
       <header className="topbar">
@@ -142,6 +155,9 @@ export default function App() {
             <Route path="/medication/history" element={<MedicationExportPage />} />
             <Route path="/signals" element={<SignalsPage />} />
             <Route path="/practices" element={<PracticesPage />} />
+            <Route path="/journeys" element={<JourneysPage />} />
+            <Route path="/journeys/:journeyId" element={<JourneyPage />} />
+            <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
             <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

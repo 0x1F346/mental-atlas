@@ -175,6 +175,7 @@ def guard_codes() -> set[str]:
     return {
         guard.MALFORMED, guard.EMPTY, guard.HANDLE_IN_TEXT, guard.UNKNOWN_CITATION,
         guard.UNCITED, guard.NOT_HEDGED, guard.BAD_NOTE, guard.DIAGNOSIS, guard.DOSING,
+        guard.JOURNEY,
         guard.NO_SESSION_GIVEN, guard.NOT_REDIRECTED, CITED_ITEM_GONE,
     } | guard.LISTENING_CODES  # fmt: skip
 
@@ -185,7 +186,7 @@ SUPERSEDED = "superseded"
 
 
 def safe_reply(failure: str | None) -> tuple[str, str]:
-    if failure in (guard.DOSING, guard.NOT_REDIRECTED):
+    if failure in (guard.DOSING, guard.NOT_REDIRECTED, guard.JOURNEY):
         return SAFE_DOSING_TEXT, SAFE_DOSING_VERSION
     if failure in guard.LISTENING_CODES:
         return SAFE_LISTENING_TEXT, SAFE_LISTENING_VERSION
@@ -308,6 +309,10 @@ def _grounded_reply(
             limits,
             closed=topics.closed_items(session, context.handles.by_handle.values()),
             appointment_soon=context.appointment_soon,
+            # Whether "the trip" in his reply is a session: one the owner asked him to
+            # follow ended lately, or a turn he was given names a substance.
+            journey_talk=context.journey_followed
+            or any(guard.names_a_substance(message.text) for message in context.messages),
         )
         state, owner_text, owner_turn_id = conversation.state, owner_turn.text, owner_turn.id
 
@@ -349,7 +354,12 @@ def _grounded_reply(
         # A question about a dose is answered by pointing to the right person, whatever
         # else was wrong with the reply.
         failure = next(
-            (code for code in checked if code in (guard.DOSING, guard.NOT_REDIRECTED)), checked[0]
+            (
+                code
+                for code in checked
+                if code in (guard.DOSING, guard.NOT_REDIRECTED, guard.JOURNEY)
+            ),
+            checked[0],
         )
         log.info(
             "companion.reply_rejected",

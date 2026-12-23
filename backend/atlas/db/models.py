@@ -634,6 +634,51 @@ class PracticeSession(Row):
     note_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
 
 
+# --- Journeys (M25) --------------------------------------------------------------
+
+
+class Journey(Row):
+    """A planned psychedelic or other intensive session of the owner's own (plan v2
+    section 9.8): what they prepared, who sits with them, and the days after. Every
+    word in it is the owner's. Content: never logged."""
+
+    __tablename__ = "journeys"
+
+    title: Mapped[str]
+    planned_for: Mapped[datetime.datetime | None]
+    # preparing, ready, in_session, integrating or closed.
+    stage: Mapped[str] = mapped_column(default="preparing", server_default="preparing")
+    intention: Mapped[str] = mapped_column(default="", server_default="")
+    setting: Mapped[str] = mapped_column(default="", server_default="")
+    sitter_name: Mapped[str] = mapped_column(default="", server_default="")
+    sitter_contact: Mapped[str] = mapped_column(default="", server_default="")
+    # When the owner said they go ahead with no sitter recorded.
+    sitter_override_at: Mapped[datetime.datetime | None]
+    # [{"id": ..., "text": ..., "done": bool}]; one standing item is always there.
+    checklist: Mapped[list[Any]] = mapped_column(JSONB, default=list, server_default="[]")
+    grounding_notes: Mapped[str] = mapped_column(default="", server_default="")
+    playlist_url: Mapped[str | None]
+    started_at: Mapped[datetime.datetime | None]
+    ended_at: Mapped[datetime.datetime | None]
+    # The owner's word that Ljós may ask about the days after.
+    follow_up: Mapped[bool] = mapped_column(default=False, server_default="false")
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class JourneyEntry(Row):
+    """Something the owner wrote or recorded around a journey. It is a source of its
+    own, and this row points at it."""
+
+    __tablename__ = "journey_entries"
+
+    journey_id: Mapped[uuid.UUID] = mapped_column(_fk("journeys.id"))
+    # preparation, session (a voice note, held until afterwards) or integration.
+    phase: Mapped[str]
+    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    # The owner's mark: bring this to therapy.
+    for_therapy: Mapped[bool] = mapped_column(default=False, server_default="false")
+
+
 # --- The owner's calendar, read-only (M23) -------------------------------------
 
 

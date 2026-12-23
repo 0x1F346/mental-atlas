@@ -21,6 +21,8 @@ from atlas.db.models import (
     IntakeEvent,
     ItemEdit,
     JournalEntry,
+    Journey,
+    JourneyEntry,
     LabResult,
     MediaFile,
     Node,
@@ -262,6 +264,15 @@ def _add_the_rest(
     session.add(practice)
     session.flush()
     session.add(PracticeSession(user_id=user_id, practice_id=practice.id, started_at=NOW))
+
+    journey = Journey(user_id=user_id, title="Invented", checklist=[])
+    session.add(journey)
+    session.flush()
+    session.add(
+        JourneyEntry(
+            user_id=user_id, journey_id=journey.id, phase="preparation", source_id=source_id
+        )
+    )
 
     feed = CalendarFeed(
         user_id=user_id, url="https://calendar.invalid/invented.ics", name="Invented", status="ok"

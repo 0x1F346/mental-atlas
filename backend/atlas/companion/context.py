@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, outward, practices, topics
+from atlas.companion import curiosity, journeys, outward, practices, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import CHECK_IN, DERIVED, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -110,6 +110,9 @@ class Context:
     handles: Handles = field(default_factory=Handles)
     # He was told of an appointment within the coming week (plan v2 section 8.7).
     appointment_soon: bool = False
+    # A journey the owner asked him to follow ended in the last two weeks (plan v2
+    # section 9.8), whether or not this reply may raise it.
+    journey_followed: bool = False
 
 
 def _said(quote: Quote) -> str:
@@ -288,6 +291,8 @@ def build_context(
     closed: str | None = None
     ahead: str | None = None
     linked: str | None = None
+    after: str | None = None
+    followed: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -310,6 +315,12 @@ def build_context(
         linked = practices.block(session, handles)
         if linked:
             system.append(TextBlock(linked))
+        # The days after a journey, when the owner asked for it and this reply may
+        # raise a subject at all (plan v2 section 9.8).
+        followed = journeys.block(session)
+        after = followed if may_raise else None
+        if after:
+            system.append(TextBlock(after))
         # Only the curious state may use the queue (plan v2 section 8.6), and only in
         # a reply that may raise a subject at all (section 8.5).
         offer = state == "curious" and may_raise
@@ -329,7 +340,9 @@ def build_context(
             + (f"+{curiosity.VERSION}" if curious else "")
             + (f"+{outward.VERSION}" if ahead else "")
             + (f"+{practices.VERSION}" if linked else "")
+            + (f"+{journeys.VERSION}" if after else "")
         ),
         handles=handles,
         appointment_soon=ahead is not None,
+        journey_followed=followed is not None,
     )

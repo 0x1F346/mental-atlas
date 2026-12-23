@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from atlas.analysis import derived
 from atlas.api.deps import AuthDep, SettingsDep
 from atlas.api.errors import ApiError
-from atlas.companion import conversations, curiosity, greeting, topics
+from atlas.companion import conversations, curiosity, greeting, journeys, topics
 from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
 from atlas.companion.scripts import script_of
@@ -61,6 +61,16 @@ def companion_db(auth: AuthDep) -> Iterator[Session]:
 
 # Committed before the response is sent, as `DbDep` is.
 CompanionDb = Annotated[Session, Depends(companion_db, scope="function")]
+
+
+def door(db: CompanionDb) -> None:
+    """Closed while a journey is in session (plan v2 section 8.7): refused here, before
+    the safety check, the context or any model is reached."""
+    if journeys.in_session(db):
+        raise ApiError(409, journeys.CLOSED_CODE, journeys.CLOSED_TEXT)
+
+
+Door = Depends(door)
 
 
 class CitedOut(BaseModel):
@@ -378,7 +388,7 @@ def _refuse(error: ConversationError) -> ApiError:
     return ApiError(error.status, error.code, error.message)
 
 
-@router.post("/conversations", responses={201: {"model": ConversationDetail}})
+@router.post("/conversations", responses={201: {"model": ConversationDetail}}, dependencies=[Door])
 def start_conversation(
     body: ConversationStart, response: Response, auth: AuthDep, db: CompanionDb
 ) -> ConversationDetail:
@@ -397,7 +407,7 @@ def start_conversation(
     return _detail(db, conversation)
 
 
-@router.get("/conversations")
+@router.get("/conversations", dependencies=[Door])
 def list_conversations(db: CompanionDb) -> list[ConversationOut]:
     counts = dict(
         db.execute(
@@ -411,7 +421,7 @@ def list_conversations(db: CompanionDb) -> list[ConversationOut]:
     return [_summary(row, counts.get(row.id, 0), waiting, committed) for row in rows]
 
 
-@router.get("/conversations/{conversation_id}")
+@router.get("/conversations/{conversation_id}", dependencies=[Door])
 def get_conversation(conversation_id: uuid.UUID, db: CompanionDb) -> ConversationDetail:
     try:
         return _detail(db, conversations.get(db, conversation_id))
@@ -421,6 +431,7 @@ def get_conversation(conversation_id: uuid.UUID, db: CompanionDb) -> Conversatio
 
 @router.post(
     "/conversations/{conversation_id}/turns",
+    dependencies=[Door],
     response_class=NdjsonResponse,
     responses={
         200: {
@@ -485,7 +496,10 @@ def get_companion(auth: AuthDep, db: CompanionDb) -> CompanionOut:
     stage: Any = conversations.companion_state(db, auth.user_id).onboarding_stage
     return CompanionOut(
         onboarding_stage=stage,
-        greeting=greeting_out(db) if stage == conversations.MET else None,
+        # No greeting, and so no question, while a journey is in session.
+        greeting=greeting_out(db)
+        if stage == conversations.MET and not journeys.in_session(db)
+        else None,
     )
 
 
@@ -523,7 +537,7 @@ def list_notes(db: CompanionDb) -> list[NoteOut]:
     ]
 
 
-@router.post("/conversations/{conversation_id}/end")
+@router.post("/conversations/{conversation_id}/end", dependencies=[Door])
 def end_conversation(
     conversation_id: uuid.UUID, auth: AuthDep, db: CompanionDb
 ) -> ConversationDetail:

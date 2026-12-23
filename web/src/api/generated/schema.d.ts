@@ -755,6 +755,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/journeys": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Journeys */
+        get: operations["list_journeys_api_v1_journeys_get"];
+        put?: never;
+        /** Create Journey */
+        post: operations["create_journey_api_v1_journeys_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journeys/{journey_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Journey */
+        get: operations["get_journey_api_v1_journeys__journey_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Journey */
+        delete: operations["delete_journey_api_v1_journeys__journey_id__delete"];
+        options?: never;
+        head?: never;
+        /** Edit Journey */
+        patch: operations["edit_journey_api_v1_journeys__journey_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/journeys/{journey_id}/entries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Entry */
+        post: operations["add_entry_api_v1_journeys__journey_id__entries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/journeys/{journey_id}/entries/{entry_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Edit Entry */
+        patch: operations["edit_entry_api_v1_journeys__journey_id__entries__entry_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/journeys/{journey_id}/voice-notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Voice Note
+         * @description Where to send a recording made in session. It is kept and not processed until
+         *     the session is over.
+         */
+        post: operations["start_voice_note_api_v1_journeys__journey_id__voice_notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/labs": {
         parameters: {
             query?: never;
@@ -2262,6 +2354,29 @@ export interface components {
             /** Tags */
             tags: string[];
         };
+        /** ChecklistItem */
+        ChecklistItem: {
+            /**
+             * Done
+             * @default false
+             */
+            done: boolean;
+            /**
+             * Id
+             * @default
+             */
+            id: string;
+            /**
+             * Standing
+             * @default false
+             */
+            standing: boolean;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
         /**
          * CitedOut
          * @description What a reply rests on: an atlas item, as a chip that opens its evidence, a
@@ -2557,27 +2672,10 @@ export interface components {
             /** Y */
             y: number;
         };
-        /** EntryCreate */
-        EntryCreate: {
-            /**
-             * Body
-             * @default
-             */
-            body: string;
-            /** Content Type */
-            content_type?: string | null;
-            /** Occurred At */
-            occurred_at?: string | null;
-            /** Source Id */
-            source_id?: string | null;
-            /** Title */
-            title?: string | null;
-            /**
-             * Way
-             * @default written
-             * @enum {string}
-             */
-            way: "written" | "guided" | "spoken" | "page" | "file";
+        /** EntryEdit */
+        EntryEdit: {
+            /** For Therapy */
+            for_therapy: boolean;
         };
         /** EntryOut */
         EntryOut: {
@@ -3310,6 +3408,123 @@ export interface components {
             /** Entries */
             entries: components["schemas"]["EntrySummary"][];
             prompt: components["schemas"]["PromptOut"] | null;
+        };
+        /** JourneyCreate */
+        JourneyCreate: {
+            /** Planned For */
+            planned_for?: string | null;
+            /** Title */
+            title: string;
+        };
+        /** JourneyEdit */
+        JourneyEdit: {
+            /** Checklist */
+            checklist?: components["schemas"]["ChecklistItem"][] | null;
+            /** Follow Up */
+            follow_up?: boolean | null;
+            /** Grounding Notes */
+            grounding_notes?: string | null;
+            /** Intention */
+            intention?: string | null;
+            /** Planned For */
+            planned_for?: string | null;
+            /** Playlist Url */
+            playlist_url?: string | null;
+            /** Setting */
+            setting?: string | null;
+            /** Sitter Contact */
+            sitter_contact?: string | null;
+            /** Sitter Name */
+            sitter_name?: string | null;
+            /** Stage */
+            stage?: ("preparing" | "ready" | "in_session" | "integrating" | "closed") | null;
+            /** Title */
+            title?: string | null;
+            /** Without Sitter */
+            without_sitter?: true | null;
+        };
+        /** JourneyEntryOut */
+        JourneyEntryOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** For Therapy */
+            for_therapy: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Phase
+             * @enum {string}
+             */
+            phase: "preparation" | "session" | "integration";
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            /** Source Kind */
+            source_kind: string;
+            /** Source Status */
+            source_status: string;
+        };
+        /** JourneyList */
+        JourneyList: {
+            /** Journeys */
+            journeys: components["schemas"]["JourneyOut"][];
+        };
+        /** JourneyOut */
+        JourneyOut: {
+            /** Checklist */
+            checklist: components["schemas"]["ChecklistItem"][];
+            /** Ended At */
+            ended_at: string | null;
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["JourneyEntryOut"][];
+            /** Follow Up */
+            follow_up: boolean;
+            /**
+             * For Therapy
+             * @default 0
+             */
+            for_therapy: number;
+            /** Grounding Notes */
+            grounding_notes: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Intention */
+            intention: string;
+            /** Planned For */
+            planned_for: string | null;
+            /** Playlist Url */
+            playlist_url: string | null;
+            /** Setting */
+            setting: string;
+            /** Sitter Contact */
+            sitter_contact: string;
+            /** Sitter Name */
+            sitter_name: string;
+            /**
+             * Stage
+             * @enum {string}
+             */
+            stage: "preparing" | "ready" | "in_session" | "integrating" | "closed";
+            /** Started At */
+            started_at: string | null;
+            /** Title */
+            title: string;
+            /** Without Sitter */
+            without_sitter: boolean;
         };
         /** LabCreate */
         LabCreate: {
@@ -5371,7 +5586,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar" | "practice_session";
+            kind: "source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar" | "practice_session" | "journey";
             /** Planned */
             planned: boolean;
             /** Ref Id */
@@ -5683,6 +5898,53 @@ export interface components {
          * @enum {string}
          */
         Verdict: "approved" | "edited" | "rejected";
+        /** VoiceNoteCreate */
+        VoiceNoteCreate: {
+            /** Content Type */
+            content_type: string;
+        };
+        /** VoiceNoteTarget */
+        VoiceNoteTarget: {
+            entry: components["schemas"]["JourneyEntryOut"];
+            /** Expires In */
+            expires_in: number;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Url */
+            url: string;
+        };
+        /** EntryCreate */
+        atlas__api__routes__journal__EntryCreate: {
+            /**
+             * Body
+             * @default
+             */
+            body: string;
+            /** Content Type */
+            content_type?: string | null;
+            /** Occurred At */
+            occurred_at?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Title */
+            title?: string | null;
+            /**
+             * Way
+             * @default written
+             * @enum {string}
+             */
+            way: "written" | "guided" | "spoken" | "page" | "file";
+        };
+        /**
+         * EntryCreate
+         * @description A note of the owner's own. It becomes a source and goes through the pipeline.
+         */
+        atlas__api__routes__journeys__EntryCreate: {
+            /** Text */
+            text: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -7010,7 +7272,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["EntryCreate"];
+                "application/json": components["schemas"]["atlas__api__routes__journal__EntryCreate"];
             };
         };
         responses: {
@@ -7178,6 +7440,269 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntryOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_journeys_api_v1_journeys_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyList"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_journey_api_v1_journeys_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JourneyCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_journey_api_v1_journeys__journey_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journey_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_journey_api_v1_journeys__journey_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journey_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_journey_api_v1_journeys__journey_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journey_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["JourneyEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_entry_api_v1_journeys__journey_id__entries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journey_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["atlas__api__routes__journeys__EntryCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyEntryOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    edit_entry_api_v1_journeys__journey_id__entries__entry_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journey_id: string;
+                entry_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryEdit"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JourneyEntryOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_voice_note_api_v1_journeys__journey_id__voice_notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                journey_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VoiceNoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VoiceNoteTarget"];
                 };
             };
             /** @description Client Error */
@@ -9762,7 +10287,7 @@ export interface operations {
             query?: {
                 since?: string | null;
                 until?: string | null;
-                kinds?: ("source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar" | "practice_session")[] | null;
+                kinds?: ("source" | "event" | "appointment" | "regimen_started" | "regimen_changed" | "regimen_ended" | "calendar" | "practice_session" | "journey")[] | null;
             };
             header?: never;
             path?: never;
