@@ -5248,3 +5248,49 @@ button.bring-button.flagged {
   gap: 0.4rem;
   align-items: baseline;
 }
+
+/* A trial: sliders for a texture on the sky, shown only with `?texture`. */
+.texture-panel {
+  position: fixed;
+  right: 4.5rem;
+  bottom: 1rem;
+  z-index: 60;
+  display: grid;
+  gap: 0.35rem;
+  width: min(21rem, calc(100vw - 2rem));
+  padding: 0.7rem 0.9rem;
+  font-size: 0.78rem;
+}
+
+.texture-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.texture-panel label {
+  display: grid;
+  grid-template-columns: 1fr 2.4rem;
+  align-items: center;
+  column-gap: 0.5rem;
+}
+
+.texture-panel label span {
+  grid-column: 1 / -1;
+  color: var(--text-2);
+}
+
+.texture-panel em {
+  opacity: 0.6;
+  font-style: normal;
+}
+
+.texture-panel input {
+  width: 100%;
+}
+
+.texture-said {
+  margin: 0;
+  color: var(--text-2);
+  user-select: all;
+}
