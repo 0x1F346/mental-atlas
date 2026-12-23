@@ -1069,6 +1069,8 @@ class UserSettings(Row):
     birth_year: Mapped[int | None]
     adolescence_from: Mapped[int] = mapped_column(default=13, server_default="13")
     adulthood_from: Mapped[int] = mapped_column(default=18, server_default="18")
+    # The quiet music plays until the owner turns it off (D-125).
+    music: Mapped[bool] = mapped_column(default=True, server_default="true")
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 

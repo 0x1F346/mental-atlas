@@ -9,6 +9,17 @@ const FADE = { in: 5, out: 2.5, aside: 0.6 }
 const AHEAD = 12
 const EVERY_MS = 3_000
 
+/** What a browser counts as the owner being there. Before the first of them it may let nothing sound. */
+const PRESSES = ['pointerdown', 'pointerup', 'keydown', 'click'] as const
+
+/** Calls `heard` at every press until what it returns is called. */
+function onPress(heard: () => void): () => void {
+  for (const press of PRESSES) window.addEventListener(press, heard, true)
+  return () => {
+    for (const press of PRESSES) window.removeEventListener(press, heard, true)
+  }
+}
+
 interface Session {
   ctx: AudioContext
   level: GainNode
@@ -17,6 +28,8 @@ interface Session {
   waiting: Note
   begin: number
   timer: number
+  /** Stops waiting for the press that lets it be heard. */
+  unheld: () => void
 }
 
 export class Drone {
@@ -43,7 +56,11 @@ export class Drone {
     else this.start()
   }
 
-  /** Must be called from a press: a browser lets nothing sound before one. */
+  /**
+   * Turns it on. Most browsers let nothing sound before the first press of a visit. Turned
+   * on before one, it is on and silent, and comes in with that press. Where the browser
+   * allows it, it is heard at once.
+   */
   start() {
     if (this.session || !Drone.possible) return
     const ctx = new AudioContext({ latencyHint: 'playback' })
@@ -58,11 +75,18 @@ export class Drone {
       waiting: notes.next().value,
       begin: ctx.currentTime + 0.3,
       timer: window.setInterval(() => this.fill(), EVERY_MS),
+      unheld: () => undefined,
     }
     this.session = session
     this.fill()
     this.fade(this.aside > 0 ? 0 : LOUD, FADE.in)
-    void ctx.resume()
+    // Held back, its clock stands still, so the slow way in begins with the press that frees it.
+    const ask = () => void ctx.resume().catch(() => undefined)
+    ask()
+    if (ctx.state === 'suspended') {
+      const unheld = onPress(() => (ctx.state === 'suspended' ? ask() : unheld()))
+      session.unheld = unheld
+    }
     this.tell()
   }
 
@@ -71,6 +95,7 @@ export class Drone {
     if (!session) return
     this.fade(0, FADE.out)
     this.session = null
+    session.unheld()
     window.clearInterval(session.timer)
     window.setTimeout(() => void session.ctx.close().catch(() => undefined), (FADE.out + 0.5) * 1000)
     this.tell()

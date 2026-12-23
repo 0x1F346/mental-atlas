@@ -4,7 +4,10 @@ import { Icon } from '../icons'
 import { DroneContext, useDrone } from './context'
 import { Drone } from './drone'
 
-/** Holds the music, so that it goes on from page to page. It is off until it is asked for. */
+/**
+ * Holds the music, so that it goes on from page to page. Once the owner is signed in it
+ * plays unless they turned it off (D-125): the app says when, this only holds it.
+ */
 export function MusicProvider({ children }: { children: ReactNode }) {
   const [drone] = useState(() => (Drone.possible ? new Drone() : null))
   useEffect(() => {

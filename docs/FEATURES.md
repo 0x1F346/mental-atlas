@@ -76,7 +76,7 @@ starts from**, then **what it feels like**.
 | 32 | **What connects these two** | The path between two runes | On the card, or shift-click | |
 | 33 | **Patterns, tensions, blind spots** | What repeats, what pulls against itself, what others see | Signs in the sky, "Worth a look", its own page | You cannot say one of them is wrong. |
 | 34 | **Unsorted; Deleted** | What fitted no kind; what you removed, to restore | Foot of the atlas panel | Unsorted can only be read. |
-| 35 | **Quiet music** | A slow drone | Above + and − | New tonight. |
+| 35 | **Quiet music** | A slow drone | Above + and − | On unless you turn it off, and that is remembered (D-125). Away from the atlas the button can only turn it off. |
 
 ## Looking back
 

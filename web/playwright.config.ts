@@ -7,6 +7,8 @@ import { target } from './e2e/target.js'
 // run without that stack's address: the specs delete and overwrite what they find.
 export default defineConfig({
   testDir: './e2e',
+  // The seed user has turned the music off, so that only `music.spec.ts` makes sound (D-125).
+  globalSetup: './e2e/setup.ts',
   timeout: 90_000,
   retries: 0,
   workers: 1,

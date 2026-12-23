@@ -42,6 +42,16 @@ export async function setReviewModes(request: APIRequestContext, modes: ReviewMo
   return before
 }
 
+/** Say whether the seed user has the quiet music on, as their own press on its button would. */
+export async function setMusic(request: APIRequestContext, on: boolean) {
+  const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
+  expect(login.ok()).toBeTruthy()
+  const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
+  const put = await request.put('/api/v1/settings', { data: { music: on }, headers })
+  expect(put.ok()).toBeTruthy()
+  await request.post('/api/v1/auth/logout', { headers })
+}
+
 export async function signIn(page: Page) {
   await page.goto('/')
   await page.getByLabel('Email').fill(EMAIL)

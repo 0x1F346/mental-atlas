@@ -108,10 +108,21 @@ class SilentContext {
   }
 }
 
+/** What was asked of the server to keep: the owner's choice, each time they made one. */
+let kept: unknown[] = []
+
 beforeEach(() => {
   vi.useFakeTimers()
   SilentContext.made = []
+  kept = []
   vi.stubGlobal('AudioContext', SilentContext)
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      if (request.method === 'PUT') kept.push(await request.json())
+      return new Response(JSON.stringify({ review_modes: {}, music: true }), { headers: { 'content-type': 'application/json' } })
+    }),
+  )
 })
 
 afterEach(() => {
@@ -146,6 +157,76 @@ test('nothing sounds until it is asked for, and it goes out gently', () => {
   expect(context().closed).toBe(false)
   vi.advanceTimersByTime(4000)
   expect(context().closed).toBe(true)
+})
+
+test('what the owner chooses is kept, and nothing else about their settings is touched', async () => {
+  render(
+    <MusicProvider>
+      <MusicButton />
+    </MusicProvider>,
+  )
+  fireEvent.click(button())
+  fireEvent.click(button())
+  await vi.waitFor(() => expect(kept).toHaveLength(2))
+  expect(kept).toEqual([
+    { music: true, review_modes: {} },
+    { music: false, review_modes: {} },
+  ])
+})
+
+test('turned on before anything was pressed it is on and held back, and each press asks until it is let through', () => {
+  const drone = new Drone()
+  let asked = 0
+  let allowed = false
+  // The browser holds it back until something is pressed.
+  const made = vi.spyOn(SilentContext.prototype, 'createGain')
+  Object.defineProperty(SilentContext.prototype, 'state', { configurable: true, writable: true, value: 'suspended' })
+  try {
+    drone.start()
+    const held = context() as SilentContext & { state: string }
+    held.resume = async () => {
+      asked += 1
+      if (allowed) held.state = 'running'
+    }
+    expect(drone.playing).toBe(true)
+    // It is all there, so that the press that frees it has nothing to build.
+    const built = made.mock.calls.length
+    expect(built).toBeGreaterThan(0)
+    // A press the browser does not count changes nothing, and is asked about.
+    window.dispatchEvent(new Event('pointerdown'))
+    expect(asked).toBe(1)
+    expect(held.state).toBe('suspended')
+    allowed = true
+    window.dispatchEvent(new Event('keydown'))
+    expect(asked).toBe(2)
+    expect(held.state).toBe('running')
+    expect(held.loud).toBeGreaterThan(0)
+    // Once it is heard nothing more is asked, and nothing was built twice.
+    window.dispatchEvent(new Event('keydown'))
+    window.dispatchEvent(new Event('click'))
+    expect(asked).toBe(2)
+    expect(SilentContext.made).toHaveLength(1)
+    drone.stop()
+  } finally {
+    made.mockRestore()
+    delete (SilentContext.prototype as { state?: string }).state
+  }
+})
+
+test('turned off again before anything was pressed, the first press asks for nothing', () => {
+  Object.defineProperty(SilentContext.prototype, 'state', { configurable: true, writable: true, value: 'suspended' })
+  try {
+    const drone = new Drone()
+    drone.start()
+    const resume = vi.fn(async () => undefined)
+    context().resume = resume
+    drone.stop()
+    expect(drone.playing).toBe(false)
+    window.dispatchEvent(new Event('keydown'))
+    expect(resume).not.toHaveBeenCalled()
+  } finally {
+    delete (SilentContext.prototype as { state?: string }).state
+  }
 })
 
 test('away from the atlas the button is there only to turn it off', () => {
@@ -229,42 +310,75 @@ test('it plays on for as long as it is left on', () => {
   expect(context().gains.length).toBe(after)
 })
 
-test('it stops when nobody is signed in any more', async () => {
-  vi.useRealTimers()
+/** The app with somebody signed in. `music` is what their settings say. */
+function signedInApp(music: boolean, at = '/atlas') {
   let signedIn = true
   vi.stubGlobal(
     'fetch',
     vi.fn(async (request: Request) => {
       const { pathname } = new URL(request.url)
       if (pathname.endsWith('/logout')) signedIn = false
+      if (request.method === 'PUT') kept.push(await request.json())
       const body = !signedIn
         ? { error: { code: 'not_signed_in', message: '' } }
         : pathname.endsWith('/auth/me')
           ? { id: 'u1', email: 'owner@example.com', csrf_token: 't' }
-          : pathname.endsWith('/map')
-            ? mapOf([])
-            : pathname.endsWith('/overlays')
-              ? { frameworks: [] }
-              : []
+          : pathname.endsWith('/settings')
+            ? { review_modes: {}, music }
+            : pathname.endsWith('/map')
+              ? mapOf([])
+              : pathname.endsWith('/overlays')
+                ? { frameworks: [] }
+                : []
       return new Response(JSON.stringify(body), { status: signedIn ? 200 : 401, headers: { 'content-type': 'application/json' } })
     }),
   )
-  window.history.pushState(null, '', '/atlas')
-  render(<App />)
-  fireEvent.click(await screen.findByRole('button', { name: 'Quiet music' }))
+  window.history.pushState(null, '', at)
+  return render(<App />)
+}
+
+test('signed in, the music is on without being asked, and it stops when nobody is signed in any more', async () => {
+  vi.useRealTimers()
+  signedInApp(true)
+  await vi.waitFor(() => expect(button()).toHaveAttribute('aria-pressed', 'true'))
+  expect(context().gains[0]?.value).toBe(0)
   expect(context().loud).toBeGreaterThan(0)
+  // Nobody chose anything, so nothing is written down.
+  expect(kept).toEqual([])
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
   expect(context().loud).toBe(0)
   window.history.pushState(null, '', '/')
 })
 
-test('where a browser cannot make sound there is no button', () => {
-  vi.stubGlobal('AudioContext', undefined)
-  render(
-    <MusicProvider>
-      <MusicButton />
-    </MusicProvider>,
+test('for an owner who turned it off nothing sounds, until they turn it on again', async () => {
+  vi.useRealTimers()
+  signedInApp(false)
+  expect(await screen.findByRole('button', { name: 'Quiet music' })).toHaveAttribute('aria-pressed', 'false')
+  // Long enough for their settings to have been read.
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  expect(SilentContext.made).toHaveLength(0)
+  fireEvent.click(button())
+  expect(context().loud).toBeGreaterThan(0)
+  await vi.waitFor(() => expect(kept).toEqual([{ music: true, review_modes: {} }]))
+  window.history.pushState(null, '', '/')
+})
+
+test('where the settings cannot be read, nothing sounds', async () => {
+  vi.useRealTimers()
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const { pathname } = new URL(request.url)
+      if (pathname.endsWith('/settings')) return new Response('{}', { status: 500, headers: { 'content-type': 'application/json' } })
+      const body = pathname.endsWith('/auth/me') ? { id: 'u1', email: 'owner@example.com', csrf_token: 't' } : pathname.endsWith('/map') ? mapOf([]) : pathname.endsWith('/overlays') ? { frameworks: [] } : []
+      return new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })
+    }),
   )
-  expect(screen.queryByRole('button')).toBeNull()
+  window.history.pushState(null, '', '/atlas')
+  render(<App />)
+  expect(await screen.findByRole('button', { name: 'Quiet music' })).toHaveAttribute('aria-pressed', 'false')
+  await new Promise((resolve) => setTimeout(resolve, 60))
+  expect(SilentContext.made).toHaveLength(0)
+  window.history.pushState(null, '', '/')
 })

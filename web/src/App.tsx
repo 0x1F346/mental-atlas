@@ -34,6 +34,7 @@ import PeriodReviewPage from './reviews/PeriodReviewPage'
 import ReviewsPage from './reviews/ReviewsPage'
 import PracticesPage from './practices/PracticesPage'
 import SignalsPage from './signals/SignalsPage'
+import { musicWanted } from './sound/choice'
 import { DroneContext } from './sound/context'
 import { MusicButton, MusicProvider } from './sound/Music'
 import LoginPage from './sources/LoginPage'
@@ -103,12 +104,26 @@ function Shell() {
   // In session there is one still screen: no navigation, no Ljós, no sky, nothing else to tap.
   const inSession = me !== null && IN_SESSION.test(pathname)
   useEffect(() => (inSession ? sky?.sleep() : undefined), [inSession, sky])
-  // The music ends with a sign-out, and when a session begins. It does not come back by itself.
+  // The music plays unless the owner turned it off (D-125). It ends with a sign-out and
+  // when a session begins, and after the session it is there again.
   const drone = use(DroneContext)
   const over = inSession || (!loading && !me)
+  const signedIn = me !== null
   useEffect(() => {
-    if (over) drone?.stop()
-  }, [over, drone])
+    if (!drone) return
+    if (over) {
+      drone.stop()
+      return
+    }
+    if (!signedIn) return
+    let cancelled = false
+    void musicWanted().then((wanted) => {
+      if (wanted && !cancelled) drone.start()
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [over, signedIn, drone])
   if (loading) return <main aria-busy="true" />
   if (!me) return <LoginPage />
   if (inSession) return <Outlet />
@@ -154,7 +169,7 @@ function Shell() {
         </div>
       </header>
       <Outlet />
-      {/* On the atlas it is over the zoom buttons. Elsewhere it is only there to turn it off. */}
+      {/* On the atlas it is over the zoom buttons. Elsewhere it is there while it plays, to turn it off. */}
       {pathname !== '/atlas' && <MusicButton whilePlaying className="glass music-corner no-print" />}
     </>
   )

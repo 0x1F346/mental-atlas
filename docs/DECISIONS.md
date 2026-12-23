@@ -2026,6 +2026,21 @@ more were not reached.
 - Known limits: Measured without a graphics card and at 1440 and 390 px wide. Not seen on the owner's own machine or phone.
 - Approved by owner: the order and the length are the owner's. The rest, not yet.
 
+## D-125 (2026-12-23) The music is on unless the owner turns it off (changes D-122)
+
+- Context: D-122 kept the music off until it was pressed, on every visit. The owner tried it and asked for it to be on by default.
+- Decision:
+  - **On for an owner who never chose.** Signed in, the music comes in by itself. What the owner does with its button is their choice from then on, and it is kept: off stays off, on every device, until they turn it on again.
+  - **Kept in Postgres** with their other settings: `user_settings.music`, true by default (migration 0051), read and written through `/api/v1/settings`. Nothing is kept in the browser.
+  - **A browser may hold it back.** Most browsers let nothing sound before the first press of a visit. Then the music is on and silent, and comes in with that press. Where the browser allows sound at once, it is heard at once. Its button shows it as on in both cases.
+  - **After a journey's session it comes back,** if it is on. It still stops when the session begins and at sign-out, and still makes way for a microphone and for a recording that plays.
+  - Where the settings cannot be read, nothing sounds.
+- Reason: The owner asked. Kept with the settings because rule 1 makes Postgres the only source of truth and the app keeps nothing in the browser.
+- Alternatives considered: Keeping the choice in the browser (rejected: rule 1, and it would be forgotten on the next device). Sounding before the owner is signed in (rejected: whose choice would it be).
+- Changes: D-122's "off until it is pressed, on every visit" and "does not come back by itself". Its alternative "remembering that it was on" was rejected there and is chosen here, on the owner's word.
+- Known limits: The browser used to build this never holds sound back, so the press that frees it is covered by a unit test and was not seen in a browser. Away from the atlas the button still shows only while the music is on, so there it can be turned off and not on again.
+- Approved by owner: asked for by the owner. The details, not yet.
+
 ## D-126 (2026-12-23) The camera glides
 
 - Context: The owner pressed things on the atlas and the view "pans hard a direction into space then suddenly pops into the place". Every flight did it.

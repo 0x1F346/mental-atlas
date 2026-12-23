@@ -5956,6 +5956,8 @@ export interface components {
         };
         /** SettingsIn */
         SettingsIn: {
+            /** Music */
+            music?: boolean | null;
             /**
              * Review Modes
              * @default {}
@@ -5966,6 +5968,8 @@ export interface components {
         };
         /** SettingsOut */
         SettingsOut: {
+            /** Music */
+            music: boolean;
             /** Review Modes */
             review_modes: {
                 [key: string]: components["schemas"]["ReviewMode"];
