@@ -38,7 +38,7 @@ const svg = (type, c, size = 26) => `<svg viewBox="-12 -12 24 24" width="${size}
 /* ---------- The world. Positions are worked out once and never move. ---------- */
 const canvas = $('#sky'), g = canvas.getContext('2d');
 let w, h, ox, oy, V, phone, sharp = 2;
-const R = 330;
+const R = 400;
 function size() {
   const r = Math.min(devicePixelRatio || 1, sharp);
   w = innerWidth; h = innerHeight; canvas.width = w * r; canvas.height = h * r; g.setTransform(r, 0, 0, r, 0, 0);
@@ -57,7 +57,7 @@ for (const c of CONS) { c.a = AREAS[c.area]; c.a.cons.push(c); }
 for (const a of Object.values(AREAS)) {
   const off = rnd() * TAU, n = a.cons.length;
   a.cons.forEach((c, i) => {
-    const t = off + i / n * TAU, d = n === 1 ? 40 : n === 2 ? 150 : 185;
+    const t = off + i / n * TAU, d = n === 1 ? 40 : n === 2 ? 175 : 218;
     c.x = a.x + Math.cos(t) * d; c.y = a.y + Math.sin(t) * d; c.id = 'c' + CONS.indexOf(c);
     c.r = c.runes.map(([type, name, n, st, quote, fresh]) => {
       const r = { id: 'n' + RUNES.length, type, name, n, st, quote, c, a, hidden: !!fresh, fresh, x: 0, y: 0, k: 1, ph: rnd() * TAU, born: -1e9 };
@@ -91,30 +91,14 @@ for (const a of Object.values(AREAS)) {
 }
 
 /* ---------- Textures ---------- */
-const grid = new Float32Array(65536).map(() => rnd());
-const noise = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = ease(x - xi), v = ease(y - yi), at = (i, j) => grid[((yi + j) & 255) * 256 + ((xi + i) & 255)]; return mix(mix(at(0, 0), at(1, 0), u), mix(at(0, 1), at(1, 1), u), v); };
-const fbm = (x, y) => noise(x, y) * .5 + noise(x * 2.1, y * 2.1) * .27 + noise(x * 4.3, y * 4.3) * .15 + noise(x * 8.7, y * 8.7) * .08;
-function nebula(a, i) {
-  const n = 240, c = document.createElement('canvas'); c.width = c.height = n;
-  const x2 = c.getContext('2d'), im = x2.createImageData(n, n), rot = i * 1.1, s = i * 31;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = x / n * 2 - 1, v = y / n * 2 - 1, p = (u * Math.cos(rot) - v * Math.sin(rot)) * .92, q = (u * Math.sin(rot) + v * Math.cos(rot)) * 1.25;
-    const d = Math.sqrt(p * p + q * q), fall = clamp(1 - d); if (!fall || Math.hypot(u, v) > .99) continue;
-    const m = fbm(u * 2.2 + s, v * 2.2 + s), f = fbm(u * 2.6 + m * 2.6 + s, v * 2.6 - m * 2.2 + 9 + s);
-    const dens = Math.pow(clamp((f - .3) * 2.1), 1.7) * ease(fall) * 1.15 + Math.pow(fall, 5) * .16, t = clamp((m - .35) * 2.4), k = (y * n + x) * 4;
-    for (let j = 0; j < 3; j++) im.data[k + j] = mix(a.c[j], a.c2[j], t);
-    im.data[k + 3] = clamp(dens) * 235;
-  }
-  x2.putImageData(im, 0, 0); return c;
-}
+// The living background is in void.js.
 function flare(c) {
   const n = 64, e = document.createElement('canvas'); e.width = e.height = n;
   const x = e.getContext('2d'), q = x.createRadialGradient(32, 32, 0, 32, 32, 32);
   q.addColorStop(0, '#fff'); q.addColorStop(.1, rgba(pale(c, .75), 1)); q.addColorStop(.22, rgba(c, .5)); q.addColorStop(.5, rgba(c, .13)); q.addColorStop(1, rgba(c, 0));
   x.fillStyle = q; x.fillRect(0, 0, n, n); return e;
 }
-Object.values(AREAS).forEach((a, i) => { a.neb = nebula(a, i + 1); a.flare = flare(a.c); });
-const STARS = Array.from({ length: 900 }, () => ({ x: rnd(), y: rnd(), d: .02 + Math.pow(rnd(), 3) * .16, r: .4 + Math.pow(rnd(), 6) * 1.3, a: .25 + rnd() * .6, ph: rnd() * TAU }));
+for (const a of Object.values(AREAS)) a.flare = flare(a.c);
 
 /* ---------- State ---------- */
 let fill = 1, sel = null, route = null, hover = null, dim = 1, waiting = false, placed = false;
@@ -123,8 +107,8 @@ const cam = { x: 0, y: 0, s: 1 };
 const shownC = (c) => fill > 0 || c.early;
 const shown = (r) => !r.hidden && (r.dust ? r.lv <= fill : shownC(r.c));
 const zoomOf = () => {
-  const xs = Object.values(AREAS), bx = Math.max(...xs.map((a) => Math.abs(a.x))) + 270, y0 = Math.min(...xs.map((a) => a.y)) - 270, y1 = Math.max(...xs.map((a) => a.y)) + (phone ? 400 : 290), by = (y1 - y0) / 2;
-  const U = Math.min((phone ? w : w - 370) / (bx * 2), (phone ? V : Math.max(60, h - 150)) / (by * 2)), G = V / 690, C = V / 215;
+  const xs = Object.values(AREAS), bx = Math.max(...xs.map((a) => Math.abs(a.x))) + 330, y0 = Math.min(...xs.map((a) => a.y)) - 330, y1 = Math.max(...xs.map((a) => a.y)) + (phone ? 440 : 360), by = (y1 - y0) / 2;
+  const U = Math.min((phone ? w : w - 370) / (bx * 2), (phone ? V : Math.max(60, h - 150)) / (by * 2)), G = V / 770, C = V / 215;
   return { U, G, C, y: (y0 + y1) / 2 };
 };
 let Z = zoomOf(); cam.s = Z.U; cam.y = Z.y;
@@ -181,7 +165,7 @@ function sense() { // Where a free pan or zoom has left you
 }
 
 /* ---------- Drawing ---------- */
-let labels = [];
+let labels = [], hush = 1;
 const FONT = "Marcellus,'Iowan Old Style',Georgia,serif";
 const say = (text, x, y, px, pri, al, c = [241, 238, 251], o = {}) => { if (al > .03) labels.push({ text, x, y, px, pri, al, c, ...o }); };
 function wrap(t, n = 17) { if (t.length <= n) return [t]; const ws = t.split(' '), out = ['']; for (const s of ws) { if ((out.at(-1) + ' ' + s).trim().length > n && out.at(-1)) out.push(s); else out[out.length - 1] = (out.at(-1) + ' ' + s).trim(); } return out; }
@@ -211,22 +195,15 @@ function thread(p, q, al, o = {}) {
   return b;
 }
 function draw(now) {
-  const T = still ? 0 : now / 1000, s = cam.s, t1 = clamp(Math.log(s / Z.U) / Math.log(Z.G / Z.U)), t2 = clamp(Math.log(s / Z.G) / Math.log(Z.C / Z.G));
+  const T = still ? 0 : now / 1000 + atlas.later, s = cam.s, t1 = clamp(Math.log(s / Z.U) / Math.log(Z.G / Z.U)), t2 = clamp(Math.log(s / Z.G) / Math.log(Z.C / Z.G));
   labels = []; pills = []; if (route) spread();
-  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.fillStyle = '#05040d'; g.fillRect(0, 0, w, h);
-  const vg = g.createRadialGradient(ox, oy, 0, ox, oy, Math.max(w, h) * .75); vg.addColorStop(0, 'rgba(38,26,74,.42)'); vg.addColorStop(1, 'rgba(5,4,13,0)'); g.fillStyle = vg; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#dcd6ff';
-  for (const p of STARS) { // far stars drift less than the map does
-    const z = Math.pow(s / Z.U, p.d * .6), m = (v, n) => ((v % n) + n) % n;
-    g.globalAlpha = p.a * (.75 + .25 * Math.sin(T * .7 + p.ph)) * (.4 + .6 * dim); g.fillRect(m((p.x * w - cam.x * p.d * .35 - w / 2) * z + w / 2, w), m((p.y * h - cam.y * p.d * .35 - h / 2) * z + h / 2, h), p.r, p.r);
-  }
-  g.globalCompositeOperation = 'lighter';
-  const quiet = sel || route ? .45 : 1;
+  const quiet = sel || route ? .62 : 1;
   for (const a of Object.values(AREAS)) {
-    const goal = clamp(a.light * [.5, .9, 1.1][fill], .1, 1); a.glow += (goal - a.glow) * (still ? 1 : .05);
-    const r = R * 1.55 * s * (1 + .012 * Math.sin(T * .25 + a.x)), x = X(a.x), y = Y(a.y); if (x + r < 0 || x - r > w || y + r < 0 || y - r > h) continue;
-    g.globalAlpha = clamp((.12 + .88 * a.glow) * mix(1, .5, t2) * mix(quiet, 1, .3) * (hover === a ? 1.2 : 1)) * dim; g.drawImage(a.neb, x - r, y - r, r * 2, r * 2);
+    const goal = clamp(a.light * [.5, .9, 1.1][fill], .1, 1), warm = hover === a || (hover && hover.a === a && t1 < .6) ? 1 : 0; a.glow += (goal - a.glow) * (still ? 1 : .04); a.warm = (a.warm || 0) + (warm - (a.warm || 0)) * (still ? 1 : .06);
   }
+  hush += (quiet * mix(1, .55, t2) - hush) * (still ? 1 : .06);
+  Void.draw(g, { w, h, ox, oy, cam, T, U: Z.U, dim: clamp((dim - .22) / .78), near: hush, deep: t2, phone, areas: Object.values(AREAS) });
+  g.globalCompositeOperation = 'lighter';
   const near = sel ? new Set([sel, ...linksOf(sel).flatMap((l) => [l.a, l.b])]) : route ? new Set(route.steps.map((n) => BY[n])) : null;
 
   // Constellation lines
@@ -252,7 +229,7 @@ function draw(now) {
     r.k += ((shown(r) ? 1 : 0) - r.k) * (still ? 1 : .04); if (r.k < .02) continue;
     const x = X(r.x), y = Y(r.y); if (x < -20 || x > w + 20 || y < -20 || y > h + 20) continue;
     const big = r === sel || r === hover, z = mix(mix(4.4, 5.5, t1), 9, t2) * (big ? 2.2 : 1);
-    g.globalAlpha = clamp((near && !big ? .22 : mix(.75, at.c === r.c ? .6 : .22, t2)) * r.k * (.8 + .2 * Math.sin(T * .9 + r.ph)) * (big ? 2 : 1)) * dim; g.drawImage(r.a.flare, x - z, y - z, z * 2, z * 2);
+    g.globalAlpha = clamp((near && !big ? .22 : mix(.75, at.c === r.c ? .6 : .22, t2)) * r.k * (.76 + .26 * Math.sin(T * .7 + r.ph) * Math.sin(T * .31 + r.ph * 2)) * (big ? 2 : 1)) * dim; g.drawImage(r.a.flare, x - z, y - z, z * 2, z * 2);
     if (big) say(r.name, x, y + 12, 15, 30, dim, undefined, { gap: 12 });
   }
   for (const r of RUNES) {
@@ -263,9 +240,9 @@ function draw(now) {
     if (route && mine && Math.hypot(x - X(r.x), y - Y(r.y)) > 4) { g.globalAlpha = .5 * dim; g.strokeStyle = rgba(r.a.c, 1); g.lineWidth = 1; g.beginPath(); g.moveTo(X(r.x), Y(r.y)); g.lineTo(x, y); g.stroke(); }
     if (age < 2.4 && !still) { arrive = ease(clamp(age / 1.9)); if (age < 0) continue; const a0 = 1 - arrive; x = mix(x, w * .62 + Math.sin(age * 3) * 30, a0); y = mix(y, h + 30, a0); }
     if (x < -90 || x > w + 90 || y < -90 || y > h + 90) continue;
-    const mass = Math.sqrt(r.n), tw = .9 + .1 * Math.sin(T * 1.1 + r.ph), glyph = ease(clamp((t2 - .45) / .4)) * (arrive > .97 ? 1 : 0) || (route && mine && !flight ? 1 : 0);
+    const mass = Math.sqrt(r.n), tw = .92 + .1 * Math.sin(T * .8 + r.ph) + .07 * Math.sin(T * 1.9 + r.ph * 3), glyph = ease(clamp((t2 - .45) / .4)) * (arrive > .97 ? 1 : 0) || (route && mine && !flight ? 1 : 0);
     const flash = age > 1.8 && age < 4 && !still ? 1 - (age - 1.8) / 2.2 : r.lit ? .25 : 0;
-    const z = mix(mix(6.6, 8.5, t1), 13, t2) * (.45 + mass * .36) * tw * (1 + flash * 2.2) * (hover === r || r === sel ? 1.35 : 1);
+    const z = mix(mix(6.6, 8.5, t1), 13, t2) * (.45 + mass * .36) * tw * (phone ? mix(.66, 1, t1) : mix(.88, 1, t1)) * (1 + flash * 2.2) * (hover === r || r === sel ? 1.35 : 1);
     g.globalCompositeOperation = 'lighter'; g.globalAlpha = r.k * dim * mix(1, .5, glyph); g.drawImage(r.a.flare, x - z * 1.6, y - z * 1.6, z * 3.2, z * 3.2);
     if (glyph > .02) {
       const q = (9.5 + mass * 2.5) * (phone ? .82 : 1) * (r === sel ? 1.25 : 1), col = pale(r.a.c, .5);
@@ -281,7 +258,7 @@ function draw(now) {
   // Names by distance
   const calm = near ? .28 : 1;
   for (const a of Object.values(AREAS)) {
-    const al = (1 - ease(clamp((t1 - .45) / .4))) * dim * calm; say(a.name, X(a.x), Y(a.y + (phone ? 215 : 235)), phone ? 17 : 25, 60, al * mix(.6, 1, clamp(a.glow * 1.6)), pale(a.c, .65), { one: 1, must: 1 });
+    const al = (1 - ease(clamp((t1 - .45) / .4))) * dim * calm; say(a.name, X(a.x), Y(a.y + (phone ? 290 : 312)), phone ? 17 : 25, 60, al * mix(.6, 1, clamp(a.glow * 1.6)), pale(a.c, .65), { one: 1, must: 1 });
     for (const c of a.cons) if (shownC(c)) {
       const e = ease(clamp((t1 - .5) / .4)) * (1 - ease(clamp((t2 - .4) / .3)));
       const low = Math.max(...c.r.filter(shown).map((r) => r.y)); say(c.name, X(c.x), Y(low) + 14, phone ? 17 : 21, 50, Math.max(e, hover === c && t2 < .4 ? 1 : 0) * dim * (at.a === a ? 1 : .4) * calm, pale(a.c, .7), { must: 1 });
@@ -290,7 +267,7 @@ function draw(now) {
   putLabels();
   // Signs at the edge for linked runes that are out of view
   if (phone) pills = [];
-  const L = phone ? 10 : 372, Rt = w - 12, Tp = phone ? 104 : 70, Bt = phone ? h * .56 : h - 84; const boxes = []; g.font = '15px Figtree,sans-serif'; g.textAlign = 'left';
+  const L = phone ? 10 : 372, Rt = w - 76, Tp = phone ? 104 : 70, Bt = phone ? h * .56 : h - 84; const boxes = []; g.font = '15px Figtree,sans-serif'; g.textAlign = 'left';
   for (const p of pills) {
     const text = `${p.r.name}  ·  ${p.r.a.name}`, tw = Math.min(g.measureText(text).width + 40, Rt - L), px = X(sel.x), py = Y(sel.y);
     const k = Math.min(p.dx > 0 ? (Rt - px) / p.dx : (L - px) / p.dx, p.dy > 0 ? (Bt - py) / p.dy : (Tp - py) / p.dy);
@@ -309,7 +286,8 @@ function frame(now) {
   if (innerWidth < 40 || innerHeight < 40) return;
   const gap = now - last, dt = clamp(gap, 0, 50); last = now;
   if (gap < 400) slow = slow * .95 + gap * .05;
-  if (slow > 38 && sharp > 1) { sharp = 1; slow = 0; size(); }
+  if (slow > 30 && Void.lighter()) slow = 0;
+  else if (slow > 38 && sharp > 1) { sharp = 1; slow = 0; size(); }
   if (![cam.x, cam.y, cam.s].every(Number.isFinite) || cam.s <= 0) { flight = null; Object.assign(cam, { x: 0, y: Z.y, s: Z.U }); }
   if (flight) { flight.t = Math.min(1, flight.t + dt / flight.d); const p = flight.f(ease(flight.t)); cam.x = p.x; cam.y = p.y; cam.s = V / p.w; if (flight.t >= 1) flight = null; }
   const goal = document.body.classList.contains('tool') ? .22 : 1; dim += (goal - dim) * (still ? 1 : .06);
@@ -322,7 +300,7 @@ function hitAt(x, y) {
   for (const p of pills) if (p.box && x > p.box.x && x < p.box.x + p.box.w && y > p.box.y && y < p.box.y + 34) return p.r;
   const best = (l, lim) => { let b = null, d = lim; for (const r of l) if (shown(r)) { const e = Math.hypot(PX(r) - x, PY(r) - y); if (e < d) { d = e; b = r; } } return b; };
   if (route) return best(route.steps.map((n) => BY[n]), 34);
-  if (!at.lv) { return Object.values(AREAS).find((a) => Math.hypot(X(a.x) - x, Y(a.y + 30) - y) < Math.max(48, R * .85 * cam.s)) || null; }
+  if (!at.lv) { return Object.values(AREAS).find((a) => Math.hypot(X(a.x) - x, Y(a.y + 40) - y) < Math.max(48, R * .85 * cam.s)) || null; }
   if (at.lv === 2) { const r = best(RUNES, 32) || best(DUST, 14); if (r) return r; }
   if (at.lv === 1) { const r = CONS.filter(shownC).find((c) => Math.hypot(X(c.x) - x, Y(c.y) - y) < 100 * cam.s); if (r) return r; return Object.values(AREAS).find((a) => a !== at.a && Math.hypot(X(a.x) - x, Y(a.y) - y) < R * cam.s) || null; }
   return CONS.filter(shownC).find((c) => c !== at.c && Math.hypot(X(c.x) - x, Y(c.y) - y) < 80 * cam.s) || null;
@@ -412,7 +390,7 @@ $('#q').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = 
 addEventListener('keydown', (e) => { if (e.key === 'Escape' && !dlg.open) { if ($('#hits').innerHTML) { $('#hits').innerHTML = ''; $('#q').value = ''; } else up(); } });
 addEventListener('resize', () => { if (innerWidth < 40 || innerHeight < 40) return; const k = cam.s / Z.G, u = cam.s <= Z.U * 1.02; size(); Z = zoomOf(); cam.s = u ? Z.U : Z.G * k; });
 
-window.atlas = { go, cam, RUNES, CONS, BY };
+window.atlas = { later: 0, go, cam, RUNES, CONS, BY };
 panel();
 Promise.race([document.fonts.load('20px Marcellus'), new Promise((r) => setTimeout(r, 1500))]).catch(() => 0).then(() => requestAnimationFrame(frame));
 }

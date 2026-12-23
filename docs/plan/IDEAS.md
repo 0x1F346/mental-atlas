@@ -168,3 +168,13 @@ and concepts; a cheaper model then links them to what the atlas already holds.
   decision.
 - What would show whether it is worth doing: the model comparisons of M6F-T13,
   in particular how often a cheaper concepts model reuses the right rune.
+
+## An intro session that makes the universe yours (2026-12-23)
+
+A first visit where the owner sets their name and so on, and chooses the colour of each
+region of the universe.
+
+- The cosmos prototype (`docs/design/cosmos`) takes each region's colours as plain values,
+  so the sky, stars and glyphs can all follow a choice.
+- Open: whether any colour is allowed or a set that stays readable and distinct; how it
+  sits with the first meeting with Ljós (M12), which already introduces the space.
