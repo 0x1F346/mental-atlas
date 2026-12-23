@@ -48,6 +48,7 @@ from atlas.providers.base import CalendarFetchFailed, ImageReadFailed, Providers
 from atlas.providers.metering import ProviderUse
 from atlas.review import edits
 from atlas.review.validate import EditRefused
+from atlas.schedule import backup, scheduler
 from atlas.settings import Settings
 from atlas.signals import imports as signal_imports
 from atlas.signals.importers import Unreadable
@@ -345,6 +346,8 @@ def run_item_job(claimed: ClaimedJob, providers: Providers, settings: Settings) 
             _run_practice_job(claimed, providers, settings, started)
         elif action == recommender.ACTION:
             _run_recommend_job(claimed, providers, settings, started)
+        elif action == scheduler.BACKUP_ACTION:
+            _run_backup_job(claimed, settings, started)
         elif action == analysis.ACTION:
             run_id = _run_analysis_job(claimed, providers, settings, started)
         elif action == insights.ACTION:
@@ -485,6 +488,33 @@ def _run_signal_import_job(
         return
     elapsed_ms = int((_now() - started).total_seconds() * 1000)
     log.info("signals.import_finished", job_id=claimed.job_id, duration_ms=elapsed_ms)
+
+
+def _run_backup_job(claimed: ClaimedJob, settings: Settings, started: datetime.datetime) -> None:
+    """The scheduled backup (M28-T5): the same command as `make backup`. It reads and
+    writes no row of the atlas, and what the command prints is not logged."""
+    try:
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id)
+            if job is None or job.status != "running":
+                return
+        backup.run(settings)
+        with user_session(claimed.user_id) as session:
+            job = session.get(Job, claimed.job_id, with_for_update=True)
+            if job is not None and job.status == "running":
+                job.status = "succeeded"
+                job.error = None
+                job.locked_at = job.locked_by = None
+    except Exception as error:
+        if isinstance(error, backup.BackupFailed):
+            code, retryable = error.code, error.retryable
+        else:
+            code, retryable = "unexpected_error", False
+        again = _fail(claimed, None, code, retryable, settings.job_max_attempts)
+        log.error("backup.failed", job_id=claimed.job_id, code=code, will_retry=again)
+        return
+    elapsed_ms = int((_now() - started).total_seconds() * 1000)
+    log.info("backup.finished", job_id=claimed.job_id, duration_ms=elapsed_ms)
 
 
 def _run_recommend_job(

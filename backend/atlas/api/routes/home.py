@@ -5,8 +5,8 @@ therapy (an appointment within a week, homework with a date in the next three da
 and for medication (one card while a dose of today has nothing logged).
 His glow shows what he knows, as the share of the owner's life areas that hold at
 least one concept. It never measures how the owner is doing or how often they visit
-(rule 17), and a card never says that something is late. The card for what the atlas
-surfaced arrives with the tools that feed it.
+(rule 17), and a card never says that something is late. A review made since the owner
+last opened their reviews is offered by one card (M28-T3); it is not sent anywhere.
 """
 
 import datetime
@@ -16,12 +16,15 @@ from fastapi import APIRouter
 from pydantic import BaseModel
 from sqlalchemy import func, select
 
-from atlas.api.deps import DbDep
+from atlas.api.deps import AuthDep, DbDep
 from atlas.api.routes.conversations import GreetingOut, greeting_out
+from atlas.api.routes.reviews import newest_unseen
 from atlas.companion import journeys
 from atlas.db.models import CheckIn, CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
+from atlas.insights import review
 from atlas.medication import intake
+from atlas.schedule import scheduler
 from atlas.signals import check_ins
 from atlas.therapy import appointments, homework
 
@@ -118,10 +121,24 @@ def medication_cards(
     return [HomeCard(kind="due", title="Medication", detail="For today", href="/medication")]
 
 
+def review_cards(db: DbDep) -> list[HomeCard]:
+    """One card for the newest review the owner has not opened yet."""
+    row = newest_unseen(db)
+    if row is None:
+        return []
+    title = "Your month in review" if row.kind == review.MONTHLY else "Your week in review"
+    return [HomeCard(kind="surfaced", title=title, href=f"/reviews/{row.id}")]
+
+
 @router.get("/home")
 def get_home(
-    db: DbDep, day_start: datetime.datetime | None = None, today: datetime.date | None = None
+    auth: AuthDep,
+    db: DbDep,
+    day_start: datetime.datetime | None = None,
+    today: datetime.date | None = None,
 ) -> HomeOut:
+    # Opening the space is what starts the owner's schedules.
+    scheduler.ensure(db, auth.user_id)
     glow = GLOW_FLOOR + (1 - GLOW_FLOOR) * lit_share(db)
     stage = db.scalar(select(CompanionState.onboarding_stage))
     met = stage not in (None, "new")
@@ -138,6 +155,9 @@ def get_home(
         greeting=greeting_out(db) if stage == "met" and not journeys.in_session(db) else None,
         cards=[
             *([] if checked_in_since(db, day_start) else [CHECK_IN_CARD]),
+            # Before what is due: home shows three cards, and a new review is offered
+            # only until it is opened.
+            *review_cards(db),
             *(due_cards(db, now, today) if now is not None else []),
             *medication_cards(db, day_start, today),
         ],

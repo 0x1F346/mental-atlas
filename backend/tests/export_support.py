@@ -37,6 +37,7 @@ from atlas.db.models import (
     Run,
     SafetyEvent,
     SafetyPlan,
+    Schedule,
     Segment,
     SignalImport,
     SignalPoint,
@@ -308,6 +309,10 @@ def _add_the_rest(
             run_id=run.id,
             library_item_id=book.id,
         )
+    )
+
+    session.add(
+        Schedule(user_id=user_id, job_kind="weekly_review", cron="0 6 * * 1", next_run_at=NOW)
     )
 
     feed = CalendarFeed(

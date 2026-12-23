@@ -11,10 +11,14 @@ const KIND_LABELS: Record<TherapyFlag['target_kind'], string> = {
   derived: 'Found by the atlas',
   insight: 'A line of a session summary',
 }
+const REVIEW_KINDS = ['weekly_review', 'monthly_review']
+const inReview = (flag: TherapyFlag) => flag.target_kind === 'insight' && REVIEW_KINDS.includes(flag.insight_kind ?? '')
+const labelOf = (flag: TherapyFlag) => (inReview(flag) ? 'A line of a review' : KIND_LABELS[flag.target_kind])
 const ROLE_LABELS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
 
 /** Where a flagged thing can be opened, when it has a place. */
 function placeOf(flag: TherapyFlag): string | null {
+  if (inReview(flag)) return `/reviews/${flag.target_id}`
   if (flag.source_id && flag.segment_id) return `/sources/${flag.source_id}#segment-${flag.segment_id}`
   if (flag.node_id) return `/atlas?node=${flag.node_id}${flag.edge_id ? `&edge=${flag.edge_id}` : ''}`
   if (flag.source_id) return `/sources/${flag.source_id}`
@@ -49,7 +53,7 @@ export default function FlagList() {
       {flags !== null && flags.length === 0 && (
         <p className="muted">
           Nothing is flagged. “Bring to therapy” is on every concept, quote and pattern in your atlas, and on each line
-          of a session’s summary.
+          of a session’s summary or a review.
         </p>
       )}
       <ul className="therapy-list" aria-label="Flagged to bring up">
@@ -81,7 +85,7 @@ function FlagRow({ flag, run }: { flag: TherapyFlag; run: (action: () => Promise
   return (
     <li className="therapy-item flag-item">
       <p className="muted flag-kind">
-        {KIND_LABELS[flag.target_kind]}
+        {labelOf(flag)}
         {flag.speaker_role ? ` · ${ROLE_LABELS[flag.speaker_role]}` : ''}
         {flag.is_hypothesis && <span className="tag hypothesis">Hypothesis</span>}
       </p>

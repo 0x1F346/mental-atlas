@@ -158,6 +158,10 @@ class Settings(BaseSettings):
     batch_poll_seconds: float = 60.0
     batch_max_rounds: int = 40
 
+    # The command the scheduled backup runs, from the repository's root. Empty: the
+    # development set-up runs scripts/backup.sh, and any other has none.
+    backup_command: str = ""
+
 
 @lru_cache
 def get_settings() -> Settings:

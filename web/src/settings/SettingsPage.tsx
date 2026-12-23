@@ -8,6 +8,7 @@ import { KIND_LABELS } from '../sources/labels'
 import DeleteEverythingSection from './DeleteEverythingSection'
 import ExportSection from './ExportSection'
 import RestoreSection from './RestoreSection'
+import SchedulesSection from './SchedulesSection'
 import TopicsSection from './TopicsSection'
 
 /** Review before commit per source kind, what Ljós asks about, export, and purging deleted items for good. */
@@ -91,6 +92,8 @@ export default function SettingsPage() {
       </section>
 
       <TopicsSection />
+
+      <SchedulesSection />
 
       <ExportSection />
 
