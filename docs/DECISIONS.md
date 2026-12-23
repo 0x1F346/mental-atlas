@@ -2116,3 +2116,56 @@ more were not reached.
   - "Worth a look" says under its name what it is ("Noticed across your runes. Open one to see what it rests on."), each row says its kind when pointed at, and a link leads to all of them.
 - Not done, and asked of the owner: constellations as something stored, with a summary each, that Ljós can bring into a conversation. Today a theme is stored (`Territory`) and a constellation gathered around one rune is worked out in the browser and stored nowhere. Storing them touches the schema, perhaps the vocabulary, and a summary would be written by a model, so it waits for the owner's word (rules 6 and 11).
 - Approved by owner: asked for by the owner. The details, not yet.
+
+## D-133 (2026-12-23) It is "your Universe", not "the sky"
+
+- Context: The owner asked that the atlas say "Your Universe" where it said "Your sky", and "Universe" where the trail said "Whole sky".
+- Decision: On screen the whole of the atlas is the Universe: the heading ("Your Universe"), the first step of the trail ("Universe"), and the legend ("How to read your universe"). Names in code (`sky`, `SkyPainter`) and in older decisions are left as they are.
+- Approved by owner: asked for by the owner.
+
+## D-134 (2026-12-23) Ljós stands beside the corner buttons and says "…"
+
+- Context: The owner asked for Ljós a bit bigger, to the left of the music and zoom buttons and not under them, and for his bubble to say "…" where it said "Talk with me".
+- Decision: Ljós is 104 px (was 88) and stands at the bottom right, left of the column of buttons, which went back to the corner. His bubble says "…". Before the first meeting it still says "Shall we meet?", since that is an invitation the owner has not yet answered. The button's name for a screen reader is unchanged ("Talk with Ljós").
+- Approved by owner: asked for by the owner. Keeping "Shall we meet?" for the first meeting, not yet.
+
+## D-135 (2026-12-23) Every page lies over the atlas, which never moves
+
+- Context: The owner: links such as Review or today's check-in made the screen jump, with no clear way out. "The atlas is the center, the core." Every such page should lie on top of the atlas, the panels should ease away, the atlas should dim, each page should have a cross in the top right corner, and closing it should give back the atlas exactly as it was left.
+- Decision:
+  - The atlas is always there for a signed-in owner, under every address. It is mounted once and not again. Any other page (Review, Sources, Check-in, Journal, Therapy, Talk, Timeline, Settings and the rest) is drawn in a window over it.
+  - While a page is over it the atlas is dimmed, its panels ease out to their sides, and it cannot be reached by pointer, keyboard or screen reader (`inert`). Its address is held still, so its filters, chapter, place and view do not change.
+  - Each page has a cross at the top right ("Return to your atlas"). The cross, Escape, or a press on the dimmed atlas beside the page puts the page away: the page eases out, the panels ease back in, and the address returns to the atlas with what it had (chapter, filters), without the one-off parts (a rune to open, a constellation to open, a source just added).
+  - Escape does not close a page while a box on it holds words being written, or while the keyboard is in a box of text or a window of its own. The cross always works.
+  - Coming back, the atlas reads the map again, so what was just added is there. Its view does not move.
+  - The panels are measured where they rest, not where an easing has them, so the atlas does not shift when a page opens or closes.
+  - A journey's session is still one still screen with nothing else on it.
+  - The window from Ljós's corner (D-131) stays what it was: a small window beside the page, not a page over the atlas. Its own page (`/talk`) is a page over the atlas like the others.
+- Changes: D-130 (pages were places to go to; they are now windows over the atlas).
+- Known limits: a page opened by its address in a new tab draws the atlas under it first. The browser's Back button moves between pages as before; it does not undo steps inside the atlas (the atlas's own Back does).
+- Approved by owner: asked for by the owner. The details, not yet.
+
+## D-136 (2026-12-23) Back is at the top right, and a press leaves no ring
+
+- Context: The owner asked for "Back / Esc" at the top right of the atlas, not the top left. And: after pressing a part of life and then Escape, a white circle stayed around it.
+- Decision: Back is at the top right of the sky, beside the right panel when one is open. The white circle was the keyboard's focus ring: the part that was pressed kept the focus, and the first key press made the browser show it. A part of life, a constellation or a rune pressed with a pointer now gives the focus up; reached by keyboard it keeps its ring, as it must.
+- Approved by owner: asked for by the owner.
+
+## D-137 (2026-12-23) Constellations are worked out by the server, the owner can name them, and Ljós can cite them
+
+- Context: The proposal in D-132 had three steps. The owner: "I like all 3 ... but I agree on number 3 coming after I have used them, let's go ahead and build out 1 and 2 now."
+- Decision:
+  - Step 1. Which runes are in which constellation is worked out by the server (`atlas/constellations/gather.py`) and sent with the map, so the atlas on screen and Ljós speak of the same ones. The rules are the ones the browser had: a theme is one constellation, of its members in its own part of life; what no theme holds is gathered around the rune most of it is connected to, from three runes up and fourteen at most. The browser no longer works them out.
+  - Membership is never stored as truth. It is worked out from the live atlas on every read, so a rune the owner deleted is in no constellation at once (rule 19) and nothing has to be retracted (rule 3).
+  - The owner can give a constellation a name and write a note on it, from its own view. Only those words are stored (`constellations`, migration 0052, with `user_id` and row-level security). Every change is logged with what was there before (`constellation_edits`, rule 20). Emptying one takes it away. A name is at most 80 characters, a note 2000.
+  - The words are kept on what holds the constellation together: its theme, or the rune in its middle. When that has moved (a theme found again under a new id, another rune now the most connected), the words follow the constellation that still holds at least half of the runes they were written about.
+  - A constellation's id is its theme's id, or one made from the id of the rune in its middle. `/atlas?constellation=<id>` opens it.
+  - Step 2. When a conversation touches runes that are in a constellation, Ljós is given it: its name, who named it (the owner, a theme found by analysis, or nobody), its runes, and the owner's note. At most two per reply, the ones holding most of what was found. He cites one by a handle (K1), and code checks the citation as it checks the others: the handle must have been shown, and the constellation must still be gathered when the reply is said (rule 14).
+  - A constellation is how the map is gathered, said by nobody. A reply that cites one must be worded as a possibility, and in the quiet state it may not be voiced at all, as with any hypothesis (rule 11). Its chip under the reply says "a grouping, not something said" and opens it on the atlas.
+  - One that holds a rune in a subject the owner put off limits is not given to him at all.
+  - Ljós only reads. His role in the database was given read access to `constellations`, `themes` and `theme_members` and no write access (rule 12). Nothing he says is written on a constellation (rule 13).
+- Not built, on the owner's word: step 3, summaries of a constellation written by a model. It waits until the owner has used steps 1 and 2.
+- Not changed: the vocabulary. A constellation is not a concept type and nothing in `ontology/atlas.yaml` moved. The persona and grounding files are unchanged; the lines that introduce the constellations to the model are in code (`constellations_v1`) and are a draft the owner has not reviewed.
+- Chosen where the plans are silent: the owner's words are kept in their own table and their changes in their own log, not in `item_edits`, which is for atlas items and is read by the review log. Names and notes are in a full export like every other table.
+- Approved by owner: steps 1 and 2 asked for by the owner. The details above, not yet.
+

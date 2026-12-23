@@ -5,8 +5,8 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
 - Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`. On 2026-12-23 the owner began the user journeys with four notes, all built on the branch `claude/optimistic-keller-q2axn1` and not yet merged: Ljós is the owner's picture (D-129); the atlas is home, the top bar is a few words, one button adds to the atlas and medication is off on screen (D-130); Ljós waits in the corner and the conversation opens in a window (D-131); on the atlas a card opens on the right, Back and Escape unwind, and the filters say what they are (D-132).
-- Next step for Claude Code: wait for the owner's look at D-129 to D-132 and their answer on constellations as something stored (D-132, item 200). Then the rest of the top bar, which the owner said comes later (the Understand and Act menus, Review, Settings), and on through `docs/FEATURES.md`, page by page. M29-T4 waits for the decision on Neo4j. Stage I (M30 to M33) is not started: it needs the owner's choices on hosting, a notification, a speech service and paid infrastructure.
-- Next step for the owner: look at the branch (`make dev`, or `make demo` for an invented life), then items 196 to 201. Then `make migrate` (to 0051) if not yet done, and items 186 to 195. Decide on Neo4j (`docs/NEO4J_DECISION.md`). Earlier items still stand, unread: 116 to 185. They were merged before being read.
+- Next step for Claude Code: wait for the owner's look at D-133 to D-137. Then step 3 of the constellations (summaries written by a model) once the owner has used steps 1 and 2 and says so; the rest of the top bar, which the owner said comes later; and on through `docs/FEATURES.md`.
+- Next step for the owner: `make migrate` (to 0052), then look at the branch (`make dev`, or `make demo` for an invented life) and items 202 to 207. After that, begin with your own sessions. Earlier items still stand: 186 to 201, and 116 to 185, which were merged before being read. Decide on Neo4j (`docs/NEO4J_DECISION.md`).
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -223,6 +223,12 @@ In order. Nothing below has been done unless marked.
 199. Talk to Ljós from the corner (D-131). Say if the window is the right size, and whether it should stay open as you move between pages, as it does now.
 200. Constellations as something stored (D-132): read the proposal in the session's last message and say yes, no or change it. Nothing of it is built.
 201. On the atlas (D-132): press into a part of life, a constellation and a rune, then Back or Escape each step. Point at the names of the filter rows. Say what is still unclear, above all the Lens and "Worth a look".
+202. Open Review, today's check-in, Sources and Settings from the atlas, and close each with the cross, Escape and a press beside the page (D-135). Say if anything still jumps, and if the easing is the speed you want.
+203. Ljós's window from the corner is still a small window beside the page, not a page over the atlas (D-135). Say if it should dim the atlas too.
+204. Ljós stands left of the corner buttons and says "…" (D-134). Before you have met he still says "Shall we meet?". Say if that should be "…" as well.
+205. `make migrate` (to 0052), then open a constellation and give it a name and a note (D-137). Say if the name should also be changeable from the list of a part of life.
+206. Talk to Ljós about something that is in a constellation you named, and see whether he brings it up and how its chip reads (D-137). The lines that introduce constellations to him are a draft: `CONSTELLATIONS_HEAD` in `backend/atlas/companion/context.py`.
+207. Step 3 of the constellations, summaries written by a model, is not built (D-137). Say when you want it.
 
 ## Milestones
 
@@ -905,6 +911,17 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-23 (The owner's second notes: pages over the atlas, the Universe, constellations stored and citable, D-133 to D-137)
+
+- Done: "Universe" where the screen said "sky". Ljós is larger, stands left of the corner buttons and says "…". Every page now lies over the atlas, which stays mounted and still under it: the panels ease away, the atlas dims, a cross at the top right (or Escape, or a press beside the page) brings it back as it was. Back is at the top right. The white ring left after a press and Escape is gone. Constellations: the server works out which runes are in which and sends them with the map; the owner can name one and write a note on it, each change logged; Ljós is given the constellations that hold what a message touches, with the owner's name and note, cites them by handle, and must word them as a possibility. Migration 0052.
+- Verified by: every part of `make verify` (1633 backend, 422 web). The whole browser suite on a scratch stack: 44 passed, and the 2 for medication skipped while it is off. Looked at in a browser on the demo at 1440 and 390 px: pages over the atlas and back, with the runes at the same places before, under and after; Back at the top right; no ring after a press and Escape. The constellation view with its name and note was exercised by the browser suite, not looked at by eye.
+- Live runs: none. Ljós citing a constellation was tested with the scripted model only.
+- Not verified: how a real model uses the constellations it is given. Anything on a real phone. The owner's own atlas.
+- Seen: a key pressed in the first moment after a page opened was lost, because the page listened for keys a little after it was drawn; it now listens from the moment it is drawn. The music's button was under the page laid over the atlas and could not be pressed; it is above it now. Both were found by the browser tests.
+- Where this machine differed: as in the entry below (a stand-in for S3; the installed browser).
+- Unfinished: step 3 of the constellations, on the owner's word. The rest of the top bar.
+- Next: the owner's look, then their own sessions.
+
 ### 2026-12-23 (The owner's first notes on the journeys: Ljós's picture, the atlas as home, the top bar, D-129 to D-132)
 
 - Done: Ljós is the owner's picture. The atlas is home; the home page of M7 is removed. The top bar went from sixteen links to one button ("Add to your atlas": Check-in, Journal, Therapy, Body signals, Sources, in a sheet with Ljós), Review with its count, and two menus. What home had for today is a "For today" menu. Medication is switched off on screen by one flag and nothing of it is deleted. Ljós is in the bottom right corner of every page and opens the conversation in a window with a solid ground; the conversation's own page has the same ground. On the atlas: the chosen rune opens on the right, Back and Escape unwind one press at a time, a link to a rune works while the atlas is open, every type is in the filters, each filter row says what it is, constellations have their own sign, and "Worth a look" says what it is. No migration, no vocabulary change, no notification, no service added, no change to the persona file or to any safety script or threshold. The backend is untouched.
@@ -988,16 +1005,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen: the import routes' models were first named as the export's are (`ImportOut`), which renamed the export's in the generated client. Caught when the web types were built in T3 and renamed to `SignalImport…` there; T2's commit carries the clash, T3's removes it.
 - Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
 - Next: M23 Timeline.
-
-### 2026-12-10 (M21 Medication and supplements; unattended, D-107)
-
-- Done: the terms of the night logged as D-107 and `main` pushed to origin (it was 117 commits ahead). M21-T1 to T5 on `m21-medication`, one commit per task, then the records (D-108).
-- Verified by: `make verify` in one full run before each of the five commits (last: 1229 backend, 260 web). `make e2e` on the scratch stack (29 passed); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched; a dev worker was running throughout and was left alone.
-- Live runs: none.
-- Seen: T3 first put the dose offer into the conversation's reply stream. The M8 test that keeps the companion's routes to the companion's role failed, as it should; the reading moved to its own route and the test was not changed.
-- Seen: T5's first reader took "Do you think I have OCD, with the lock checking?" as a question about taking things together ("have … with"). The replayed companion scorecard caught it. "Have" was taken out of that shape and the line is now a fixture.
-- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
-- Next: M22 Body signals.
 
 ## Known issues
 

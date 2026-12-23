@@ -5,8 +5,10 @@ where each is opened from and what it should feel like. "Opened from" is every w
 today. The numbers are for talking about them.
 
 Redesigned so far, on the owner's notes of 2026-12-23 (D-129 to D-132): the top bar, home
-(now the atlas), adding to the atlas, Ljós in the corner, and the atlas panel. The rows
-below say where each thing is opened from after that. Everything else is as it was.
+(now the atlas), adding to the atlas, Ljós in the corner, and the atlas panel. On the notes
+after those (D-133 to D-137): every page below now opens as a window over the atlas, with
+a cross at its top right, and constellations can be named, written on and cited by Ljós.
+The rows below say where each thing is opened from after that. Everything else is as it was.
 
 How to use it: for each number, decide **keep, merge, move or drop**, then **where it
 starts from**, then **what it feels like**.
@@ -71,7 +73,8 @@ starts from**, then **what it feels like**.
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
-| 24 | **The sky** | Fly from the whole sky to a part of life, a constellation, a rune | It is home: the logo, and every link to a rune | "Back" or Escape returns to the view before the last press (D-132). When the app opens it comes into being over about six seconds; a press hurries it (D-124). |
+| 24 | **The Universe** | Fly from the whole of it to a part of life, a constellation, a rune | It is home: the logo, and every link to a rune | "Back" or Escape returns to the view before the last press (D-132). When the app opens it comes into being over about six seconds; a press hurries it (D-124). |
+| 24a | **Constellations** | The runes the atlas draws together: a theme, or a rune and what it is connected to. You can name one and write a note on it | Press one in the sky or in the list of a part of life; `/atlas?constellation=<id>`; the chip under a reply of Ljós's | Worked out by the server from what is live (D-137). Ljós is given the ones a message touches, with your name and note, and must word them as a possibility. Summaries written by a model are not built. |
 | 25 | **Chapters** | Childhood, Adolescence, Adulthood, or the whole life | The slider over the sky | New tonight. The years are also in Settings. |
 | 26 | **When things were** | Place everything that has no time yet | The clock on the slider | New tonight. |
 | 27 | **Search the atlas** | Search runes by name | The atlas panel | Does not search quotes. |
