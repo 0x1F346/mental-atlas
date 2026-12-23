@@ -22,6 +22,7 @@ from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
 from atlas.companion.scripts import script_of
 from atlas.companion.session import companion_session
+from atlas.constellations import store as constellations
 from atlas.db.models import (
     CheckIn,
     CompanionNote,
@@ -78,10 +79,10 @@ Door = Depends(door)
 
 class CitedOut(BaseModel):
     """What a reply rests on: an atlas item, as a chip that opens its evidence, a
-    check-in the owner made, or something an analysis job worked out, which always
-    shows its label."""
+    check-in the owner made, something an analysis job worked out, which always
+    shows its label, or a constellation of the map, which opens there."""
 
-    kind: Literal["node", "edge", "statement", "check_in", "derived"]
+    kind: Literal["node", "edge", "statement", "check_in", "derived", "constellation"]
     id: uuid.UUID
     label: str
     status: str | None = None
@@ -91,6 +92,8 @@ class CitedOut(BaseModel):
     at: datetime.datetime | None = None
     # For a derived item: whether it is a pattern, a tension or a blind spot.
     derived_type: Literal["pattern", "tension", "blind_spot"] | None = None
+    # For a constellation: the part of life it is in, to open it on the map.
+    life_area: str | None = None
 
 
 class NoteOut(BaseModel):
@@ -256,6 +259,7 @@ def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
     owner has deleted since is simply not shown (rule 19)."""
     out: list[CitedOut] = []
     holding: dict[uuid.UUID, derived.Item] | None = None
+    gathered: dict[uuid.UUID, constellations.Constellation] | None = None
     for entry in cited:
         kind, item_id = entry.get("kind"), uuid.UUID(str(entry.get("id")))
         if kind == "node":
@@ -321,6 +325,18 @@ def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
                     CitedOut(
                         kind="derived", id=item.id, label=item.name, status=item.status,
                         derived_type=item.type,
+                    )
+                )  # fmt: skip
+        elif kind == "constellation":
+            # Shown while the map still gathers it, under the name it has now.
+            if gathered is None:
+                gathered = {one.id: one for one in constellations.load(db, load_graph(db))}
+            group = gathered.get(item_id)
+            if group is not None:
+                out.append(
+                    CitedOut(
+                        kind="constellation", id=group.id, label=group.name,
+                        status="hypothesis", life_area=group.life_area,
                     )
                 )  # fmt: skip
     return out

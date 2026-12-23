@@ -147,7 +147,8 @@ def test_the_context_gives_every_atlas_item_a_handle_inside_the_budget(
     assert "What the atlas holds" in text and "Found for this message" in text
     assert context.system[0].cache and context.system[2].cache
     # D: what analysis worked out about a found concept, when there is any (M18-T5).
-    used = set(re.findall(r"\[([NRSD]\d+)\]", text))
+    # K: a constellation that holds one, when there is any (D-137).
+    used = set(re.findall(r"\[([NRSDK]\d+)\]", text))
     assert used and used == set(context.handles.by_handle)
     assert {item.kind for item in context.handles.by_handle.values()} >= {NODE, STATEMENT}
     assert brief.estimate_tokens(text) <= 3200

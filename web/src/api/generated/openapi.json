@@ -759,7 +759,7 @@
         "type": "object"
       },
       "CitedOut": {
-        "description": "What a reply rests on: an atlas item, as a chip that opens its evidence, a\ncheck-in the owner made, or something an analysis job worked out, which always\nshows its label.",
+        "description": "What a reply rests on: an atlas item, as a chip that opens its evidence, a\ncheck-in the owner made, something an analysis job worked out, which always\nshows its label, or a constellation of the map, which opens there.",
         "properties": {
           "at": {
             "anyOf": [
@@ -800,7 +800,8 @@
               "edge",
               "statement",
               "check_in",
-              "derived"
+              "derived",
+              "constellation"
             ],
             "title": "Kind",
             "type": "string"
@@ -808,6 +809,17 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "life_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Life Area"
           },
           "node_id": {
             "anyOf": [
@@ -1062,6 +1074,108 @@
           "truncated"
         ],
         "title": "ConnectionsOut",
+        "type": "object"
+      },
+      "ConstellationIn": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "ConstellationIn",
+        "type": "object"
+      },
+      "ConstellationOut": {
+        "description": "One constellation: the concepts the map draws together, and what the owner calls\nit. A way the map is gathered, not something anybody said.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "life_area": {
+            "$ref": "#/components/schemas/LifeArea"
+          },
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Member Ids",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "plain_name": {
+            "title": "Plain Name",
+            "type": "string"
+          },
+          "theme_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Id"
+          }
+        },
+        "required": [
+          "id",
+          "life_area",
+          "name",
+          "plain_name",
+          "member_ids"
+        ],
+        "title": "ConstellationOut",
         "type": "object"
       },
       "Contact": {
@@ -5292,6 +5406,14 @@
         "properties": {
           "chapters": {
             "$ref": "#/components/schemas/ChaptersOut"
+          },
+          "constellations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConstellationOut"
+            },
+            "title": "Constellations",
+            "type": "array"
           },
           "landmarks": {
             "items": {
@@ -15288,6 +15410,60 @@
           }
         },
         "summary": "Get Map",
+        "tags": [
+          "map"
+        ]
+      }
+    },
+    "/api/v1/map/constellations/{constellation_id}": {
+      "put": {
+        "description": "The owner's own name and note for a constellation. Which concepts are in it does\nnot change, and nothing else in the atlas does.",
+        "operationId": "name_constellation_api_v1_map_constellations__constellation_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "constellation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Constellation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConstellationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConstellationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Name Constellation",
         "tags": [
           "map"
         ]

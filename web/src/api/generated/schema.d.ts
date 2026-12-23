@@ -1078,6 +1078,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map/constellations/{constellation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Name Constellation
+         * @description The owner's own name and note for a constellation. Which concepts are in it does
+         *     not change, and nothing else in the atlas does.
+         */
+        put: operations["name_constellation_api_v1_map_constellations__constellation_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/{media_id}/link": {
         parameters: {
             query?: never;
@@ -2777,8 +2798,8 @@ export interface components {
         /**
          * CitedOut
          * @description What a reply rests on: an atlas item, as a chip that opens its evidence, a
-         *     check-in the owner made, or something an analysis job worked out, which always
-         *     shows its label.
+         *     check-in the owner made, something an analysis job worked out, which always
+         *     shows its label, or a constellation of the map, which opens there.
          */
         CitedOut: {
             /** At */
@@ -2794,9 +2815,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "node" | "edge" | "statement" | "check_in" | "derived";
+            kind: "node" | "edge" | "statement" | "check_in" | "derived" | "constellation";
             /** Label */
             label: string;
+            /** Life Area */
+            life_area?: string | null;
             /** Node Id */
             node_id?: string | null;
             /** Status */
@@ -2882,6 +2905,38 @@ export interface components {
             second: components["schemas"]["NodeSummary"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** ConstellationIn */
+        ConstellationIn: {
+            /** Name */
+            name?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * ConstellationOut
+         * @description One constellation: the concepts the map draws together, and what the owner calls
+         *     it. A way the map is gathered, not something anybody said.
+         */
+        ConstellationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            life_area: components["schemas"]["LifeArea"];
+            /** Member Ids */
+            member_ids: string[];
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Plain Name */
+            plain_name: string;
+            /** Theme Id */
+            theme_id?: string | null;
         };
         /** Contact */
         Contact: {
@@ -4399,6 +4454,11 @@ export interface components {
         /** MapDocument */
         MapDocument: {
             chapters: components["schemas"]["ChaptersOut"];
+            /**
+             * Constellations
+             * @default []
+             */
+            constellations: components["schemas"]["ConstellationOut"][];
             /** Landmarks */
             landmarks: components["schemas"]["Landmark"][];
             /** Layout Version */
@@ -9346,6 +9406,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MapDocument"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    name_constellation_api_v1_map_constellations__constellation_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                constellation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConstellationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstellationOut"];
                 };
             };
             /** @description Client Error */

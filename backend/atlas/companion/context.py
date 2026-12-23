@@ -24,7 +24,15 @@ from sqlalchemy.orm import Session
 
 from atlas.companion import curiosity, experiments, journeys, outward, practices, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
-from atlas.companion.handles import CHECK_IN, DERIVED, EDGE, NODE, STATEMENT, Handles
+from atlas.companion.handles import (
+    CHECK_IN,
+    CONSTELLATION,
+    DERIVED,
+    EDGE,
+    NODE,
+    STATEMENT,
+    Handles,
+)
 from atlas.companion.prompts import load_prompt, prompt_version
 from atlas.companion.retrieval import Quote, Retrieved
 from atlas.db.models import CheckIn, Conversation, ConversationTurn
@@ -114,6 +122,22 @@ DERIVED_HEAD = (
 DERIVED_LABELS = {
     "hypothesis": "hypothesis: nobody has said this directly",
     "observed": "observed: their therapist has said this; the owner has not",
+}
+# The constellations that hold what was found (D-137). The wording is a draft the owner
+# has not reviewed.
+CONSTELLATIONS_VERSION = "constellations_v1"
+CONSTELLATIONS_HEAD = (
+    "Constellations on the owner's map that hold what was found. A constellation is a "
+    "group of concepts the map draws together: a way of arranging the atlas, not "
+    "something anybody said. A name or a note marked as the owner's is the owner's own "
+    "words about the group. Each has a handle such as [K1]. You need not mention them. "
+    "If your reply speaks of one, put the handle in `cited` and never in `text`, and "
+    "word what the grouping might mean as a possibility, never as a fact."
+)
+CONSTELLATION_NAMED_BY = {
+    "owner": "named by the owner",
+    "theme": "a theme found by analysis; hypothesis: nobody has said this directly",
+    "hub": "not named; called after the concept in its middle",
 }
 OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
@@ -207,6 +231,16 @@ def retrieved_block(found: Retrieved, handles: Handles, budget: int) -> str:
             if not add(
                 f"- [{handles.handle(DERIVED, item.id, item.status)}] {kind} ({label}): {item.name}"
             ):
+                break
+    if found.constellations and add(CONSTELLATIONS_HEAD):
+        for group in found.constellations:
+            line = (
+                f'- [{handles.handle(CONSTELLATION, group.id, "hypothesis")}] "{group.name}" '
+                f"({CONSTELLATION_NAMED_BY[group.named_by]}): {', '.join(group.members)}"
+            )
+            if group.note:
+                line += f'\n    The owner\'s note on it: "{group.note}"'
+            if not add(line):
                 break
     return "\n".join(out)
 
@@ -363,6 +397,7 @@ def build_context(
             + f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
             + (f"+{NOW_VERSION}" if current else "")
+            + (f"+{CONSTELLATIONS_VERSION}" if found and found.constellations else "")
             + (f"+{topics.VERSION}" if closed else "")
             + (f"+{curiosity.VERSION}" if curious else "")
             + (f"+{outward.VERSION}" if ahead else "")

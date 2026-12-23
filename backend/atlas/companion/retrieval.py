@@ -3,7 +3,8 @@
 The owner's message is embedded; the nearest statements and concepts are found; each
 concept is widened one step through `GraphStore`; and every concept comes with quotes.
 What the analysis jobs worked out about those concepts (a pattern, a tension, a blind
-spot) comes with them, each with its label (M18-T5).
+spot) comes with them, each with its label (M18-T5), and so do the constellations the
+map gathers them into, with the owner's own name and note (D-137).
 Reads go through the ORM, so the shared live filter applies: a soft-deleted item can
 never be retrieved (rule 19). Nothing here writes.
 """
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from atlas.analysis import derived
 from atlas.companion import topics
 from atlas.companion.handles import NODE, Item
+from atlas.constellations import store as constellations
 from atlas.db.models import Evidence, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
 from atlas.graph.store import GraphEdge, GraphNode, GraphStore, load_graph
@@ -29,6 +31,7 @@ NEAREST_NODES = 6
 NEIGHBOURS_PER_NODE = 3
 QUOTES_PER_NODE = 2
 DERIVED_ITEMS = 3
+CONSTELLATIONS = 2
 # Below this, a neighbour in vector space is not about the message at all.
 MIN_SIMILARITY = 0.15
 
@@ -56,6 +59,19 @@ class DerivedFound:
     status: str
 
 
+@dataclass(frozen=True)
+class ConstellationFound:
+    """A constellation that holds a concept found for the message: how the map gathers
+    them, and what the owner calls it and wrote on it. Nobody said the grouping."""
+
+    id: uuid.UUID
+    name: str
+    # Who the name is from: the owner, a theme the analysis found, or the map itself.
+    named_by: str
+    note: str | None
+    members: tuple[str, ...]
+
+
 @dataclass
 class Retrieved:
     nodes: list[GraphNode] = field(default_factory=list)
@@ -65,6 +81,7 @@ class Retrieved:
     # Names of the nodes an edge joins, for showing it.
     names: dict[uuid.UUID, str] = field(default_factory=dict)
     derived: list[DerivedFound] = field(default_factory=list)
+    constellations: list[ConstellationFound] = field(default_factory=list)
 
     @property
     def empty(self) -> bool:
@@ -136,6 +153,7 @@ def retrieve(session: Session, embedder: Embedder, message: str) -> Retrieved:
         found.names[node.id] = node.name
         found.quotes[node.id] = quotes_for(session, node.id)
     found.derived = derived_about(session, graph, [node.id for node in found.nodes])
+    found.constellations = constellations_of(session, graph, [node.id for node in found.nodes])
     return found
 
 
@@ -161,6 +179,35 @@ def derived_about(
         for *_, item, rests_on in ranked
         if not rests_on & closed
     ][:DERIVED_ITEMS]
+
+
+def constellations_of(
+    session: Session, graph: GraphStore, node_ids: list[uuid.UUID]
+) -> list[ConstellationFound]:
+    """The constellations that hold any of these concepts: the ones holding most of
+    them first. One with a concept in a subject the owner has put off limits is left
+    out whole, since its members alone would bring the subject up. Read only."""
+    near = set(node_ids)
+    if not near:
+        return []
+    ranked = sorted(
+        (
+            (-len(near & set(one.member_ids)), str(one.id), one)
+            for one in constellations.load(session, graph)
+            if near & set(one.member_ids)
+        ),
+        key=lambda row: row[:2],
+    )
+    everything = {node_id for *_, one in ranked for node_id in one.member_ids}
+    closed = topics.closed_items(session, [Item(NODE, node_id) for node_id in everything])
+    found = []
+    for *_, one in ranked:
+        if closed & set(one.member_ids):
+            continue
+        names = [node.name for i in one.member_ids if (node := graph.node(i)) is not None]
+        by = "owner" if one.owner_name else one.anchor_kind
+        found.append(ConstellationFound(one.id, one.name, by, one.note, tuple(names)))
+    return found[:CONSTELLATIONS]
 
 
 def _quote(row: Statement, basis: str | None = None, stance: str | None = None) -> Quote:

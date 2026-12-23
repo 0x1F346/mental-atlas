@@ -1,5 +1,6 @@
-"""Short handles for what a model may cite: atlas items (N1, R2, S3), check-ins (C1) and
-what the analysis jobs worked out from the atlas (D1); and for what it may ask about
+"""Short handles for what a model may cite: atlas items (N1, R2, S3), check-ins (C1),
+what the analysis jobs worked out from the atlas (D1) and the constellations the map
+gathers them into (K1); and for what it may ask about
 from the curiosity queue (Q1), which is never citable.
 
 The model is shown a handle for every item it may cite and must cite by handle. Code
@@ -19,7 +20,19 @@ QUESTION = "question"
 # A pattern, a tension or a blind spot: worked out by an analysis job, said by nobody.
 # It may be cited, and a reply that cites one is worded as a guess whatever its status.
 DERIVED = "derived"
-_PREFIX = {NODE: "N", EDGE: "R", STATEMENT: "S", CHECK_IN: "C", QUESTION: "Q", DERIVED: "D"}
+# A constellation: concepts the map draws together, with the name and the note the owner
+# gave it (D-137). A way the map is gathered, said by nobody: a reply that cites one is
+# worded as a guess.
+CONSTELLATION = "constellation"
+_PREFIX = {
+    NODE: "N",
+    EDGE: "R",
+    STATEMENT: "S",
+    CHECK_IN: "C",
+    QUESTION: "Q",
+    DERIVED: "D",
+    CONSTELLATION: "K",
+}
 
 
 @dataclass(frozen=True)

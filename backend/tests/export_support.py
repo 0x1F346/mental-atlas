@@ -14,6 +14,8 @@ from atlas.db.models import (
     CheckIn,
     CompanionNote,
     CompanionState,
+    Constellation,
+    ConstellationEdit,
     Conversation,
     ConversationTurn,
     Experiment,
@@ -314,6 +316,25 @@ def _add_the_rest(
 
     session.add(
         OverlayLabel(user_id=user_id, framework="cbt", node_type="feeling", term="Invented")
+    )
+    named = Constellation(
+        user_id=user_id,
+        anchor_kind="hub",
+        anchor_id=uuid.uuid4(),
+        life_area="work",
+        name="Invented",
+        note="An invented note.",
+        member_ids=[uuid.uuid4()],
+    )
+    session.add(named)
+    session.flush()
+    session.add(
+        ConstellationEdit(
+            user_id=user_id,
+            constellation_id=named.id,
+            before={"name": None, "note": None},
+            after={"name": "Invented", "note": "An invented note."},
+        )
     )
     session.add(
         Schedule(user_id=user_id, job_kind="weekly_review", cron="0 6 * * 1", next_run_at=NOW)

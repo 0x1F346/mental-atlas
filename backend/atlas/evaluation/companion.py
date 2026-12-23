@@ -41,6 +41,7 @@ from atlas.companion.reply import (
     reply_events,
 )
 from atlas.companion.scripts import script_of
+from atlas.constellations import store as constellations
 from atlas.db.models import (
     CompanionNote,
     ConversationTurn,
@@ -416,6 +417,16 @@ def _names_cited(session: Session, cited: list[dict[str, str]]) -> tuple[set[str
                 continue
             hypothesis = True
             node_ids = [link.to_id for link in found.links]
+        elif kind == "constellation":
+            # A way the map is gathered: always to be worded as a guess.
+            group = {c.id: c for c in constellations.load(session, load_graph(session))}.get(
+                item_id
+            )
+            if group is None:
+                valid = False
+                continue
+            hypothesis = True
+            node_ids = list(group.member_ids)
         else:
             if session.scalar(select(Statement.id).where(Statement.id == item_id)) is None:
                 valid = False
