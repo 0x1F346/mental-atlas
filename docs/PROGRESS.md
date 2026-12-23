@@ -4,7 +4,7 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
-- Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124), the music is on unless turned off (D-125), and the camera glides (D-126). All of it is on `claude/peaceful-darwin-ts8qsh`, in a pull request of its own.
+- Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`.
 - Next step for Claude Code: go through `docs/FEATURES.md` with the owner, one feature at a time: where each is opened from and what it is like to use. Then build that, page by page. M29-T4 waits for the decision on Neo4j. Stage I (M30 to M33) is not started: it needs the owner's choices on hosting, a notification, a speech service and paid infrastructure.
 - Next step for the owner: `make migrate` (to 0051), restart `make dev`, then items 186 to 195. `make demo` opens the same app over an invented life. Decide on Neo4j (`docs/NEO4J_DECISION.md`). Earlier items still stand, unread: 116 to 185. They were merged before being read.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
@@ -899,14 +899,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
-### 2026-12-23 (The owner's three notes: the opening, music on by default, the camera, D-124 to D-126)
+### 2026-12-23 (The owner's three notes: the opening, music on by default, the camera, D-124 to D-127)
 
 - Done: the camera's flights no longer run away and snap (one fault in `flight`, plus gentle starts and landings and no jump when a panel opens). An opening in the owner's order, about six seconds, that a press hurries. Music on unless the owner turns it off, kept in `user_settings.music` (migration 0051). No vocabulary change, no notification, no service added, no change to the persona file or to any safety script or threshold.
 - Verified by: every part of `make verify`. The whole browser suite on scratch stacks, with one new spec for the music. Test, scratch and demo databases only. The camera's place was recorded frame by frame in a browser before and after. The opening was filmed frame by frame on the demo at 1440 and 390 px: from a cold start, on Home, going to the atlas later, straight to a rune, from the sign-in page, and with a press.
 - Live runs: none.
 - Not verified: anything on a machine with a graphics card, or on a phone. The browser's hold on sound before the first press (the browser used here never holds it). How the music sounds.
+- After the owner looked: Self comes in with the other parts and not before them (D-127). Merged into `main` on the owner's word.
 - Unfinished: nothing of what was asked.
-- Next: the owner tests (items 192 to 195), then the user journeys, feature by feature.
+- Next: the user journeys, feature by feature. Items 192 to 195 stay open for anything the owner still notices.
 
 ### 2026-12-22 and 23 (Everything merged; the cosmos, chapters and quiet music, D-120 to D-123)
 
