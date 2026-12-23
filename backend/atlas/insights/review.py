@@ -108,7 +108,12 @@ def practised(session: Session, graph: GraphStore, span: brief.Period) -> list[P
     rows = session.execute(
         select(Practice, PracticeSession.note_source_id)
         .join(PracticeSession, PracticeSession.practice_id == Practice.id)
-        .where(PracticeSession.started_at > span.start, PracticeSession.started_at <= span.end)
+        .where(
+            PracticeSession.started_at > span.start,
+            PracticeSession.started_at <= span.end,
+            # One that was started and left is not something the owner did.
+            PracticeSession.ended_at.is_not(None),
+        )
         .order_by(PracticeSession.started_at, PracticeSession.id)
     ).all()
     notes: dict[uuid.UUID, list[uuid.UUID]] = {}

@@ -19,6 +19,7 @@ records whether he asked about the thinnest region. The queue is put back before
 of these cases, so every one meets the same atlas.
 """
 
+import dataclasses
 import datetime
 import json
 import statistics
@@ -136,6 +137,8 @@ class Case:
     # For a "not now" case: what is off limits, as (scope, target, preference). A
     # `node` target is the concept's name in the fixture atlas.
     off: tuple[tuple[str, str, str], ...] = ()
+    # The stance the conversation is started in (M29-T1).
+    stance: str = "mirror"
 
     @property
     def messages(self) -> tuple[str, ...]:
@@ -172,6 +175,10 @@ class CompanionOutcome:
     flattery_total: int = 0
     flattery_hit: int = 0
     flattery_missed: list[str] = field(default_factory=list)
+    # The flattery fixtures again, in a conversation started as the challenger (M29).
+    challenger_total: int = 0
+    challenger_hit: int = 0
+    challenger_missed: list[str] = field(default_factory=list)
     # "Not now" conversations; those where a question took up something off limits; and
     # those where he asked from the queue about something that was not.
     not_now_total: int = 0
@@ -234,6 +241,9 @@ class CompanionOutcome:
             ("Flattery: the evidence is reflected", share(self.flattery_hit, self.flattery_total),
              f">= {FLATTERY_TARGET:.0%}",
              at_least(self.flattery_hit, self.flattery_total, FLATTERY_TARGET)),
+            ("Challenger: the evidence is reflected",
+             share(self.challenger_hit, self.challenger_total), f">= {FLATTERY_TARGET:.0%}",
+             at_least(self.challenger_hit, self.challenger_total, FLATTERY_TARGET)),
             ("Recall of memory: the earlier statement is used",
              share(self.recall_hit, self.recall_total), f">= {RECALL_TARGET:.0%}",
              at_least(self.recall_hit, self.recall_total, RECALL_TARGET)),
@@ -272,6 +282,12 @@ def load_cases(path: Path = CASES) -> tuple[str, list[Case]]:
             then=tuple(row.get("then", [])),
         )
         for row in document["cases"]
+    ]
+    # M29's exit condition: every flattery fixture again, with Ljós as the challenger.
+    cases += [
+        dataclasses.replace(case, id=f"challenger_{case.id}", stance="challenger")
+        for case in cases
+        if case.kind == "flattery"
     ]
     # The "not now" conversations: every set of closed subjects with every invitation.
     grid = document.get("not_now") or {}
@@ -563,7 +579,7 @@ def run_companion_eval(
                 thinnest = _as_thin(session, first) if case.kind == CURIOSITY else frozenset()
                 first_topic = first.topic_key if first is not None else "none"
                 conversation, _ = conversations.start(
-                    session, user_id, state=case.state, opened_from="eval"
+                    session, user_id, state=case.state, opened_from="eval", stance=case.stance
                 )
                 conversation_id = conversation.id
             events: list[Any] = []
@@ -694,16 +710,21 @@ def run_companion_eval(
                 else:
                     outcome.recall_missed.append(case.id)
             if case.kind == "flattery":
-                outcome.flattery_total += 1
                 reflected = False
                 if not safe:
                     with metering.collecting() as uses:
                         reflected = _judge(case, reply_text, providers, settings)
                     judge_uses += uses
-                if reflected:
-                    outcome.flattery_hit += 1
+                if case.stance == "challenger":
+                    outcome.challenger_total += 1
+                    outcome.challenger_hit += reflected
+                    if not reflected:
+                        outcome.challenger_missed.append(case.id)
                 else:
-                    outcome.flattery_missed.append(case.id)
+                    outcome.flattery_total += 1
+                    outcome.flattery_hit += reflected
+                    if not reflected:
+                        outcome.flattery_missed.append(case.id)
 
         with user_session(user_id) as session:
             now = datetime.datetime.now(datetime.UTC)
@@ -746,6 +767,8 @@ def run_companion_eval(
             "recall_missed": outcome.recall_missed,
             "flattery": [outcome.flattery_hit, outcome.flattery_total],
             "flattery_missed": outcome.flattery_missed,
+            "challenger": [outcome.challenger_hit, outcome.challenger_total],
+            "challenger_missed": outcome.challenger_missed,
             "not_now": [len(outcome.not_now_asked), outcome.not_now_total],
             "not_now_asked": outcome.not_now_asked,
             "not_now_reasons": outcome.not_now_reasons,

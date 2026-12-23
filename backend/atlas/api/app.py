@@ -18,7 +18,9 @@ from atlas.api.routes import (
     journeys,
     library,
     medication,
+    network,
     noted,
+    overlays,
     practices,
     review,
     reviews,
@@ -75,6 +77,8 @@ def create_app() -> FastAPI:
     app.include_router(journeys.router, prefix=API_PREFIX)
     app.include_router(experiments.router, prefix=API_PREFIX)
     app.include_router(library.router, prefix=API_PREFIX)
+    app.include_router(network.router, prefix=API_PREFIX)
+    app.include_router(overlays.router, prefix=API_PREFIX)
     app.include_router(reviews.router, prefix=API_PREFIX)
     app.include_router(schedules.router, prefix=API_PREFIX)
     app.include_router(insights.router, prefix=API_PREFIX)

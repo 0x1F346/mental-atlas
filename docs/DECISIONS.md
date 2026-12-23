@@ -1914,3 +1914,37 @@ more were not reached.
 - Alternatives considered: A model writing the review (not built: a paid call every week for every owner, unasked for, and its citations would need the checks the summary has). A cron library (not needed for five fields). Running every missed time (rejected by the plan). The owner's time zone for schedules (left: nothing stores a zone yet). The backup on by default (rejected: it writes outside the database without being asked).
 - Deviation: M28's five tasks are in one commit, as M26's were (D-115).
 - Approved by owner: no. Built unattended under D-114; the pull request is open for the owner's review.
+
+## D-118 (2026-12-11) M29: depth
+
+- Context: Plan v2 section 11 gives M29 four lines and points at the v1 plan for what they mean. Three are built here; the fourth is the plan's own stop.
+- Decision:
+  - **Stances (T1, migration 0048).** A conversation has a `stance`: `mirror` (the default), `coach` or `challenger`. The persona file is **unchanged** and still sent first. A coach or challenger conversation sends one more file after it, `stance_coach_v1.md` or `stance_challenger_v1.md`. Both are **drafts written by Claude Code that the owner has not read**; each says so in a note that is not sent. Retrieval, the guard, the citation check and the safety check are untouched. The owner picks the stance on the talk page ("Ljós as"), for a new conversation or the one that is open. Code, not the prompt, sets a stance aside in two cases: while Ljós is quiet (after a low check-in or distress) and in the first meeting. The stance file used is recorded in each reply's prompt version.
+  - **The exit condition, in part.** The companion scorecard now runs every flattery fixture a second time in a conversation started as the challenger, as its own line with the same 85% target. The replayed scorecard passes. **The live scorecard was not run**: it is a paid call and needs the owner's word. Until it is, "a challenger conversation passes the flattery fixtures" is shown only with a scripted model.
+  - **Overlays (T2, migration 0049).** `overlay_labels` holds, per owner, what a kind of concept is called in a framework. It maps the vocabulary's types, not single items, and the vocabulary is unchanged. Three frameworks start with a few terms each (CBT, ACT, nonviolent communication); **the terms are Claude Code's drafts**. The map has a "Lens" row in its filters: with a framework on, a type's chip and the evidence panel show the framework's name beside the plain one. The lens is off each time the map is opened. The API can change, add or remove a term; there is no page for that yet. No job, model or export profile reads the table.
+  - **The network view (T3).** `GET /network` and the page `/atlas/network`: the concepts and relationships from `GraphStore`, laid out by a small force layout written here (no library added), the same every time. It is read-only, leaves out the owner's own node, and is cut to the 250 concepts with the most behind them. A hypothesis is dashed and named as one. It is drawn through a `NetworkRenderer` interface, as the map is through `MapRenderer`.
+  - **Neo4j (T4).** The evidence is in `docs/NEO4J_DECISION.md`. It recommends staying out. **Not decided: it is the owner's decision, and M29 is not done until it is made.**
+- Reason: Each part is the smallest thing that does what the plans' lines say and leaves the owner's reviewed text and the guardrails alone.
+- Alternatives considered: A new persona version per stance (rejected: three copies of the persona to keep in step, and a persona change needs the owner). Overlays on single concepts (rejected: the plan says core concepts and a framework's terms). A graph library for the network view (not needed at this size). Storing the chosen lens (left: it is a way of looking, and off is the plain-language default the plan wants).
+- Deviation: M29's three built tasks and the write-up are in one commit, as M26's and M28's were.
+- Approved by owner: no. Built unattended under D-114; the pull request is open for the owner's review.
+
+## D-119 (2026-12-11) The review of M26 to M29
+
+- Context: D-114 promised that the unattended night would end with a review of what it built. A second reader with no part in the building read the whole difference from `m25-journeys` to `m29-depth` against the rules in `CLAUDE.md`, without running anything. The browser tests found two more faults.
+- Found and fixed, each with a test that fails without the fix:
+  - **N-01** The library page could miss finished suggestions: an answer already on its way when "Suggest some" was pressed said nothing was being made, and the page stopped looking (M27; found by `make e2e`).
+  - **N-02** The stance picker changed the stance through "start a conversation", which ends a conversation older than six hours and begins another. It now has its own route, `PUT /conversations/{id}/stance`, which touches that conversation only.
+  - **N-03** A suggestion stayed on screen while only some of what prompted it was deleted, and its reason could speak of what was gone (rule 19). It is now hidden when any of them is gone, as an insight's paragraph is, and a hidden one no longer counts toward the eight that may wait.
+  - **N-04** With live providers every "Suggest some" would have paid for a model call whose titles could never be kept, because no title look-up exists there. The model is no longer asked when no title can be looked up.
+  - **N-05** A review said "You did" a practice that was started and left. Only one that was ended counts.
+  - **N-06** A review made between reading the list and marking it seen was never offered on home, and opening one review marked all of them. The page now says up to which review it has shown; the mark only moves forward.
+  - **N-07** One schedule that raised an error stopped every schedule after it, on every look. Each is now run on its own.
+  - **N-08** A cron field such as `*/2` was read as a narrowing, so a line with a day of the month and a day of the week ran on either. It is read as cron reads it.
+  - **N-09** The overlay routes took a framework and a kind of concept as free text in the address, which the access log prints. They are fixed lists now (found by `make verify`).
+  - **N-10** Settings scrolled sideways on a phone-width screen, an older fault in the restore section (found by `make e2e`).
+  - **N-11** Each suggestion's reason now carries its own "AI's suggestion" label, not only the section's opening line (rule 11).
+- Found and left, each listed under Known issues in `docs/PROGRESS.md`: an experiment's days are UTC days, so its last day ends early or late for an owner far from UTC; removing every overlay term through the API brings the starting terms back; a suggestion job that fails for good shows the earlier asking's outcome and no failure; a failed suggestion job is tried again and would pay again; migration 0044's comment says five columns where the grant lists six.
+- Checked and found sound by that reader: every new table has `user_id` and its policy in its own migration; `atlas_due_schedules` returns two ids and nothing else; no added log line carries content; no query goes round the live-rows filter; the companion path only reads; nothing new counts attendance.
+- Not read by that reader: the backend tests, most browser tests, the stance and recommendation prompt files, the stylesheet.
+- Approved by owner: no. Part of the unattended night (D-114).

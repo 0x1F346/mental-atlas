@@ -10,6 +10,7 @@ import DerivedPanel from './DerivedPanel'
 import EvidencePanel from './EvidencePanel'
 import { GOAL_CATEGORIES, labelValue, TIME_STATUSES } from './labels'
 import Legend from './Legend'
+import { lensOf, type Framework } from './lens'
 import MapSearch, { type SearchHit } from './MapSearch'
 import { CONNECTION_GROUPS, type ConnectionGroup, typesIn } from './relationships'
 import SvgMapRenderer from './SvgMapRenderer'
@@ -101,6 +102,10 @@ export default function MapPage() {
   const [showThemes, setShowThemes] = useState(true)
   const [showPatterns, setShowPatterns] = useState(true)
   const [showMarkers, setShowMarkers] = useState(true)
+  // Framework overlays (M29-T2): a framework's own names for kinds of concept, shown
+  // beside the plain ones while it is switched on. Off each time the map is opened.
+  const [frameworks, setFrameworks] = useState<Framework[]>([])
+  const [lensKey, setLensKey] = useState<string | null>(null)
   // Bumped after an owner's change, to load the map and the panel again.
   const [version, setVersion] = useState(0)
   // `?arriving=<source id>`: the owner has just committed that source and came straight
@@ -132,6 +137,18 @@ export default function MapPage() {
   }, [arriving])
   // On phones the filters start folded away so the map can be seen; elsewhere they always show.
   const [filtersFolded, setFiltersFolded] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    // The map works without overlays: a failure here only leaves the lens row out.
+    api
+      .GET('/api/v1/overlays')
+      .then((result) => !cancelled && setFrameworks(result.data?.frameworks ?? []))
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   useEffect(() => {
     let cancelled = false
@@ -288,6 +305,7 @@ export default function MapPage() {
   const mainTypes = typesPresent.filter((type) => MAIN_TYPES.includes(type))
   const otherTypes = typesPresent.filter((type) => !MAIN_TYPES.includes(type))
   const otherChosen = otherTypes.filter((type) => filters.types.has(type)).length
+  const lens = lensOf(frameworks.find((framework) => framework.key === lensKey))
   const typeChip = (type: NodeType) => (
     <button
       key={type}
@@ -300,6 +318,7 @@ export default function MapPage() {
         <Icon name={typeIcon(type)} size={15} />
       </span>
       {TYPE_LABELS[type]}
+      {lens?.terms[type] && <span className="lens-term"> · {lens.terms[type]}</span>}
     </button>
   )
 
@@ -407,6 +426,22 @@ export default function MapPage() {
                     Tensions and blind spots · {markerCount}
                   </button>
                 )}
+              </div>
+            )}
+            {frameworks.length > 0 && (
+              <div className="filter-row" role="group" aria-label="Framework terms">
+                <span className="filter-label">Lens</span>
+                {frameworks.map((framework) => (
+                  <button
+                    key={framework.key}
+                    type="button"
+                    className="chip"
+                    aria-pressed={lensKey === framework.key}
+                    onClick={() => setLensKey(lensKey === framework.key ? null : framework.key)}
+                  >
+                    {framework.name}
+                  </button>
+                ))}
               </div>
             )}
             {timesPresent.length > 0 && (
@@ -533,6 +568,7 @@ export default function MapPage() {
             onApplied={applied}
             hiddenTypes={hiddenTypes}
             onCompare={() => setPicking(true)}
+            lens={lens}
           />
         )}
       </div>

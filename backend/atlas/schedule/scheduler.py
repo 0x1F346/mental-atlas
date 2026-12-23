@@ -24,8 +24,11 @@ from sqlalchemy.orm import Session
 from atlas.db.ids import new_id
 from atlas.db.models import Job, Schedule
 from atlas.db.session import anonymous_session, user_session
+from atlas.logging import get_logger
 from atlas.pipeline import queue
 from atlas.schedule import cron
+
+log = get_logger("atlas.schedule")
 
 WEEKLY_REVIEW, MONTHLY_REVIEW, BACKUP = "weekly_review", "monthly_review", "backup"
 KINDS = (WEEKLY_REVIEW, MONTHLY_REVIEW, BACKUP)
@@ -158,6 +161,10 @@ def tick() -> int:
         ).all()
     queued = 0
     for schedule_id, user_id in due:
-        with user_session(user_id) as session:
-            queued += int(run_due(session, schedule_id))
+        # One schedule that cannot be run must not hold back the others.
+        try:
+            with user_session(user_id) as session:
+                queued += int(run_due(session, schedule_id))
+        except Exception as error:
+            log.error("schedule.run_failed", schedule_id=str(schedule_id), error=error)
     return queued

@@ -71,6 +71,18 @@ def get(session: Session, conversation_id: uuid.UUID) -> Conversation:
     return conversation
 
 
+def set_stance(session: Session, conversation: Conversation, stance: str) -> Conversation:
+    """The owner picks how Ljós meets them in this conversation, from here on. An ended
+    conversation keeps the stance it had, and the first meeting is always the mirror."""
+    if conversation.ended_at is not None:
+        raise ConversationError(409, "conversation_ended", "That conversation has ended.")
+    if is_first_meeting(conversation):
+        raise ConversationError(409, "first_meeting", "The first meeting has one stance.")
+    conversation.stance = stance
+    session.flush()
+    return conversation
+
+
 def last_spoken_at(session: Session, conversation: Conversation) -> datetime.datetime:
     latest = session.scalar(
         select(func.max(ConversationTurn.created_at)).where(
@@ -158,6 +170,7 @@ def start(
     state: str | None,
     opened_from: str | None,
     opening: str | None = None,
+    stance: str | None = None,
 ) -> tuple[Conversation, bool]:
     """The open conversation of this sitting, or a new one. Returns it and whether it is
     new. An open conversation from an earlier sitting is ended first.
@@ -185,6 +198,8 @@ def start(
         current = Conversation(
             user_id=user_id,
             state=state or ("quiet" if low else "listening"),
+            # The first meeting is always the mirror.
+            stance="mirror" if meets else (stance or "mirror"),
             opened_from=FIRST_MEETING if meets else opened_from,
         )
         session.add(current)
@@ -198,9 +213,13 @@ def start(
                 prompt_version=OPENING_VERSION,
             )
             marker.onboarding_stage = MEETING
-    elif state is not None:
-        # The owner can always pick his state by hand.
-        current.state = state
+    else:
+        if state is not None:
+            # The owner can always pick his state by hand.
+            current.state = state
+        if stance is not None and not is_first_meeting(current):
+            # And his stance, for the conversation from here on.
+            current.stance = stance
     marker.last_seen_at = now
     marker.last_conversation_id = current.id
     session.flush()

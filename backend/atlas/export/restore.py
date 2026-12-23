@@ -56,6 +56,8 @@ SEEDED = frozenset(
         "exports",
         # Made the first time the owner opens the space (M28); the archive's replace them.
         "schedules",
+        # The frameworks' starting terms, made the first time the map is opened (M29).
+        "overlay_labels",
     }
 )
 # A file key in the archive that is not carried: its file is not in the archive.

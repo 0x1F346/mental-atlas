@@ -184,6 +184,8 @@ def test_when_the_search_cannot_be_asked_nothing_is_shown(
         assert (run.usage or {})["stored"] == 0 and (run.usage or {})["not_checked"] > 0
         assert session.scalars(select(Recommendation.id)).all() == []
         assert recommend.last_outcome(session) == "unchecked"
+    # No title could have been kept, so the model was not asked (or paid) for any.
+    assert _calls(providers) == []
 
 
 def test_with_nothing_in_the_atlas_no_model_is_asked(
@@ -264,18 +266,29 @@ def test_a_title_already_in_the_library_is_not_suggested(
     }
 
 
-def test_a_recommendation_whose_items_are_all_deleted_is_not_shown(
+def test_a_recommendation_resting_on_a_deleted_item_is_not_shown_or_counted(
     signed_in: TestClient, account: tuple[uuid.UUID, str], providers: Providers
 ) -> None:
+    """Rule 19: its reason may speak of what is gone, so one deleted item hides it."""
     ids = _atlas(account[0])
-    assert _suggest(signed_in, providers)["recommendations"]
+    before = _suggest(signed_in, providers)["recommendations"]
+    assert before
+    gone = uuid.UUID(before[0]["cited"][0]["id"])
+    assert gone in ids.values()
     with user_session(account[0]) as session:
         session.execute(
             update(Node)
-            .where(Node.id.in_([ids["dread"], ids["rest"]]))
+            .where(Node.id == gone)
             .values(deleted_at=datetime.datetime.now(UTC), deleted_reason="other")
         )
-    assert signed_in.get(f"{API}/recommendations").json()["recommendations"] == []
+
+    after = signed_in.get(f"{API}/recommendations").json()["recommendations"]
+
+    assert all(str(gone) not in {c["id"] for c in one["cited"]} for one in after)
+    assert len(after) < len(before)
+    with user_session(account[0]) as session:
+        # What is hidden is not waiting for an answer: there is nothing to press.
+        assert recommend.waiting(session) == len(after)
 
 
 def test_asking_twice_queues_once_and_too_many_waiting_is_refused(

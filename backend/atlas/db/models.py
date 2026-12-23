@@ -246,6 +246,8 @@ class Conversation(Row):
     started_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
     ended_at: Mapped[datetime.datetime | None]
     state: Mapped[str] = mapped_column(default="listening", server_default="listening")
+    # mirror, coach or challenger: which stance file is sent after the persona.
+    stance: Mapped[str] = mapped_column(default="mirror", server_default="mirror")
     opened_from: Mapped[str | None]
     summary: Mapped[str | None]
     summary_run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
@@ -1040,6 +1042,18 @@ class ItemEdit(Row):
     after: Mapped[Json | None]
     reason: Mapped[str | None]
     edited_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class OverlayLabel(Row):
+    """What one kind of concept is called in a therapy framework (M29-T2). It changes
+    what is shown and nothing else: no item, job or model reads it."""
+
+    __tablename__ = "overlay_labels"
+
+    framework: Mapped[str]
+    node_type: Mapped[str]
+    term: Mapped[str]
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
 class UserSettings(Row):

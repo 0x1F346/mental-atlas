@@ -15,6 +15,13 @@ const FAILED = 'That did not go through. What you wrote is still in the box.'
 // The message was taken and the reply did not arrive: the box is empty by then, and
 // writing the same words again would make a second turn. Draft wording.
 const NO_REPLY = 'Your message was kept, but the reply did not reach this page. Open the conversation again in a moment.'
+type Stance = NonNullable<Conversation['stance']>
+// How Ljós meets the owner in one conversation. He is a mirror unless they pick another.
+const STANCES: { key: Stance; label: string; says: string }[] = [
+  { key: 'mirror', label: 'Mirror', says: 'Reflects what you say and what your atlas holds.' },
+  { key: 'coach', label: 'Coach', says: 'Helps you get clear on a next step that is yours to choose.' },
+  { key: 'challenger', label: 'Challenger', says: 'Tests what you say against what your atlas holds.' },
+]
 const DERIVED_NAMES = { pattern: 'Pattern', tension: 'Tension', blind_spot: 'Blind spot' } as const
 // When a cited check-in was made, in the owner's own time.
 const checkInTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
@@ -28,6 +35,7 @@ export default function TalkPage() {
   const navigate = useNavigate()
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
+  const [stance, setStance] = useState<Stance>('mirror')
   // Ljós's reply while it is being written. Replaced by the stored turn at the end.
   const [writing, setWriting] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
@@ -185,7 +193,8 @@ export default function TalkPage() {
         if (!current) {
           // A greeting that asked something becomes his first turn, so the reply knows it.
           current = unwrap(
-            await api.POST('/api/v1/conversations', { body: { opened_from: 'talk', opening: 'greeting' } }),
+            await api.POST('/api/v1/conversations', { body: { opened_from: 'talk', opening: 'greeting', ...(stance === 'mirror' ? {} : { stance }) },
+            }),
           )
           loaded.current = current.id
           setConversation(current)
@@ -244,7 +253,7 @@ export default function TalkPage() {
         if (kept && !answered) void reread(kept)
       }
     },
-    [conversation, navigate, reread],
+    [conversation, navigate, reread, stance],
   )
 
   function submit(event: FormEvent) {
@@ -297,7 +306,27 @@ export default function TalkPage() {
     }
   }
 
+  /** The owner picks how Ljós meets them in this conversation (M29-T1). */
+  async function pickStance(next: Stance) {
+    setStance(next)
+    if (!conversation) return
+    try {
+      // This conversation and no other: starting one could end the one on screen.
+      const current = unwrap(
+        await api.PUT('/api/v1/conversations/{conversation_id}/stance', {
+          params: { path: { conversation_id: conversation.id } },
+          body: { stance: next },
+        }),
+      )
+      setConversation((before) => before && { ...before, stance: current.stance })
+    } catch {
+      setStance(conversation.stance ?? 'mirror')
+      setError('Could not change that. Nothing was changed.')
+    }
+  }
+
   const ended = conversation?.ended_at != null
+  const shownStance: Stance = conversation?.stance ?? stance
   // In the first meeting the way to the review window is under his own words.
   const handedOver = turns.some((turn) => turn.handover)
   return (
@@ -330,6 +359,22 @@ export default function TalkPage() {
           </button>
         )}
       </header>
+
+      {!ended && !loading && !conversation?.first_meeting && (
+        <div className="talk-stance">
+          <label className="inline">
+            <span>Ljós as</span>
+            <select value={shownStance} onChange={(event) => void pickStance(event.target.value as Stance)}>
+              {STANCES.map((item) => (
+                <option key={item.key} value={item.key}>
+                  {item.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <span className="muted">{STANCES.find((item) => item.key === shownStance)?.says}</span>
+        </div>
+      )}
 
       {!conversation && !loading && greeting && <GreetingLine greeting={greeting} />}
 

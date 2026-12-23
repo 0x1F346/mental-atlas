@@ -59,6 +59,8 @@ def test_a_cron_line_names_its_next_moment() -> None:
     assert cron.next_after("0 0 * * 0", wednesday) == _at(2026, 1, 11, 0, 0)
     # With both a day of the month and a day of the week, either is enough.
     assert cron.next_after("0 0 20 * 5", wednesday) == _at(2026, 1, 9, 0, 0)
+    # A step is not a narrowing: every other day of the month, and only on a Monday.
+    assert cron.next_after("0 0 */2 * 1", wednesday) == _at(2026, 1, 19, 0, 0)
     # The moment itself is not "after" it.
     assert cron.next_after("0 12 * * *", wednesday) == _at(2026, 1, 8, 12, 0)
     # The 29th of February waits for a leap year.
@@ -316,3 +318,28 @@ def test_a_backup_with_no_command_fails_once_and_is_not_tried_again(
     with user_session(user_id) as session:
         (job,) = _jobs(session, scheduler.BACKUP_ACTION)
         assert (job.status, job.error, job.attempts) == ("failed", backup.NOT_CONFIGURED, 1)
+
+
+def test_one_schedule_that_cannot_be_run_does_not_hold_back_the_others(
+    user_id: uuid.UUID, other_user_id: uuid.UUID, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    for owner in (user_id, other_user_id):
+        with user_session(owner) as session:
+            scheduler.ensure(session, owner)
+            _due(session, "weekly_review", datetime.timedelta(minutes=5))
+    real = scheduler.run_due
+
+    def failing(session: Session, schedule_id: uuid.UUID) -> bool:
+        row = session.get(Schedule, schedule_id)
+        if row is not None and row.user_id == user_id:
+            raise RuntimeError("an invented fault")
+        return real(session, schedule_id)
+
+    monkeypatch.setattr(scheduler, "run_due", failing)
+
+    scheduler.tick()
+
+    with user_session(other_user_id) as session:
+        assert len(_jobs(session, "insight")) == 1
+    with user_session(user_id) as session:
+        assert _jobs(session, "insight") == []

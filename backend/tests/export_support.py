@@ -29,6 +29,7 @@ from atlas.db.models import (
     LibraryItem,
     MediaFile,
     Node,
+    OverlayLabel,
     Practice,
     PracticeSession,
     Recommendation,
@@ -311,6 +312,9 @@ def _add_the_rest(
         )
     )
 
+    session.add(
+        OverlayLabel(user_id=user_id, framework="cbt", node_type="feeling", term="Invented")
+    )
     session.add(
         Schedule(user_id=user_id, job_kind="weekly_review", cron="0 6 * * 1", next_run_at=NOW)
     )
