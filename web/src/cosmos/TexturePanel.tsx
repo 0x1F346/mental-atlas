@@ -10,16 +10,16 @@ const DIALS: { key: keyof Texture; label: string; min: number; max: number; step
   { key: 'chunk', label: 'Gas blocks', min: 1, max: 10, step: 0.5, hint: 'pixels across, 1 is soft' },
 ]
 
-/** Sliders for trying a texture on the sky. Only there when the page is opened with `?texture`. */
+/** Sliders for trying a texture on the sky. Only there when the page is opened with `?textures`. Everything starts off. */
 export function TexturePanel() {
-  const [now, setNow] = useState<Texture>(() => Object.assign(texture, SUGGESTED))
+  const [now, setNow] = useState<Texture>(() => ({ ...texture }))
   const [open, setOpen] = useState(true)
   const set = (next: Texture) => setNow({ ...Object.assign(texture, next) })
   const said = DIALS.map((dial) => `${dial.label} ${now[dial.key]}`).join(' · ')
   return (
-    <aside className="texture-panel glass no-print" aria-label="Texture, a trial">
+    <aside className="texture-panel glass no-print" aria-label="Texture">
       <div className="texture-head">
-        <strong>Texture (trial)</strong>
+        <strong>Texture</strong>
         <button type="button" className="link" onClick={() => setOpen(!open)}>
           {open ? 'Hide' : 'Show'}
         </button>

@@ -5249,7 +5249,7 @@ button.bring-button.flagged {
   align-items: baseline;
 }
 
-/* A trial: sliders for a texture on the sky, shown only with `?texture`. */
+/* Sliders for a texture on the sky, shown only with `?textures`. Everything is off until one is moved. */
 .texture-panel {
   position: fixed;
   right: 4.5rem;

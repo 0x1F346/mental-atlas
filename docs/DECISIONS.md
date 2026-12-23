@@ -2060,3 +2060,9 @@ more were not reached.
 - Decision: The six parts of the life come in one wave, from 2.4 s. Self is not ahead: it comes with the fullest of the others, and each of the rest follows 0.09 s after the one before, as they did. The page's bar and panels come in with them. The runes still begin at 3.5 s with the owner's own star, and the whole still takes 5.9 s.
 - Changes: D-124's "from 2.2 s the gas of Self unwinds into place, and from 2.9 s the other parts follow". Everything else in D-124 stands.
 - Approved by owner: asked for by the owner.
+
+## D-128 (2026-12-23) No texture on the sky; the sliders stay
+
+- Context: The owner asked how the atlas could have a slight grain or static to it. Sliders were put on the sky to try it: grain over everything (strength, speck size, shimmer), and gas that is stepped or drawn in blocks.
+- Decision: The owner tried them and did not like them. The sky has no texture: every dial is off. The sliders stay, at the owner's wish, for when they want to try again. They are only there when a page is opened with `?textures`, they start at off, and nothing they set is kept.
+- Approved by owner: yes.

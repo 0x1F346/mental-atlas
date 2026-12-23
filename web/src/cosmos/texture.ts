@@ -1,5 +1,6 @@
-// A trial (not yet a decision): grain over the sky, and gas that is stepped or chunked.
-// Everything is off unless the page was opened with `?texture`, which shows sliders for it.
+// Grain over the sky, and gas that is stepped or chunked. The owner tried them and did not
+// want them, and asked to keep the dials: everything is off, and stays off until a slider is
+// moved. The sliders are there when the page is opened with `?textures`, and nothing is kept.
 
 export interface Texture {
   /** How strong the specks over the whole sky are. 0 is none. */
@@ -15,15 +16,17 @@ export interface Texture {
 }
 
 export const NO_TEXTURE: Texture = { grain: 0, size: 1.5, speed: 0, steps: 0, chunk: 1 }
-/** Where the sliders start: fine grain that shimmers slowly, and gas with a little speckle in it. */
+/** One press away, to begin from: fine grain that shimmers slowly, and gas with a little speckle in it. */
 export const SUGGESTED: Texture = { grain: 0.09, size: 1.5, speed: 5, steps: 40, chunk: 1 }
 
 /** What the sky is drawn with now. The sliders write to it. */
 export const texture: Texture = { ...NO_TEXTURE }
 
-/** Whether this page was opened to try textures. */
+/** Whether this page was opened to try textures: with `?textures`, or `?texture`. */
 export function tryingTexture(): boolean {
-  return typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('texture')
+  if (typeof window === 'undefined') return false
+  const asked = new URLSearchParams(window.location.search)
+  return asked.has('textures') || asked.has('texture')
 }
 
 const TILE = 256
