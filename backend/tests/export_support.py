@@ -24,6 +24,8 @@ from atlas.db.models import (
     LabResult,
     MediaFile,
     Node,
+    Practice,
+    PracticeSession,
     Regimen,
     ReviewDecision,
     Run,
@@ -253,6 +255,13 @@ def _add_the_rest(
             user_id=user_id, series_id=series.id, at=NOW, value=4200.0, import_id=brought.id
         )
     )
+
+    practice = Practice(
+        user_id=user_id, kind="other", title="Invented", origin="link", url="https://app.invalid/"
+    )
+    session.add(practice)
+    session.flush()
+    session.add(PracticeSession(user_id=user_id, practice_id=practice.id, started_at=NOW))
 
     feed = CalendarFeed(
         user_id=user_id, url="https://calendar.invalid/invented.ics", name="Invented", status="ok"

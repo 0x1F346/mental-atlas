@@ -168,3 +168,20 @@ def test_one_owner_never_sees_anothers_line(
 ) -> None:
     _event(other_user_id, "Someone else's day", "2027-02-10")
     assert _timeline(signed_in) == []
+
+
+def test_a_practice_session_is_on_the_line_by_the_practices_name(signed_in: TestClient) -> None:
+    practice = signed_in.post(
+        f"{API}/practices", json={"title": "Body scan", "url": "https://app.invalid/x"}
+    ).json()
+    started = signed_in.post(
+        f"{API}/practice-sessions", json={"practice_id": practice["id"]}
+    ).json()
+    signed_in.patch(f"{API}/practice-sessions/{started['id']}", json={"end": True})
+    entries = signed_in.get(f"{API}/timeline", params={"kinds": "practice_session"}).json()[
+        "entries"
+    ]
+    assert [(entry["kind"], entry["title"]) for entry in entries] == [
+        ("practice_session", "Body scan")
+    ]
+    assert entries[0]["ref_id"] == started["id"] and entries[0]["ends_at"] is not None

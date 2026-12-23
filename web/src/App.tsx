@@ -21,6 +21,7 @@ import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
+import PracticesPage from './practices/PracticesPage'
 import SignalsPage from './signals/SignalsPage'
 import LoginPage from './sources/LoginPage'
 import SourcePage from './sources/SourcePage'
@@ -51,7 +52,7 @@ const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
       { to: '/atlas/timeline', label: 'Timeline' },
     ],
   },
-  { name: 'Act', links: [] },
+  { name: 'Act', links: [{ to: '/practices', label: 'Practices' }] },
 ]
 
 /** Alt+L opens the conversation with Ljós from anywhere, the keyboard way to the corner link. */
@@ -140,6 +141,7 @@ export default function App() {
             <Route path="/medication" element={<MedicationPage />} />
             <Route path="/medication/history" element={<MedicationExportPage />} />
             <Route path="/signals" element={<SignalsPage />} />
+            <Route path="/practices" element={<PracticesPage />} />
             <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
             <Route path="/atlas" element={<MapPage />} />
             <Route path="/sources" element={<SourcesPage />}>

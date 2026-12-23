@@ -14,7 +14,14 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.calendar import feeds
-from atlas.db.models import Regimen, Source, Substance, TherapyAppointment
+from atlas.db.models import (
+    Practice,
+    PracticeSession,
+    Regimen,
+    Source,
+    Substance,
+    TherapyAppointment,
+)
 from atlas.domain.generated.vocabulary import NodeType, SourceKind, Status
 from atlas.graph.store import GraphStore
 
@@ -25,6 +32,7 @@ REGIMEN_STARTED = "regimen_started"
 REGIMEN_CHANGED = "regimen_changed"
 REGIMEN_ENDED = "regimen_ended"
 CALENDAR = "calendar"
+PRACTICE_SESSION = "practice_session"
 REGIMEN_KINDS = frozenset({REGIMEN_STARTED, REGIMEN_CHANGED, REGIMEN_ENDED})
 KINDS = (
     SOURCE,
@@ -34,6 +42,7 @@ KINDS = (
     REGIMEN_CHANGED,
     REGIMEN_ENDED,
     CALENDAR,
+    PRACTICE_SESSION,
 )
 MAX_ENTRIES = 2000
 MAX_SPAN = datetime.timedelta(days=366 * 5)
@@ -201,6 +210,28 @@ def calendar_items(
     ]
 
 
+def practice_sessions(
+    session: Session, since: datetime.datetime, until: datetime.datetime
+) -> list[Entry]:
+    """Each time the owner did a practice, by the practice's name."""
+    rows = session.execute(
+        select(PracticeSession, Practice.title)
+        .join(Practice, Practice.id == PracticeSession.practice_id)
+        .where(PracticeSession.started_at >= since, PracticeSession.started_at < until)
+    ).all()
+    return [
+        Entry(
+            PRACTICE_SESSION,
+            row.started_at,
+            False,
+            title,
+            ref_id=row.id,
+            ends_at=row.ended_at,
+        )
+        for row, title in rows
+    ]
+
+
 def gather(
     session: Session,
     graph: GraphStore | None,
@@ -220,6 +251,8 @@ def gather(
         found += appointments(session, since, until)
     if wanted & REGIMEN_KINDS:
         found += [e for e in regimen_changes(session, since, until) if e.kind in wanted]
+    if PRACTICE_SESSION in wanted:
+        found += practice_sessions(session, since, until)
     if CALENDAR in wanted:
         found += calendar_items(session, since, until)
     found.sort(key=lambda entry: (entry.at, entry.kind, str(entry.ref_id)))

@@ -31,11 +31,13 @@ FILE_KEYS: dict[str, tuple[str, ...]] = {
     "journal_entries": ("page_key",),
     "lab_results": ("file_key",),
     "signal_imports": ("file_key",),
+    "practices": ("audio_key",),
 }
 
 # Columns named like a file key that are not carried, and why.
 NOT_FILES: dict[str, str] = {
     "exports.file_key": "an earlier archive is not carried inside a later one",
+    "practices.built_in_key": "not a file: which built-in practice the row stands for",
     "question_candidates.topic_key": "not a file: the key of a topic",
     "review_decisions.item_key": "not a file: the key of a proposed item",
 }

@@ -42,8 +42,8 @@ test('shows the app when signed in', async () => {
   const main = screen.getByRole('navigation', { name: 'Main' })
   expect(within(main).getByRole('group', { name: 'Capture' })).toContainElement(screen.getByRole('link', { name: 'Sources' }))
   expect(within(main).getByRole('group', { name: 'Understand' })).toContainElement(screen.getByRole('link', { name: 'Atlas' }))
-  // A layer with no tool yet is not shown. On home the way to Ljós is the button under him, not a corner copy.
-  expect(within(main).queryByRole('group', { name: 'Act' })).toBeNull()
+  // The third layer has its first tool since M24. On home the way to Ljós is the button under him, not a corner copy.
+  expect(within(main).getByRole('group', { name: 'Act' })).toContainElement(screen.getByRole('link', { name: 'Practices' }))
   expect(screen.getAllByRole('link', { name: 'Talk with Ljós' })).toHaveLength(1)
   expect(document.querySelector('.ljos-corner')).toBeNull()
 })

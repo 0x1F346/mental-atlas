@@ -8,7 +8,8 @@ is short, what was found for the message is kept and the brief is cut first.
 
 Then what is off limits, when anything is: the subjects under "not now" or "never".
 In the curious state the curiosity block follows: at most two subjects he may ask
-about, from the queue (M15).
+about, from the queue (M15). Practices the owner linked to a coping tool are named in a
+block of their own (M24-T5).
 
 Not built yet, because their tables are not: what is due and planned events in "now"
 (M20 on).
@@ -21,7 +22,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, outward, topics
+from atlas.companion import curiosity, outward, practices, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import CHECK_IN, DERIVED, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -286,6 +287,7 @@ def build_context(
     curious: str | None = None
     closed: str | None = None
     ahead: str | None = None
+    linked: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -304,6 +306,10 @@ def build_context(
         ahead = outward.block(session)
         if ahead:
             system.append(TextBlock(ahead))
+        # Practices the owner linked to a coping tool (plan v2 section 9.7).
+        linked = practices.block(session, handles)
+        if linked:
+            system.append(TextBlock(linked))
         # Only the curious state may use the queue (plan v2 section 8.6), and only in
         # a reply that may raise a subject at all (section 8.5).
         offer = state == "curious" and may_raise
@@ -322,6 +328,7 @@ def build_context(
             + (f"+{topics.VERSION}" if closed else "")
             + (f"+{curiosity.VERSION}" if curious else "")
             + (f"+{outward.VERSION}" if ahead else "")
+            + (f"+{practices.VERSION}" if linked else "")
         ),
         handles=handles,
         appointment_soon=ahead is not None,

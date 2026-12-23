@@ -290,8 +290,28 @@ def fake_homework_suggestions(request: ToolCall) -> dict[str, Any]:
     return {"suggestions": found}
 
 
+def fake_practice_script(request: ToolCall) -> dict[str, Any]:
+    """A fixed, plain script that cites the first thing shown, never its words. Says
+    nothing about how well a model writes one."""
+    shown = request.context["shown"]
+    return {
+        "title": "A few slow breaths",
+        "kind": "breathwork",
+        "minutes": 4,
+        "steps": [
+            "Sit somewhere you can stay for a few minutes, and let your shoulders drop.",
+            "Breathe in gently through your nose, at an easy pace.",
+            "Breathe out a little more slowly than you breathed in.",
+            "Notice what is here as you breathe, without changing it.",
+            "You can stop at any point.",
+        ],
+        "cites": [shown[0]["handle"]] if shown else [],
+    }
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
+        "practice_script": fake_practice_script,
         "homework_suggestions": fake_homework_suggestions,
         "session_summary": fake_session_summary,
         "name_themes": fake_theme_names,
