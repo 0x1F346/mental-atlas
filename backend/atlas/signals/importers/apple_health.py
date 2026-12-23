@@ -6,6 +6,11 @@ A measure recorded many times a day (steps, heart rate) becomes one value a day:
 day's total or the day's average, which is what the Health app itself shows. A day
 is the day on the clock the record was made with. Sleep is the hours marked asleep,
 counted to the day they ended on.
+
+A phone and a watch both count the same steps, and the export holds the records of
+both. The Health app counts each stretch of the day once, by an order of devices the
+export does not carry. So a day's total here is that of the one device or app that
+recorded the most that day, never the sum of them.
 """
 
 import datetime
@@ -14,7 +19,7 @@ import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from xml.etree.ElementTree import ParseError, iterparse
+from xml.etree.ElementTree import Element, ParseError, iterparse
 from xml.parsers import expat
 
 from atlas.signals.importers.base import Reading, Unreadable, noon
@@ -119,48 +124,39 @@ class AppleHealthImporter:
             raise Unreadable("not_a_health_export") from error
 
     def _read(self, path: Path) -> Iterator[Reading]:
-        # The measures that become one value a day, by measure and day.
-        days: dict[tuple[str, datetime.date], _Day] = {}
+        # The measures that become one value a day, by measure, day and, for a total,
+        # the device or app that recorded it.
+        days: dict[tuple[str, datetime.date, str], _Day] = {}
         units: dict[str, str] = {}
-        seen_root = False
+        root: Element | None = None
+        depth = 0
         for event, element in iterparse(path, events=("start", "end")):
             if event == "start":
-                if not seen_root:
-                    seen_root = True
+                depth += 1
+                if root is None:
+                    root = element
                     if element.tag != "HealthData":
                         raise Unreadable("not_a_health_export")
                 continue
-            if element.tag != "Record":
-                # Workouts, summaries and the rest: passed over, and let go of.
-                if element.tag not in ("MetadataEntry", "HealthData"):
-                    element.clear()
-                continue
-            kind = element.get("type", "")
-            start, end = _when(element.get("startDate")), _when(element.get("endDate"))
-            if kind == SLEEP_TYPE:
-                asleep = "Asleep" in element.get("value", "")
-                if asleep and start is not None and end is not None and end > start:
-                    night = days.setdefault((SLEEP.key, end.date()), _Day(zone=end.tzinfo))
-                    night.total += (end - start).total_seconds() / 3600
-            elif kind == FLOW_TYPE:
-                if start is not None and element.get("value") != _NO_FLOW:
-                    days.setdefault((FLOW.key, start.date()), _Day(1.0, 1, start.tzinfo))
-            elif kind in MEASURES and start is not None:
-                measure = MEASURES[kind]
-                value = _number(element.get("value"))
-                if value is not None:
-                    units.setdefault(measure.key, element.get("unit") or measure.unit)
-                    if measure.how == EACH:
-                        yield Reading(measure.key, measure.name, units[measure.key], start, value)
-                    else:
-                        day = days.setdefault((measure.key, start.date()), _Day(zone=start.tzinfo))
-                        day.total += value
-                        day.count += 1
-            element.clear()
-        if not seen_root:
+            depth -= 1
+            if element.tag == "Record":
+                each = _record(element, days, units)
+                if each is not None:
+                    yield each
+            if depth == 1 and root is not None:
+                # A finished part of the file is let go of. Left on the tree, the
+                # records of an export of several gigabytes would all be held at once.
+                root.clear()
+        if root is None:
             raise Unreadable("not_a_health_export")
+        # Where more than one device counted a day, the day is the one that counted most.
+        most: dict[tuple[str, datetime.date], _Day] = {}
+        for (key, date, _), found in days.items():
+            held = most.get((key, date))
+            if held is None or found.total > held.total:
+                most[(key, date)] = found
         by_key = {measure.key: measure for measure in (*MEASURES.values(), SLEEP, FLOW)}
-        for (key, date), found in sorted(days.items(), key=lambda item: item[0]):
+        for (key, date), found in sorted(most.items(), key=lambda item: item[0]):
             measure = by_key[key]
             value = (
                 found.total / found.count if measure.how == MEAN and found.count else found.total
@@ -172,3 +168,33 @@ class AppleHealthImporter:
                 noon(date, found.zone),
                 round(value, 4),
             )
+
+
+def _record(
+    element: Element, days: dict[tuple[str, datetime.date, str], _Day], units: dict[str, str]
+) -> Reading | None:
+    """Take one record in: a reading to pass on as it is, or a part of a day's value."""
+    kind = element.get("type", "")
+    source = element.get("sourceName", "")
+    start, end = _when(element.get("startDate")), _when(element.get("endDate"))
+    if kind == SLEEP_TYPE:
+        asleep = "Asleep" in element.get("value", "")
+        if asleep and start is not None and end is not None and end > start:
+            night = days.setdefault((SLEEP.key, end.date(), source), _Day(zone=end.tzinfo))
+            night.total += (end - start).total_seconds() / 3600
+    elif kind == FLOW_TYPE:
+        if start is not None and element.get("value") != _NO_FLOW:
+            days.setdefault((FLOW.key, start.date(), ""), _Day(1.0, 1, start.tzinfo))
+    elif kind in MEASURES and start is not None:
+        measure = MEASURES[kind]
+        value = _number(element.get("value"))
+        if value is not None:
+            units.setdefault(measure.key, element.get("unit") or measure.unit)
+            if measure.how == EACH:
+                return Reading(measure.key, measure.name, units[measure.key], start, value)
+            # An average is of every record; a total is kept apart for each device.
+            by = source if measure.how == SUM else ""
+            day = days.setdefault((measure.key, start.date(), by), _Day(zone=start.tzinfo))
+            day.total += value
+            day.count += 1
+    return None

@@ -1,6 +1,8 @@
 """Bringing a file of body signals in (M22-T2). Invented files only."""
 
+import datetime
 import io
+import tracemalloc
 import uuid
 import zipfile
 from pathlib import Path
@@ -127,6 +129,22 @@ def test_a_csv_file_makes_a_series_for_each_name_and_adds_to_one_made_by_hand(
     assert again["points_added"] == 0
 
 
+def test_a_csv_with_a_very_long_series_name_imports_and_imports_again_into_one_series(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    """A name longer than a series may have is cut, not refused, and cut the same way
+    the second time."""
+    long = "How rested did I feel on waking from one to ten before " + "x" * 60
+    assert len(long) > 80
+    data = f"date,value,series\n2026-02-01,7,{long}\n2026-02-02,6,{long}\n".encode()
+    first = _send(signed_in, providers, data, "csv", "text/csv")
+    assert first["status"] == "done" and first["points_added"] == 2
+    again = _send(signed_in, providers, data, "csv", "text/csv")
+    assert again["status"] == "done" and again["points_added"] == 0
+    (series,) = signed_in.get(f"{API}/signals").json()["series"]
+    assert series["name"] == long[:80] and series["points"] == 2
+
+
 def test_a_csv_file_with_no_series_column_goes_to_the_series_the_owner_names(
     signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
 ) -> None:
@@ -166,6 +184,106 @@ def test_a_file_that_cannot_be_read_fails_with_a_code_and_writes_nothing(
     assert done["status"] == "failed" and done["error"] == code
     assert done["points_added"] == 0 and _count(account[0]) == 0
     assert signed_in.get(f"{API}/signals").json()["series"] == []
+
+
+def _record(kind: str, source: str, start: str, end: str, value: str, unit: str = "count") -> str:
+    return (
+        f'<Record type="{kind}" sourceName="{source}" unit="{unit}" '
+        f'startDate="2027-01-05 {start} +0100" endDate="2027-01-05 {end} +0100" value="{value}"/>'
+    )
+
+
+def test_two_devices_that_counted_the_same_day_are_not_added_together(tmp_path: Path) -> None:
+    """A phone and a watch both count the day's steps, and an app writes sleep beside
+    the watch. Added together the day would come out near double."""
+    steps, rate = "HKQuantityTypeIdentifierStepCount", "HKQuantityTypeIdentifierHeartRate"
+    sleep, asleep = (
+        "HKCategoryTypeIdentifierSleepAnalysis",
+        "HKCategoryValueSleepAnalysisAsleepCore",
+    )
+    export = tmp_path / "export.xml"
+    export.write_text(
+        '<?xml version="1.0"?><HealthData>'
+        + _record(steps, "Invented Phone", "08:00:00", "09:00:00", "3000")
+        + _record(steps, "Invented Phone", "12:00:00", "13:00:00", "5000")
+        + _record(steps, "Invented Watch", "08:00:00", "09:00:00", "3500")
+        + _record(steps, "Invented Watch", "12:00:00", "13:00:00", "6000")
+        + _record(rate, "Invented Phone", "08:00:00", "08:00:05", "60", "count/min")
+        + _record(rate, "Invented Watch", "08:00:00", "08:00:05", "70", "count/min")
+        + _record(sleep, "Invented Watch", "00:00:00", "07:00:00", asleep)
+        + _record(sleep, "Invented Sleep App", "00:30:00", "07:00:00", asleep)
+        + "</HealthData>"
+    )
+    found = {reading.key: reading.value for reading in IMPORTERS["apple_health"].read(export)}
+    # The watch counted more of the day than the phone; its total is the day's.
+    assert found == {"steps": 9500.0, "heart_rate": 65.0, "sleep_hours": 7.0}
+
+
+def test_a_long_export_is_not_held_in_memory_whole(tmp_path: Path) -> None:
+    steps = "HKQuantityTypeIdentifierStepCount"
+    export = tmp_path / "export.xml"
+    with export.open("w") as out:
+        out.write('<?xml version="1.0"?><HealthData>\n')
+        for index in range(40_000):
+            clock = f"{index // 3600 % 24:02d}:{index // 60 % 60:02d}:{index % 60:02d}"
+            out.write(_record(steps, "Invented Watch", clock, clock, "1") + "\n")
+        out.write("</HealthData>\n")
+    tracemalloc.start()
+    try:
+        found = list(IMPORTERS["apple_health"].read(export))
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert [reading.value for reading in found] == [40_000.0]
+    # Kept on the tree, forty thousand records hold over three megabytes.
+    assert peak < 1_000_000
+
+
+def test_a_csv_with_the_day_and_the_time_apart_keeps_each_reading_of_a_day(
+    tmp_path: Path,
+) -> None:
+    """Read from the day alone, a morning and an evening reading land on one moment and
+    the second takes the place of the first."""
+    file = tmp_path / "pressure.csv"
+    file.write_text(
+        "date,time,value\n"
+        "2026-02-01,07:30,121\n"
+        "2026-02-01,9:15 pm,118\n"
+        "2026-02-02,07:35:10,119\n"
+        "2026-02-02,in the evening,5\n"
+        "2026-02-03,,117\n"
+    )
+    found = [(reading.at, reading.value) for reading in IMPORTERS["csv"].read(file, "Systolic")]
+
+    def at(day: int, hour: int, minute: int, second: int = 0) -> datetime.datetime:
+        return datetime.datetime(2026, 2, day, hour, minute, second, tzinfo=datetime.UTC)
+
+    assert found == [
+        (at(1, 7, 30), 121.0),
+        (at(1, 21, 15), 118.0),
+        (at(2, 7, 35, 10), 119.0),
+        # A time that cannot be read leaves its row out; a day with no time is at noon.
+        (at(3, 12, 0), 117.0),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("cells", "values"),
+    [
+        # Thousands, as an English file writes a step count.
+        (["12,345", "9,870", "1,234,567"], [12345.0, 9870.0, 1234567.0]),
+        # A file that shows it writes decimals with a comma is read that way throughout.
+        (["72,350", "72,4", "0,125"], [72.35, 72.4, 0.125]),
+        (["4,200.5", "4.200,5", "36.6"], [4200.5, 4200.5, 36.6]),
+    ],
+)
+def test_a_comma_in_a_number_is_read_the_way_the_file_uses_it(
+    tmp_path: Path, cells: list[str], values: list[float]
+) -> None:
+    file = tmp_path / "values.csv"
+    rows = "".join(f'2026-02-{day + 1:02d},"{cell}"\n' for day, cell in enumerate(cells))
+    file.write_text("date,value\n" + rows)
+    assert [reading.value for reading in IMPORTERS["csv"].read(file, "Weight")] == values
 
 
 def test_an_export_with_entity_tricks_is_refused(tmp_path: Path) -> None:

@@ -10,9 +10,11 @@ import datetime
 import uuid
 from dataclasses import dataclass, field
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from atlas.db.ids import new_id
 from atlas.db.models import IntakeEvent, Regimen, Substance
 from atlas.medication import regimens
 from atlas.medication.errors import MedicationError
@@ -56,19 +58,29 @@ def log(
     now = session.scalar(select(func.now()))
     assert now is not None
     when = _aware(at) if at is not None else now
-    row: IntakeEvent | None = None
-    if due_at is not None:
-        row = session.scalars(
-            select(IntakeEvent).where(
-                IntakeEvent.regimen_id == regimen.id, IntakeEvent.due_at == _aware(due_at)
-            )
-        ).first()
-    if row is None:
-        row = IntakeEvent(user_id=user_id, regimen_id=regimen.id, due_at=due_at)
+    if due_at is None:
+        row = IntakeEvent(
+            user_id=user_id, regimen_id=regimen.id, outcome=outcome, at=when, note=note.strip()
+        )
         session.add(row)
-    row.outcome, row.at, row.note = outcome, when, note.strip()
-    session.flush()
-    return row
+        session.flush()
+        return row
+    # One statement, so two taps that arrive together make one row and the later one
+    # changes what the earlier wrote.
+    answer = {"outcome": outcome, "at": when, "note": note.strip()}
+    event_id = session.execute(
+        insert(IntakeEvent)
+        .values(
+            id=new_id(), user_id=user_id, regimen_id=regimen.id, due_at=_aware(due_at), **answer
+        )
+        .on_conflict_do_update(
+            index_elements=["regimen_id", "due_at"],
+            index_where=text("due_at IS NOT NULL"),
+            set_=answer,
+        )
+        .returning(IntakeEvent.id)
+    ).scalar_one()
+    return session.get_one(IntakeEvent, event_id, populate_existing=True)
 
 
 def remove(session: Session, row: IntakeEvent) -> None:
@@ -112,6 +124,11 @@ def due_at(day_start: datetime.datetime, time: str) -> datetime.datetime:
     return day_start + datetime.timedelta(hours=int(hours), minutes=int(minutes))
 
 
+def _clock(since_midnight: datetime.timedelta) -> str:
+    minutes = int(since_midnight.total_seconds() // 60)
+    return f"{minutes // 60:02d}:{minutes % 60:02d}"
+
+
 def for_day(
     session: Session, day_start: datetime.datetime, day: datetime.date | None = None
 ) -> Day:
@@ -130,26 +147,54 @@ def for_day(
         )
     )
     ids = [regimen.id for regimen, _ in rows]
+    in_day = (IntakeEvent.due_at >= start) & (IntakeEvent.due_at < start + DAY) | (
+        IntakeEvent.due_at.is_(None) & (IntakeEvent.at >= start) & (IntakeEvent.at < start + DAY)
+    )
     logged = (
         list(
             session.scalars(
                 select(IntakeEvent)
                 .where(IntakeEvent.regimen_id.in_(ids))
-                .where(
-                    (IntakeEvent.due_at >= start) & (IntakeEvent.due_at < start + DAY)
-                    | IntakeEvent.due_at.is_(None)
-                    & (IntakeEvent.at >= start)
-                    & (IntakeEvent.at < start + DAY)
-                )
+                .where(in_day)
                 .order_by(IntakeEvent.at, IntakeEvent.id)
             )
         )
         if ids
         else []
     )
+    # What was logged that day under a regimen no longer in force on it. A change of
+    # dose made after the morning's dose ends the earlier regimen the day before, and
+    # the dose already logged must stay in sight.
+    earlier = session.execute(
+        select(IntakeEvent, Regimen, Substance)
+        .join(Regimen, Regimen.id == IntakeEvent.regimen_id)
+        .join(Substance, Substance.id == Regimen.substance_id)
+        .where(IntakeEvent.regimen_id.not_in(ids))
+        .where(in_day)
+        .order_by(IntakeEvent.at, IntakeEvent.id)
+    ).all()
     by_due = {(row.regimen_id, row.due_at): row for row in logged if row.due_at is not None}
     slots: list[Slot] = []
     as_needed: list[AsNeeded] = []
+    # A time of day already answered under a regimen that ended yesterday or today, by
+    # substance: a regimen that starts today in its place does not ask for it again.
+    answered: set[tuple[uuid.UUID, datetime.datetime]] = set()
+    past: dict[uuid.UUID, AsNeeded] = {}
+    for event, regimen, substance in earlier:
+        if event.due_at is None:
+            past.setdefault(regimen.id, AsNeeded(regimen, substance, [])).intakes.append(event)
+        else:
+            slots.append(
+                Slot(regimen, substance, _clock(event.due_at - start), event.due_at, event)
+            )
+            if regimen.ended_on == day - DAY:
+                answered.add((substance.id, event.due_at))
+    ending = {regimen.id: substance.id for regimen, substance in rows if regimen.ended_on == day}
+    answered.update(
+        (ending[row.regimen_id], row.due_at)
+        for row in logged
+        if row.due_at is not None and row.regimen_id in ending
+    )
     for regimen, substance in rows:
         mine = [r for r in logged if r.regimen_id == regimen.id and r.due_at is None]
         if regimen.schedule.get("kind") == regimens.AS_NEEDED:
@@ -159,7 +204,11 @@ def for_day(
             as_needed.append(AsNeeded(regimen, substance, mine))
         for time in regimens.times_on(regimen, day):
             due = due_at(start, time)
-            slots.append(Slot(regimen, substance, time, due, by_due.get((regimen.id, due))))
+            intake = by_due.get((regimen.id, due))
+            if intake is None and regimen.started_on == day and (substance.id, due) in answered:
+                continue
+            slots.append(Slot(regimen, substance, time, due, intake))
+    as_needed.extend(past.values())
     slots.sort(key=lambda slot: (slot.time, slot.substance.name.lower(), str(slot.regimen.id)))
     return Day(day=day, slots=slots, as_needed=as_needed)
 
