@@ -1,0 +1,183 @@
+// What the sky shows for the props it was given: who is there, what joins them, what is
+// lit. Worked out once for each change and then only read, so drawing a frame is cheap.
+import type { LifeArea } from '../api/generated/vocabulary'
+import { newestMention, fadeOf } from './appearance'
+import { figure } from './constellations'
+import { layoutSky, type SkyConstellation, type SkyEcho, type SkyMap, type SkyRune } from './layout'
+import type { Landmark, Link, MapDocument, MapRendererProps, Marker, RelationshipLine, Route } from './types'
+
+/** Relationship types drawn as a clash: dashed, in the clash colour. */
+const CLASH_TYPES: ReadonlySet<string> = new Set(['CONFLICTS_WITH', 'BLOCKS'])
+
+export interface ShownConstellation extends SkyConstellation {
+  /** Its runes that are shown now. */
+  shown: SkyRune[]
+  label: string
+  /** A theme nobody has stated: it carries its label wherever its name is. */
+  guess: boolean
+  lines: { a: SkyRune; b: SkyRune; guess: boolean }[]
+}
+
+export interface Thread {
+  line: RelationshipLine
+  from: SkyRune
+  to: SkyRune
+  /** The end that is not the selected rune. */
+  other: SkyRune
+  clash: boolean
+  guess: boolean
+  /** The chapter the other end lives in, when it is not this one. */
+  away: string | null
+}
+
+export interface ShownRoute {
+  route: Route
+  steps: SkyRune[]
+}
+
+export interface ShownMarker {
+  marker: Marker
+  runes: SkyRune[]
+}
+
+export interface Scene {
+  sky: SkyMap
+  runes: SkyRune[]
+  echoes: SkyEcho[]
+  constellations: ShownConstellation[]
+  /** Every shown rune by id. */
+  byId: ReadonlyMap<string, SkyRune>
+  constellationOf: ReadonlyMap<string, ShownConstellation>
+  threads: Thread[]
+  routes: ShownRoute[]
+  markers: ShownMarker[]
+  /** Runes the eye should be on. Null when nothing is set apart. */
+  lit: ReadonlySet<string> | null
+  faint: ReadonlySet<string>
+  /** 0 (just mentioned) to 1 (unmentioned for months), for each rune. */
+  fade: ReadonlyMap<string, number>
+  light: ReadonlyMap<LifeArea, number>
+  selected: SkyRune | null
+  compared: SkyRune | null
+  selectedEdgeId: string | null
+  derivedId: string | null
+  /** The route that is open, if one is. */
+  route: ShownRoute | null
+}
+
+const NOTHING: ReadonlySet<string> = new Set()
+
+export function buildScene(props: MapRendererProps, tall: boolean): Scene {
+  const map: MapDocument = props.document
+  const sky = layoutSky(map, tall)
+  const { hiddenIds } = props
+  const runes = [...sky.runes.values()].filter((rune) => !hiddenIds.has(rune.id))
+  const byId = new Map(runes.map((rune) => [rune.id, rune]))
+  const links: readonly Link[] = props.links ?? map.links
+  const inside = new Map<string, Link[]>()
+  for (const link of links) {
+    const a = byId.get(link.from_id)
+    const b = byId.get(link.to_id)
+    if (!a || !b || !a.constellation || a.constellation !== b.constellation) continue
+    inside.set(a.constellation, [...(inside.get(a.constellation) ?? []), link])
+  }
+
+  const constellations = sky.constellations.flatMap((one): ShownConstellation[] => {
+    const shown = one.memberIds.flatMap((id) => byId.get(id) ?? [])
+    // One rune on its own is a rune, not a constellation.
+    if (shown.length < 2) return []
+    const named = one.theme !== null && !props.hideTerritories
+    const drawn = figure(
+      shown.map((rune) => rune.id),
+      inside.get(one.id) ?? [],
+      (id) => byId.get(id),
+    )
+    return [
+      {
+        ...one,
+        shown,
+        label: named ? one.name : one.plainName,
+        guess: named && one.theme?.status !== 'stated',
+        lines: drawn.flatMap((link) => {
+          const a = byId.get(link.from_id)
+          const b = byId.get(link.to_id)
+          return a && b ? [{ a, b, guess: link.is_hypothesis }] : []
+        }),
+      },
+    ]
+  })
+
+  const selected = props.selectedNodeId ? (byId.get(props.selectedNodeId) ?? null) : null
+  const threads = selected
+    ? props.lines.flatMap((line): Thread[] => {
+        const start = line.fromId ? byId.get(line.fromId) : selected
+        // The far end of a line into another chapter is hidden here, but has its place.
+        const end = byId.get(line.otherId) ?? (line.awayIn ? sky.runes.get(line.otherId) : undefined)
+        if (!start || !end || start === end) return []
+        const [from, to] = line.direction === 'in' ? [end, start] : [start, end]
+        return [
+          {
+            line,
+            from,
+            to,
+            other: end === selected ? start : end,
+            clash: CLASH_TYPES.has(line.type),
+            guess: line.isHypothesis,
+            away: line.awayIn ?? null,
+          },
+        ]
+      })
+    : []
+
+  // A pattern is drawn only while every step is there; a marker only while what it rests on is.
+  const routes = props.hideRoutes
+    ? []
+    : map.routes.flatMap((route): ShownRoute[] => {
+        const steps = route.step_ids.flatMap((id) => byId.get(id) ?? [])
+        return steps.length === route.step_ids.length && steps.length > 1 ? [{ route, steps }] : []
+      })
+  const markers = props.hideMarkers
+    ? []
+    : map.markers.flatMap((marker): ShownMarker[] => {
+        const found = marker.node_ids.flatMap((id) => byId.get(id) ?? [])
+        return found.length === marker.node_ids.length && found.length > 0 ? [{ marker, runes: found }] : []
+      })
+
+  const newest = newestMention(map.landmarks)
+  const lit = props.highlightIds ?? (selected ? new Set([selected.id, ...threads.map((thread) => thread.other.id)]) : null)
+  return {
+    sky,
+    runes,
+    byId,
+    echoes: sky.echoes.filter((echo) => byId.has(echo.of.id)),
+    constellations,
+    constellationOf: new Map(constellations.flatMap((one) => one.shown.map((rune) => [rune.id, one] as const))),
+    threads,
+    routes,
+    markers,
+    lit,
+    faint: props.faintIds ?? NOTHING,
+    fade: new Map(runes.map((rune) => [rune.id, fadeOf(rune.mark.last_seen_at, newest)])),
+    light: new Map(sky.areas.map((area) => [area.key, props.light?.[area.key] ?? area.light])),
+    selected,
+    compared: props.compareNodeId ? (byId.get(props.compareNodeId) ?? null) : null,
+    selectedEdgeId: props.selectedEdgeId,
+    derivedId: props.selectedDerivedId ?? null,
+    route: routes.find((one) => one.route.id === props.selectedDerivedId) ?? null,
+  }
+}
+
+/** What the owner has said is past. It is drawn more quietly than what is going on (D-080). */
+export function isOver(mark: Landmark): boolean {
+  return mark.labels?.time_status === 'past'
+}
+
+/** How large a rune is drawn, from how often it has come up. */
+export function massOf(rune: Pick<SkyRune, 'mark'>): number {
+  return rune.mark.is_self ? 3.4 : Math.min(3.6, Math.sqrt(Math.max(1, rune.mark.evidence_count)))
+}
+
+/** The half-width of a rune's carved mark, in pixels, once it is close enough to read. */
+export function glyphRadius(rune: Pick<SkyRune, 'mark'>, phone: boolean): number {
+  return (9.5 + massOf(rune) * 2.4) * (phone ? 0.84 : 1)
+}

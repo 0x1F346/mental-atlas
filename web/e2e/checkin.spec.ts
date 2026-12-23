@@ -79,6 +79,7 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
   await page.getByRole('link', { name: 'Atlas', exact: true }).click()
   const map = page.getByRole('group', { name: 'Map of your atlas' })
+  await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: 'Check-in note' })
   await expect(map.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(1)
 })

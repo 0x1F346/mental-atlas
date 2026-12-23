@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from 'react'
 
 import { api, type Schemas, unwrap } from '../api/client'
 import { Icon, typeIcon } from '../icons'
-import { TYPE_LABELS, typeColour } from './appearance'
+import { TYPE_LABELS } from './appearance'
 
 export type SearchHit = Schemas['SearchHit']
 
@@ -13,6 +13,8 @@ interface Props {
   /** The concepts found, or null when the box is empty and nothing should be lit. */
   onResults: (hits: SearchHit[] | null) => void
   onSelect: (id: string) => void
+  /** The colour of the part of life a concept belongs to. */
+  colourOf?: (id: string) => string | undefined
 }
 
 function reason(hit: SearchHit): string {
@@ -22,7 +24,7 @@ function reason(hit: SearchHit): string {
 }
 
 /** Find concepts by name, other name or description. Matches light up on the map. */
-export default function MapSearch({ onResults, onSelect }: Props) {
+export default function MapSearch({ onResults, onSelect, colourOf }: Props) {
   const [query, setQuery] = useState('')
   const [hits, setHits] = useState<SearchHit[] | null>(null)
   const [step, setStep] = useState(-1)
@@ -98,7 +100,7 @@ export default function MapSearch({ onResults, onSelect }: Props) {
                   onSelect(hit.id)
                 }}
               >
-                <span style={{ color: typeColour(hit.type) }}>
+                <span style={{ color: colourOf?.(hit.id) }}>
                   <Icon name={typeIcon(hit.type)} size={14} />
                 </span>
                 {hit.name}

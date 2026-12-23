@@ -3,20 +3,13 @@ import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
 import { NODE_TYPES } from '../api/generated/vocabulary'
-import { typeIcon } from '../icons'
-import {
-  AREA_COLOURS,
-  fadeOf,
-  labelColour,
-  landmarkDiameter,
-  orbOpacity,
-  prominentIds,
-  typeColour,
-} from './appearance'
+import { GLYPHS } from '../cosmos/glyphs'
+import { fadeOf, typeColour } from './appearance'
+import CosmosMapRenderer from './CosmosMapRenderer'
 import EvidencePanel from './EvidencePanel'
-import MapPage, { hiddenLandmarks } from './MapPage'
-import SvgMapRenderer, { labelLimit } from './SvgMapRenderer'
-import { insetPolygon, strand } from './tissue'
+import { hiddenLandmarks } from './filters'
+import MapPage from './MapPage'
+import { glyphRadius } from './scene'
 import type { Evidence, EvidenceItem, Landmark, MapDocument, NodeDetail } from './types'
 
 function landmark(id: string, more: Partial<Landmark> = {}): Landmark {
@@ -39,6 +32,8 @@ function landmark(id: string, more: Partial<Landmark> = {}): Landmark {
     source_ids: ['s1'],
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     ...more,
   }
 }
@@ -51,6 +46,8 @@ const HYPOTHESIS: Pick<Landmark, 'status' | 'status_line' | 'is_hypothesis' | 'n
 }
 
 const MAP: MapDocument = {
+  chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
+  links: [],
   layout_version: 1,
   unsorted_count: 0,
   territories: [],
@@ -68,11 +65,11 @@ const MAP: MapDocument = {
   ],
 }
 
-function renderMap(props: Partial<Parameters<typeof SvgMapRenderer>[0]> = {}) {
+function renderMap(props: Partial<Parameters<typeof CosmosMapRenderer>[0]> = {}) {
   const onSelectNode = vi.fn()
   const onSelectEdge = vi.fn()
   render(
-    <SvgMapRenderer
+    <CosmosMapRenderer
       document={MAP}
       hiddenIds={new Set()}
       selectedNodeId={null}
@@ -105,28 +102,29 @@ test('every landmark is a button at its saved position, outlined by its status',
   expect(shame).toHaveAttribute('title', 'Feeling: shame (hypothesis)')
 })
 
-test('regions are drawn from the stored polygons, with their names', () => {
+test('the six parts of a life are always there, each by its name', () => {
   renderMap()
   const map = mapGroup()
-  expect(within(map).getByText('Work')).toBeInTheDocument()
-  expect(within(map).getByText('Self')).toBeInTheDocument()
-  const work = map.querySelector('.region[data-area="work"]')
-  expect(work?.querySelector('.memb')?.getAttribute('d')).toMatch(/^M/)
-  expect(work?.querySelector('.memb2')?.getAttribute('d')).toMatch(/^M/)
+  expect(map.querySelectorAll('.region')).toHaveLength(6)
+  expect(within(map).getByRole('button', { name: 'Work' })).toHaveAttribute('data-area', 'work')
 })
 
 test('a region is as bright as the atlas knows it, and one with nothing known is dark', () => {
   renderMap()
   const map = mapGroup()
-  const work = map.querySelector<SVGGElement>('.region[data-area="work"]')
-  const self = map.querySelector<SVGGElement>('.region[data-area="self"]')
+  const work = map.querySelector<HTMLElement>('.region[data-area="work"]')
+  const self = map.querySelector<HTMLElement>('.region[data-area="self"]')
   expect(work).toHaveAttribute('data-light', 'lit')
   expect(work?.style.getPropertyValue('--light')).toBe('0.5')
   expect(self).toHaveAttribute('data-light', 'dark')
   expect(self?.style.getPropertyValue('--light')).toBe('0')
   // A dark region keeps its name: unexplored, not hidden.
-  expect(within(map).getByText('Self')).toHaveClass('region-name', 'dark')
-  expect(within(map).getByText('Work')).not.toHaveClass('dark')
+  expect(self).toHaveAccessibleName('Self, nothing known yet')
+})
+
+test('a chapter can say how lit a region is in place of the document', () => {
+  renderMap({ light: { work: 0.2 } })
+  expect(mapGroup().querySelector<HTMLElement>('.region[data-area="work"]')?.style.getPropertyValue('--light')).toBe('0.2')
 })
 
 test('landmarks are selected by click, and a click on the background clears the selection', () => {
@@ -136,6 +134,29 @@ test('landmarks are selected by click, and a click on the background clears the 
   fireEvent.keyDown(mapGroup(), { key: 'Escape' })
   expect(onSelectNode.mock.calls).toEqual([['shame'], [null], [null]])
   expect(screen.getByRole('button', { name: /dread/ })).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('a key opens a rune after a drag that ended without a click, and a drag does not', () => {
+  const { onSelectNode } = renderMap()
+  const pointer = (type: string, x: number, buttons: number) =>
+    fireEvent(
+      mapGroup(),
+      Object.assign(new MouseEvent(type, { clientX: x, clientY: 300, buttons, bubbles: true }), { pointerId: 1, pointerType: 'mouse' }),
+    )
+  mapGroup().setPointerCapture = () => undefined
+  const drag = () => {
+    pointer('pointerdown', 300, 1)
+    pointer('pointermove', 360, 1)
+    pointer('pointerup', 360, 0)
+  }
+  const rune = screen.getByRole('button', { name: /shame/ })
+  drag()
+  fireEvent.click(rune, { detail: 1 })
+  expect(onSelectNode).not.toHaveBeenCalled()
+  drag()
+  // A browser says 0 for a click that came from a key.
+  fireEvent.click(rune, { detail: 0 })
+  expect(onSelectNode).toHaveBeenCalledWith('shame')
 })
 
 test('relationships are hidden until a landmark is selected', () => {
@@ -155,9 +176,10 @@ test('a selected landmark shows its relationships, labelled, and they can be pic
   expect(hypothesis.closest('.strand')).toHaveClass('hypothesis')
   expect(tension.closest('.strand')).toHaveClass('tension')
   // A hypothesis strand carries a visible label on the map.
-  expect(within(mapGroup()).getByText('Hypothesis')).toHaveClass('strand-tag')
+  expect(within(hypothesis).getByText('Hypothesis')).toHaveClass('strand-tag')
+  expect(within(tension).queryByText('Hypothesis')).toBeNull()
   fireEvent.click(hypothesis)
-  fireEvent.keyDown(tension, { key: 'Enter' })
+  fireEvent.click(tension)
   expect(onSelectEdge.mock.calls).toEqual([['e1'], ['e2']])
 })
 
@@ -166,18 +188,6 @@ test('hidden landmarks are not drawn, and neither are relationships to them', ()
   renderMap({ hiddenIds: new Set(['shame']), lines, selectedNodeId: 'dread' })
   expect(screen.queryByRole('button', { name: /shame/ })).toBeNull()
   expect(screen.getAllByRole('button', { name: /^(Feeling|Belief):/ })).toHaveLength(2)
-})
-
-test('only prominent landmarks carry a label until one is selected or the map is zoomed in', () => {
-  const many = Array.from({ length: 15 }, (_, index) =>
-    landmark(`m${index}`, { evidence_count: 20 - index, x: 100 + index * 50 }),
-  )
-  renderMap({ document: { ...MAP, landmarks: many }, selectedNodeId: 'm14' })
-  const labelled = mapGroup().querySelectorAll('.lm-label')
-  // Twelve prominent landmarks, plus the selected one.
-  expect(labelled).toHaveLength(13)
-  expect(screen.getByRole('button', { name: /m14/ }).querySelector('.lm-label')).not.toBeNull()
-  expect(screen.getByRole('button', { name: /m13/ }).querySelector('.lm-label')).toBeNull()
 })
 
 test('a framework switched on shows its own names beside the plain ones, and off again takes them away', async () => {
@@ -202,7 +212,8 @@ test('a framework switched on shows its own names beside the plain ones, and off
       <MapPage />
     </MemoryRouter>,
   )
-  const types = await screen.findByRole('group', { name: 'Filter by type' })
+  fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
+  const types = screen.getByRole('group', { name: 'Filter by type' })
   const lenses = await screen.findByRole('group', { name: 'Framework terms' })
   const cbt = within(lenses).getByRole('button', { name: 'Cognitive behavioural therapy' })
   // Plain language until a framework is switched on.
@@ -240,7 +251,8 @@ test('the map page lists filters, with the rarer types under More', async () => 
       <MapPage />
     </MemoryRouter>,
   )
-  const types = await screen.findByRole('group', { name: 'Filter by type' })
+  fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
+  const types = screen.getByRole('group', { name: 'Filter by type' })
   expect(within(types).getAllByRole('button').map((button) => button.textContent)).toEqual([
     'Person',
     'Feeling',
@@ -299,43 +311,18 @@ test('filters by type, by who noticed it and by source', () => {
   expect(hiddenLandmarks(marks, { ...none, sourceId: 's2' })).toEqual(new Set(['a']))
 })
 
-test('size grows with evidence, opacity fades with age, and every type has its own icon', () => {
-  expect(landmarkDiameter(1)).toBe(28)
-  expect(landmarkDiameter(4)).toBeGreaterThan(landmarkDiameter(2))
-  expect(landmarkDiameter(10_000)).toBe(66)
+test('size grows with evidence, a rune fades with age, and every type has its own', () => {
+  const size = (evidence_count: number) => glyphRadius({ mark: landmark('a', { evidence_count }) }, false)
+  expect(size(4)).toBeGreaterThan(size(2))
+  expect(size(10_000)).toBe(size(1_000))
   const newest = Date.parse('2026-03-01T00:00:00Z')
   expect(fadeOf('2026-03-01T00:00:00Z', newest)).toBe(0)
   expect(fadeOf('2026-01-30T00:00:00Z', newest)).toBeCloseTo(0.25)
   expect(fadeOf('2025-01-01T00:00:00Z', newest)).toBe(1)
   expect(fadeOf(null, newest)).toBe(1)
-  expect([orbOpacity(0), orbOpacity(1)]).toEqual([1, 0.4])
-  // The label fades no further than #93AEAB, so it stays readable.
-  expect([labelColour(0), labelColour(1)]).toEqual(['#f2f7f3', '#93aeab'])
-  expect(new Set(NODE_TYPES.map(typeIcon)).size).toBe(NODE_TYPES.length)
+  expect(new Set(NODE_TYPES.map((type) => GLYPHS[type])).size).toBe(NODE_TYPES.length)
   expect(typeColour('person')).toBe('#FF9B85')
   expect(typeColour('need')).toBe(typeColour('blind_spot'))
-  expect(new Set(Object.values(AREA_COLOURS)).size).toBe(6)
-  expect(prominentIds(MAP.landmarks, 1)).toEqual(new Set(['dread']))
-})
-
-test('membranes are drawn inside the stored outline, and strands are seeded by edge', () => {
-  const square: [number, number][] = [
-    [0, 0],
-    [10, 0],
-    [10, 10],
-    [0, 10],
-  ]
-  const inset = insetPolygon(square, 1)
-  for (const [x, y] of inset) {
-    expect(x).toBeGreaterThan(0)
-    expect(x).toBeLessThan(10)
-    expect(y).toBeGreaterThan(0)
-    expect(y).toBeLessThan(10)
-  }
-  // The same in the other winding.
-  for (const [x] of insetPolygon([...square].reverse(), 1)) expect(x).toBeGreaterThan(0)
-  expect(strand([0, 0], [100, 0], 'e1')).toEqual(strand([0, 0], [100, 0], 'e1'))
-  expect(strand([0, 0], [100, 0], 'e1').path).not.toEqual(strand([0, 0], [100, 0], 'e2').path)
 })
 
 function quote(id: string, more: Partial<EvidenceItem> = {}): EvidenceItem {
@@ -356,6 +343,7 @@ function quote(id: string, more: Partial<EvidenceItem> = {}): EvidenceItem {
     source_title: 'Invented session',
     source_occurred_at: '2026-01-12T10:00:00Z',
     audio_media_id: 'media1',
+    chapters: [],
     ...more,
   }
 }
@@ -381,6 +369,8 @@ const NODE: NodeDetail = {
   aliases: [],
   life_area: 'family',
   also_in: [],
+  chapters: [],
+  placed_by: 'none',
   evidence_count: 2,
   first_seen_at: '2026-01-12T10:00:00Z',
   last_seen_at: '2026-01-19T10:00:00Z',
@@ -398,6 +388,9 @@ const NODE: NodeDetail = {
       evidence_count: 1,
       valid_from: null,
       valid_to: null,
+      chapters: [],
+      crosses: false,
+      other_chapters: [],
       other: { id: 'dinner', type: 'event', kind: null, name: 'The dinner', status: 'stated', status_line: 's', is_hypothesis: false, labels: {} },
     },
   ],
@@ -490,12 +483,6 @@ test('quotes are listed newest first, with the type and life area above the name
   expect(screen.getByText(/Feeling · Family/)).toBeInTheDocument()
   expect(screen.getByText('2 support · 0 contradict · newest first')).toBeInTheDocument()
   expect(screen.getByText('across 2 sources')).toBeInTheDocument()
-})
-
-test('more labels appear as the map is zoomed in', () => {
-  expect([labelLimit(0.6), labelLimit(1), labelLimit(1.4), labelLimit(1.42), labelLimit(2), labelLimit(4)]).toEqual([
-    12, 12, 12, 24, 48, 192,
-  ])
 })
 
 /** The item at `index`, or a failed test. */

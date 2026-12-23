@@ -1,11 +1,11 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap } from '../api/client'
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
-import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
+import { NOTICED_LABELS, TYPE_LABELS } from './appearance'
 import type { Lens } from './lens'
 import BringToTherapy from '../therapy/BringToTherapy'
 import ItemControls from './ItemControls'
@@ -13,8 +13,10 @@ import { labelValue } from './labels'
 import { namesToShow, relationshipOf } from './people'
 import { groupRelationships } from './relationships'
 import StatusLine from './StatusLine'
-import type { Evidence, EvidenceItem, Landmark, NodeDetail } from './types'
+import { CHAPTER_NAMES, CHAPTERS, chaptersOf, leadsTo } from './chapters'
+import type { Chapter, Evidence, EvidenceItem, Landmark, NodeDetail, Relationship } from './types'
 import { useItemChange } from './useItemChange'
+import WhenWasThis from './WhenWasThis'
 
 const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
 /** Newest first. Quotes said at the same moment keep the order the API gave them. */
@@ -39,6 +41,13 @@ interface Props {
   onCompare?: () => void
   /** The framework switched on over the map, if one is: its name for this kind of concept is shown too. */
   lens?: Lens | null
+  /** The colour of the part of life a concept belongs to. */
+  colourOf?: (id: string) => string | undefined
+  /** The chapter the map is on. What was said about it comes first, and the rest says where it is. */
+  chapter?: Chapter | null
+  onSlide?: (to: Chapter) => void
+  /** Called once the owner has said which chapters this concept is in. */
+  onPlaced?: (chapters: Chapter[]) => void
 }
 
 /** The quotes behind a concept or a relationship, each traceable to its moment in a source. */
@@ -53,9 +62,22 @@ export default function EvidencePanel({
   hiddenTypes,
   onCompare,
   lens,
+  colourOf,
+  chapter = null,
+  onSlide,
+  onPlaced,
 }: Props) {
-  const related = node ? node.relationships.filter((item) => !hiddenTypes?.has(item.type)) : []
-  const unseen = node ? node.relationships.length - related.length : 0
+  const shown = node ? node.relationships.filter((item) => !hiddenTypes?.has(item.type)) : []
+  const unseen = node ? node.relationships.length - shown.length : 0
+  // On a chapter: what is connected here, then what each other chapter connects it to.
+  const elsewhere = new Map<Chapter, Relationship[]>()
+  const related = shown.filter((item) => {
+    if (!node || !chapter) return true
+    const chapters = chaptersOf(node, item)
+    if (chapters.length === 0 || chapters.includes(chapter)) return true
+    for (const one of chapters) elsewhere.set(one, [...(elsewhere.get(one) ?? []), item])
+    return false
+  })
   const audio = useRef<HTMLAudioElement>(null)
   const removal = useItemChange()
   const [removing, setRemoving] = useState<string | null>(null)
@@ -106,6 +128,14 @@ export default function EvidencePanel({
   }
 
   const quotes = newestFirst(evidence.items)
+  const fromHere = chapter ? quotes.filter((item) => item.chapters.includes(chapter)) : []
+  const grouped: [string | null, EvidenceItem[]][] =
+    chapter && fromHere.length > 0 && fromHere.length < quotes.length
+      ? [
+          [`About ${CHAPTER_NAMES[chapter].toLowerCase()}`, fromHere],
+          ['About other times, or no time given', quotes.filter((item) => !item.chapters.includes(chapter))],
+        ]
+      : [[null, quotes]]
   const supports = quotes.filter((item) => item.stance === 'supports').length
   const sourceCount = new Set(quotes.map((item) => item.source_id)).size
   const oldest = quotes.at(-1)
@@ -118,7 +148,7 @@ export default function EvidencePanel({
     <aside className="evidence-panel" aria-label="Evidence">
       <header className="panel-head">
         <div className="panel-kicker">
-          <p className="kind">
+          <p className="kind" style={{ color: node ? colourOf?.(node.id) : undefined }}>
             {node && <Icon name={typeIcon(node.type)} size={15} />}
             {node ? TYPE_LABELS[node.type] : 'Relationship'}
             {node && lens?.terms[node.type] ? ` (${lens.name}: ${lens.terms[node.type]})` : ''}
@@ -214,11 +244,14 @@ export default function EvidencePanel({
                       className={`chip${relationship.is_hypothesis ? ' hypothesis' : ''}`}
                       onClick={() => onSelectNode(relationship.other.id)}
                     >
-                      <span style={{ color: typeColour(relationship.other.type) }}>
+                      <span style={{ color: colourOf?.(relationship.other.id) }}>
                         <Icon name={typeIcon(relationship.other.type)} size={14} />
                       </span>
                       {relationship.other.name}
                     </button>
+                    {node && chapter && chaptersOf(node, relationship).length === 0 && (
+                      <span className="tag">{CHAPTER_NAMES[leadsTo(relationship, chapter)]}</span>
+                    )}
                     {relationship.is_hypothesis && <span className="tag hypothesis">Hypothesis</span>}
                     {relationship.valid_to && <span className="tag">until {formatDate(relationship.valid_to)}</span>}
                     <button
@@ -233,7 +266,23 @@ export default function EvidencePanel({
               </ul>
             </div>
           ))}
+          {CHAPTERS.filter((one) => elsewhere.has(one)).map((one) => (
+            <div key={one} className="related-group related-elsewhere">
+              <h4>
+                <button type="button" className="linklike" onClick={() => onSlide?.(one)}>
+                  In {CHAPTER_NAMES[one].toLowerCase()}
+                </button>
+              </h4>
+              <p>
+                {(elsewhere.get(one) ?? []).map((item) => item.other.name).join(' · ')}
+              </p>
+            </div>
+          ))}
         </section>
+      )}
+
+      {node && !node.is_self && onPlaced && (
+        <WhenWasThis key={`${node.id}:${node.placed_by}:${node.chapters.join()}`} node={node} onPlaced={onPlaced} />
       )}
 
       <section aria-label="Quotes" className="panel-section">
@@ -267,55 +316,65 @@ export default function EvidencePanel({
           </p>
         )}
         {quotes.length === 0 && <p className="muted">Nothing has been said about this yet.</p>}
-        <ul className="quotes">
-          {quotes.map((item) => (
-            <li key={item.id} className={`quote stance-${item.stance}`}>
-              <div className="quote-head">
-                <p className="quote-meta">
-                  <span className={`speaker speaker-${item.speaker_role}`}>{SPEAKERS[item.speaker_role]}</span>
-                  <span>{formatDate(item.said_at)}</span>
-                  <span className="quote-source">
-                    <Icon name={item.audio_media_id ? 'waveform' : 'page'} size={14} />
-                    {item.source_title}
-                  </span>
-                </p>
-                <p className="quote-tags">
-                  <span className={`stance stance-${item.stance}`}>
-                    <Icon name={item.stance === 'supports' ? 'supports' : 'contradicts'} size={14} />
-                    {item.stance === 'supports' ? 'Supports' : 'Contradicts'}
-                  </span>
-                  <span className={`tag basis-${item.basis}`}>
-                    {item.basis === 'explicit' ? 'Said directly' : 'Implied'}
-                  </span>
-                </p>
-              </div>
-              <blockquote>“{item.quote}”</blockquote>
-              <div className="quote-actions">
-                {item.audio_media_id && (
-                  <button type="button" className="play" onClick={() => play(item)}>
-                    <span className="play-dot">
-                      <Icon name={playing === item.id ? 'pause' : 'play'} size={14} />
-                    </span>
-                    {playing === item.id ? 'Pause' : `Play from ${formatTime(item.start_ms)}`}
-                  </button>
-                )}
-                <Link to={`/sources/${item.source_id}#segment-${item.segment_id}`} className="to-transcript">
-                  Open in transcript
-                  <Icon name="arrow" size={15} />
-                </Link>
-                <BringToTherapy kind="statement" id={item.statement_id} name="this quote" />
-                <button
-                  type="button"
-                  className="linklike muted"
-                  onClick={() => removeQuote(item)}
-                  disabled={removing !== null}
-                >
-                  {removing === item.id ? 'Removing…' : 'Remove this quote'}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+        {grouped.map(([heading, items]) => (
+          <Fragment key={heading ?? 'all'}>
+            {heading && <h4 className="quotes-when">{heading}</h4>}
+            <ul className="quotes">
+              {items.map((item) => (
+                <li key={item.id} className={`quote stance-${item.stance}`}>
+                  <div className="quote-head">
+                    <p className="quote-meta">
+                      <span className={`speaker speaker-${item.speaker_role}`}>{SPEAKERS[item.speaker_role]}</span>
+                      <span>{formatDate(item.said_at)}</span>
+                      <span className="quote-source">
+                        <Icon name={item.audio_media_id ? 'waveform' : 'page'} size={14} />
+                        {item.source_title}
+                      </span>
+                    </p>
+                    <p className="quote-tags">
+                      <span className={`stance stance-${item.stance}`}>
+                        <Icon name={item.stance === 'supports' ? 'supports' : 'contradicts'} size={14} />
+                        {item.stance === 'supports' ? 'Supports' : 'Contradicts'}
+                      </span>
+                      <span className={`tag basis-${item.basis}`}>
+                        {item.basis === 'explicit' ? 'Said directly' : 'Implied'}
+                      </span>
+                      {item.chapters.map((one) => (
+                        <span key={one} className="tag about">
+                          {CHAPTER_NAMES[one]}
+                        </span>
+                      ))}
+                    </p>
+                  </div>
+                  <blockquote>“{item.quote}”</blockquote>
+                  <div className="quote-actions">
+                    {item.audio_media_id && (
+                      <button type="button" className="play" onClick={() => play(item)}>
+                        <span className="play-dot">
+                          <Icon name={playing === item.id ? 'pause' : 'play'} size={14} />
+                        </span>
+                        {playing === item.id ? 'Pause' : `Play from ${formatTime(item.start_ms)}`}
+                      </button>
+                    )}
+                    <Link to={`/sources/${item.source_id}#segment-${item.segment_id}`} className="to-transcript">
+                      Open in transcript
+                      <Icon name="arrow" size={15} />
+                    </Link>
+                    <BringToTherapy kind="statement" id={item.statement_id} name="this quote" />
+                    <button
+                      type="button"
+                      className="linklike muted"
+                      onClick={() => removeQuote(item)}
+                      disabled={removing !== null}
+                    >
+                      {removing === item.id ? 'Removing…' : 'Remove this quote'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Fragment>
+        ))}
       </section>
     </aside>
   )

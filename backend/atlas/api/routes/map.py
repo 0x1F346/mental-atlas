@@ -25,6 +25,7 @@ from atlas.db.models import (
 )
 from atlas.db.seed import LIFE_AREA_NAMES
 from atlas.domain import rules
+from atlas.domain.chapters import Chapter, ChapterSettings
 from atlas.domain.generated.vocabulary import (
     EvidenceBasis,
     EvidenceStance,
@@ -38,6 +39,7 @@ from atlas.domain.generated.vocabulary import (
     Status,
 )
 from atlas.domain.labels import labels_of
+from atlas.graph.chapters import ChapterMap, PlacedBy, Told, chapter_settings, load_chapters
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.light import region_light
 from atlas.graph.store import MAX_HOPS, GraphEdge, GraphNode, GraphStore, load_graph
@@ -93,6 +95,23 @@ class Landmark(BaseModel):
     source_ids: list[uuid.UUID]
     labels: dict[str, str] = {}
     echoes: list[Echo] = []
+    # The chapters of the owner's life it is in, and what says so. None: no time yet.
+    chapters: list[Chapter] = []
+    placed_by: PlacedBy = "none"
+
+
+class Link(BaseModel):
+    """A relationship between two landmarks. The map draws it without its quotes."""
+
+    id: uuid.UUID
+    type: RelationshipType
+    from_id: uuid.UUID
+    to_id: uuid.UUID
+    is_hypothesis: bool
+    evidence_count: int
+    chapters: list[Chapter] = []
+    # Its two ends have their times and share no chapter.
+    crosses: bool = False
 
 
 class Territory(BaseModel):
@@ -142,6 +161,22 @@ class Marker(BaseModel):
     y: float
 
 
+class ChaptersOut(BaseModel):
+    """When the chapters of the owner's life were. Without a birth year no date is placed."""
+
+    birth_year: int | None
+    adolescence_from: int
+    adulthood_from: int
+
+
+def chapters_out(settings: ChapterSettings) -> ChaptersOut:
+    return ChaptersOut(
+        birth_year=settings.birth_year,
+        adolescence_from=settings.adolescence_from,
+        adulthood_from=settings.adulthood_from,
+    )
+
+
 class MapDocument(BaseModel):
     layout_version: int
     size: float
@@ -150,6 +185,8 @@ class MapDocument(BaseModel):
     territories: list[Territory] = []
     routes: list[Route] = []
     markers: list[Marker] = []
+    links: list[Link] = []
+    chapters: ChaptersOut
     # How many items wait in the unsorted tray. They are kept off the map.
     unsorted_count: int = 0
 
@@ -177,6 +214,10 @@ class RelationshipOut(BaseModel):
     valid_from: datetime.date | None
     valid_to: datetime.date | None
     other: NodeSummary
+    chapters: list[Chapter] = []
+    # Its two ends have their times and share no chapter. `other_chapters` says where to go.
+    crosses: bool = False
+    other_chapters: list[Chapter] = []
 
 
 class ConnectionEdge(BaseModel):
@@ -226,6 +267,8 @@ class NodeDetail(NodeSummary):
     first_seen_at: datetime.datetime | None
     last_seen_at: datetime.datetime | None
     is_self: bool
+    chapters: list[Chapter] = []
+    placed_by: PlacedBy = "none"
     relationships: list[RelationshipOut]
 
 
@@ -247,6 +290,11 @@ class EvidenceItem(BaseModel):
     source_occurred_at: datetime.datetime
     # The derived audio to play from start_ms; null for written sources.
     audio_media_id: uuid.UUID | None
+    # The time it is about, when it says, and the chapters that falls in.
+    about_from: datetime.date | None = None
+    about_to: datetime.date | None = None
+    about_time_text: str | None = None
+    chapters: list[Chapter] = []
 
 
 class EvidenceOut(BaseModel):
@@ -298,6 +346,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 Echo(area=LifeArea(row.area), x=row.x, y=row.y)
             )
     sources = sources_by_node(db)
+    chapters = load_chapters(db, graph)
     landmarks = []
     quotes: dict[LifeArea, int] = {}
     for node in graph.nodes():
@@ -321,6 +370,8 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 is_self=node.is_self,
                 source_ids=sorted(sources.get(node.id, set())),
                 echoes=echoes.get(node.id, []),
+                chapters=chapters.node(node.id).chapters,
+                placed_by=chapters.node(node.id).by,
             )
         )
     regions = [
@@ -341,6 +392,8 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         territories=_territories(db, graph, positions),
         routes=_routes(db, graph, positions),
         markers=_markers(db, graph, positions),
+        links=_links(graph, {mark.id for mark in landmarks}, chapters),
+        chapters=chapters_out(chapters.settings),
         unsorted_count=db.scalar(
             select(func.count())
             .select_from(Node)
@@ -348,6 +401,23 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         )
         or 0,
     )
+
+
+def _links(graph: GraphStore, on_map: set[uuid.UUID], chapters: ChapterMap) -> list[Link]:
+    return [
+        Link(
+            id=edge.id,
+            type=RelationshipType(edge.type),
+            from_id=edge.from_id,
+            to_id=edge.to_id,
+            is_hypothesis=Status(edge.status) is Status.HYPOTHESIS,
+            evidence_count=edge.evidence_count,
+            chapters=chapters.edge(edge.id),
+            crosses=chapters.crosses(edge),
+        )
+        for edge in graph.edges()
+        if edge.from_id in on_map and edge.to_id in on_map
+    ]
 
 
 def _markers(
@@ -528,6 +598,7 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
     aliases = db.scalars(
         select(NodeAlias.alias).where(NodeAlias.node_id == node_id).order_by(NodeAlias.alias)
     ).all()
+    chapters = load_chapters(db, graph)
     relationships = []
     for neighbour in graph.neighbours(node_id):
         status = Status(neighbour.edge.status)
@@ -543,6 +614,9 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
                 valid_from=neighbour.edge.valid_from,
                 valid_to=neighbour.edge.valid_to,
                 other=summary_of(neighbour.node),
+                chapters=chapters.edge(neighbour.edge.id),
+                crosses=chapters.crosses(neighbour.edge),
+                other_chapters=chapters.node(neighbour.node.id).chapters,
             )
         )
     return NodeDetail(
@@ -557,6 +631,8 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
         first_seen_at=node.first_seen_at,
         last_seen_at=node.last_seen_at,
         is_self=node.is_self,
+        chapters=chapters.node(node_id).chapters,
+        placed_by=chapters.node(node_id).by,
         relationships=relationships,
     )
 
@@ -581,6 +657,7 @@ def quotes_behind(
             )
         )
     }
+    settings = chapter_settings(db)
     return [
         EvidenceItem(
             id=evidence.id,
@@ -599,6 +676,12 @@ def quotes_behind(
             source_title=source.title,
             source_occurred_at=source.occurred_at,
             audio_media_id=audio.get(source.id),
+            about_from=statement.about_from,
+            about_to=statement.about_to,
+            about_time_text=statement.about_time_text,
+            chapters=Told(
+                statement.about_from, statement.about_to, statement.about_time_text
+            ).chapters(settings),
         )
         for evidence, statement, source, segment_id in rows
     ]

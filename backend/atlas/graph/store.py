@@ -40,6 +40,8 @@ class GraphNode:
     life_area_weights: dict[str, float]
     is_system: bool
     also_in: tuple[str, ...] = ()
+    # Set by the owner. `atlas.graph.chapters` says which chapters it is in.
+    chapters: tuple[str, ...] = ()
 
     @property
     def is_self(self) -> bool:
@@ -232,6 +234,7 @@ def load_graph(
             life_area_weights=dict(n.life_area_weights),
             is_system=n.is_system,
             also_in=tuple(n.also_in),
+            chapters=tuple(n.chapters),
         )
         for n in session.scalars(
             select(Node)

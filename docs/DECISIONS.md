@@ -1948,3 +1948,115 @@ more were not reached.
 - Checked and found sound by that reader: every new table has `user_id` and its policy in its own migration; `atlas_due_schedules` returns two ids and nothing else; no added log line carries content; no query goes round the live-rows filter; the companion path only reads; nothing new counts attendance.
 - Not read by that reader: the backend tests, most browser tests, the stance and recommendation prompt files, the stylesheet.
 - Approved by owner: no. Part of the unattended night (D-114).
+
+## D-120 (2026-12-23) The cosmos: the look of the app, and the atlas as one sky
+
+- Context: The owner settled a new direction (`docs/design/cosmos/BRIEF.md`): a dark universe that fills with constellations, flown through; everyday tools as calm panels over the same sky; carved glyphs in place of icons that looked alike; Ljós left as he is. They approved the prototype ("this is fucking awesome") and asked for it to be built into the app. This replaces the look of D-023 and the map of D-024.
+- Decision:
+  - **One sky, one canvas.** `web/src/cosmos/` draws the background on a single canvas that stays while pages change. The atlas takes it over while it is open; other pages see it dimmed. In a journey's session it stops and is hidden, so that screen stays black and still.
+  - **The map** still goes through `MapRenderer`, unchanged in role: `CosmosMapRenderer` replaces `SvgMapRenderer`. The canvas draws the light; every rune, line, constellation and marker is also a real button, so the keyboard and a screen reader reach all of it. `/map` and the saved positions are unchanged.
+  - **Colour says which life area, the glyph says which kind.** Until now colour said the kind. A rune's outline still says its status, and a guess still has its label.
+  - **Constellations** are the themes the analysis found. Runes that no theme holds are gathered around the one most of them are connected to, and that gathering is called only "Around …": it claims nothing. Neither is stored.
+  - **Four distances** (whole sky, life area, constellation, rune). Each shows its own level and leaves the rest out, which is the answer to clutter. A panel says in words where the owner is and what is there. The filters fold away behind one button.
+  - **A rune never moves** because a filter, a chapter or a neighbour changed. Positions follow from the saved ones.
+  - **Alive, quietly.** Stars twinkle faintly, the bright ones brighten and fade over ten to twenty-five seconds, gas drifts, and a shooting star crosses every 45 to 170 seconds. With reduced motion set, nothing moves at all.
+  - **Colours and type.** A new palette in `index.css` (violet-black ground, moonlit accent) under the same token names. Marcellus is added for names and headings, bundled like the other fonts (D-023). The first chart series is now `#5fe0c8`, because the accent it used became violet and too close to the second. Ljós keeps his green.
+  - **Other pages** are not redesigned. They have the new colours, and a dark surface over the sky so that text stays readable. Every link in the top bar is kept.
+  - **Removed:** `SvgMapRenderer.tsx`, `tissue.ts`, and the packages `d3-zoom` and `d3-selection`.
+- Reason: The atlas has to stay easy to read when it holds a great deal. Levels, named places and words beside the picture do that; the sky gives it the mood the owner asked for.
+- Alternatives considered: A 3D library (not needed: the depth is a parallax, and one shader draws the gas). Keeping colour for the kind (rejected: thirteen kinds are too many colours to tell apart, six areas are not). Redesigning pages at the same time (left: the owner does that one page at a time next).
+- Known limits: A machine with no graphics card draws the gas more coarsely. Speed on a real phone and with more than a few hundred runes is not measured.
+- Approved by owner: the direction and the prototype, yes. The way it is built here, not yet.
+
+## D-121 (2026-12-23) Chapters: the atlas seen through childhood, adolescence and adulthood
+
+- Context: The owner asked for a slider at the top of the atlas between "Childhood", "Adolescence" and "Adulthood", so that items belong to chapters and the sky is less crowded. Something can be in several (a mother, a value) with different things around it in each, and can still relate to runes of another chapter. They asked for a proposal they can test.
+- Decision:
+  - **A chapter is a way of looking, not a place things are kept.** Nothing is copied or split: Mum is one rune with one history, in every chapter she was part of, and what surrounds her changes with the slider.
+  - **What places a rune**, in order: the owner's own choice; what was said about time (dates against the year of birth, ages, and plain words such as "in high school"); nothing. What has no time is never guessed and says so. The day something was said is never taken for the day it happened.
+  - **What has no time yet** shows in Adulthood, set apart and quieter, so that it is not lost. It is not counted there. A card on the slider lists all of it, to be placed in one go.
+  - **The slider** has "Whole life", on which the atlas opens, and the three chapters. It is in the address, so a chapter can be linked and the back button is not filled by sliding.
+  - **Relationships** show in a chapter where both ends are. When one crosses to another chapter, a sign at the rune names what is there and leads to it. The evidence panel lists what other chapters hold, and reads the quotes about the open chapter first.
+  - **A life area is as bright as what is known of it in that chapter**, so a gap shows as a dark place and not as an empty screen.
+  - **Settings**: the year of birth, and the ages adolescence and adulthood begin (13 and 18 until changed). Without a year of birth only ages and words place things.
+  - **Where it lives**: `nodes.chapters` holds only the owner's choice (migration 0050), logged like every edit. Everything else is worked out when the map is read. The three chapters are in code, not in the vocabulary, which is unchanged.
+  - `make demo` opens the app over an invented life with things in all three chapters, on its own database.
+- Reason: The owner's example, one person with different events in different chapters, only works if the chapter comes from the evidence and not from the rune.
+- Alternatives considered: One chapter per rune (rejected: a mother has three). A copy of a rune per chapter (rejected: three Mums to keep in step, and evidence split between them). Asking a model to place what has no time (not built: it would be a guess shown as a fact; it could be offered as a hypothesis later). Hiding what has no time (rejected: it would look deleted).
+- Known limits: A year of birth without a day can be one year out at the edges. A phrase about somebody else ("when Dad was seven") can place a rune wrongly until the owner corrects it. A relationship's own chapters cannot be set by hand. Themes and patterns are not worked out per chapter: one shows where its runes do.
+- Approved by owner: the idea, yes. The way it works here, not yet: it is for the owner to test.
+
+## D-122 (2026-12-23) Quiet music
+
+- Context: The owner asked for background music if there was time: a light, drone-like, healing sound that a small button above (+) and (-) turns on and off. The video they gave as an example could not be opened from where this was built, so it was made from their words and not from the sound.
+- Decision:
+  - The music is made in the browser from oscillators and noise (`web/src/sound/`): one low held note, long chords that melt into each other, and now and then a far bell. It never repeats. No recording, no download, no service.
+  - It is off until it is pressed, on every visit, and comes in and goes out slowly. It carries on from page to page. Away from the atlas its button shows only while it plays, to turn it off.
+  - It makes way when a microphone is on or a recording is played. It stops at sign-out and when a journey's session begins, and does not come back by itself.
+- Reason: The simplest thing that can be judged by ear, at no cost and with nothing sent anywhere.
+- Alternatives considered: A recording (needs a licence and a large file, and is heard to loop). Remembering that it was on (rejected: a browser blocks sound before a press, and sound nobody asked for is a surprise).
+- Known limits: It was measured (loudness, balance, no clicks) and never heard: nobody has listened to it yet. That is for the owner.
+- Approved by owner: the idea, yes. The sound, not yet.
+
+## D-123 (2026-12-23) What has no end carries on, and other corrections from the review
+
+- Context: The code of D-120 to D-122 was reviewed before it was offered for merging. Seven faults were found and put right. One of them needed a rule that D-121 did not give.
+- Decision:
+  - **A relationship with a start and no end still holds**, so its line is drawn in every chapter from its start on. One with an end and no start reaches back to the beginning.
+  - **"Since" is believed.** When a statement gives a first day and no last one, and its words say "since", what it is about is in every chapter from that day on. Without that word one known day is still only that day, as D-121 has it.
+  - The rest put back or put right what was meant already: what the owner marked as past is quieter on the sky (D-080); a sign reached by keyboard shows itself from any distance; ticks in "When things were" outlive the card; the music can be turned off when the map does not load; the sky lets go when the mouse does; a key works after a pinch.
+- Reason: A friendship that began in childhood vanished from adulthood, where it is most alive.
+- Alternatives considered: Treating every start without an end as going on (rejected for concepts: "in 1997" is a year and not a beginning).
+- Approved by owner: not yet.
+
+## D-124 (2026-12-23) The opening: the sky comes into being
+
+- Context: The owner opened the app and saw "a stuttery jumpy mess as the universe renders". They asked for an opening that is slow and meant, of up to six seconds, and gave its order: the dark, the far galaxies, the far stars from the middle outwards, Self, the other parts, and then the runes, from Self, part by part with the fullest first, and in each part constellation by constellation by size and then the rest from the middle out.
+- What was wrong: The first frames of the sky took long (measured here: one stall of about 2.5 seconds with no graphics card), and during them the page was half there. After it every rune faded in at once while the sky was still deciding how finely to draw itself, which showed as jumps.
+- Decision:
+  - **One clock, in the owner's order** (`web/src/cosmos/opening.ts`, `web/src/map/birth.ts`). Nothing for 0.4 s. The far galaxies open out and turn into place, each in its own turn. The far stars come from the middle outwards. From 2.2 s the gas of Self unwinds into place, and from 2.9 s the other parts follow, the one with the most runes first. From 3.5 s the runes: the owner's own star, the rest of the part it stands in, then each part by how much it holds. In a part the constellations come largest first, those of one size together, each from its own middle. What belongs to no constellation comes last, from the middle of the part outwards. It is over after 5.9 s.
+  - **The clock only moves while frames are drawn.** A frame that took long slows the opening and never skips part of it. The sky's slow first frames, and its choice of how finely to draw, happen in the dark.
+  - **The page waits with it.** The bar and the panels are not there in the dark. They fade in from 2.2 s, with Self, and their frosted glass comes after that.
+  - **Every time the app is opened, once.** Going from page to page does not play it again. Opened on a page other than the atlas, the sky's part plays there, and the runes come when the atlas is first gone to.
+  - **A press hurries it.** A click, a key or the wheel lets it finish about six times as fast. Nothing is skipped, and what was pressed still does what it does.
+  - **Names and lines wait.** A part is not named before it is there. Routes, threads and the words on them come with the runes they join.
+  - **With reduced motion there is no opening.** Everything is simply there, as before.
+- Reason: The order is the owner's. One clock that counts drawn frames is what makes it the same on a slow machine as on a fast one, only later.
+- Alternatives considered: A loading screen until everything is ready (rejected: the wait is the stutter the owner saw, only hidden, and the sky would still pop in). Playing it once a day or once per sign-in (not chosen: the owner asked for how the site opens; easy to change). A way to skip it entirely (rejected for now: a press already makes it short).
+- Known limits: Measured without a graphics card and at 1440 and 390 px wide. Not seen on the owner's own machine or phone.
+- Approved by owner: the order and the length are the owner's. The rest, not yet.
+
+## D-125 (2026-12-23) The music is on unless the owner turns it off (changes D-122)
+
+- Context: D-122 kept the music off until it was pressed, on every visit. The owner tried it and asked for it to be on by default.
+- Decision:
+  - **On for an owner who never chose.** Signed in, the music comes in by itself. What the owner does with its button is their choice from then on, and it is kept: off stays off, on every device, until they turn it on again.
+  - **Kept in Postgres** with their other settings: `user_settings.music`, true by default (migration 0051), read and written through `/api/v1/settings`. Nothing is kept in the browser.
+  - **A browser may hold it back.** Most browsers let nothing sound before the first press of a visit. Then the music is on and silent, and comes in with that press. Where the browser allows sound at once, it is heard at once. Its button shows it as on in both cases.
+  - **After a journey's session it comes back,** if it is on. It still stops when the session begins and at sign-out, and still makes way for a microphone and for a recording that plays.
+  - Where the settings cannot be read, nothing sounds.
+- Reason: The owner asked. Kept with the settings because rule 1 makes Postgres the only source of truth and the app keeps nothing in the browser.
+- Alternatives considered: Keeping the choice in the browser (rejected: rule 1, and it would be forgotten on the next device). Sounding before the owner is signed in (rejected: whose choice would it be).
+- Changes: D-122's "off until it is pressed, on every visit" and "does not come back by itself". Its alternative "remembering that it was on" was rejected there and is chosen here, on the owner's word.
+- Known limits: The browser used to build this never holds sound back, so the press that frees it is covered by a unit test and was not seen in a browser. Away from the atlas the button still shows only while the music is on, so there it can be turned off and not on again.
+- Approved by owner: asked for by the owner. The details, not yet.
+
+## D-126 (2026-12-23) The camera glides
+
+- Context: The owner pressed things on the atlas and the view "pans hard a direction into space then suddenly pops into the place". Every flight did it.
+- What was wrong: A flight kept the camera it set off from as the very object the view moves each frame (`flight` in `web/src/cosmos/camera.ts`). Its starting point therefore moved under it, the path ran away, sometimes by thousands of pixels in one frame, and the last frame snapped to the goal. A window or panel that changed size in mid-flight also cut the flight short with a jump.
+- Decision:
+  - A flight copies where it starts and where it ends.
+  - A flight takes 0.72 to 3.2 seconds by how far it goes, and both sets off and lands gently (smootherstep, no speed at either end).
+  - Going somewhere else in mid-flight carries the speed it had into the new flight, and lets it fade over 0.45 s. Dragging or zooming by hand ends a flight where it is.
+  - When a panel opens or closes, the middle of the view slides to its new place on a spring. A flight under way is aimed at the new place and goes on.
+- Reason: The fault was one line. The rest is what makes a flight that is interrupted, which is most of them, feel like one movement.
+- Verified by: the camera's place recorded frame by frame in a browser, at 1440 and 390 px, before and after. Tests hold a flight to a steady approach that never passes its goal and never jumps.
+- Approved by owner: not yet.
+
+## D-127 (2026-12-23) The parts of the life come in together (changes D-124)
+
+- Context: The owner watched the opening of D-124 and found that Self coming in before the other parts "looks a bit weird". They asked for it to come in at the same time as the others.
+- Decision: The six parts of the life come in one wave, from 2.4 s. Self is not ahead: it comes with the fullest of the others, and each of the rest follows 0.09 s after the one before, as they did. The page's bar and panels come in with them. The runes still begin at 3.5 s with the owner's own star, and the whole still takes 5.9 s.
+- Changes: D-124's "from 2.2 s the gas of Self unwinds into place, and from 2.9 s the other parts follow". Everything else in D-124 stands.
+- Approved by owner: asked for by the owner.

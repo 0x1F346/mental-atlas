@@ -1,5 +1,7 @@
 # Mental Atlas: design brief for the "living tissue" look
 
+> Replaced on 2026-12-23 by the cosmos: `docs/design/cosmos/BRIEF.md` and D-120.
+
 Written 2026-11-26 as a handoff from a design session. Nothing here has been
 implemented, and nothing in the repository other than this folder was changed.
 

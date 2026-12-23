@@ -1,9 +1,9 @@
-# The cosmos: visual direction (draft)
+# The cosmos: visual direction
 
-Written 2026-12-22 from the owner's answers. A prototype, not app code: open `index.html`.
-Everything in it is invented. Nothing in `web/` has changed. When the owner approves the
-direction it needs its own entry in `docs/DECISIONS.md`, because it replaces the look of
-D-023 and the map of D-024.
+Written 2026-12-22 from the owner's answers. The owner approved the prototype on 2026-12-23
+and it is built into the app: D-120 in `docs/DECISIONS.md` says how, and where the app
+differs. The files here are the prototype as it was approved, kept for comparison. Open
+`index.html`; everything in it is invented.
 
 ## Settled by the owner
 
@@ -51,6 +51,6 @@ information: only runes, their lines and their names are.
 ## Not covered
 
 - Keeping a constellation, or naming or dismissing one, is not in the app today.
-- Real data: a real session will be less tidy than this sample.
+- Real data: a real session will be less tidy than this sample or the demo (`make demo`).
 - Speed with thousands of runes on a phone.
 - Ljós, the timeline, and every page other than the map.

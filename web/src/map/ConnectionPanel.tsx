@@ -1,5 +1,5 @@
 import { Icon, typeIcon } from '../icons'
-import { TYPE_LABELS, typeColour } from './appearance'
+import { TYPE_LABELS } from './appearance'
 import { phrasesOf } from './relationships'
 import type { Connections } from './types'
 
@@ -11,6 +11,8 @@ interface Props {
   /** Open one relationship's quotes: the concept it starts from, and the relationship. */
   onOpenEdge: (fromId: string, edgeId: string) => void
   onClose: () => void
+  /** The colour of the part of life a concept belongs to. */
+  colourOf?: (id: string) => string | undefined
 }
 
 type Summary = Connections['first']
@@ -23,7 +25,7 @@ export function byType(nodes: Summary[]): [Summary['type'], Summary[]][] {
 }
 
 /** What lies between two concepts: the concepts on the way and the relationships used. */
-export default function ConnectionPanel({ connections, hiddenTypes, onSelectNode, onOpenEdge, onClose }: Props) {
+export default function ConnectionPanel({ connections, hiddenTypes, onSelectNode, onOpenEdge, onClose, colourOf }: Props) {
   const { first, second, between } = connections
   const names = new Map([first, second, ...between].map((node) => [node.id, node.name]))
   const edges = connections.edges.filter((edge) => !hiddenTypes.has(edge.type))
@@ -34,7 +36,7 @@ export default function ConnectionPanel({ connections, hiddenTypes, onSelectNode
       className={`chip${node.is_hypothesis ? ' hypothesis' : ''}`}
       onClick={() => onSelectNode(node.id)}
     >
-      <span style={{ color: typeColour(node.type) }}>
+      <span style={{ color: colourOf?.(node.id) }}>
         <Icon name={typeIcon(node.type)} size={14} />
       </span>
       {node.name}

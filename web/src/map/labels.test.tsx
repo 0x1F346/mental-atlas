@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import EvidencePanel from './EvidencePanel'
 import ItemControls from './ItemControls'
 import { attributesToSave, parseNames } from './labels'
-import { hiddenLandmarks } from './MapPage'
+import { hiddenLandmarks } from './filters'
 import type { Evidence, Landmark, NodeDetail } from './types'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -20,6 +20,8 @@ const DANA: NodeDetail = {
   aliases: ['my manager'],
   life_area: 'work',
   also_in: [],
+  chapters: [],
+  placed_by: 'none',
   status: 'stated',
   status_line: 's',
   is_hypothesis: false,
@@ -55,6 +57,8 @@ function mark(id: string, more: Partial<Landmark> = {}): Landmark {
     is_hypothesis: false,
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     noticed_by: ['self'],
     evidence_count: 1,
     first_seen_at: null,

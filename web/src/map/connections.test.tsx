@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
 import ConnectionPanel, { byType } from './ConnectionPanel'
-import SvgMapRenderer from './SvgMapRenderer'
+import CosmosMapRenderer from './CosmosMapRenderer'
 import type { Connections, Landmark, MapDocument } from './types'
 
 type Summary = Connections['first']
@@ -77,6 +77,8 @@ function mark(id: string, x: number): Landmark {
     is_hypothesis: false,
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     noticed_by: ['self'],
     evidence_count: 1,
     first_seen_at: null,
@@ -87,6 +89,8 @@ function mark(id: string, x: number): Landmark {
 }
 
 const MAP: MapDocument = {
+  chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
+  links: [],
   layout_version: 1,
   unsorted_count: 0,
   territories: [],
@@ -100,7 +104,7 @@ const MAP: MapDocument = {
 test('a shift-click picks a second landmark; a plain click does not', () => {
   const onSelectNode = vi.fn()
   render(
-    <SvgMapRenderer
+    <CosmosMapRenderer
       document={MAP}
       hiddenIds={new Set()}
       selectedNodeId="Ana"
@@ -117,7 +121,7 @@ test('a shift-click picks a second landmark; a plain click does not', () => {
 
 test('with a pair chosen, both ends are selected, the way between is drawn and the rest dims', () => {
   render(
-    <SvgMapRenderer
+    <CosmosMapRenderer
       document={MAP}
       hiddenIds={new Set()}
       selectedNodeId="Ana"

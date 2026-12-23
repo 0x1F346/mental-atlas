@@ -1,0 +1,208 @@
+import { type ReactNode, useState } from 'react'
+
+import type { Source } from '../api/client'
+import { NODE_TYPES, type NodeType } from '../api/generated/vocabulary'
+import { Icon, typeIcon } from '../icons'
+import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS } from './appearance'
+import { type Filters, isFiltering, NOTICED, noFilters, toggle } from './filters'
+import { GOAL_CATEGORIES, labelValue, TIME_STATUSES } from './labels'
+import type { Framework, Lens } from './lens'
+import { CONNECTION_GROUPS, type ConnectionGroup } from './relationships'
+import type { MapDocument } from './types'
+
+/** What the analysis found, each kind of which can be put away. */
+export interface Inferred {
+  themes: boolean
+  patterns: boolean
+  markers: boolean
+}
+
+interface Props {
+  map: MapDocument
+  sources: Source[]
+  filters: Filters
+  onFilters: (filters: Filters) => void
+  hiddenGroups: Set<ConnectionGroup>
+  onHiddenGroups: (groups: Set<ConnectionGroup>) => void
+  inferred: Inferred
+  onInferred: (inferred: Inferred) => void
+  frameworks: Framework[]
+  lens: Lens | null
+  lensKey: string | null
+  onLens: (key: string | null) => void
+  /** How many concepts are shown, and out of how many. */
+  shown: number
+  total: number
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" className="chip" aria-pressed={on} onClick={onClick}>
+      {children}
+    </button>
+  )
+}
+
+/** What the sky shows and what it leaves out. Folded away until it is wanted. */
+export default function FilterPanel(props: Props) {
+  const { map, sources, filters, onFilters, hiddenGroups, onHiddenGroups, inferred, onInferred, frameworks, lens } = props
+  const [moreOpen, setMoreOpen] = useState(false)
+  const typesPresent = NODE_TYPES.filter((type) => map.landmarks.some((mark) => mark.type === type))
+  // A filter row appears only once some concept carries that label.
+  const timesPresent = TIME_STATUSES.filter((value) => map.landmarks.some((mark) => mark.labels?.time_status === value))
+  const categoriesPresent = GOAL_CATEGORIES.filter((value) =>
+    map.landmarks.some((mark) => mark.labels?.category === value),
+  )
+  const themeCount = map.territories.length
+  const patternCount = map.routes.length
+  const markerCount = map.markers.length
+  const mainTypes = typesPresent.filter((type) => MAIN_TYPES.includes(type))
+  const otherTypes = typesPresent.filter((type) => !MAIN_TYPES.includes(type))
+  const otherChosen = otherTypes.filter((type) => filters.types.has(type)).length
+  const typeChip = (type: NodeType) => (
+    <Chip
+      key={type}
+      on={filters.types.has(type)}
+      onClick={() => onFilters({ ...filters, types: toggle(filters.types, type) })}
+    >
+      <Icon name={typeIcon(type)} size={15} />
+      {TYPE_LABELS[type]}
+      {lens?.terms[type] && <span className="lens-term"> · {lens.terms[type]}</span>}
+    </Chip>
+  )
+
+  return (
+    <section id="map-filters" className="map-filters" aria-label="Filters">
+      <div className="filter-row" role="group" aria-label="Filter by type">
+        <span className="filter-label">Type</span>
+        {mainTypes.map(typeChip)}
+        {otherTypes.length > 0 && (
+          <button
+            type="button"
+            className="chip"
+            aria-expanded={moreOpen}
+            aria-controls="more-types"
+            onClick={() => setMoreOpen(!moreOpen)}
+          >
+            More types{otherChosen > 0 ? ` · ${otherChosen}` : ''}
+          </button>
+        )}
+      </div>
+      {moreOpen && otherTypes.length > 0 && (
+        <div id="more-types" className="filter-row" role="group" aria-label="More types">
+          {otherTypes.map(typeChip)}
+        </div>
+      )}
+      <div className="filter-row" role="group" aria-label="Connections shown">
+        <span className="filter-label">Connections</span>
+        {CONNECTION_GROUPS.map((group) => (
+          <Chip
+            key={group.key}
+            on={!hiddenGroups.has(group.key)}
+            onClick={() => onHiddenGroups(toggle(hiddenGroups, group.key))}
+          >
+            {group.label}
+          </Chip>
+        ))}
+      </div>
+      {themeCount + patternCount + markerCount > 0 && (
+        <div className="filter-row" role="group" aria-label="Inferred">
+          <span className="filter-label">Inferred</span>
+          {themeCount > 0 && (
+            <Chip on={inferred.themes} onClick={() => onInferred({ ...inferred, themes: !inferred.themes })}>
+              Themes · {themeCount}
+            </Chip>
+          )}
+          {patternCount > 0 && (
+            <Chip on={inferred.patterns} onClick={() => onInferred({ ...inferred, patterns: !inferred.patterns })}>
+              Patterns · {patternCount}
+            </Chip>
+          )}
+          {markerCount > 0 && (
+            <Chip on={inferred.markers} onClick={() => onInferred({ ...inferred, markers: !inferred.markers })}>
+              Tensions and blind spots · {markerCount}
+            </Chip>
+          )}
+        </div>
+      )}
+      {frameworks.length > 0 && (
+        <div className="filter-row" role="group" aria-label="Framework terms">
+          <span className="filter-label">Lens</span>
+          {frameworks.map((framework) => (
+            <Chip
+              key={framework.key}
+              on={props.lensKey === framework.key}
+              onClick={() => props.onLens(props.lensKey === framework.key ? null : framework.key)}
+            >
+              {framework.name}
+            </Chip>
+          ))}
+        </div>
+      )}
+      {timesPresent.length > 0 && (
+        <div className="filter-row" role="group" aria-label="Filter by time">
+          <span className="filter-label">Time</span>
+          {timesPresent.map((value) => (
+            <Chip
+              key={value}
+              on={filters.times.has(value)}
+              onClick={() => onFilters({ ...filters, times: toggle(filters.times, value) })}
+            >
+              {labelValue(value)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      {categoriesPresent.length > 0 && (
+        <div className="filter-row" role="group" aria-label="Filter goals by part of life">
+          <span className="filter-label">Goals</span>
+          {categoriesPresent.map((value) => (
+            <Chip
+              key={value}
+              on={filters.categories.has(value)}
+              onClick={() => onFilters({ ...filters, categories: toggle(filters.categories, value) })}
+            >
+              {labelValue(value)}
+            </Chip>
+          ))}
+        </div>
+      )}
+      <div className="filter-row" role="group" aria-label="Filter by who noticed it">
+        <span className="filter-label">Noticed by</span>
+        <Chip on={filters.noticed.size === 0} onClick={() => onFilters({ ...filters, noticed: new Set() })}>
+          Anyone
+        </Chip>
+        {NOTICED.map((who) => (
+          <Chip
+            key={who}
+            on={filters.noticed.has(who)}
+            onClick={() => onFilters({ ...filters, noticed: toggle(filters.noticed, who) })}
+          >
+            {NOTICED_LABELS[who]}
+          </Chip>
+        ))}
+      </div>
+      <label className="filter-row filter-source">
+        <span className="filter-label">Source</span>
+        <select value={filters.sourceId} onChange={(e) => onFilters({ ...filters, sourceId: e.target.value })}>
+          <option value="">All sources</option>
+          {sources.map((source) => (
+            <option key={source.id} value={source.id}>
+              {source.title}
+            </option>
+          ))}
+        </select>
+      </label>
+      <p className="filter-foot">
+        <span className="map-count" data-testid="map-count">
+          {props.shown} of {props.total} concepts
+        </span>
+        {isFiltering(filters) && (
+          <button type="button" className="linklike" onClick={() => onFilters(noFilters())}>
+            Clear the filters
+          </button>
+        )}
+      </p>
+    </section>
+  )
+}
