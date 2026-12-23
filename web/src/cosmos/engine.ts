@@ -3,6 +3,7 @@
 import { AREA_RADIUS, areasFor } from './areas'
 import { clamp } from './maths'
 import { OPENING, Opening, type Dawn } from './opening'
+import { grainOver } from './texture'
 import { Void, type SkyView } from './void'
 
 /** Something that decides what the sky shows and draws its own things over it. */
@@ -194,6 +195,7 @@ export class SkyEngine {
       g.globalAlpha = 1
       g.globalCompositeOperation = 'source-over'
     }
+    grainOver(g, width, height, seconds, still)
   }
 
   /**

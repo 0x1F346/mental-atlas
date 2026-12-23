@@ -2,6 +2,7 @@
 // stars at many depths. None of it is information. The atlas is drawn over it.
 import type { Camera } from './camera'
 import { arrive, ease, mix, rgba, seeded, TAU, type Colour } from './maths'
+import { texture } from './texture'
 import type { Dawn } from './opening'
 
 export interface SkyArea {
@@ -48,7 +49,7 @@ const DRIFT = 0.07
 /* --- Gas: a shader, so colours meet and mix instead of lying side by side --- */
 const FRAGMENT = `
 precision highp float;
-uniform vec2 res, org, cam; uniform float s, u, t, dim, near, rise;
+uniform vec2 res, org, cam; uniform float s, u, t, dim, near, rise, steps;
 uniform vec2 pos[6]; uniform vec3 ca[6], cb[6]; uniform float glow[6], twist[6], open[6];
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 way(vec2 p){ float a = hash(p) * 6.2832; return vec2(cos(a), sin(a)); }
@@ -83,6 +84,7 @@ void main(){
   col = 1. - exp(-col*1.35);
   col *= mix(.3, 1., dim) * (1. - .28*smoothstep(.45,1.15,length(f/res)));
   col += (hash(gl_FragCoord.xy + fract(t)*61.) - .5) / 210.; // breaks up banding in the dark
+  if(steps > 0.) col = floor(pow(max(col, 0.), vec3(.5)) * steps + hash(gl_FragCoord.xy + 17.)) / steps, col *= col; // a trial: few steps, speckle between
   gl_FragColor = vec4(col, 1.);
 }`
 const VERTEX = 'attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }'
@@ -344,7 +346,9 @@ export class Void {
       }
       return
     }
-    const k = 1 / this.coarse
+    // A trial: gas in blocks that can be seen.
+    const blocks = texture.chunk > 1
+    const k = 1 / (blocks ? texture.chunk : this.coarse)
     const w = Math.max(1, Math.round(width * k))
     const h = Math.max(1, Math.round(height * k))
     if (this.gasCanvas.width !== w || this.gasCanvas.height !== h) {
@@ -361,6 +365,7 @@ export class Void {
     gl.uniform1f(this.place('dim'), view.dim)
     gl.uniform1f(this.place('near'), view.near)
     gl.uniform1f(this.place('rise'), dawn ? ease(dawn.haze) : 1)
+    gl.uniform1f(this.place('steps'), texture.steps)
     const linear = (colour: Colour) => colour.map((n) => (n / 255) ** 1.9)
     gl.uniform2fv(this.place('pos[0]'), areas.flatMap((area) => [area.x, area.y]))
     gl.uniform3fv(this.place('ca[0]'), areas.flatMap((area) => linear(area.colour)))
@@ -373,9 +378,10 @@ export class Void {
     gl.uniform1fv(this.place('twist[0]'), SIX.map((_, index) => (1 - arrive(opened[index] ?? 1)) * WOUND))
     gl.uniform1fv(this.place('open[0]'), SIX.map((_, index) => mix(0.05, 1, arrive(opened[index] ?? 1))))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
-    g.imageSmoothingEnabled = true
+    g.imageSmoothingEnabled = !blocks
     g.imageSmoothingQuality = 'high'
     g.drawImage(this.gasCanvas, 0, 0, width, height)
+    g.imageSmoothingEnabled = true
   }
 
   /** One small drawing of a galaxy, used again at many sizes and tilts. */
