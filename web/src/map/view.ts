@@ -579,8 +579,15 @@ export class MapView implements Painter {
       this.travelled = this.dragged ? DRAG_PX + 1 : 0
       this.pinch = 0
     }
+    const lift = (event: PointerEvent) => {
+      this.pointers.delete(String(event.pointerId))
+      if (this.pointers.size === 0) frame.classList.remove('dragging')
+      if (event.pointerType !== 'mouse') this.hovered = null
+    }
     const move = (event: PointerEvent) => {
       const id = String(event.pointerId)
+      // Let go of over a panel, where the frame does not hear it: nothing is being dragged.
+      if (event.pointerType === 'mouse' && event.buttons === 0 && this.pointers.has(id)) lift(event)
       const before = this.pointers.get(id)
       if (!before) {
         const target = (event.target as Element).closest<HTMLElement>('[data-at]')
@@ -605,11 +612,6 @@ export class MapView implements Painter {
         frame.classList.add('dragging')
       }
       this.pan(now.x - before.x, now.y - before.y)
-    }
-    const lift = (event: PointerEvent) => {
-      this.pointers.delete(String(event.pointerId))
-      if (this.pointers.size === 0) frame.classList.remove('dragging')
-      if (event.pointerType !== 'mouse') this.hovered = null
     }
     const leave = () => {
       this.hovered = null

@@ -170,7 +170,8 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
 
   /** A press that moved the sky is not a click on what it began on. */
   function onClickCapture(event: MouseEvent<HTMLDivElement>) {
-    if (!view.endedDrag()) return
+    // A press of a key moves nothing, whatever was dragged before it.
+    if (!view.endedDrag() || event.detail === 0) return
     event.stopPropagation()
     event.preventDefault()
   }

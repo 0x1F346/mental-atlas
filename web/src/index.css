@@ -931,8 +931,8 @@ button.lm.echo {
   pointer-events: none;
 }
 
-.map-frame[data-depth='0'] button.derived-sign:not(.selected),
-.map-frame[data-depth='1'] button.derived-sign:not(.selected) {
+.map-frame[data-depth='0'] button.derived-sign:not(.selected):not(:focus-visible),
+.map-frame[data-depth='1'] button.derived-sign:not(.selected):not(:focus-visible) {
   opacity: 0;
   pointer-events: none;
 }

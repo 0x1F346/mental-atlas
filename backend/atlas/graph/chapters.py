@@ -22,8 +22,10 @@ from atlas.domain.chapters import (
     Chapter,
     ChapterSettings,
     attribute_period,
+    carries_on,
     in_order,
     in_words,
+    lasting,
     of_link,
     period,
 )
@@ -79,8 +81,10 @@ class Told:
     words: str | None = None
 
     def chapters(self, settings: ChapterSettings) -> list[Chapter]:
-        """Days say it best. The words are read when no day places it."""
-        days = period(self.start, self.end)
+        """Days say it best. The words are read when no day places it, or when they say that
+        what began on a day has gone on since."""
+        goes_on = self.start is not None and self.end is None and carries_on(self.words)
+        days = (lasting if goes_on else period)(self.start, self.end)
         placed = settings.of_periods([days]) if days else []
         return placed or in_words(self.words, settings)
 
@@ -151,7 +155,7 @@ def place_edge(
     settings: ChapterSettings,
 ) -> list[Chapter]:
     found = {chapter for time in told for chapter in time.chapters(settings)}
-    valid = period(edge.valid_from, edge.valid_to)
+    valid = lasting(edge.valid_from, edge.valid_to)
     if valid is not None:
         found |= settings.spanned(valid)
     return of_link(ends[0].known, ends[1].known, in_order(found))

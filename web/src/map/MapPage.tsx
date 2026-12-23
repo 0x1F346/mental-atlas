@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, unwrap, type Source } from '../api/client'
 import { areaCss } from '../cosmos/areas'
 import { Icon } from '../icons'
-import ChapterCard from './ChapterCard'
+import ChapterCard, { type Ticked } from './ChapterCard'
 import { CHAPTER_NAMES, CHAPTERS, chapterFrom, chaptersOf, leadsTo, nearest, shownIn, viewChapter, withoutTime } from './chapters'
 import ChapterSlider from './ChapterSlider'
 import ConnectionPanel from './ConnectionPanel'
@@ -57,6 +57,7 @@ export default function MapPage() {
   const chapter = chapterFrom(params.get('chapter'))
   // The card that says when things were, in place of the evidence panel.
   const [arranging, setArranging] = useState(false)
+  const [ticked, setTicked] = useState<Ticked>(new Map())
   // A second concept, chosen to see what connects it to the selected one.
   const [compareId, setCompareId] = useState<string | null>(null)
   const [connections, setConnections] = useState<Connections | null>(null)
@@ -330,6 +331,8 @@ export default function MapPage() {
         <p role="alert" className="error">
           Could not load the map.
         </p>
+        {/* The map holds this button, and there is no map. */}
+        <MusicButton whilePlaying className="glass music-corner no-print" />
       </main>
     )
   }
@@ -417,6 +420,8 @@ export default function MapPage() {
           {arranging && (
             <ChapterCard
               map={map}
+              chosen={ticked}
+              onChosen={setTicked}
               onChanged={() => setVersion((v) => v + 1)}
               onSelectNode={(id) => selectNode(id)}
               onClose={() => setArranging(false)}

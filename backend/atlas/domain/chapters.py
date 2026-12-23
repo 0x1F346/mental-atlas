@@ -118,6 +118,18 @@ def period(start: datetime.date | None, end: datetime.date | None) -> Period | N
     return (min(known), max(known)) if known else None
 
 
+def lasting(start: datetime.date | None, end: datetime.date | None) -> Period | None:
+    """The time something held for. With no end it still holds; with no start it always did."""
+    if start is None and end is None:
+        return None
+    return period(start or datetime.date.min, end or datetime.date.max)
+
+
+def carries_on(words: str | None) -> bool:
+    """Whether a phrase of time says that something went on from then: "ever since 1997"."""
+    return bool(words and _CARRIES_ON.search(words.casefold()))
+
+
 def attribute_period(node_type: str, attributes: dict[str, object]) -> Period | None:
     """An event's own date, or a situation's start and end. A situation that began and is
     said to be going on now has not ended: it is in every chapter since."""
@@ -213,6 +225,7 @@ _PHRASES: tuple[tuple[re.Pattern[str], tuple[Chapter, ...]], ...] = tuple(
          r"(?:twenties|thirties|forties|fifties|sixties|seventies|[2-7]0'?s)", (_ADULT,)),
     )
 )  # fmt: skip
+_CARRIES_ON = re.compile(r"\bsince\b")
 _SINCE = re.compile(r"\b(?:ever )?since\b[^,.;]*$")
 # "After high school" is not high school, and "his childhood" is not the owner's.
 _AWAY = re.compile(

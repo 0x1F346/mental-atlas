@@ -15,10 +15,14 @@ from atlas.domain.chapters import (
     Chapter,
     ChapterSettings,
     attribute_period,
+    carries_on,
     in_words,
+    lasting,
     of_link,
     period,
 )
+from atlas.graph.chapters import Placing, Told, place_edge
+from atlas.graph.store import GraphEdge
 from atlas.pipeline.test_data import BlobError, parse_test_data
 from atlas.providers.base import Providers
 from tests.conftest import run_pipeline
@@ -126,6 +130,46 @@ def test_a_relationship_is_shown_where_both_its_ends_are() -> None:
     assert of_link([C], None, []) == [C]  # An end with no time yet follows the other.
     assert of_link(None, None, [T]) == [T]
     assert of_link(None, None, []) == []
+
+
+def test_a_relationship_that_never_ended_is_still_here() -> None:
+    everywhere = Placing([C, T, A], "owner")
+
+    def shown(start: int | None, end: int | None) -> list[Chapter]:
+        edge = GraphEdge(
+            id=uuid.uuid4(),
+            type="ABOUT",
+            from_id=uuid.uuid4(),
+            to_id=uuid.uuid4(),
+            context_event_id=None,
+            attributes={},
+            status="stated",
+            noticed_by=("self",),
+            evidence_count=1,
+            first_seen_at=None,
+            last_seen_at=None,
+            valid_from=day(start) if start else None,
+            valid_to=day(end) if end else None,
+        )
+        return place_edge(edge, [], (everywhere, everywhere), BORN)
+
+    assert shown(1998, None) == [C, T, A]
+    assert shown(2003, None) == [T, A]
+    assert shown(None, 2003) == [C, T]  # Nobody said when it began, only that it ended.
+    assert shown(1998, 1999) == [C]
+    assert shown(None, None) == [C, T, A]
+    assert lasting(None, None) is None
+
+
+def test_what_has_gone_on_since_a_day_is_in_every_chapter_after_it() -> None:
+    assert Told(day(1997), None, "ever since 1997").chapters(BORN) == [C, T, A]
+    assert Told(day(1997), None, "ever since I was nine").chapters(BORN) == [C, T, A]
+    assert Told(day(1997), None, "in 1997").chapters(BORN) == [C]
+    assert Told(day(1997), day(1998), "since then, for a year").chapters(BORN) == [C]
+    # Without a year of birth only the words can say it.
+    assert Told(day(1997), None, "ever since I was nine").chapters(ChapterSettings()) == [C, T, A]
+    assert Told(day(1997), None, "ever since 1997").chapters(ChapterSettings()) == []
+    assert not carries_on(None) and not carries_on("sincerely")
 
 
 def test_test_data_says_what_time_it_is_about() -> None:

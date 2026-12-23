@@ -128,7 +128,7 @@ test('a long name is broken at its spaces', () => {
 
 /** A canvas that only remembers what was written on it, and where. */
 function notebook() {
-  const written: { text: string; box: Box }[] = []
+  const written: { text: string; box: Box; alpha: number }[] = []
   let font = 16
   const state: Record<string, unknown> = {}
   const g = new Proxy(state, {
@@ -136,7 +136,7 @@ function notebook() {
       if (key === 'measureText') return (text: string) => ({ width: text.length * font * 0.5 })
       if (key === 'fillText') {
         return (text: string, x: number, y: number) =>
-          written.push({ text, box: { x: x - text.length * font * 0.25, y: y - font * 0.8, w: text.length * font * 0.5, h: font } })
+          written.push({ text, alpha: parseFloat(String(state.fillStyle).split(',').at(-1) ?? ''), box: { x: x - text.length * font * 0.25, y: y - font * 0.8, w: text.length * font * 0.5, h: font } })
       }
       if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop: () => undefined })
       return key in target ? target[key as string] : () => undefined
@@ -166,6 +166,22 @@ test('close up every rune of a constellation is named, no name lies on another, 
   names.forEach((one, index) => {
     for (const other of names.slice(index + 1)) expect(overlaps(one.box, other.box, 0), `${one.text} ${other.text}`).toBe(false)
   })
+})
+
+test('what the owner has said is past is quieter, until it is chosen', () => {
+  const some = ring('g', 5)
+  const past = some.marks.map((one) => (one.id === 'g2' ? { ...one, labels: { time_status: 'past' } } : one))
+  const strength = (marks: typeof past, selectedNodeId: string | null = null) => {
+    const { view, rest } = open({ document: mapOf(marks, some.links), selectedNodeId })
+    view.go({ level: 'constellation', area: 'work', id: 'around:g0' })
+    rest()
+    const { g, written } = notebook()
+    view.paint(g, 0)
+    return written.find((one) => one.text === 'g2')?.alpha ?? 0
+  }
+  expect(strength(past)).toBeGreaterThan(0)
+  expect(strength(past)).toBeLessThan(strength(some.marks))
+  expect(strength(past, 'g2')).toBeCloseTo(strength(some.marks, 'g2'))
 })
 
 test('names that would lie on each other are left out, the less said ones first', () => {
@@ -201,4 +217,36 @@ test('from far away the parts of life are named and the runes are only stars', (
   expect(words).toContain('Work')
   expect(words).toContain('Friendships')
   expect(words).not.toContain('r0')
+})
+
+/** jsdom has no pointer events of its own, so these are mouse events that say whose they are. */
+function pointer(type: string, x: number, y: number, more: { buttons?: number; kind?: string } = {}) {
+  const event = new MouseEvent(type, { clientX: x, clientY: y, buttons: more.buttons ?? 0, bubbles: true })
+  return Object.assign(event, { pointerId: 1, pointerType: more.kind ?? 'mouse' })
+}
+
+test('a mouse let go of outside the sky does not drag it when it comes back', () => {
+  const { view } = open()
+  const frame = document.createElement('div')
+  frame.setPointerCapture = () => undefined
+  const stop = view.listen(frame)
+  const at = () => [view.sx(0), view.sy(0)]
+  view.zoomBy(3)
+  const before = at()
+  frame.dispatchEvent(pointer('pointerdown', 700, 400, { buttons: 1 }))
+  frame.dispatchEvent(pointer('pointermove', 697, 400, { buttons: 1 }))
+  // Let go of over the panel: the frame hears nothing of it.
+  frame.dispatchEvent(pointer('pointermove', 720, 430))
+  frame.dispatchEvent(pointer('pointermove', 900, 600))
+  expect(at()).toEqual(before)
+  // With the button down it moves, and so does a finger, which has no buttons to speak of.
+  frame.dispatchEvent(pointer('pointerdown', 700, 400, { buttons: 1 }))
+  frame.dispatchEvent(pointer('pointermove', 760, 400, { buttons: 1 }))
+  expect(at()).not.toEqual(before)
+  frame.dispatchEvent(pointer('pointerup', 760, 400))
+  const moved = at()
+  frame.dispatchEvent(pointer('pointerdown', 700, 400, { kind: 'touch' }))
+  frame.dispatchEvent(pointer('pointermove', 640, 400, { kind: 'touch' }))
+  expect(at()).not.toEqual(moved)
+  stop()
 })

@@ -136,6 +136,29 @@ test('landmarks are selected by click, and a click on the background clears the 
   expect(screen.getByRole('button', { name: /dread/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
+test('a key opens a rune after a drag that ended without a click, and a drag does not', () => {
+  const { onSelectNode } = renderMap()
+  const pointer = (type: string, x: number, buttons: number) =>
+    fireEvent(
+      mapGroup(),
+      Object.assign(new MouseEvent(type, { clientX: x, clientY: 300, buttons, bubbles: true }), { pointerId: 1, pointerType: 'mouse' }),
+    )
+  mapGroup().setPointerCapture = () => undefined
+  const drag = () => {
+    pointer('pointerdown', 300, 1)
+    pointer('pointermove', 360, 1)
+    pointer('pointerup', 360, 0)
+  }
+  const rune = screen.getByRole('button', { name: /shame/ })
+  drag()
+  fireEvent.click(rune, { detail: 1 })
+  expect(onSelectNode).not.toHaveBeenCalled()
+  drag()
+  // A browser says 0 for a click that came from a key.
+  fireEvent.click(rune, { detail: 0 })
+  expect(onSelectNode).toHaveBeenCalledWith('shame')
+})
+
 test('relationships are hidden until a landmark is selected', () => {
   const lines = [{ edgeId: 'e1', type: 'LED_TO', otherId: 'shame', isHypothesis: true }]
   renderMap({ lines })

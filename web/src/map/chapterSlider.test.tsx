@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import { MusicButton, MusicProvider } from '../sound/Music'
 import MapPage from './MapPage'
 import { link, mapOf, mark } from './testMap'
 import type { Chapter, Landmark, MapDocument, NodeDetail, Relationship } from './types'
@@ -249,6 +250,59 @@ test('everything without a time can be placed from one list', async () => {
   fireEvent.click(within(card).getByRole('button', { name: 'Save 1' }))
   expect(await within(card).findByText('Everything on the map has its time.')).toBeInTheDocument()
   expect(sent[0]?.body).toMatchObject({ changes: { chapters: ['childhood', 'adolescence'] } })
+})
+
+test('what was ticked is still ticked after looking at something else', async () => {
+  const sky = await open('/atlas?chapter=childhood')
+  const arrange = () => fireEvent.click(screen.getByRole('button', { name: 'When things were: 1 without a time' }))
+  const childhood = () =>
+    within(screen.getByRole('group', { name: 'When was worry?' })).getByRole('button', { name: 'Childhood' })
+  arrange()
+  fireEvent.click(childhood())
+  fireEvent.click(within(sky).getByRole('button', { name: 'Event: the swing (stated)' }))
+  await waitFor(() => expect(screen.queryByRole('complementary', { name: 'When things were' })).toBeNull())
+  arrange()
+  expect(childhood()).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Save 1' }))
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ changes: { chapters: ['childhood'] } }))
+})
+
+test('music can be turned off when the map does not load', async () => {
+  const param = () => new Proxy({}, { get: (_target, key) => (key === 'value' ? 1 : () => param()) })
+  const node = (): unknown =>
+    new Proxy({}, { get: (_target, key) => (key === 'connect' ? (to: unknown) => to : key === 'gain' || key === 'frequency' ? param() : () => param()), set: () => true })
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      currentTime = 0
+      sampleRate = 100
+      destination = {}
+      constructor() {
+        return new Proxy(this, {
+          get: (own, key) =>
+            key in own
+              ? own[key as keyof typeof own]
+              : key === 'createBuffer'
+                ? (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) })
+                : key === 'resume' || key === 'close'
+                  ? async () => undefined
+                  : () => node(),
+        })
+      }
+    },
+  )
+  vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 500 })))
+  const page = (failing: boolean) => (
+    <MemoryRouter>
+      <MusicProvider>{failing ? <MapPage /> : <MusicButton />}</MusicProvider>
+    </MemoryRouter>
+  )
+  const { rerender } = render(page(false))
+  fireEvent.click(screen.getByRole('button', { name: 'Quiet music' }))
+  rerender(page(true))
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the map.')
+  fireEvent.click(screen.getByRole('button', { name: 'Quiet music' }))
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Quiet music' })).toBeNull())
 })
 
 test('the year of birth and the ages are saved from the same place', async () => {

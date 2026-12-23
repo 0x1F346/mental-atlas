@@ -1997,3 +1997,14 @@ more were not reached.
 - Alternatives considered: A recording (needs a licence and a large file, and is heard to loop). Remembering that it was on (rejected: a browser blocks sound before a press, and sound nobody asked for is a surprise).
 - Known limits: It was measured (loudness, balance, no clicks) and never heard: nobody has listened to it yet. That is for the owner.
 - Approved by owner: the idea, yes. The sound, not yet.
+
+## D-123 (2026-12-23) What has no end carries on, and other corrections from the review
+
+- Context: The code of D-120 to D-122 was reviewed before it was offered for merging. Seven faults were found and put right. One of them needed a rule that D-121 did not give.
+- Decision:
+  - **A relationship with a start and no end still holds**, so its line is drawn in every chapter from its start on. One with an end and no start reaches back to the beginning.
+  - **"Since" is believed.** When a statement gives a first day and no last one, and its words say "since", what it is about is in every chapter from that day on. Without that word one known day is still only that day, as D-121 has it.
+  - The rest put back or put right what was meant already: what the owner marked as past is quieter on the sky (D-080); a sign reached by keyboard shows itself from any distance; ticks in "When things were" outlive the card; the music can be turned off when the map does not load; the sky lets go when the mouse does; a key works after a pinch.
+- Reason: A friendship that began in childhood vanished from adulthood, where it is most alive.
+- Alternatives considered: Treating every start without an end as going on (rejected for concepts: "in 1997" is a year and not a beginning).
+- Approved by owner: not yet.

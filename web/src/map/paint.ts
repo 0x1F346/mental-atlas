@@ -5,7 +5,7 @@ import { clamp, ease, mix, pale, rgba, seedOf, TAU, type Colour } from '../cosmo
 import { flare, type SkyView } from '../cosmos/void'
 import type { LifeArea, NodeType } from '../api/generated/vocabulary'
 import type { SkyRune } from './layout'
-import { glyphRadius, massOf, type Scene, type ShownConstellation } from './scene'
+import { glyphRadius, isOver, massOf, type Scene, type ShownConstellation } from './scene'
 import { along, overlaps, TENSION_BEND, type Box, type MapView } from './view'
 
 const TITLE_FONT = "Marcellus, 'Iowan Old Style', Georgia, serif"
@@ -267,7 +267,7 @@ export class SkyPainter {
     const share = among ? (close || lit ? 1 : mix(1, 0.4, detail)) : mix(1, 0.2, scene.lit ? Math.max(this.apart, 0.75) : 0)
     const age = (scene.fade.get(rune.id) ?? 0) * 0.35
     const faint = scene.faint.has(rune.id)
-    const alpha = presence * share * (faint ? 0.6 : 1)
+    const alpha = presence * share * (faint || (isOver(rune.mark) && !chosen) ? 0.6 : 1)
 
     // Close enough to read, it stops being a star and becomes a rune.
     const single = scene.lit && among && this.apart > 0.5 && !view.flying

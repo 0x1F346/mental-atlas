@@ -11,14 +11,22 @@ import { useItemChange } from './useItemChange'
 
 const AT_ONCE = 12
 
+/** The chapters ticked for each rune, by its id. */
+export type Ticked = ReadonlyMap<string, readonly Chapter[]>
+
 /** Says when things were: the years of the chapters, and the runes nobody has given a time to. */
 export default function ChapterCard({
   map,
+  chosen,
+  onChosen,
   onChanged,
   onSelectNode,
   onClose,
 }: {
   map: MapDocument
+  /** What has been ticked and not saved yet. The page keeps it, so closing the card loses nothing. */
+  chosen: Ticked
+  onChosen: (chosen: Ticked) => void
   /** Called after a change was saved, to load the map again. */
   onChanged: () => void
   onSelectNode: (id: string) => void
@@ -26,7 +34,6 @@ export default function ChapterCard({
 }) {
   const waiting = withoutTime(map)
   const [many, setMany] = useState(AT_ONCE)
-  const [chosen, setChosen] = useState<ReadonlyMap<string, readonly Chapter[]>>(new Map())
   const change = useItemChange()
   // What has left the list since it was ticked is not sent again.
   const ready = waiting.flatMap((mark) => {
@@ -36,7 +43,7 @@ export default function ChapterCard({
 
   async function save() {
     const applied = await change.run(() => sendChapters(ready))
-    if (applied) setChosen(new Map())
+    if (applied) onChosen(new Map())
     // Some may have been placed before one failed.
     onChanged()
   }
@@ -82,7 +89,7 @@ export default function ChapterCard({
               {mark.is_hypothesis && <span className="tag hypothesis">Hypothesis</span>}
               <ChapterChips
                 chosen={chosen.get(mark.id) ?? []}
-                onChange={(chapters) => setChosen(new Map(chosen).set(mark.id, chapters))}
+                onChange={(chapters) => onChosen(new Map(chosen).set(mark.id, chapters))}
                 label={`When was ${mark.name}?`}
                 disabled={change.pending}
               />

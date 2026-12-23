@@ -4,7 +4,7 @@ import type { LifeArea } from '../api/generated/vocabulary'
 import { newestMention, fadeOf } from './appearance'
 import { figure } from './constellations'
 import { layoutSky, type SkyConstellation, type SkyEcho, type SkyMap, type SkyRune } from './layout'
-import type { Link, MapDocument, MapRendererProps, Marker, RelationshipLine, Route } from './types'
+import type { Landmark, Link, MapDocument, MapRendererProps, Marker, RelationshipLine, Route } from './types'
 
 /** Relationship types drawn as a clash: dashed, in the clash colour. */
 const CLASH_TYPES: ReadonlySet<string> = new Set(['CONFLICTS_WITH', 'BLOCKS'])
@@ -165,6 +165,11 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
     derivedId: props.selectedDerivedId ?? null,
     route: routes.find((one) => one.route.id === props.selectedDerivedId) ?? null,
   }
+}
+
+/** What the owner has said is past. It is drawn more quietly than what is going on (D-080). */
+export function isOver(mark: Landmark): boolean {
+  return mark.labels?.time_status === 'past'
 }
 
 /** How large a rune is drawn, from how often it has come up. */
