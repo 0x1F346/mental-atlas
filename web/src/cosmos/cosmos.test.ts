@@ -222,18 +222,24 @@ function watchOpening(opening: Opening, atlas: boolean, frame = 16, most = 12_00
 
 test('the sky comes into being in order, slowly, and in under six seconds', () => {
   const { first, whole, clock } = watchOpening(new Opening(), true)
-  const order = ['galaxies', 'stars in the middle', 'stars at the edge', 'self', 'fullest', 'emptiest', 'runes']
+  const order = ['galaxies', 'stars in the middle', 'stars at the edge', 'fullest', 'emptiest', 'runes']
   const times = order.map((name) => first.get(name) ?? Infinity)
   expect(times).toEqual([...times].sort((a, b) => a - b))
   expect(new Set(times).size).toBe(order.length)
   // Nothing at all at first, and each part takes its time.
   expect(times[0]).toBeGreaterThanOrEqual(OPENING.dark)
-  for (const name of ['galaxies', 'stars in the middle', 'self', 'fullest']) {
+  for (const name of ['galaxies', 'stars in the middle', 'self', 'fullest', 'emptiest']) {
     expect((whole.get(name) ?? 0) - (first.get(name) ?? 0), name).toBeGreaterThanOrEqual(400)
   }
-  // The far sky is there before the life is, and the middle of the life before the rest of it.
+  // The far sky is there before the life is.
   expect(whole.get('last galaxy')).toBeLessThanOrEqual(first.get('self') ?? 0)
-  expect(first.get('self')).toBeLessThan(first.get('fullest') ?? 0)
+  // The middle of the life is not ahead of the rest of it (D-127): it comes with the
+  // fullest part, and the last part is under way long before the first is whole.
+  expect(first.get('self')).toBe(first.get('fullest'))
+  expect(whole.get('self')).toBe(whole.get('fullest'))
+  expect(first.get('emptiest')).toBeLessThan((first.get('self') ?? 0) + 500)
+  // Its own star does not come before it is there.
+  expect(whole.get('self')).toBeLessThanOrEqual((first.get('runes') ?? 0) + OPENING.runes.each / 2)
   expect(clock).toBeGreaterThan(5000)
   expect(clock).toBeLessThanOrEqual(6000)
   expect(OPENING_MS).toBeLessThanOrEqual(6000)
@@ -291,10 +297,12 @@ test('away from the atlas the sky opens and the runes wait for it, at their own 
   expect(runes).toBeLessThan(3200)
 })
 
-test('the middle of the life comes first, and then the others, the fullest before the rest', () => {
-  expect(turnsOf(SIX_AREAS)).toEqual([4, 1, 0, 2, 5, 3])
+test('the parts of the life come in one wave: the middle with the fullest, and the rest by how much they hold', () => {
+  expect(turnsOf(SIX_AREAS)).toEqual([3, 0, 0, 1, 4, 2])
   // Where nothing says how full they are, the best known come first.
-  expect(turnsOf(SIX_AREAS.map(({ x, y, glow }) => ({ x, y, glow })))).toEqual([5, 1, 0, 3, 4, 2])
+  expect(turnsOf(SIX_AREAS.map(({ x, y, glow }) => ({ x, y, glow })))).toEqual([4, 0, 0, 2, 3, 1])
+  // And where there is no middle, as on a sky stood on its end may be, they simply follow each other.
+  expect(turnsOf([{ x: 5, y: 0, glow: 0.1 }, { x: -5, y: 0, glow: 0.6 }])).toEqual([1, 0])
 })
 
 const BLANK = { width: 1000, height: 800, ox: 500, oy: 400, camera: { x: 0, y: 0, s: 0.3 }, whole: 0.3, dim: 1, near: 1, deep: 0, areas: [] }

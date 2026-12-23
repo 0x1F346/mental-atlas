@@ -2053,3 +2053,10 @@ more were not reached.
 - Reason: The fault was one line. The rest is what makes a flight that is interrupted, which is most of them, feel like one movement.
 - Verified by: the camera's place recorded frame by frame in a browser, at 1440 and 390 px, before and after. Tests hold a flight to a steady approach that never passes its goal and never jumps.
 - Approved by owner: not yet.
+
+## D-127 (2026-12-23) The parts of the life come in together (changes D-124)
+
+- Context: The owner watched the opening of D-124 and found that Self coming in before the other parts "looks a bit weird". They asked for it to come in at the same time as the others.
+- Decision: The six parts of the life come in one wave, from 2.4 s. Self is not ahead: it comes with the fullest of the others, and each of the rest follows 0.09 s after the one before, as they did. The page's bar and panels come in with them. The runes still begin at 3.5 s with the owner's own star, and the whole still takes 5.9 s.
+- Changes: D-124's "from 2.2 s the gas of Self unwinds into place, and from 2.9 s the other parts follow". Everything else in D-124 stands.
+- Approved by owner: asked for by the owner.
