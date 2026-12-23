@@ -245,7 +245,7 @@ Stage G. Acting on it. No gate.
 
 - [x] M24 Practices (built unattended under D-107, 2026-12-10; D-111; pull request open, not merged)
 - [x] M25 Journeys (built unattended under D-107, 2026-12-10; D-112; pull request open, not merged)
-- [ ] M26 Experiments
+- [x] M26 Experiments (built unattended under D-114, 2026-12-10; D-115; pull request open, not merged)
 - [ ] M27 Library
 
 Stage H. Rhythm and depth. No gate.
@@ -289,6 +289,14 @@ Done when the v1 exit is met with a real embedding model: the owner opens any it
 - [x] M6F-T11: Find and illuminate.
 - [x] M6F-T12: A model per use, chosen for a run and recorded on it (D-083, D-085): four slots and two efforts with defaults in settings; Haiku, Sonnet, Opus and Fable offered; chosen on upload and on "Extract again"; model and effort on every run and on the source page; `make eval MODELS="..."` prints models and cost. Migration 0011. Opus, Fable and Haiku ran the live scorecard in the extraction slots on 2026-12-06 (session log).
 - [x] M6F-T13: Compare models on one source without touching the atlas (D-083, D-086): "Compare models" on a source page; a trial runs statements and concepts with the models picked, from the stored transcript; an estimate before starting; any two trials side by side with cost, counts and what only one found; "Use this result" makes a trial the source's result without extracting again. Migration 0012.
+
+### M26 Experiments (branch `m26-experiments` from `m25-journeys`, D-115; built unattended under D-114; pull request open)
+
+- [x] M26-T1: `experiments` (migration 0044), its routes and the pages `/experiments` and `/experiments/:id`. Experiments on the timeline.
+- [x] M26-T2: "Try an experiment about this" on a pattern card: the pattern's steps become the items the experiment concerns.
+- [x] M26-T3: At the end the page asks how it went; the answer is a `note` source and closes the experiment, beside a chart of the watched signal over its days. Ljós is told the name for two weeks and may ask once.
+
+Done when an invented four-week experiment closes with a chart and a note: `test_a_four_week_experiment_closes_with_a_chart_and_a_note` and `web/e2e/experiments.spec.ts`.
 
 ### M25 Journeys (branch `m25-journeys` from `m24-practices`, D-112; built unattended under D-107; pull request open)
 

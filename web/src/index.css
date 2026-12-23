@@ -4759,3 +4759,14 @@ button.bring-button.flagged {
 .journey-written {
   white-space: pre-wrap;
 }
+
+/* Experiments (M26): the atlas items one concerns. */
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}

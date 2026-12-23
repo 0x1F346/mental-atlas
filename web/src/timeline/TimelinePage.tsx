@@ -20,6 +20,7 @@ const LANE_COLORS: Record<Lane, string> = {
   calendar: 'var(--text-3)',
   practices: 'var(--chart-2)',
   journeys: 'var(--pollen)',
+  experiments: 'var(--chart-1)',
 }
 const dayFormat = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
 

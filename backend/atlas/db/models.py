@@ -679,6 +679,32 @@ class JourneyEntry(Row):
     for_therapy: Mapped[bool] = mapped_column(default=False, server_default="false")
 
 
+# --- Experiments (M26) -----------------------------------------------------------
+
+
+class Experiment(Row):
+    """Something the owner is trying for a while, to see what it does (plan v2 section
+    9.9). Every word in it is the owner's. Content: never logged."""
+
+    __tablename__ = "experiments"
+
+    title: Mapped[str]
+    # What the owner wants to find out.
+    question: Mapped[str] = mapped_column(default="", server_default="")
+    # The ids of the atlas items it concerns.
+    linked_node_ids: Mapped[list[str]] = mapped_column(JSONB, default=list, server_default="[]")
+    # What is watched: a series key, or a check-in measure written `check_in.mood`.
+    series_key: Mapped[str | None]
+    starts_on: Mapped[datetime.date]
+    ends_on: Mapped[datetime.date]
+    # running or closed.
+    state: Mapped[str] = mapped_column(default="running", server_default="running")
+    # How the owner said it went: a source of kind `note`.
+    outcome_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+    closed_at: Mapped[datetime.datetime | None]
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
 # --- The owner's calendar, read-only (M23) -------------------------------------
 
 

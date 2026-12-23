@@ -16,6 +16,7 @@ from atlas.db.models import (
     CompanionState,
     Conversation,
     ConversationTurn,
+    Experiment,
     Export,
     HomeworkItem,
     IntakeEvent,
@@ -271,6 +272,17 @@ def _add_the_rest(
     session.add(
         JourneyEntry(
             user_id=user_id, journey_id=journey.id, phase="preparation", source_id=source_id
+        )
+    )
+
+    session.add(
+        Experiment(
+            user_id=user_id,
+            title="Invented",
+            linked_node_ids=[],
+            starts_on=NOW.date(),
+            ends_on=NOW.date(),
+            outcome_source_id=source_id,
         )
     )
 

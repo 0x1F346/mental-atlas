@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, journeys, outward, practices, topics
+from atlas.companion import curiosity, experiments, journeys, outward, practices, topics
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import CHECK_IN, DERIVED, EDGE, NODE, STATEMENT, Handles
 from atlas.companion.prompts import load_prompt, prompt_version
@@ -293,6 +293,7 @@ def build_context(
     linked: str | None = None
     after: str | None = None
     followed: str | None = None
+    over: str | None = None
     if session is not None:
         # What was found for the message is sized first; the brief gets what is left.
         retrieved = retrieved_block(found or Retrieved(), handles, ATLAS_BUDGET * 2 // 3)
@@ -321,6 +322,10 @@ def build_context(
         after = followed if may_raise else None
         if after:
             system.append(TextBlock(after))
+        # An experiment of the owner's that reached its last day (plan v2 section 9.9).
+        over = experiments.block(session) if may_raise else None
+        if over:
+            system.append(TextBlock(over))
         # Only the curious state may use the queue (plan v2 section 8.6), and only in
         # a reply that may raise a subject at all (section 8.5).
         offer = state == "curious" and may_raise
@@ -341,6 +346,7 @@ def build_context(
             + (f"+{outward.VERSION}" if ahead else "")
             + (f"+{practices.VERSION}" if linked else "")
             + (f"+{journeys.VERSION}" if after else "")
+            + (f"+{experiments.VERSION}" if over else "")
         ),
         handles=handles,
         appointment_soon=ahead is not None,

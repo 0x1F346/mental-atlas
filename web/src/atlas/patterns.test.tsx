@@ -104,6 +104,7 @@ test('a pattern card shows its steps in order with its label, and opens to its q
   expect(steps[0]).toHaveAttribute('href', '/atlas?node=dread')
   expect(within(card).getByTestId('status-line')).toHaveTextContent('Hypothesis: nobody has said this directly.')
   expect(within(card).getByText('Seen in 2 events, from 2 sources.')).toBeInTheDocument()
+  expect(within(card).getByRole('link', { name: 'Try an experiment about this' })).toHaveAttribute('href', '/experiments?from=p1')
   // The quotes are fetched only when asked for.
   expect(asked).not.toContain('/patterns/p1')
   fireEvent.click(within(card).getByRole('button', { name: 'Show the events and quotes' }))
