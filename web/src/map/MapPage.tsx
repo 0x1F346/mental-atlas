@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { api, unwrap, type Source } from '../api/client'
 import { areaCss } from '../cosmos/areas'
@@ -24,17 +24,29 @@ import type {
   DerivedKind,
   Evidence,
   MapDocument,
+  MapHandle,
   MapRenderer,
   NodeDetail,
   Place,
   RelationshipLine,
+  Spot,
 } from './types'
 import { useClear } from './useClear'
 import { MusicButton } from '../sound/Music'
-import { PHONE } from './view'
+import { PHONE, samePlace } from './view'
 
 // The one place the renderer is chosen.
 const Renderer: MapRenderer = CosmosMapRenderer
+
+/** One view of the atlas that "Back" returns to: where it was, and what was open there. */
+interface Step {
+  spot: Spot | null
+  place: Place
+  nodeId: string | null
+  edgeId: string | null
+  derived: { kind: DerivedKind; id: string } | null
+}
+const LONGEST_TRAIL = 40
 
 const ARRIVING_POLL_MS = 2_000
 const ARRIVING_TRIES = 60
@@ -107,6 +119,10 @@ export default function MapPage() {
   // Where in the sky the view is, and where it has been sent. A new object sends it again.
   const [place, setPlace] = useState<Place>({ level: 'universe' })
   const [destination, setDestination] = useState<Place | null>(null)
+  // The views before each thing that was pressed, the newest last, and the one being gone back to.
+  const [trail, setTrail] = useState<Step[]>([])
+  const [returnTo, setReturnTo] = useState<Spot | null>(null)
+  const handle = useRef<MapHandle>(null)
   // On a phone the panel is a sheet over the lower part of the sky, which can be put away.
   const [folded, setFolded] = useState(() => window.innerWidth <= PHONE)
   const showFound = useCallback((hits: SearchHit[] | null) => {
@@ -278,6 +294,28 @@ export default function MapPage() {
     if (!chapters.includes(chapter)) slide(nearest(chapters, chapter))
   }
 
+  /** Keep the view as it is now, before something that was pressed changes it. */
+  function remember() {
+    const step: Step = { spot: handle.current?.where() ?? null, place, nodeId, edgeId, derived }
+    setTrail((before) => [...before, step].slice(-LONGEST_TRAIL))
+  }
+
+  /** The view before the last thing that was pressed, with what was open there. */
+  function back() {
+    const step = trail.at(-1)
+    if (!step) return
+    setTrail(trail.slice(0, -1))
+    setArranging(false)
+    setCompareId(null)
+    setPicking(false)
+    setNodeId(step.nodeId)
+    setEdgeId(step.edgeId)
+    setDerived(step.derived)
+    setPlace(step.place)
+    if (step.spot) setReturnTo({ ...step.spot })
+    else setDestination({ ...step.place })
+  }
+
   function arrange(open: boolean) {
     selectNode(null)
     setArranging(open)
@@ -285,6 +323,7 @@ export default function MapPage() {
   }
 
   function go(to: Place) {
+    if (!samePlace(to, place) || nodeId || derived) remember()
     selectNode(null)
     setPlace(to)
     setDestination({ ...to })
@@ -297,6 +336,7 @@ export default function MapPage() {
       setPicking(false)
       return
     }
+    if (id && id !== nodeId) remember()
     if (id) follow(id)
     setNodeId(id)
     if (id) setFolded(false)
@@ -308,6 +348,7 @@ export default function MapPage() {
   }
 
   function selectDerived(kind: DerivedKind, id: string) {
+    if (derived?.id !== id) remember()
     selectNode(null)
     setDerived({ kind, id })
     setFolded(false)
@@ -324,6 +365,40 @@ export default function MapPage() {
     else if (gone) selectNode(null)
     setVersion((v) => v + 1)
   }
+
+  // A link to a concept that is pressed while the atlas is open, as under one of Ljós's
+  // replies in his window, opens that concept here.
+  const { key: visit } = useLocation()
+  const opened = useRef(visit)
+  const live = useRef({ openQuotes, back, escape })
+  live.current = { openQuotes, back, escape }
+  useEffect(() => {
+    if (opened.current === visit) return
+    opened.current = visit
+    const asked = params.get('node')
+    if (asked) live.current.openQuotes(asked, params.get('edge'))
+    // Only a new visit is news.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit])
+
+  /** Escape undoes the last step: a choice being made, then the view, then whatever is open. */
+  function escape() {
+    if (picking) setPicking(false)
+    else if (trail.length > 0) back()
+    else if (arranging) setArranging(false)
+    else if (nodeId || derived) selectNode(null)
+    else handle.current?.up()
+  }
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      // Escape in a box of words belongs to the box.
+      if ((event.target as Element | null)?.closest?.('input, textarea, select, [role="dialog"]')) return
+      live.current.escape()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
 
   if (failed) {
     return (
@@ -394,6 +469,7 @@ export default function MapPage() {
           )}
           {area && constellation && place.level === 'constellation' && (
             <button type="button" aria-current="location" onClick={() => go(place)}>
+              <Icon name="constellation" size={15} />
               {inferred.themes ? constellation.name : constellation.plainName}
             </button>
           )}
@@ -417,6 +493,32 @@ export default function MapPage() {
               total={concepts}
             />
           )}
+          <Here
+            map={map}
+            hiddenIds={hidden}
+            place={place}
+            chapter={chapter}
+            undated={undated}
+            onArrange={() => arrange(true)}
+            hideThemes={!inferred.themes}
+            hidePatterns={!inferred.patterns}
+            hideMarkers={!inferred.markers}
+            onGo={go}
+            onSelectNode={(id) => selectNode(id)}
+            onSelectDerived={selectDerived}
+          />
+          <nav className="map-more" aria-label="More of the atlas">
+            <Link to="/atlas/patterns">Patterns</Link>
+            <Link to="/atlas/unsorted">Unsorted{map.unsorted_count > 0 ? ` · ${map.unsorted_count}` : ''}</Link>
+            <Link to="/atlas/noted">What Ljós noted</Link>
+            <Link to="/atlas/deleted">Deleted</Link>
+          </nav>
+        </div>
+      </div>
+
+      {/* What is chosen opens on the right, so the list on the left keeps its room (D-132). */}
+      {card && (
+        <div className="map-detail glass" data-clear="detail">
           {arranging && (
             <ChapterCard
               map={map}
@@ -466,32 +568,16 @@ export default function MapPage() {
               }}
             />
           )}
-          {!card && (
-            <>
-              <Here
-                map={map}
-                hiddenIds={hidden}
-                place={place}
-                chapter={chapter}
-                undated={undated}
-                onArrange={() => arrange(true)}
-                hideThemes={!inferred.themes}
-                hidePatterns={!inferred.patterns}
-                hideMarkers={!inferred.markers}
-                onGo={go}
-                onSelectNode={(id) => selectNode(id)}
-                onSelectDerived={selectDerived}
-              />
-              <nav className="map-more" aria-label="More of the atlas">
-                <Link to="/atlas/patterns">Patterns</Link>
-                <Link to="/atlas/unsorted">Unsorted{map.unsorted_count > 0 ? ` · ${map.unsorted_count}` : ''}</Link>
-                <Link to="/atlas/noted">What Ljós noted</Link>
-                <Link to="/atlas/deleted">Deleted</Link>
-              </nav>
-            </>
-          )}
         </div>
-      </div>
+      )}
+
+      {trail.length > 0 && (
+        <button type="button" className="map-back glass" title="Back to the view you were on (Esc)" onClick={back}>
+          <Icon name="back" size={16} />
+          Back
+          <kbd aria-hidden="true">Esc</kbd>
+        </button>
+      )}
 
       <ChapterSlider
         map={map}
@@ -520,6 +606,9 @@ export default function MapPage() {
         selectedEdgeId={edgeId}
         lines={lines}
         destination={destination}
+        returnTo={returnTo}
+        onLeave={remember}
+        handle={handle}
         onArrive={setPlace}
         clear={clear}
         controls={<MusicButton className="glass" />}

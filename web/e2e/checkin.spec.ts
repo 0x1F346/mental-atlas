@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
-import { EMAIL, meetLjos, PASSWORD, signIn, waitForApi } from './helpers.ts'
+import { openToday, EMAIL, meetLjos, PASSWORD, signIn, waitForApi, openAtlas } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -40,9 +40,9 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   await page.setViewportSize({ width: 390, height: 844 })
   await signIn(page)
 
-  // From home, by the card.
+  // From the atlas, by what is for today.
   const started = Date.now()
-  await page.getByRole('link', { name: /How are you today\?/ }).click()
+  await (await openToday(page)).getByRole('link', { name: /How are you today\?/ }).click()
   await expect(page).toHaveURL(/\/check-in$/)
   await page.getByRole('radio', { name: 'Mood: Okay, 3 of 5' }).check({ force: true })
   await page.getByRole('radio', { name: 'Energy: Okay, 3 of 5' }).check({ force: true })
@@ -58,10 +58,14 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   // A script is faster than a thumb; this only holds the flow to a handful of steps.
   expect(Date.now() - started).toBeLessThan(30_000)
 
-  // Home no longer offers today's check-in.
+  // Today's check-in is no longer offered.
   await page.getByRole('link', { name: 'Home', exact: true }).click()
-  await expect(page.getByRole('link', { name: /Capture something/ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /How are you today\?/ })).toHaveCount(0)
+  await expect(page).toHaveURL(/\/atlas$/)
+  await expect(async () => {
+    const today = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^For today/ })
+    if ((await today.count()) > 0 && (await today.getAttribute('aria-expanded')) !== 'true') await today.click()
+    await expect(page.getByRole('link', { name: /How are you today\?/ })).toHaveCount(0)
+  }).toPass()
 
   // The note waits in review; nothing of it is in the atlas until the owner commits.
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -70,14 +74,14 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   await expect(page.getByTestId('source-status')).toHaveText('Needs you: review what was found', {
     timeout: 60_000,
   })
-  await page.getByRole('link', { name: 'Review', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Review/ }).click()
   await page.getByRole('link', { name: /Check-in note/ }).click()
   await page.getByRole('button', { name: 'Approve all remaining' }).click()
   await page.getByRole('button', { name: 'Commit to the atlas' }).click()
   await page.goto('/sources')
   await page.getByRole('link', { name: /Check-in note/ }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
-  await page.getByRole('link', { name: 'Atlas', exact: true }).click()
+  await openAtlas(page)
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: 'Check-in note' })

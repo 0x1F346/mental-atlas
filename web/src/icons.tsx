@@ -46,6 +46,37 @@ const PATHS = {
       <circle cx="16.5" cy="15.5" r="2.5" />
     </>
   ),
+  chevron: <path d="M6 9.5l6 6 6-6" />,
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
+  expand: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
+  settings: (
+    <>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8" />
+    </>
+  ),
+  // A few stars joined into a figure: a constellation, as the sky draws one.
+  constellation: (
+    <>
+      <path d="M5 16.5l4.5-8 5.5 3 4-6M15 11.5l2 7" opacity="0.7" />
+      <circle cx="5" cy="16.5" r="1.6" fill="currentColor" stroke="none" />
+      <circle cx="9.5" cy="8.5" r="1.9" fill="currentColor" stroke="none" />
+      <circle cx="15" cy="11.5" r="1.6" fill="currentColor" stroke="none" />
+      <circle cx="19" cy="5.5" r="1.4" fill="currentColor" stroke="none" />
+      <circle cx="17" cy="18.5" r="1.4" fill="currentColor" stroke="none" />
+    </>
+  ),
+  // The five ways to add to the atlas.
+  checkin: <path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z" />,
+  journal: <path d="M6 4h11a1 1 0 0 1 1 1v15H7a1.5 1.5 0 0 1 0-3h11M9.5 8.5h5M9.5 12h5" />,
+  therapy: (
+    <>
+      <path d="M4 6.5h10v7H9l-3 2.5v-2.5H4z" />
+      <path d="M17 10h3v6.5h-1.5V19L16 16.5h-4" />
+    </>
+  ),
+  signals: <path d="M3 12.5h4l2.2-6 3.6 11 2.4-7 1.3 2H21" />,
+  sources: <path d="M12 4l8 4-8 4-8-4zM4 12l8 4 8-4M4 16l8 4 8-4" />,
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof PATHS | NodeType

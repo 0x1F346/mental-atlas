@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openToday } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -92,7 +92,7 @@ test('a new review is on home, shows what each line rests on, and a line of it g
   await signIn(page)
   await page.goto('/')
 
-  await page.getByRole('link', { name: /Your week in review/ }).click()
+  await (await openToday(page)).getByRole('link', { name: /Your week in review/ }).click()
   await expect(page.getByRole('heading', { level: 1, name: /^Week to / })).toBeVisible()
   const came = page.getByRole('region', { name: 'What came up' })
   await expect(came.getByText(/^Rests on \d+ things?$/).first()).toBeVisible()
@@ -103,10 +103,14 @@ test('a new review is on home, shows what each line rests on, and a line of it g
   await came.getByRole('button', { name: 'Bring to therapy: this line' }).first().click()
   await expect(came.getByRole('button', { name: 'Flagged for therapy: this line' })).toHaveCount(1)
 
-  // Opening it took the card off home.
+  // Opening it took it off what is for today.
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: /Your week in review/ })).toHaveCount(0)
+  await expect(async () => {
+    const today = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^For today/ })
+    if ((await today.count()) > 0 && (await today.getAttribute('aria-expanded')) !== 'true') await today.click()
+    await expect(page.getByRole('link', { name: /Your week in review/ })).toHaveCount(0)
+  }).toPass()
 
   await page.goto('/therapy')
   const flagged = page.getByRole('list', { name: 'Flagged to bring up' })

@@ -92,8 +92,8 @@ test('a first message starts a conversation and shows the reply as it is written
   // The router applies the new address as a deferred update, which can land after the reply.
   await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1'))
   expect(screen.getByRole('button', { name: 'End conversation' })).toBeInTheDocument()
-  // The last call reads the owner's message for a dose they said they took (M21-T3).
-  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations', 'POST /conversations/c1/turns', 'POST /intake/told'])
+  // Medication is away (D-130): the owner's message is not read for a dose they took.
+  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations', 'POST /conversations/c1/turns'])
 })
 
 test('opening /talk picks up the conversation that is still open', async () => {

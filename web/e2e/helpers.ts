@@ -57,7 +57,35 @@ export async function signIn(page: Page) {
   await page.getByLabel('Email').fill(EMAIL)
   await page.getByLabel('Password').fill(PASSWORD)
   await page.getByRole('button', { name: 'Sign in' }).click()
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add to your atlas' })).toBeVisible()
+}
+
+/** One of the ways to add to the atlas, opened from the sheet behind the button in the top bar (D-130). */
+export async function openWay(page: Page, name: 'Check-in' | 'Journal' | 'Therapy' | 'Body signals' | 'Sources') {
+  await page.getByRole('button', { name: 'Add to your atlas' }).click()
+  await page
+    .getByRole('dialog', { name: 'Add to your atlas' })
+    .getByRole('link', { name: new RegExp(`^${name}`) })
+    .click()
+}
+
+/** A place in one of the top bar's two menus. */
+export async function openPlace(page: Page, menu: 'Understand' | 'Act', name: string) {
+  const main = page.getByRole('navigation', { name: 'Main' })
+  await main.getByRole('button', { name: menu }).click()
+  await main.getByRole('link', { name: new RegExp(`^${name}`) }).click()
+}
+
+/** The short menu of what is for today, opened. It is in the top bar only while it holds something. */
+export async function openToday(page: Page) {
+  const main = page.getByRole('navigation', { name: 'Main' })
+  await main.getByRole('button', { name: /^For today/ }).click()
+  return main.getByRole('list')
+}
+
+/** The atlas, which is home. */
+export async function openAtlas(page: Page) {
+  await page.getByRole('link', { name: 'Mental Atlas: your atlas' }).click()
 }
 
 /**

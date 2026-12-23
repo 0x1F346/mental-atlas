@@ -28,9 +28,6 @@ export const STATUS_LABELS: Record<Status, string> = {
   hypothesis: 'Hypothesis',
 }
 
-/** The six types with their own colour and their own filter chip; the rest sit under "More". */
-export const MAIN_TYPES: NodeType[] = ['person', 'situation', 'event', 'feeling', 'belief', 'behaviour']
-
 /**
  * Colours for concept types, where there is no sky to say which part of life a thing is
  * from: the network view and a transcript's chips. Other types share a neutral one (D-024).

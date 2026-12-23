@@ -1,5 +1,5 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type { CSSProperties, KeyboardEvent, MouseEvent, ReactNode, RefObject } from 'react'
+import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode, RefObject } from 'react'
 
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { areaCss } from '../cosmos/areas'
@@ -97,6 +97,9 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
     compareNodeId = null,
     selectedDerivedId = null,
     destination = null,
+    returnTo = null,
+    onLeave,
+    handle,
     faintIds,
     clear = NO_CLEAR,
     era = 0,
@@ -145,6 +148,22 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
     if (destination) view.go(destination)
     settle()
   }, [destination, view, settle])
+  useEffect(() => {
+    if (returnTo) view.goBack(returnTo, returnTo.place)
+    settle()
+  }, [returnTo, view, settle])
+  useImperativeHandle(
+    handle,
+    () => ({
+      where: () => (view.camera.s > 0 ? { ...view.camera, place: view.place } : null),
+      up: () => {
+        const moved = view.up()
+        if (moved && !sky?.drawing) view.settle()
+        return moved
+      },
+    }),
+    [view, sky],
+  )
   const chosen = scene.selected?.id ?? null
   const between = compareNodeId !== null && props.highlightIds ? [...props.highlightIds].sort().join() : null
   const open = selectedDerivedId
@@ -180,12 +199,6 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
     if (!(event.target as Element).closest('button, a, [data-still]')) onSelectNode(null)
   }
 
-  function onKey(event: KeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'Escape') return
-    if (selectedNodeId || selectedDerivedId) onSelectNode(null)
-    else if (view.up()) settle()
-  }
-
   /** Tab can reach a rune the view has moved away from: bring it back. */
   function onFocus(event: { target: EventTarget }) {
     const target = event.target as HTMLElement
@@ -210,7 +223,6 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
       data-depth={depth}
       onClickCapture={onClickCapture}
       onClick={onBackground}
-      onKeyDown={onKey}
       onFocus={onFocus}
     >
       {scene.sky.areas.map((area) => {
@@ -227,6 +239,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
             style={{ '--c': areaCss(area.key), '--light': light } as CSSProperties}
             aria-label={`${area.name}${light > 0 ? '' : props.light ? ', nothing from this time yet' : ', nothing known yet'}`}
             onClick={() => {
+              onLeave?.()
               if (selectedNodeId || selectedDerivedId) onSelectNode(null)
               view.go({ level: 'area', area: area.key })
               settle()
@@ -246,6 +259,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
           tabIndex={place.level !== 'universe' && place.area === one.area ? 0 : -1}
           aria-label={`Constellation: ${one.label}${one.guess && one.theme ? ` (${STATUS_LABELS[one.theme.status].toLowerCase()})` : ''}, ${one.shown.length} runes`}
           onClick={() => {
+            onLeave?.()
             if (selectedNodeId || selectedDerivedId) onSelectNode(null)
             view.go({ level: 'constellation', area: one.area, id: one.id })
             settle()
@@ -375,6 +389,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
             className="icon-button"
             aria-label="Fit the whole map"
             onClick={() => {
+              onLeave?.()
               view.go({ level: 'universe' })
               settle()
             }}

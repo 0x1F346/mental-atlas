@@ -20,7 +20,9 @@ test('meeting Ljós: he speaks first, hears a few things, and they appear on the
   test.skip(companion.onboarding_stage !== 'new', 'The owner of this stack has already met Ljós.')
 
   await signIn(page)
-  await page.getByRole('link', { name: 'Meet Ljós' }).click()
+  // In the corner of the atlas he asks to meet; the meeting itself is on his own page.
+  await expect(page.getByRole('button', { name: 'Meet Ljós' })).toBeVisible()
+  await page.goto('/talk')
 
   // He introduces himself before anything is written.
   const turns = page.getByRole('list', { name: 'Conversation' }).locator('> li')
@@ -59,8 +61,8 @@ test('meeting Ljós: he speaks first, hears a few things, and they appear on the
   await noted.getByRole('button', { name: 'That is right' }).first().click()
   await expect(noted).toContainText('You said this is right, here')
 
-  // Having met, home offers a conversation and no second introduction.
+  // Having met, he offers a conversation and no second introduction.
   await page.getByRole('link', { name: 'Mental Atlas' }).click()
-  await expect(page.getByRole('link', { name: 'Talk with Ljós' }).first()).toBeVisible()
-  await expect(page.getByRole('link', { name: 'Meet Ljós' })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Talk with Ljós' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Meet Ljós' })).toHaveCount(0)
 })

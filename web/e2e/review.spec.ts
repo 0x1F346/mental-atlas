@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openAtlas, openWay } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -27,7 +27,7 @@ test.afterEach(async ({ request }) => {
 
 /** The map, filtered to this test's source so concepts from other sources do not count. */
 async function openMapForThisSource(page: Page) {
-  await page.getByRole('link', { name: 'Atlas', exact: true }).click()
+  await openAtlas(page)
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await expect(map.locator('.region')).toHaveCount(6)
   await page.getByRole('button', { name: /^Filters/ }).click()
@@ -39,11 +39,11 @@ async function openMapForThisSource(page: Page) {
 // and a deleted landmark leaves the map, is listed under Deleted, and comes back on restore.
 test('review, commit, delete and restore', async ({ page }, testInfo) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Sources' }).click()
+  await openWay(page, 'Sources')
   await page.getByRole('radio', { name: 'Text' }).check()
   await page.getByLabel('Title').fill(TITLE)
   await page.getByRole('textbox', { name: 'Text' }).fill(fixture.paragraphs.join('\n\n'))
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Needs you: review what was found', {
     timeout: 60_000,
   })
@@ -52,7 +52,7 @@ test('review, commit, delete and restore', async ({ page }, testInfo) => {
   const before = await openMapForThisSource(page)
   await expect(before.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(0)
 
-  await page.getByRole('link', { name: 'Review', exact: true }).click()
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Review/ }).click()
   await page.getByRole('link', { name: TITLE }).click()
   await expect(page.getByRole('button', { name: 'Commit to the atlas' })).toBeDisabled()
   await page.setViewportSize({ width: 1440, height: 900 })

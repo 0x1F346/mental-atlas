@@ -1,8 +1,9 @@
 import type { TimelineEntry } from '../api/client'
+import { MEDICATION } from '../features'
 
 export type Lane = 'sources' | 'events' | 'appointments' | 'medication' | 'calendar' | 'practices' | 'journeys' | 'experiments'
 
-export const LANES: { lane: Lane; label: string }[] = [
+const ALL_LANES: { lane: Lane; label: string }[] = [
   { lane: 'sources', label: 'Sources' },
   { lane: 'events', label: 'Events' },
   { lane: 'appointments', label: 'Appointments' },
@@ -12,6 +13,9 @@ export const LANES: { lane: Lane; label: string }[] = [
   { lane: 'experiments', label: 'Experiments' },
   { lane: 'calendar', label: 'Calendar' },
 ]
+
+/** The lanes on screen. Medication is away for now (D-130). */
+export const LANES = ALL_LANES.filter((one) => MEDICATION || one.lane !== 'medication')
 
 export function laneOf(entry: TimelineEntry): Lane {
   if (entry.kind === 'source') return 'sources'
@@ -110,6 +114,8 @@ export function regimenLine(entry: TimelineEntry): string {
 /** The regimen entries of a line as markers for a chart. A plain date is drawn on that
  * date of the owner's own calendar, at midday. */
 export function regimenMarkers(entries: TimelineEntry[]): { at: Date; label: string }[] {
+  // Medication is away for now (D-130), on every chart.
+  if (!MEDICATION) return []
   return entries
     .filter((entry) => laneOf(entry) === 'medication')
     .map((entry) => {

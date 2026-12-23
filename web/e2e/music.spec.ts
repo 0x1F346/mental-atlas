@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { EMAIL, PASSWORD, setMusic, signIn, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, setMusic, signIn, waitForApi, openAtlas } from './helpers.ts'
 
 const settingsRead = (url: string, method: string) => url.endsWith('/api/v1/settings') && method === 'GET'
 
@@ -17,6 +17,7 @@ test.afterAll(async ({ request }) => {
 test('the quiet music is on without being asked for, and stays off once the owner turns it off', async ({ page, request }) => {
   await signIn(page)
   // Away from the atlas its button is there while it plays, to turn it off.
+  await page.goto('/sources')
   const music = page.getByRole('button', { name: 'Quiet music' })
   await expect(music).toHaveAttribute('aria-pressed', 'true')
 
@@ -36,10 +37,10 @@ test('the quiet music is on without being asked for, and stays off once the owne
   const read = page.waitForResponse((response) => settingsRead(response.url(), response.request().method()))
   await page.reload()
   await read
-  await expect(page.getByRole('link', { name: 'Sources' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add to your atlas' })).toBeVisible()
   await expect(music).toHaveCount(0)
   const map = page.waitForResponse((response) => response.url().includes('/api/v1/map'))
-  await page.getByRole('link', { name: 'Atlas', exact: true }).click()
+  await openAtlas(page)
   await map
   await expect(page.getByRole('button', { name: 'Quiet music', pressed: true })).toHaveCount(0)
 })

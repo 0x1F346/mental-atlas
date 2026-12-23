@@ -131,8 +131,7 @@ test('landmarks are selected by click, and a click on the background clears the 
   const { onSelectNode } = renderMap({ selectedNodeId: 'dread' })
   fireEvent.click(screen.getByRole('button', { name: /shame/ }))
   fireEvent.click(mapGroup())
-  fireEvent.keyDown(mapGroup(), { key: 'Escape' })
-  expect(onSelectNode.mock.calls).toEqual([['shame'], [null], [null]])
+  expect(onSelectNode.mock.calls).toEqual([['shame'], [null]])
   expect(screen.getByRole('button', { name: /dread/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -232,7 +231,7 @@ test('a framework switched on shows its own names beside the plain ones, and off
   vi.unstubAllGlobals()
 })
 
-test('the map page lists filters, with the rarer types under More', async () => {
+test('the map page lists filters, with every type on the map in one row', async () => {
   const marks = [
     landmark('a'),
     landmark('b', { type: 'person' }),
@@ -253,18 +252,104 @@ test('the map page lists filters, with the rarer types under More', async () => 
   )
   fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
   const types = screen.getByRole('group', { name: 'Filter by type' })
+  // Nothing is folded away under "More types" (D-132).
   expect(within(types).getAllByRole('button').map((button) => button.textContent)).toEqual([
     'Person',
     'Feeling',
-    'More types',
+    'Need',
+    'Blind spot',
   ])
-  fireEvent.click(within(types).getByRole('button', { name: 'More types' }))
-  const more = screen.getByRole('group', { name: 'More types' })
-  fireEvent.click(within(more).getByRole('button', { name: 'Need' }))
-  expect(within(types).getByRole('button', { name: 'More types · 1' })).toBeInTheDocument()
+  fireEvent.click(within(types).getByRole('button', { name: 'Need' }))
   expect(screen.getByTestId('map-count')).toHaveTextContent('1 of 4 concepts')
   const noticed = screen.getByRole('group', { name: 'Filter by who noticed it' })
   expect(within(noticed).getByRole('button', { name: 'Anyone' })).toHaveAttribute('aria-pressed', 'true')
+  vi.unstubAllGlobals()
+})
+
+test('every row of filters says what it is when its name is pointed at', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const body = request.url.endsWith('/map') ? { ...MAP, landmarks: [landmark('a')] } : []
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  render(
+    <MemoryRouter>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
+  const filters = screen.getByRole('region', { name: 'Filters' })
+  const tips = within(filters).getAllByRole('tooltip', { hidden: true })
+  // Type, Connections, Noticed by and Source are always there.
+  expect(tips.length).toBeGreaterThanOrEqual(4)
+  for (const tip of tips) {
+    expect(tip.textContent?.length).toBeGreaterThan(20)
+    // The name it explains can be reached by keyboard and is described by it.
+    expect(tip.parentElement).toHaveAttribute('tabindex', '0')
+    expect(tip.parentElement).toHaveAttribute('aria-describedby', tip.id)
+  }
+  expect(screen.getByRole('searchbox', { name: 'Search the atlas' })).toBeInTheDocument()
+  vi.unstubAllGlobals()
+})
+
+test('what is chosen opens on the right, and Back and Escape return to the view before', async () => {
+  const evidence: Evidence = {
+    target_kind: 'node',
+    target_id: 'a',
+    title: 'a',
+    status: 'stated',
+    status_line: 'Stated: you have said this yourself.',
+    is_hypothesis: false,
+    items: [],
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      const body =
+        path === '/map'
+          ? { ...MAP, landmarks: [landmark('a'), landmark('b', { x: 340, y: 380 })] }
+          : path === '/nodes/a'
+            ? { ...NODE, id: 'a', name: 'a', life_area: 'work', relationships: [] }
+            : path === '/nodes/a/evidence'
+              ? evidence
+              : []
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  const { container } = render(
+    <MemoryRouter>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  const parts = await screen.findByRole('list', { name: 'Parts of your life' })
+  const crumbs = screen.getByRole('navigation', { name: 'Where you are' })
+  // Nothing has been pressed, so there is nowhere to go back to.
+  expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
+
+  fireEvent.click(within(parts).getByRole('button', { name: /Work/ }))
+  expect(within(crumbs).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-current', 'location')
+  fireEvent.click(screen.getByRole('button', { name: /^Feeling: a / }))
+  const card = await screen.findByRole('complementary', { name: 'Evidence' })
+  // The card is in its own panel on the right. The list on the left stays as it was.
+  expect(container.querySelector('.map-detail')).toContainElement(card)
+  expect(container.querySelector('.map-side')).not.toContainElement(card)
+  expect(screen.getByRole('region', { name: 'On their own' })).toBeInTheDocument()
+
+  // One step back: the rune is put down and the part of life is still open.
+  fireEvent.click(screen.getByRole('button', { name: /^Back/ }))
+  await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Evidence' })).toBeNull())
+  expect(within(crumbs).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-current', 'location')
+  // Escape is the same step, and the last one leaves nothing to go back to.
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(within(crumbs).getByRole('button', { name: 'Whole sky' })).toHaveAttribute('aria-current', 'location')
+  expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
+  // Escape in the search box belongs to the box.
+  fireEvent.click(within(screen.getByRole('list', { name: 'Parts of your life' })).getByRole('button', { name: /Work/ }))
+  fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search the atlas' }), { key: 'Escape' })
+  expect(screen.getByRole('button', { name: /^Back/ })).toBeInTheDocument()
   vi.unstubAllGlobals()
 })
 

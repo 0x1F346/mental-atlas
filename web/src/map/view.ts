@@ -298,6 +298,11 @@ export class MapView implements Painter {
     if (this.head(() => this.cameraFor(place))) this.arrive(place)
   }
 
+  /** Back to a view it has been at before, exactly as it was. */
+  goBack(camera: Camera, place: Place) {
+    if (this.head(() => ({ ...camera }))) this.arrive(place)
+  }
+
   private scaleFor(one: { r: number; area: LifeArea }): number {
     return Math.min(this.closeScale(one.area) * 1.15, this.room.least / (one.r * 2.56))
   }

@@ -2,7 +2,6 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import HomePage from '../home/HomePage'
 import { formatDay, formatWhen, fromLocalInput, toLocalInput } from './labels'
 import TherapyPage from './TherapyPage'
 
@@ -227,27 +226,4 @@ test('nothing on the page says that homework is late', async () => {
   show()
   await screen.findByText('An old thing')
   expect(document.body.textContent).not.toMatch(/late|overdue|missed/i)
-})
-
-test('home words a due appointment in this device’s time', async () => {
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async () => {
-      const cards = [
-        { kind: 'due', title: 'Therapy', at: AHEAD, href: '/therapy' },
-        { kind: 'due', title: 'For therapy', detail: 'Call Ruth on Sunday', href: '/therapy' },
-      ]
-      const body = { ljos: { state: 'listening', glow: 0.2 }, cards }
-      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
-    }),
-  )
-  render(
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>,
-  )
-  const therapy = await screen.findByRole('link', { name: /^Therapy/ })
-  expect(therapy).toHaveAttribute('href', '/therapy')
-  expect(therapy).toHaveTextContent(formatWhen(AHEAD))
-  expect(screen.getByRole('link', { name: /For therapy/ })).toHaveTextContent('Call Ruth on Sunday')
 })

@@ -12,28 +12,30 @@ test.each(STATES)('draws Ljós %s, with the state in his accessible name', (stat
   expect(ljos).toHaveAttribute('data-state', state)
 })
 
-test('has a body, two ears, a five-pointed star and a glow', () => {
-  render(<Ljos />)
-  expect(screen.getByTestId('ljos-body')).toBeInTheDocument()
-  expect(screen.getByTestId('ljos-ears').querySelectorAll('circle:not([stroke="none"])')).toHaveLength(2)
-  // Five outer and five inner points.
-  expect(screen.getByTestId('ljos-star').getAttribute('points')?.split(' ')).toHaveLength(10)
+test('is one picture, the owner’s, with a light behind it', () => {
+  render(<Ljos size={90} />)
+  const figure = screen.getByTestId('ljos-figure')
+  expect(figure.tagName).toBe('IMG')
+  expect(figure.getAttribute('src')).toMatch(/ljos.*\.png/)
+  // The picture says nothing to a reader by itself: what holds it carries his name.
+  expect(figure).toHaveAttribute('alt', '')
   expect(screen.getByTestId('ljos-glow')).toBeInTheDocument()
+  expect(screen.getByRole('img', { name: 'Ljós, listening' })).toHaveStyle({ width: '90px', height: '90px' })
 })
 
 test('is listening by default and cannot take focus', () => {
   render(<Ljos />)
   const ljos = screen.getByRole('img', { name: 'Ljós, listening' })
-  expect(ljos).toHaveAttribute('focusable', 'false')
   expect(ljos).not.toHaveAttribute('tabindex')
 })
 
-test('a brighter glow means a brighter star, within bounds', () => {
+test('a brighter glow means a brighter light, within bounds', () => {
+  const lightOf = () => Number(screen.getByTestId('ljos-glow').style.getPropertyValue('--light'))
   const { unmount } = render(<Ljos glow={0} />)
-  const dim = Number(screen.getByTestId('ljos-star').getAttribute('fill-opacity'))
+  const dim = lightOf()
   unmount()
   render(<Ljos glow={7} />)
-  const bright = Number(screen.getByTestId('ljos-star').getAttribute('fill-opacity'))
+  const bright = lightOf()
   expect(dim).toBeLessThan(bright)
   expect(bright).toBeLessThanOrEqual(1)
 })
@@ -41,11 +43,11 @@ test('a brighter glow means a brighter star, within bounds', () => {
 test('is hidden from assistive technology when a control beside him names him', () => {
   const { container } = render(<Ljos decorative />)
   expect(screen.queryByRole('img')).toBeNull()
-  expect(container.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
+  expect(container.querySelector('.ljos')).toHaveAttribute('aria-hidden', 'true')
 })
 
 test('every state has its own motion, and all of it stops under reduced motion', () => {
   for (const state of STATES) expect(css).toContain(`.ljos[data-state='${state}']`)
-  const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('.ljos-corner')))
+  const reduced = css.slice(css.lastIndexOf('@media (prefers-reduced-motion: reduce)', css.indexOf('button.ljos-dock')))
   expect(reduced).toMatch(/\.ljos \* \{\s*animation: none !important;/)
 })

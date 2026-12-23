@@ -35,6 +35,47 @@ interface Label {
   /** Drawn even where it has to touch another name. */
   must?: boolean
   one?: boolean
+  /** A constellation's own sign, drawn before its name. */
+  sign?: boolean
+}
+
+/** The sign of a constellation: a few stars joined into a figure, as `icons.tsx` draws it. */
+const SIGN_STARS: [number, number, number][] = [
+  [-0.42, 0.26, 0.09],
+  [-0.15, -0.22, 0.11],
+  [0.18, -0.04, 0.09],
+  [0.42, -0.4, 0.08],
+  [0.3, 0.38, 0.08],
+]
+const SIGN_LINES: [number, number][] = [
+  [0, 1],
+  [1, 2],
+  [2, 3],
+  [2, 4],
+]
+
+function drawSign(g: CanvasRenderingContext2D, x: number, y: number, size: number, colour: string) {
+  g.save()
+  g.strokeStyle = colour
+  g.fillStyle = colour
+  g.lineWidth = Math.max(1, size * 0.06)
+  g.globalAlpha = 0.65
+  g.beginPath()
+  for (const [from, to] of SIGN_LINES) {
+    const a = SIGN_STARS[from]
+    const b = SIGN_STARS[to]
+    if (!a || !b) continue
+    g.moveTo(x + a[0] * size, y + a[1] * size)
+    g.lineTo(x + b[0] * size, y + b[1] * size)
+  }
+  g.stroke()
+  g.globalAlpha = 1
+  for (const [dx, dy, r] of SIGN_STARS) {
+    g.beginPath()
+    g.arc(x + dx * size, y + dy * size, r * size, 0, Math.PI * 2)
+    g.fill()
+  }
+  g.restore()
 }
 
 /** Break a name into rows of about this many letters, at its spaces. */
@@ -258,6 +299,7 @@ export class SkyPainter {
         alpha: alpha * (mine || pointed ? 1 : 0.4) * calm * Math.max(...one.shown.map(shown)),
         colour: pale(colourOf(one.area), 0.7),
         must: true,
+        sign: true,
       })
     }
     this.write(g, view)
@@ -519,8 +561,10 @@ export class SkyPainter {
       const tagFont = `${small}px ${TEXT_FONT}`
       const rows = label.one ? [label.text] : rowsOf(label.text)
       const high = label.size * 1.12
+      // A sign stands before the first row and takes its room there.
+      const signed = label.sign ? label.size * 1.25 : 0
       const width = Math.max(
-        ...rows.map((row) => this.wide(g, font, row)),
+        ...rows.map((row, index) => this.wide(g, font, row) + (index === 0 ? signed : 0)),
         label.tag ? this.wide(g, tagFont, label.tag) : 0,
       )
       const height = rows.length * high + (label.tag ? small * 1.25 : 0)
@@ -534,7 +578,7 @@ export class SkyPainter {
         )
       }
       const boxAt = ([bx, by]: [number, number]): Box => ({ x: bx - width / 2 - 4, y: by, w: width + 8, h: height + 2 })
-      const inside = (box: Box) => box.x > view.clear.left && box.x + box.w < view.width
+      const inside = (box: Box) => box.x > view.clear.left && box.x + box.w < view.width - view.clear.right
       let spot = spots.find((one) => inside(boxAt(one)) && !used.some((other) => overlaps(boxAt(one), other, 0)))
       if (!spot) {
         if (!label.must) continue
@@ -548,8 +592,13 @@ export class SkyPainter {
       g.font = font
       rows.forEach((row, index) => {
         const line = sy + label.size * 0.86 + index * high
-        g.strokeText(row, sx, line)
-        g.fillText(row, sx, line)
+        const shift = index === 0 ? signed / 2 : 0
+        g.strokeText(row, sx + shift, line)
+        g.fillText(row, sx + shift, line)
+        if (index === 0 && signed) {
+          const left = sx + shift - this.wide(g, font, row) / 2 - signed / 2
+          drawSign(g, left, line - label.size * 0.32, label.size, rgba(label.colour, label.alpha))
+        }
       })
       if (label.tag) {
         g.font = tagFont

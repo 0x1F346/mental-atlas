@@ -90,7 +90,7 @@ test('a framework switched on over the map names the kinds of concept its own wa
 test('the owner picks a stance for a conversation, and it is kept', async ({ page, request }) => {
   await meetLjos(request)
   await signIn(page)
-  await page.getByRole('link', { name: 'Talk with Ljós' }).click()
+  await page.goto('/talk')
   const input = page.getByLabel('Write to Ljós')
   await expect(input).toBeVisible()
   const endButton = page.getByRole('button', { name: 'End conversation' })

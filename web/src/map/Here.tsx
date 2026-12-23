@@ -1,7 +1,9 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 
 import { areaCss } from '../cosmos/areas'
 import { Icon, typeIcon } from '../icons'
+import Hint from '../shell/Hint'
 import { TYPE_LABELS } from './appearance'
 import { gather } from './constellations'
 import Legend from './Legend'
@@ -29,6 +31,14 @@ interface Props {
 const WORTH_A_LOOK = 6
 
 const DERIVED_NAMES: Record<DerivedKind, string> = { pattern: 'Pattern', tension: 'Tension', blind_spot: 'Blind spot' }
+/** What each kind is, said when one is pointed at. */
+const DERIVED_SAYS: Record<DerivedKind, string> = {
+  pattern: 'A pattern: the same steps, in the same order, more than once.',
+  tension: 'A tension: two things that pull against each other.',
+  blind_spot: 'A blind spot: something others have said about you that you have not said yourself.',
+}
+const WORTH_SAYS =
+  'Things worked out from your atlas that nobody said in so many words: patterns, tensions and blind spots. Each is a guess. Open one to see what it rests on, and to judge it yourself.' 
 
 function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
@@ -38,10 +48,18 @@ function Guess() {
   return <span className="tag hypothesis">Hypothesis</span>
 }
 
-function Row({ children, onClick, colour }: { children: ReactNode; onClick: () => void; colour?: string }) {
+interface RowProps {
+  children: ReactNode
+  onClick: () => void
+  colour?: string
+  /** What this kind of thing is, said when the row is pointed at. */
+  title?: string
+}
+
+function Row({ children, onClick, colour, title }: RowProps) {
   return (
     <li>
-      <button type="button" className="here-row" style={{ '--c': colour } as CSSProperties} onClick={onClick}>
+      <button type="button" className="here-row" style={{ '--c': colour } as CSSProperties} title={title} onClick={onClick}>
         {children}
       </button>
     </li>
@@ -110,10 +128,13 @@ export default function Here(props: Props) {
 
   const worth = derived.length > 0 && (
     <section aria-label="Worth a look" className="here-section">
-      <h3>Worth a look</h3>
+      <h3>
+        <Hint says={WORTH_SAYS}>Worth a look</Hint>
+      </h3>
+      <p className="muted here-says">Noticed across your runes. Open one to see what it rests on.</p>
       <ul className="here-list">
         {derived.slice(0, WORTH_A_LOOK).map((item) => (
-          <Row key={item.id} onClick={() => onSelectDerived(item.kind, item.id)}>
+          <Row key={item.id} title={DERIVED_SAYS[item.kind]} onClick={() => onSelectDerived(item.kind, item.id)}>
             <span className="here-glyph">
               <Icon name={item.kind} size={18} />
             </span>
@@ -125,7 +146,10 @@ export default function Here(props: Props) {
           </Row>
         ))}
       </ul>
-      {derived.length > WORTH_A_LOOK && <p className="muted">and {derived.length - WORTH_A_LOOK} more, in the sky</p>}
+      <p className="muted">
+        {derived.length > WORTH_A_LOOK && `and ${derived.length - WORTH_A_LOOK} more. `}
+        <Link to="/atlas/patterns">See them all</Link>
+      </p>
     </section>
   )
 
@@ -133,7 +157,10 @@ export default function Here(props: Props) {
     return (
       <div className="here">
         <header className="here-head">
-          <h2>{nameOf(inside)}</h2>
+          <h2 className="here-constellation">
+            <Icon name="constellation" size={22} />
+            {nameOf(inside)}
+          </h2>
           <p className="muted">
             {count(inside.runes.length, 'rune', 'runes')}
             {guessed(inside) && (
@@ -178,8 +205,13 @@ export default function Here(props: Props) {
                 colour={areaCss(one.area)}
                 onClick={() => onGo({ level: 'constellation', area: one.area, id: one.id })}
               >
-                <span className="here-dot" />
-                <span className="here-name">{nameOf(one)}</span>
+                <span className="here-glyph">
+                  <Icon name="constellation" size={20} />
+                </span>
+                <span className="here-name">
+                  <span className="visually-hidden">Constellation: </span>
+                  {nameOf(one)}
+                </span>
                 {guessed(one) && <Guess />}
                 <span className="here-count" title={count(one.runes.length, 'rune', 'runes')}>
                   {one.runes.length}

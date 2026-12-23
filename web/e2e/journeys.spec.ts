@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, meetLjos, setReviewModes, signIn, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, meetLjos, setReviewModes, signIn, waitForApi, openPlace } from './helpers.ts'
 
 const TITLE = 'E2E an invented weekend'
 const GROUNDING = 'Feet on the floor. This will pass.'
@@ -53,7 +53,7 @@ test.afterEach(async ({ request }) => {
 
 test('an invented journey passes through every stage, and Ljós is away while it is in session', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Journeys' }).click()
+  await openPlace(page, 'Act', 'Journeys')
   await expect(page.getByRole('heading', { name: 'Journeys', level: 1 })).toBeVisible()
 
   // Preparing.

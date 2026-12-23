@@ -1,9 +1,10 @@
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 
 import type { Source } from '../api/client'
 import { NODE_TYPES, type NodeType } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
-import { MAIN_TYPES, NOTICED_LABELS, TYPE_LABELS } from './appearance'
+import Hint from '../shell/Hint'
+import { NOTICED_LABELS, TYPE_LABELS } from './appearance'
 import { type Filters, isFiltering, NOTICED, noFilters, toggle } from './filters'
 import { GOAL_CATEGORIES, labelValue, TIME_STATUSES } from './labels'
 import type { Framework, Lens } from './lens'
@@ -43,10 +44,22 @@ function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; chi
   )
 }
 
+/** What each row of filters is, said when its name is pointed at. */
+const SAYS = {
+  type: 'What kind of thing a rune is: a person, a feeling, a belief, a need and so on. Choose some to see only those.',
+  connections: 'The lines between runes, by what they mean. Switch one off to hide those lines.',
+  inferred:
+    'Worked out from your atlas rather than said by anyone: themes, patterns, tensions and blind spots. They are guesses for you to judge.',
+  lens: 'Shows what a school of therapy calls each type, beside its plain name. It changes the words only, never your atlas.',
+  time: 'Whether something is part of your life now, in the past, or not settled yet.',
+  goals: 'Your goals, by the part of life each belongs to.',
+  noticed: 'Who it came from: your own words, your therapist\'s, or a reading worked out from them.',
+  source: 'Show only what came from one recording, journal entry or conversation.',
+}
+
 /** What the sky shows and what it leaves out. Folded away until it is wanted. */
 export default function FilterPanel(props: Props) {
   const { map, sources, filters, onFilters, hiddenGroups, onHiddenGroups, inferred, onInferred, frameworks, lens } = props
-  const [moreOpen, setMoreOpen] = useState(false)
   const typesPresent = NODE_TYPES.filter((type) => map.landmarks.some((mark) => mark.type === type))
   // A filter row appears only once some concept carries that label.
   const timesPresent = TIME_STATUSES.filter((value) => map.landmarks.some((mark) => mark.labels?.time_status === value))
@@ -56,9 +69,6 @@ export default function FilterPanel(props: Props) {
   const themeCount = map.territories.length
   const patternCount = map.routes.length
   const markerCount = map.markers.length
-  const mainTypes = typesPresent.filter((type) => MAIN_TYPES.includes(type))
-  const otherTypes = typesPresent.filter((type) => !MAIN_TYPES.includes(type))
-  const otherChosen = otherTypes.filter((type) => filters.types.has(type)).length
   const typeChip = (type: NodeType) => (
     <Chip
       key={type}
@@ -74,27 +84,15 @@ export default function FilterPanel(props: Props) {
   return (
     <section id="map-filters" className="map-filters" aria-label="Filters">
       <div className="filter-row" role="group" aria-label="Filter by type">
-        <span className="filter-label">Type</span>
-        {mainTypes.map(typeChip)}
-        {otherTypes.length > 0 && (
-          <button
-            type="button"
-            className="chip"
-            aria-expanded={moreOpen}
-            aria-controls="more-types"
-            onClick={() => setMoreOpen(!moreOpen)}
-          >
-            More types{otherChosen > 0 ? ` · ${otherChosen}` : ''}
-          </button>
-        )}
+        <span className="filter-label">
+          <Hint says={SAYS.type}>Type</Hint>
+        </span>
+        {typesPresent.map(typeChip)}
       </div>
-      {moreOpen && otherTypes.length > 0 && (
-        <div id="more-types" className="filter-row" role="group" aria-label="More types">
-          {otherTypes.map(typeChip)}
-        </div>
-      )}
       <div className="filter-row" role="group" aria-label="Connections shown">
-        <span className="filter-label">Connections</span>
+        <span className="filter-label">
+          <Hint says={SAYS.connections}>Connections</Hint>
+        </span>
         {CONNECTION_GROUPS.map((group) => (
           <Chip
             key={group.key}
@@ -107,7 +105,9 @@ export default function FilterPanel(props: Props) {
       </div>
       {themeCount + patternCount + markerCount > 0 && (
         <div className="filter-row" role="group" aria-label="Inferred">
-          <span className="filter-label">Inferred</span>
+          <span className="filter-label">
+          <Hint says={SAYS.inferred}>Inferred</Hint>
+        </span>
           {themeCount > 0 && (
             <Chip on={inferred.themes} onClick={() => onInferred({ ...inferred, themes: !inferred.themes })}>
               Themes · {themeCount}
@@ -127,7 +127,9 @@ export default function FilterPanel(props: Props) {
       )}
       {frameworks.length > 0 && (
         <div className="filter-row" role="group" aria-label="Framework terms">
-          <span className="filter-label">Lens</span>
+          <span className="filter-label">
+          <Hint says={SAYS.lens}>Lens</Hint>
+        </span>
           {frameworks.map((framework) => (
             <Chip
               key={framework.key}
@@ -137,11 +139,18 @@ export default function FilterPanel(props: Props) {
               {framework.name}
             </Chip>
           ))}
+          {lens && (
+            <p className="filter-note" role="status">
+              Showing {lens.name}’s word beside each type.
+            </p>
+          )}
         </div>
       )}
       {timesPresent.length > 0 && (
         <div className="filter-row" role="group" aria-label="Filter by time">
-          <span className="filter-label">Time</span>
+          <span className="filter-label">
+          <Hint says={SAYS.time}>Time</Hint>
+        </span>
           {timesPresent.map((value) => (
             <Chip
               key={value}
@@ -155,7 +164,9 @@ export default function FilterPanel(props: Props) {
       )}
       {categoriesPresent.length > 0 && (
         <div className="filter-row" role="group" aria-label="Filter goals by part of life">
-          <span className="filter-label">Goals</span>
+          <span className="filter-label">
+          <Hint says={SAYS.goals}>Goals</Hint>
+        </span>
           {categoriesPresent.map((value) => (
             <Chip
               key={value}
@@ -168,7 +179,9 @@ export default function FilterPanel(props: Props) {
         </div>
       )}
       <div className="filter-row" role="group" aria-label="Filter by who noticed it">
-        <span className="filter-label">Noticed by</span>
+        <span className="filter-label">
+          <Hint says={SAYS.noticed}>Noticed by</Hint>
+        </span>
         <Chip on={filters.noticed.size === 0} onClick={() => onFilters({ ...filters, noticed: new Set() })}>
           Anyone
         </Chip>
@@ -182,9 +195,11 @@ export default function FilterPanel(props: Props) {
           </Chip>
         ))}
       </div>
-      <label className="filter-row filter-source">
-        <span className="filter-label">Source</span>
-        <select value={filters.sourceId} onChange={(e) => onFilters({ ...filters, sourceId: e.target.value })}>
+      <div className="filter-row filter-source">
+        <span className="filter-label">
+          <Hint says={SAYS.source}>Source</Hint>
+        </span>
+        <select aria-label="Source" value={filters.sourceId} onChange={(e) => onFilters({ ...filters, sourceId: e.target.value })}>
           <option value="">All sources</option>
           {sources.map((source) => (
             <option key={source.id} value={source.id}>
@@ -192,7 +207,7 @@ export default function FilterPanel(props: Props) {
             </option>
           ))}
         </select>
-      </label>
+      </div>
       <p className="filter-foot">
         <span className="map-count" data-testid="map-count">
           {props.shown} of {props.total} concepts

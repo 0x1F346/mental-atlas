@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, signIn, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, signIn, waitForApi, openPlace } from './helpers.ts'
 
 const DAY = 86_400_000
 
@@ -81,10 +81,10 @@ test.afterEach(async ({ request }) => {
   await empty(request)
 })
 
-test('mood, a body series and regimen changes are seen together over three months', async ({ page, request }) => {
+test('mood and a body series are seen together over three months, and medication is away', async ({ page, request }) => {
   await threeMonths(request)
   await signIn(page)
-  await page.getByRole('link', { name: 'Timeline' }).click()
+  await openPlace(page, 'Understand', 'Timeline')
   await expect(page.getByRole('heading', { name: 'Timeline', level: 1 })).toBeVisible()
   await expect(page.getByRole('button', { name: '90 days' })).toHaveAttribute('aria-pressed', 'true')
 
@@ -92,23 +92,17 @@ test('mood, a body series and regimen changes are seen together over three month
   await expect(page.getByRole('img', { name: /^Mood and energy from / })).toBeVisible()
   await expect(page.getByRole('img', { name: /^Sleep from .*in h/ })).toBeVisible()
 
-  // The start and the change of dose are marked on each chart, and said in words.
-  const marked = page.getByRole('list', { name: 'Marked on the chart' })
-  await expect(marked).toHaveCount(2)
-  for (const list of await marked.all()) {
-    await expect(list).toContainText('Started: Inventol, one invented tablet')
-    await expect(list).toContainText('Dose changed: Inventol, one invented tablet → two invented tablets')
-  }
-  await expect(page.locator('.chart-plot line.chart-marker')).toHaveCount(4)
+  // Medication is away for now (D-130): what was logged is kept, and neither the charts
+  // nor the line under them show it.
+  await expect(page.getByRole('list', { name: 'What happened' }).or(page.locator('.timeline-line')).first()).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Marked on the chart' })).toHaveCount(0)
+  await expect(page.locator('li[data-kind^="regimen_"]')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Medication' })).toHaveCount(0)
 
-  // And they are on the line under the charts.
-  await expect(page.locator('li[data-kind="regimen_changed"]')).toContainText('Inventol')
-  await expect(page.locator('li[data-kind="regimen_started"]')).toContainText('one invented tablet')
-
-  // The same markers on the signals page's own chart.
+  // Nor does the signals page's own chart.
   await page.goto('/signals')
   await expect(page.getByRole('img', { name: /^Sleep from / })).toBeVisible()
-  await expect(page.getByRole('list', { name: 'Marked on the chart' })).toContainText('Dose changed: Inventol')
+  await expect(page.getByRole('list', { name: 'Marked on the chart' })).toHaveCount(0)
 })
 
 test('the owner’s calendar is read and shown, on a phone-width screen', async ({ page }) => {

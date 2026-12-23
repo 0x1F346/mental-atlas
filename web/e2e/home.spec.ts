@@ -13,41 +13,53 @@ test.beforeAll(async ({ request }) => {
 })
 
 for (const width of [1440, 390]) {
-  test(`home shows Ljós and leads to the tools at ${width} px`, async ({ page }) => {
+  test(`home is the atlas, with Ljós in its corner and one way to add, at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 900 })
     await signIn(page)
 
-    // Home is Ljós, a greeting and the capture button; nothing scrolls sideways.
-    const ljos = page.getByRole('img', { name: /^Ljós, / })
-    await expect(ljos).toBeVisible()
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    const box = await ljos.boundingBox()
-    const middle = box ? box.x + box.width / 2 : Number.NaN
-    expect(Math.abs(middle - width / 2)).toBeLessThan(8)
-    expect(await overflows(page)).toBe(false)
-
-    // The map lives at /atlas now.
-    await page.getByRole('link', { name: 'Atlas', exact: true }).click()
+    // The atlas is home (D-130): nothing scrolls sideways and the top bar stays short,
+    // one row on a desk and two on a phone.
     await expect(page).toHaveURL(/\/atlas$/)
     await expect(page.locator('.map-page')).toBeVisible()
     expect(await overflows(page)).toBe(false)
+    const bar = await page.locator('.topbar').boundingBox()
+    expect(bar?.height ?? 999).toBeLessThan(width === 390 ? 100 : 72)
 
-    // Inside a tool Ljós sits in the corner, one click from the conversation.
-    await page.getByRole('link', { name: 'Talk with Ljós', exact: true }).click()
-    await expect(page).toHaveURL(/\/talk$/)
-    await expect(page.getByLabel('Write to Ljós')).toBeVisible()
+    // One button holds every way to add to it.
+    await page.getByRole('button', { name: 'Add to your atlas' }).click()
+    const sheet = page.getByRole('dialog', { name: 'Add to your atlas' })
+    await expect(sheet.getByRole('link')).toHaveCount(5)
+    await expect(sheet.getByText('What would you like to add?')).toBeVisible()
     expect(await overflows(page)).toBe(false)
-    await page.getByRole('link', { name: 'Mental Atlas' }).click()
-    await expect(page).toHaveURL(/\/$/)
-
-    // The capture button leads to where a source is added.
-    await page.getByRole('link', { name: /Capture something/ }).click()
+    // Escape puts it away and leaves the atlas as it was.
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
+    await page.getByRole('button', { name: 'Add to your atlas' }).click()
+    await sheet.getByRole('link', { name: /^Sources/ }).click()
     await expect(page).toHaveURL(/\/sources$/)
     await expect(page.getByRole('heading', { name: 'Sources', level: 1 })).toBeVisible()
     expect(await overflows(page)).toBe(false)
 
-    // And the keyboard reaches him too.
+    // Ljós is in the corner of every page, and the conversation opens over it.
+    const ljos = page.getByRole('button', { name: 'Talk with Ljós' })
+    const box = await ljos.boundingBox()
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(width - 40)
+    await ljos.click()
+    const pane = page.getByRole('dialog', { name: 'Conversation with Ljós' })
+    await expect(pane.getByLabel('Write to Ljós')).toBeVisible()
+    await expect(page).toHaveURL(/\/sources$/)
+    // The words have a ground of their own: the window is not see-through.
+    await expect(pane).toHaveCSS('background-color', /^rgb\(/)
+    expect(await overflows(page)).toBe(false)
+    await pane.getByRole('button', { name: 'Put the conversation away' }).click()
+    await expect(pane).toHaveCount(0)
+
+    // The keyboard reaches him too, and the name in the top bar leads home.
     await page.keyboard.press('Alt+KeyL')
-    await expect(page).toHaveURL(/\/talk$/)
+    await expect(pane).toBeVisible()
+    await page.keyboard.press('Alt+KeyL')
+    await expect(pane).toHaveCount(0)
+    await page.getByRole('link', { name: 'Mental Atlas' }).click()
+    await expect(page).toHaveURL(/\/atlas$/)
   })
 }

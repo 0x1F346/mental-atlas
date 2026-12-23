@@ -1,5 +1,7 @@
-import { use, useEffect } from 'react'
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { use, useCallback, useEffect, useState } from 'react'
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+
+import { api, type Home } from './api/client'
 
 import DeletedPage from './atlas/DeletedPage'
 import NotedPage from './atlas/NotedPage'
@@ -9,11 +11,11 @@ import { AuthProvider, useAuth } from './auth'
 import CheckInPage from './checkin/CheckInPage'
 import { useSky } from './cosmos/context'
 import { SkyProvider } from './cosmos/Sky'
-import HomePage from './home/HomePage'
+import { MEDICATION } from './features'
 import { Icon } from './icons'
 import EntryPage from './journal/EntryPage'
 import JournalPage from './journal/JournalPage'
-import Ljos from './ljos/Ljos'
+import LjosDock from './ljos/LjosDock'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
 import MedicationExportPage from './medication/ExportPage'
@@ -23,6 +25,8 @@ import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
+import AddMenu from './shell/AddMenu'
+import NavMenu, { type MenuLink } from './shell/NavMenu'
 import ExperimentPage from './experiments/ExperimentPage'
 import ExperimentsPage from './experiments/ExperimentsPage'
 import JourneyPage from './journeys/JourneyPage'
@@ -42,56 +46,37 @@ import SourcePage from './sources/SourcePage'
 import TrialsPage from './sources/TrialsPage'
 import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
 import BriefPage from './therapy/BriefPage'
+import { formatWhen, localToday } from './therapy/labels'
 import TherapyPage from './therapy/TherapyPage'
 import TimelinePage from './timeline/TimelinePage'
 
-// The three layers of tools (docs/LJOS.md section 10). A layer appears once it has a tool.
-const LAYERS: { name: string; links: { to: string; label: string }[] }[] = [
-  {
-    name: 'Capture',
-    links: [
-      { to: '/check-in', label: 'Check-in' },
-      { to: '/journal', label: 'Journal' },
-      { to: '/therapy', label: 'Therapy' },
-      { to: '/medication', label: 'Medication' },
-      { to: '/signals', label: 'Body signals' },
-      { to: '/sources', label: 'Sources' },
-      { to: '/review', label: 'Review' },
-    ],
-  },
-  {
-    name: 'Understand',
-    links: [
-      { to: '/atlas', label: 'Atlas' },
-      { to: '/atlas/timeline', label: 'Timeline' },
-      { to: '/atlas/network', label: 'Network' },
-      { to: '/reviews', label: 'Looking back' },
-    ],
-  },
-  {
-    name: 'Act',
-    links: [
-      { to: '/practices', label: 'Practices' },
-      { to: '/journeys', label: 'Journeys' },
-      { to: '/experiments', label: 'Experiments' },
-      { to: '/library', label: 'Library' },
-    ],
-  },
+// What is in the top bar beside the atlas itself (D-130). Everything that adds to the
+// atlas is behind one button. The other places are in two short menus until each is redone.
+const UNDERSTAND: MenuLink[] = [
+  { to: '/atlas/timeline', label: 'Timeline', says: 'Mood, body signals and events, side by side' },
+  { to: '/reviews', label: 'Looking back', says: 'A week or a month: what came up, what changed' },
+  { to: '/atlas/patterns', label: 'Patterns', says: 'What repeats, pulls apart, or goes unseen' },
+  { to: '/atlas/network', label: 'Network', says: 'The same runes, drawn by their connections' },
+]
+const ACT: MenuLink[] = [
+  { to: '/practices', label: 'Practices', says: 'Breathing, grounding, and ones of your own' },
+  { to: '/journeys', label: 'Journeys', says: 'Prepare, sit, and take in the days after' },
+  { to: '/experiments', label: 'Experiments', says: 'Try something for a while and watch a measure' },
+  { to: '/library', label: 'Library', says: 'Books, talks and passages you kept' },
 ]
 
-/** Alt+L opens the conversation with Ljós from anywhere, the keyboard way to the corner link. */
-function useLjosShortcut() {
-  const navigate = useNavigate()
+/** Alt+L opens the conversation with Ljós from anywhere, the keyboard way to him in the corner. */
+function useLjosShortcut(toggle: () => void) {
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.altKey && !event.ctrlKey && !event.metaKey && event.code === 'KeyL') {
         event.preventDefault()
-        navigate('/talk')
+        toggle()
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [navigate])
+  }, [toggle])
 }
 
 const IN_SESSION = /^\/journeys\/[^/]+\/session\/?$/
@@ -100,15 +85,51 @@ function Shell() {
   const { me, loading, signOut } = useAuth()
   const { pathname } = useLocation()
   const sky = useSky()
-  useLjosShortcut()
   // In session there is one still screen: no navigation, no Ljós, no sky, nothing else to tap.
   const inSession = me !== null && IN_SESSION.test(pathname)
+  // The sheet that adds to the atlas, and the window Ljós talks in.
+  const [adding, setAdding] = useState(false)
+  const [talking, setTalking] = useState(false)
+  // He is on every page but his own, where the conversation already is, and never in session.
+  const docked = me !== null && !inSession && !pathname.startsWith('/talk')
+  const toggleTalk = useCallback(() => {
+    if (docked) setTalking((open) => !open)
+  }, [docked])
+  useLjosShortcut(toggleTalk)
+  // How many sources wait for the owner's eye before they reach the atlas, and what today
+  // holds: how Ljós is, and the few things that are for today. Both are looked at again on
+  // every page, so that what was just done is no longer offered.
+  const [waiting, setWaiting] = useState(0)
+  const [home, setHome] = useState<Home | null>(null)
+  const signedIn = me !== null
+  useEffect(() => {
+    if (!signedIn || inSession) return
+    let cancelled = false
+    api
+      .GET('/api/v1/review')
+      .then((result) => !cancelled && setWaiting(result.data?.length ?? 0))
+      .catch(() => undefined)
+    // When this device's day began, so "today's check-in" means the owner's today.
+    const dayStart = new Date()
+    dayStart.setHours(0, 0, 0, 0)
+    api
+      .GET('/api/v1/home', { params: { query: { day_start: dayStart.toISOString(), today: localToday() } } })
+      .then((result) => !cancelled && result.data && setHome(result.data))
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [signedIn, inSession, pathname])
+  // At most three, as home had (plan v2 section 9.1). Medication is away for now.
+  const today: MenuLink[] = (home?.cards ?? [])
+    .filter((card) => MEDICATION || !card.href.startsWith('/medication'))
+    .slice(0, 3)
+    .map((card) => ({ to: card.href, label: card.title, says: card.detail ?? (card.at ? formatWhen(card.at) : null) }))
   useEffect(() => (inSession ? sky?.sleep() : undefined), [inSession, sky])
   // The music plays unless the owner turned it off (D-125). It ends with a sign-out and
   // when a session begins, and after the session it is there again.
   const drone = use(DroneContext)
   const over = inSession || (!loading && !me)
-  const signedIn = me !== null
   useEffect(() => {
     if (!drone) return
     if (over) {
@@ -130,7 +151,7 @@ function Shell() {
   return (
     <>
       <header className="topbar">
-        <Link to="/" className="brand">
+        <Link to="/atlas" className="brand" aria-label="Mental Atlas: your atlas">
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <circle cx="14" cy="14" r="12" fill="none" stroke="var(--accent)" strokeWidth="1" strokeDasharray="2 4" />
             <circle cx="14" cy="14" r="7" fill="none" stroke="var(--accent)" strokeWidth="1.2" />
@@ -138,28 +159,41 @@ function Shell() {
           </svg>
           <span className="brand-name">Mental Atlas</span>
         </Link>
+        <button
+          type="button"
+          className="add-button"
+          aria-label="Add to your atlas"
+          aria-haspopup="dialog"
+          aria-expanded={adding}
+          title="Check in, write, or add a session"
+          onClick={() => setAdding(true)}
+        >
+          <Icon name="plus" size={16} />
+          <span>
+            Add<span className="add-long"> to your atlas</span>
+          </span>
+        </button>
         <nav aria-label="Main">
-          {LAYERS.filter((layer) => layer.links.length > 0).map((layer) => (
-            <div key={layer.name} className="nav-layer" role="group" aria-label={layer.name} title={layer.name}>
-              {layer.links.map((link) => (
-                <NavLink key={link.to} to={link.to} end={link.to === '/atlas'}>
-                  {link.label}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-          <NavLink to="/settings">Settings</NavLink>
+          {today.length > 0 && <NavMenu label="For today" links={today} count={today.length} />}
+          <NavLink to="/review" className="nav-review" title="What was found in what you added, for you to check before it reaches your atlas">
+            Review
+            {waiting > 0 && (
+              <span className="nav-count" aria-label={`${waiting} waiting`}>
+                {waiting}
+              </span>
+            )}
+          </NavLink>
+          <NavMenu label="Understand" links={UNDERSTAND} />
+          <NavMenu label="Act" links={ACT} />
         </nav>
         <div className="topbar-end">
-          {pathname !== '/' && !pathname.startsWith('/talk') && (
-            <Link to="/talk" className="ljos-corner" aria-label="Talk with Ljós" title="Talk with Ljós (Alt+L)" aria-keyshortcuts="Alt+L">
-              <Ljos size={36} decorative />
-            </Link>
-          )}
           <Link to="/plan" className="plan-link">
             Bad-day plan
           </Link>
-          <span className="private">
+          <NavLink to="/settings" className="icon-link" aria-label="Settings" title="Settings">
+            <Icon name="settings" size={18} />
+          </NavLink>
+          <span className="private" title="Private to you">
             <Icon name="lock" size={15} />
             <span className="private-text">Private to you</span>
           </span>
@@ -171,8 +205,16 @@ function Shell() {
       <Outlet />
       {/* On the atlas it is over the zoom buttons. Elsewhere it is there while it plays, to turn it off. */}
       {pathname !== '/atlas' && <MusicButton whilePlaying className="glass music-corner no-print" />}
+      {docked && <LjosDock home={home} open={talking} onOpen={setTalking} />}
+      {adding && <AddMenu onClose={() => setAdding(false)} />}
     </>
   )
+}
+
+/** The atlas is home. Whatever was asked of it by address is still asked. */
+function ToAtlas() {
+  const { search } = useLocation()
+  return <Navigate to={{ pathname: '/atlas', search }} replace />
 }
 
 export default function App() {
@@ -183,15 +225,15 @@ export default function App() {
           <BrowserRouter>
             <Routes>
               <Route element={<Shell />}>
-                <Route path="/" element={<HomePage />} />
+                <Route path="/" element={<ToAtlas />} />
                 <Route path="/talk/:conversationId?" element={<TalkPage />} />
                 <Route path="/check-in" element={<CheckInPage />} />
                 <Route path="/journal" element={<JournalPage />} />
                 <Route path="/journal/:entryId" element={<EntryPage />} />
                 <Route path="/plan" element={<PlanPage />} />
                 <Route path="/therapy" element={<TherapyPage />} />
-                <Route path="/medication" element={<MedicationPage />} />
-                <Route path="/medication/history" element={<MedicationExportPage />} />
+                {MEDICATION && <Route path="/medication" element={<MedicationPage />} />}
+                {MEDICATION && <Route path="/medication/history" element={<MedicationExportPage />} />}
                 <Route path="/signals" element={<SignalsPage />} />
                 <Route path="/practices" element={<PracticesPage />} />
                 <Route path="/journeys" element={<JourneysPage />} />

@@ -11,7 +11,7 @@ test.beforeAll(async ({ request }) => {
 // these tests check where the words come from, not what they say.
 test('the bad-day plan is written by hand and reachable from anywhere', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('main').getByRole('link', { name: 'Bad-day plan' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Bad-day plan' }).click()
   await expect(page.getByRole('heading', { name: 'Bad-day plan' })).toBeVisible()
 
   const edit = page.getByRole('button', { name: 'Edit' })

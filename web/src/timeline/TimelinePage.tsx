@@ -6,6 +6,7 @@ import EventStrip, { type StripLane } from '../charts/EventStrip'
 import TimeChart, { type Series } from '../charts/TimeChart'
 import SignalChart from '../signals/SignalChart'
 import CalendarFeeds from './CalendarFeeds'
+import { MEDICATION } from '../features'
 import { kindLabel, laneOf, LANES, linkOf, monthOf, regimenMarkers, whenLine, type Lane } from './labels'
 
 const DAY = 86_400_000
@@ -101,12 +102,17 @@ export default function TimelinePage() {
   }, [loaded])
 
   // Changes to what the owner takes, drawn on every chart above the line.
-  const markers = useMemo(() => regimenMarkers(loaded?.entries ?? []), [loaded])
+  // Medication is away for now (D-130): what was logged is kept and not shown.
+  const entries = useMemo(
+    () => (loaded?.entries ?? []).filter((entry) => MEDICATION || laneOf(entry) !== 'medication'),
+    [loaded],
+  )
+  const markers = useMemo(() => regimenMarkers(entries), [entries])
   const span = useMemo(() => (loaded ? { from: loaded.from, to: loaded.to } : null), [loaded])
   const withValues = (loaded?.series ?? []).filter((row) => row.points > 0)
   const firstOn = withValues.find((row) => row.visible)
   const overlaid = chosen ?? new Set(firstOn ? [firstOn.key] : [])
-  const shown = (loaded?.entries ?? []).filter((entry) => !hidden.has(laneOf(entry)))
+  const shown = entries.filter((entry) => !hidden.has(laneOf(entry)))
   const now = loaded?.to.getTime() ?? 0
   const past = shown.filter((entry) => new Date(entry.at).getTime() <= now).reverse()
   const ahead = shown.filter((entry) => new Date(entry.at).getTime() > now)
@@ -115,7 +121,7 @@ export default function TimelinePage() {
     key: one.lane,
     name: one.label,
     color: LANE_COLORS[one.lane],
-    marks: (loaded?.entries ?? [])
+    marks: entries
       .filter((entry) => laneOf(entry) === one.lane)
       .map((entry) => ({ at: new Date(entry.at), title: `${kindLabel(entry)}: ${entry.title}`, hollow: entry.is_hypothesis })),
   }))

@@ -1,4 +1,4 @@
-import type { ComponentType, ReactNode } from 'react'
+import type { ComponentType, ReactNode, Ref } from 'react'
 
 import type { Schemas } from '../api/client'
 import type { LifeArea } from '../api/generated/vocabulary'
@@ -40,6 +40,22 @@ export type Place =
   | { level: 'area'; area: LifeArea }
   | { level: 'constellation'; area: LifeArea; id: string }
 
+/** A view of the sky that can be gone back to exactly: where it was looked at from, and what that place is. */
+export interface Spot {
+  x: number
+  y: number
+  s: number
+  place: Place
+}
+
+/** What the page may ask of the map that is drawn. */
+export interface MapHandle {
+  /** The view as it is now. Null before anything is drawn. */
+  where: () => Spot | null
+  /** One step back out. False when the whole sky is already in view. */
+  up: () => boolean
+}
+
 /** The part of the window the map may use, in pixels from each side. */
 export interface Clear {
   left: number
@@ -80,6 +96,12 @@ export interface MapRendererProps {
   light?: Partial<Record<LifeArea, number>>
   /** Somewhere to go. A new object moves the view, even to where it has been before. */
   destination?: Place | null
+  /** A view to go back to. A new object moves the view, even to where it has been before. */
+  returnTo?: Spot | null
+  /** Called before the map itself goes somewhere because something on it was pressed. */
+  onLeave?: () => void
+  /** How the page asks where the view is. */
+  handle?: Ref<MapHandle>
   /** Called when the view has come to another place, however it got there. */
   onArrive?: (place: Place) => void
   /** Called with a landmark that is not in this chapter, to go to where it is. */

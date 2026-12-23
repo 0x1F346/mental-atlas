@@ -12,7 +12,7 @@ test.beforeAll(async ({ request }) => {
 
 test('a conversation with Ljós runs, is stored and can be ended', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Talk with Ljós' }).click()
+  await page.goto('/talk')
 
   // An earlier run may have left a conversation open; end it so this one starts clean.
   const input = page.getByLabel('Write to Ljós')
