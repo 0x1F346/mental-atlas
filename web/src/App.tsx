@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { use, useEffect } from 'react'
 import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 
 import DeletedPage from './atlas/DeletedPage'
@@ -34,6 +34,8 @@ import PeriodReviewPage from './reviews/PeriodReviewPage'
 import ReviewsPage from './reviews/ReviewsPage'
 import PracticesPage from './practices/PracticesPage'
 import SignalsPage from './signals/SignalsPage'
+import { DroneContext } from './sound/context'
+import { MusicButton, MusicProvider } from './sound/Music'
 import LoginPage from './sources/LoginPage'
 import SourcePage from './sources/SourcePage'
 import TrialsPage from './sources/TrialsPage'
@@ -101,6 +103,12 @@ function Shell() {
   // In session there is one still screen: no navigation, no Ljós, no sky, nothing else to tap.
   const inSession = me !== null && IN_SESSION.test(pathname)
   useEffect(() => (inSession ? sky?.sleep() : undefined), [inSession, sky])
+  // The music ends with a sign-out, and when a session begins. It does not come back by itself.
+  const drone = use(DroneContext)
+  const over = inSession || (!loading && !me)
+  useEffect(() => {
+    if (over) drone?.stop()
+  }, [over, drone])
   if (loading) return <main aria-busy="true" />
   if (!me) return <LoginPage />
   if (inSession) return <Outlet />
@@ -119,7 +127,7 @@ function Shell() {
           {LAYERS.filter((layer) => layer.links.length > 0).map((layer) => (
             <div key={layer.name} className="nav-layer" role="group" aria-label={layer.name} title={layer.name}>
               {layer.links.map((link) => (
-                <NavLink key={link.to} to={link.to}>
+                <NavLink key={link.to} to={link.to} end={link.to === '/atlas'}>
                   {link.label}
                 </NavLink>
               ))}
@@ -146,6 +154,8 @@ function Shell() {
         </div>
       </header>
       <Outlet />
+      {/* On the atlas it is over the zoom buttons. Elsewhere it is only there to turn it off. */}
+      {pathname !== '/atlas' && <MusicButton whilePlaying className="glass music-corner no-print" />}
     </>
   )
 }
@@ -153,51 +163,53 @@ function Shell() {
 export default function App() {
   return (
     <SkyProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            <Route element={<Shell />}>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/talk/:conversationId?" element={<TalkPage />} />
-              <Route path="/check-in" element={<CheckInPage />} />
-              <Route path="/journal" element={<JournalPage />} />
-              <Route path="/journal/:entryId" element={<EntryPage />} />
-              <Route path="/plan" element={<PlanPage />} />
-              <Route path="/therapy" element={<TherapyPage />} />
-              <Route path="/medication" element={<MedicationPage />} />
-              <Route path="/medication/history" element={<MedicationExportPage />} />
-              <Route path="/signals" element={<SignalsPage />} />
-              <Route path="/practices" element={<PracticesPage />} />
-              <Route path="/journeys" element={<JourneysPage />} />
-              <Route path="/journeys/:journeyId" element={<JourneyPage />} />
-              <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
-              <Route path="/experiments" element={<ExperimentsPage />} />
-              <Route path="/library" element={<LibraryPage />} />
-              <Route path="/atlas/network" element={<NetworkPage />} />
-              <Route path="/reviews" element={<ReviewsPage />} />
-              <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />
-              <Route path="/experiments/:experimentId" element={<ExperimentPage />} />
-              <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
-              <Route path="/atlas" element={<MapPage />} />
-              <Route path="/sources" element={<SourcesPage />}>
-                <Route index element={<NoSourceOpen />} />
-                <Route path=":sourceId" element={<SourcePage />} />
-                <Route path=":sourceId/trials" element={<TrialsPage />} />
+      <MusicProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<Shell />}>
+                <Route path="/" element={<HomePage />} />
+                <Route path="/talk/:conversationId?" element={<TalkPage />} />
+                <Route path="/check-in" element={<CheckInPage />} />
+                <Route path="/journal" element={<JournalPage />} />
+                <Route path="/journal/:entryId" element={<EntryPage />} />
+                <Route path="/plan" element={<PlanPage />} />
+                <Route path="/therapy" element={<TherapyPage />} />
+                <Route path="/medication" element={<MedicationPage />} />
+                <Route path="/medication/history" element={<MedicationExportPage />} />
+                <Route path="/signals" element={<SignalsPage />} />
+                <Route path="/practices" element={<PracticesPage />} />
+                <Route path="/journeys" element={<JourneysPage />} />
+                <Route path="/journeys/:journeyId" element={<JourneyPage />} />
+                <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
+                <Route path="/experiments" element={<ExperimentsPage />} />
+                <Route path="/library" element={<LibraryPage />} />
+                <Route path="/atlas/network" element={<NetworkPage />} />
+                <Route path="/reviews" element={<ReviewsPage />} />
+                <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />
+                <Route path="/experiments/:experimentId" element={<ExperimentPage />} />
+                <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
+                <Route path="/atlas" element={<MapPage />} />
+                <Route path="/sources" element={<SourcesPage />}>
+                  <Route index element={<NoSourceOpen />} />
+                  <Route path=":sourceId" element={<SourcePage />} />
+                  <Route path=":sourceId/trials" element={<TrialsPage />} />
+                </Route>
+                <Route path="/review" element={<ReviewQueuePage />} />
+                <Route path="/review/quality" element={<QualityPage />} />
+                <Route path="/review/:sourceId" element={<ReviewPage />} />
+                <Route path="/atlas/deleted" element={<DeletedPage />} />
+                <Route path="/atlas/noted" element={<NotedPage />} />
+                <Route path="/atlas/patterns" element={<PatternsPage />} />
+                <Route path="/atlas/timeline" element={<TimelinePage />} />
+                <Route path="/atlas/unsorted" element={<UnsortedPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
-              <Route path="/review" element={<ReviewQueuePage />} />
-              <Route path="/review/quality" element={<QualityPage />} />
-              <Route path="/review/:sourceId" element={<ReviewPage />} />
-              <Route path="/atlas/deleted" element={<DeletedPage />} />
-              <Route path="/atlas/noted" element={<NotedPage />} />
-              <Route path="/atlas/patterns" element={<PatternsPage />} />
-              <Route path="/atlas/timeline" element={<TimelinePage />} />
-              <Route path="/atlas/unsorted" element={<UnsortedPage />} />
-              <Route path="/settings" element={<SettingsPage />} />
-              <Route path="*" element={<Navigate to="/" replace />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </MusicProvider>
     </SkyProvider>
   )
 }

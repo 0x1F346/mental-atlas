@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, unwrap } from '../api/client'
 import { formatTime } from '../sources/labels'
 import { uploadSource } from '../sources/upload'
+import { useQuiet } from '../sound/context'
 
 type Stage = 'idle' | 'asking' | 'recording' | 'recorded' | 'sending'
 
@@ -22,6 +23,7 @@ function canRecord(): boolean {
  */
 export default function Recorder({ onKept }: { onKept: (entryId: string) => void }) {
   const [stage, setStage] = useState<Stage>('idle')
+  useQuiet(stage === 'asking' || stage === 'recording')
   const [seconds, setSeconds] = useState(0)
   const [take, setTake] = useState<{ blob: Blob; url: string } | null>(null)
   const [error, setError] = useState<string | null>(null)

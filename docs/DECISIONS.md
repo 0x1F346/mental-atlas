@@ -1985,3 +1985,15 @@ more were not reached.
 - Alternatives considered: One chapter per rune (rejected: a mother has three). A copy of a rune per chapter (rejected: three Mums to keep in step, and evidence split between them). Asking a model to place what has no time (not built: it would be a guess shown as a fact; it could be offered as a hypothesis later). Hiding what has no time (rejected: it would look deleted).
 - Known limits: A year of birth without a day can be one year out at the edges. A phrase about somebody else ("when Dad was seven") can place a rune wrongly until the owner corrects it. A relationship's own chapters cannot be set by hand. Themes and patterns are not worked out per chapter: one shows where its runes do.
 - Approved by owner: the idea, yes. The way it works here, not yet: it is for the owner to test.
+
+## D-122 (2026-12-23) Quiet music
+
+- Context: The owner asked for background music if there was time: a light, drone-like, healing sound that a small button above (+) and (-) turns on and off. The video they gave as an example could not be opened from where this was built, so it was made from their words and not from the sound.
+- Decision:
+  - The music is made in the browser from oscillators and noise (`web/src/sound/`): one low held note, long chords that melt into each other, and now and then a far bell. It never repeats. No recording, no download, no service.
+  - It is off until it is pressed, on every visit, and comes in and goes out slowly. It carries on from page to page. Away from the atlas its button shows only while it plays, to turn it off.
+  - It makes way when a microphone is on or a recording is played. It stops at sign-out and when a journey's session begins, and does not come back by itself.
+- Reason: The simplest thing that can be judged by ear, at no cost and with nothing sent anywhere.
+- Alternatives considered: A recording (needs a licence and a large file, and is heard to loop). Remembering that it was on (rejected: a browser blocks sound before a press, and sound nobody asked for is a surprise).
+- Known limits: It was measured (loudness, balance, no clicks) and never heard: nobody has listened to it yet. That is for the owner.
+- Approved by owner: the idea, yes. The sound, not yet.

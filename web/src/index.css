@@ -1853,6 +1853,33 @@ label.filter-source {
   color: var(--accent);
 }
 
+button.music-button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.map-corner button.music-button {
+  border: 1px solid var(--line-2);
+}
+
+button.icon-button.music-corner {
+  position: fixed;
+  z-index: 6;
+  right: 1rem;
+  bottom: 1rem;
+  width: 42px;
+  height: 42px;
+  margin: 0;
+  border: 1px solid var(--line-2);
+}
+
+@media (max-width: 760px) {
+  /* Clear of the row that a page may keep at the foot of the screen. */
+  button.icon-button.music-corner {
+    bottom: 5.8rem;
+    right: 0.7rem;
+  }
+}
+
 button.icon-button {
   width: 44px;
   height: 44px;

@@ -30,6 +30,7 @@ import type {
   RelationshipLine,
 } from './types'
 import { useClear } from './useClear'
+import { MusicButton } from '../sound/Music'
 import { PHONE } from './view'
 
 // The one place the renderer is chosen.
@@ -516,6 +517,7 @@ export default function MapPage() {
         destination={destination}
         onArrive={setPlace}
         clear={clear}
+        controls={<MusicButton className="glass" />}
         onSelectNode={selectNode}
         onSelectEdge={(id) => {
           if (comparing && connections) {
