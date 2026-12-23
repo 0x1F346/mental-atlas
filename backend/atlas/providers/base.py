@@ -333,6 +333,42 @@ class NoCalendarFetcher:
         raise CalendarFetchFailed("calendar_fetcher_not_configured")
 
 
+# --- Looking a title up ------------------------------------------------------
+
+
+class TitleSearchFailed(Exception):
+    """The search could not be asked. `code` is a fixed word, never anything found."""
+
+    def __init__(self, code: str) -> None:
+        super().__init__(code)
+        self.code = code
+
+
+@dataclass(frozen=True)
+class TitleQuery:
+    """All a title search is ever given: what kind of work, its title, who made it.
+    Never a reason, never anything from the atlas (plan v2 section 13)."""
+
+    kind: str
+    title: str
+    creator: str
+
+
+class TitleSearch(Protocol):
+    """Says whether a published work with this title by this creator can be found
+    (plan v2 section 9.10). The only way a recommendation's title is checked."""
+
+    def exists(self, query: TitleQuery) -> bool: ...
+
+
+class NoTitleSearch:
+    """Stands in where no search was given. A title that cannot be checked is never
+    shown, so with this in place no recommendation is."""
+
+    def exists(self, query: TitleQuery) -> bool:
+        raise TitleSearchFailed("title_search_not_configured")
+
+
 # --- Bundle -----------------------------------------------------------------
 
 
@@ -347,3 +383,4 @@ class Providers:
     image_reader: ImageReader = field(default_factory=NoImageReader)
     batches: ExtractionBatches = field(default_factory=NoExtractionBatches)
     calendar: CalendarFetcher = field(default_factory=NoCalendarFetcher)
+    titles: TitleSearch = field(default_factory=NoTitleSearch)

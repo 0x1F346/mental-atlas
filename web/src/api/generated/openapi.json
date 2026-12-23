@@ -3046,6 +3046,89 @@
         "title": "GreetingOut",
         "type": "object"
       },
+      "HighlightCreate": {
+        "properties": {
+          "location": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Location",
+            "type": "string"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Note",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 5000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "HighlightCreate",
+        "type": "object"
+      },
+      "HighlightNote": {
+        "properties": {
+          "note": {
+            "maxLength": 20000,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "HighlightNote",
+        "type": "object"
+      },
+      "HighlightOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "title": "Location",
+            "type": "string"
+          },
+          "note_source_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note Source Id"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "location",
+          "note_source_id",
+          "created_at"
+        ],
+        "title": "HighlightOut",
+        "type": "object"
+      },
       "HomeCard": {
         "properties": {
           "at": {
@@ -4623,6 +4706,263 @@
           "source_ids"
         ],
         "title": "Landmark",
+        "type": "object"
+      },
+      "LibraryItemCreate": {
+        "properties": {
+          "creator": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Creator",
+            "type": "string"
+          },
+          "kind": {
+            "default": "book",
+            "enum": [
+              "book",
+              "article",
+              "podcast",
+              "video",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "default": "want",
+            "enum": [
+              "want",
+              "reading",
+              "finished",
+              "set_aside"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 200,
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "LibraryItemCreate",
+        "type": "object"
+      },
+      "LibraryItemEdit": {
+        "properties": {
+          "creator": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Creator"
+          },
+          "finished_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished On"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "book",
+                  "article",
+                  "podcast",
+                  "video",
+                  "other"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "enum": [
+                  "want",
+                  "reading",
+                  "finished",
+                  "set_aside"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "why": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Why"
+          }
+        },
+        "title": "LibraryItemEdit",
+        "type": "object"
+      },
+      "LibraryItemOut": {
+        "properties": {
+          "creator": {
+            "title": "Creator",
+            "type": "string"
+          },
+          "finished_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished On"
+          },
+          "highlight_count": {
+            "default": 0,
+            "title": "Highlight Count",
+            "type": "integer"
+          },
+          "highlights": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/HighlightOut"
+            },
+            "title": "Highlights",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "book",
+              "article",
+              "podcast",
+              "video",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "started_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started On"
+          },
+          "state": {
+            "enum": [
+              "want",
+              "reading",
+              "finished",
+              "set_aside"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "creator",
+          "state",
+          "started_on",
+          "finished_on",
+          "why"
+        ],
+        "title": "LibraryItemOut",
+        "type": "object"
+      },
+      "LibraryList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "LibraryList",
         "type": "object"
       },
       "LifeArea": {
@@ -6448,6 +6788,148 @@
         ],
         "title": "Reason",
         "type": "string"
+      },
+      "RecommendationAnswer": {
+        "properties": {
+          "action": {
+            "enum": [
+              "save",
+              "dismiss"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "RecommendationAnswer",
+        "type": "object"
+      },
+      "RecommendationAnswered": {
+        "properties": {
+          "library_item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Library Item Id"
+          },
+          "state": {
+            "enum": [
+              "saved",
+              "dismissed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "library_item_id"
+        ],
+        "title": "RecommendationAnswered",
+        "type": "object"
+      },
+      "RecommendationList": {
+        "properties": {
+          "last_outcome": {
+            "anyOf": [
+              {
+                "enum": [
+                  "suggested",
+                  "unchecked",
+                  "refused",
+                  "nothing"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Outcome"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/RecommendationOut"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "suggesting": {
+            "title": "Suggesting",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "recommendations",
+          "suggesting",
+          "last_outcome"
+        ],
+        "title": "RecommendationList",
+        "type": "object"
+      },
+      "RecommendationOut": {
+        "description": "A title a job proposed from the atlas. It was found by the title search before\nit was stored. Derived: a model wrote the reason, and nothing here is evidence.",
+        "properties": {
+          "cited": {
+            "items": {
+              "$ref": "#/components/schemas/NodeSummary"
+            },
+            "title": "Cited",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "creator": {
+            "title": "Creator",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "book",
+              "article",
+              "podcast",
+              "video",
+              "other"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "creator",
+          "reason",
+          "cited",
+          "created_at"
+        ],
+        "title": "RecommendationOut",
+        "type": "object"
       },
       "RegimenCreate": {
         "properties": {
@@ -9556,6 +10038,19 @@
           "notes"
         ],
         "title": "SubstanceOut",
+        "type": "object"
+      },
+      "SuggestStarted": {
+        "properties": {
+          "queued": {
+            "title": "Queued",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "queued"
+        ],
+        "title": "SuggestStarted",
         "type": "object"
       },
       "SummaryState": {
@@ -13605,6 +14100,365 @@
         ]
       }
     },
+    "/api/v1/library": {
+      "get": {
+        "operationId": "list_library_api_v1_library_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Library",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "operationId": "create_library_item_api_v1_library_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryItemCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Create Library Item",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/v1/library/{item_id}": {
+      "delete": {
+        "operationId": "delete_library_item_api_v1_library__item_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Library Item",
+        "tags": [
+          "library"
+        ]
+      },
+      "get": {
+        "operationId": "get_library_item_api_v1_library__item_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Library Item",
+        "tags": [
+          "library"
+        ]
+      },
+      "patch": {
+        "operationId": "edit_library_item_api_v1_library__item_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryItemEdit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryItemOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Edit Library Item",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/v1/library/{item_id}/highlights": {
+      "post": {
+        "operationId": "add_highlight_api_v1_library__item_id__highlights_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HighlightCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Add Highlight",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/v1/library/{item_id}/highlights/{highlight_id}": {
+      "delete": {
+        "operationId": "delete_highlight_api_v1_library__item_id__highlights__highlight_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "highlight_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Highlight Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Delete Highlight",
+        "tags": [
+          "library"
+        ]
+      },
+      "patch": {
+        "description": "Add the owner's note to a highlight that has none.",
+        "operationId": "note_highlight_api_v1_library__item_id__highlights__highlight_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "item_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Item Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "highlight_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Highlight Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HighlightNote"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HighlightOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Note Highlight",
+        "tags": [
+          "library"
+        ]
+      }
+    },
     "/api/v1/map": {
       "get": {
         "description": "Regions as polygons and landmarks as points. Unsorted items are kept off the map.",
@@ -14530,6 +15384,121 @@
         "summary": "Edit Practice",
         "tags": [
           "practices"
+        ]
+      }
+    },
+    "/api/v1/recommendations": {
+      "get": {
+        "operationId": "list_recommendations_api_v1_recommendations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Recommendations",
+        "tags": [
+          "library"
+        ]
+      },
+      "post": {
+        "description": "Ask for suggestions from the atlas as it is now. The worker makes them.",
+        "operationId": "suggest_api_v1_recommendations_post",
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SuggestStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Suggest",
+        "tags": [
+          "library"
+        ]
+      }
+    },
+    "/api/v1/recommendations/{recommendation_id}": {
+      "post": {
+        "description": "Save a suggestion to the library, or dismiss it.",
+        "operationId": "answer_recommendation_api_v1_recommendations__recommendation_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "recommendation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Recommendation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecommendationAnswer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecommendationAnswered"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Answer Recommendation",
+        "tags": [
+          "library"
         ]
       }
     },

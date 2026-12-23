@@ -45,6 +45,7 @@ test('shows the app when signed in', async () => {
   // The third layer has its first tool since M24. On home the way to Ljós is the button under him, not a corner copy.
   expect(within(main).getByRole('group', { name: 'Act' })).toContainElement(screen.getByRole('link', { name: 'Practices' }))
   expect(within(main).getByRole('group', { name: 'Act' })).toContainElement(screen.getByRole('link', { name: 'Experiments' }))
+  expect(within(main).getByRole('group', { name: 'Act' })).toContainElement(screen.getByRole('link', { name: 'Library' }))
   expect(screen.getAllByRole('link', { name: 'Talk with Ljós' })).toHaveLength(1)
   expect(document.querySelector('.ljos-corner')).toBeNull()
 })

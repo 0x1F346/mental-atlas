@@ -4770,3 +4770,11 @@ button.bring-button.flagged {
   gap: 0.5rem;
   align-items: center;
 }
+
+/* The library (M27): a passage in the author's words. */
+.library-passage {
+  margin: 0 0 0.5rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--text-3);
+  white-space: pre-wrap;
+}
