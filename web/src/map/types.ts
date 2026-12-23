@@ -1,10 +1,13 @@
-import type { ComponentType } from 'react'
+import type { ComponentType, ReactNode } from 'react'
 
 import type { Schemas } from '../api/client'
+import type { LifeArea } from '../api/generated/vocabulary'
 
 export type MapDocument = Schemas['MapDocument']
 export type Landmark = Schemas['Landmark']
 export type Region = Schemas['Region']
+export type Link = Schemas['Link']
+export type Chapter = Schemas['Chapter']
 export type Territory = Schemas['Territory']
 export type Route = Schemas['Route']
 export type Marker = Schemas['Marker']
@@ -25,6 +28,24 @@ export interface RelationshipLine {
   isHypothesis: boolean
   /** Where the line starts, when that is not the selected landmark. */
   fromId?: string
+  /** 'in' when the relationship runs towards the selected landmark. */
+  direction?: 'in' | 'out'
+  /** The other end lives in another chapter, named here, and is not drawn in this one. */
+  awayIn?: string
+}
+
+/** A place in the sky, from the whole of it down to one constellation. */
+export type Place =
+  | { level: 'universe' }
+  | { level: 'area'; area: LifeArea }
+  | { level: 'constellation'; area: LifeArea; id: string }
+
+/** The part of the window the map may use, in pixels from each side. */
+export interface Clear {
+  left: number
+  top: number
+  right: number
+  bottom: number
 }
 
 export interface MapRendererProps {
@@ -51,10 +72,28 @@ export interface MapRendererProps {
   /** `compare` is true when the landmark was picked as a second one (shift-click). */
   onSelectNode: (id: string | null, compare?: boolean) => void
   onSelectEdge: (edgeId: string) => void
+  /** The connections that draw the constellations. All of the document's when left out. */
+  links?: readonly Link[]
+  /** Landmarks drawn more quietly: nothing says when in a life they belong. */
+  faintIds?: ReadonlySet<string>
+  /** How lit each life area is, when that is not what the document says. */
+  light?: Partial<Record<LifeArea, number>>
+  /** Somewhere to go. A new object moves the view, even to where it has been before. */
+  destination?: Place | null
+  /** Called when the view has come to another place, however it got there. */
+  onArrive?: (place: Place) => void
+  /** Called with a landmark that is not in this chapter, to go to where it is. */
+  onOpenAway?: (id: string) => void
+  /** How far along a life the map is, from 0. The far stars slide as it changes. */
+  era?: number
+  /** The part of the window no panel covers. The whole frame when left out. */
+  clear?: Clear
+  /** Drawn above the zoom buttons. */
+  controls?: ReactNode
 }
 
 /**
  * The map is drawn only through this interface, so the renderer can be replaced with
- * no change to callers. The current implementation is SvgMapRenderer (D-024).
+ * no change to callers. The current implementation is CosmosMapRenderer (D-120).
  */
 export type MapRenderer = ComponentType<MapRendererProps>

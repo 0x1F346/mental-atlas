@@ -5,7 +5,7 @@ import { api, unwrap } from '../api/client'
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
-import { NOTICED_LABELS, TYPE_LABELS, typeColour } from './appearance'
+import { NOTICED_LABELS, TYPE_LABELS } from './appearance'
 import type { Lens } from './lens'
 import BringToTherapy from '../therapy/BringToTherapy'
 import ItemControls from './ItemControls'
@@ -39,6 +39,8 @@ interface Props {
   onCompare?: () => void
   /** The framework switched on over the map, if one is: its name for this kind of concept is shown too. */
   lens?: Lens | null
+  /** The colour of the part of life a concept belongs to. */
+  colourOf?: (id: string) => string | undefined
 }
 
 /** The quotes behind a concept or a relationship, each traceable to its moment in a source. */
@@ -53,6 +55,7 @@ export default function EvidencePanel({
   hiddenTypes,
   onCompare,
   lens,
+  colourOf,
 }: Props) {
   const related = node ? node.relationships.filter((item) => !hiddenTypes?.has(item.type)) : []
   const unseen = node ? node.relationships.length - related.length : 0
@@ -118,7 +121,7 @@ export default function EvidencePanel({
     <aside className="evidence-panel" aria-label="Evidence">
       <header className="panel-head">
         <div className="panel-kicker">
-          <p className="kind">
+          <p className="kind" style={{ color: node ? colourOf?.(node.id) : undefined }}>
             {node && <Icon name={typeIcon(node.type)} size={15} />}
             {node ? TYPE_LABELS[node.type] : 'Relationship'}
             {node && lens?.terms[node.type] ? ` (${lens.name}: ${lens.terms[node.type]})` : ''}
@@ -214,7 +217,7 @@ export default function EvidencePanel({
                       className={`chip${relationship.is_hypothesis ? ' hypothesis' : ''}`}
                       onClick={() => onSelectNode(relationship.other.id)}
                     >
-                      <span style={{ color: typeColour(relationship.other.type) }}>
+                      <span style={{ color: colourOf?.(relationship.other.id) }}>
                         <Icon name={typeIcon(relationship.other.type)} size={14} />
                       </span>
                       {relationship.other.name}

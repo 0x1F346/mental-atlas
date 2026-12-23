@@ -7,6 +7,8 @@ import PatternsPage from './atlas/PatternsPage'
 import UnsortedPage from './atlas/UnsortedPage'
 import { AuthProvider, useAuth } from './auth'
 import CheckInPage from './checkin/CheckInPage'
+import { useSky } from './cosmos/context'
+import { SkyProvider } from './cosmos/Sky'
 import HomePage from './home/HomePage'
 import { Icon } from './icons'
 import EntryPage from './journal/EntryPage'
@@ -94,11 +96,14 @@ const IN_SESSION = /^\/journeys\/[^/]+\/session\/?$/
 function Shell() {
   const { me, loading, signOut } = useAuth()
   const { pathname } = useLocation()
+  const sky = useSky()
   useLjosShortcut()
+  // In session there is one still screen: no navigation, no Ljós, no sky, nothing else to tap.
+  const inSession = me !== null && IN_SESSION.test(pathname)
+  useEffect(() => (inSession ? sky?.sleep() : undefined), [inSession, sky])
   if (loading) return <main aria-busy="true" />
   if (!me) return <LoginPage />
-  // In session there is one still screen: no navigation, no Ljós, nothing else to tap.
-  if (IN_SESSION.test(pathname)) return <Outlet />
+  if (inSession) return <Outlet />
   return (
     <>
       <header className="topbar">
@@ -108,14 +113,11 @@ function Shell() {
             <circle cx="14" cy="14" r="7" fill="none" stroke="var(--accent)" strokeWidth="1.2" />
             <circle cx="14" cy="14" r="2.6" fill="var(--accent)" />
           </svg>
-          Mental Atlas
+          <span className="brand-name">Mental Atlas</span>
         </Link>
         <nav aria-label="Main">
           {LAYERS.filter((layer) => layer.links.length > 0).map((layer) => (
-            <div key={layer.name} className="nav-layer" role="group" aria-label={layer.name}>
-              <span className="nav-layer-name" aria-hidden="true">
-                {layer.name}
-              </span>
+            <div key={layer.name} className="nav-layer" role="group" aria-label={layer.name} title={layer.name}>
               {layer.links.map((link) => (
                 <NavLink key={link.to} to={link.to}>
                   {link.label}
@@ -128,7 +130,7 @@ function Shell() {
         <div className="topbar-end">
           {pathname !== '/' && !pathname.startsWith('/talk') && (
             <Link to="/talk" className="ljos-corner" aria-label="Talk with Ljós" title="Talk with Ljós (Alt+L)" aria-keyshortcuts="Alt+L">
-              <Ljos size={40} decorative />
+              <Ljos size={36} decorative />
             </Link>
           )}
           <Link to="/plan" className="plan-link">
@@ -150,50 +152,52 @@ function Shell() {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route element={<Shell />}>
-            <Route path="/" element={<HomePage />} />
-            <Route path="/talk/:conversationId?" element={<TalkPage />} />
-            <Route path="/check-in" element={<CheckInPage />} />
-            <Route path="/journal" element={<JournalPage />} />
-            <Route path="/journal/:entryId" element={<EntryPage />} />
-            <Route path="/plan" element={<PlanPage />} />
-            <Route path="/therapy" element={<TherapyPage />} />
-            <Route path="/medication" element={<MedicationPage />} />
-            <Route path="/medication/history" element={<MedicationExportPage />} />
-            <Route path="/signals" element={<SignalsPage />} />
-            <Route path="/practices" element={<PracticesPage />} />
-            <Route path="/journeys" element={<JourneysPage />} />
-            <Route path="/journeys/:journeyId" element={<JourneyPage />} />
-            <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
-            <Route path="/experiments" element={<ExperimentsPage />} />
-            <Route path="/library" element={<LibraryPage />} />
-            <Route path="/atlas/network" element={<NetworkPage />} />
-            <Route path="/reviews" element={<ReviewsPage />} />
-            <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />
-            <Route path="/experiments/:experimentId" element={<ExperimentPage />} />
-            <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
-            <Route path="/atlas" element={<MapPage />} />
-            <Route path="/sources" element={<SourcesPage />}>
-              <Route index element={<NoSourceOpen />} />
-              <Route path=":sourceId" element={<SourcePage />} />
-              <Route path=":sourceId/trials" element={<TrialsPage />} />
+    <SkyProvider>
+      <AuthProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Shell />}>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/talk/:conversationId?" element={<TalkPage />} />
+              <Route path="/check-in" element={<CheckInPage />} />
+              <Route path="/journal" element={<JournalPage />} />
+              <Route path="/journal/:entryId" element={<EntryPage />} />
+              <Route path="/plan" element={<PlanPage />} />
+              <Route path="/therapy" element={<TherapyPage />} />
+              <Route path="/medication" element={<MedicationPage />} />
+              <Route path="/medication/history" element={<MedicationExportPage />} />
+              <Route path="/signals" element={<SignalsPage />} />
+              <Route path="/practices" element={<PracticesPage />} />
+              <Route path="/journeys" element={<JourneysPage />} />
+              <Route path="/journeys/:journeyId" element={<JourneyPage />} />
+              <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
+              <Route path="/experiments" element={<ExperimentsPage />} />
+              <Route path="/library" element={<LibraryPage />} />
+              <Route path="/atlas/network" element={<NetworkPage />} />
+              <Route path="/reviews" element={<ReviewsPage />} />
+              <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />
+              <Route path="/experiments/:experimentId" element={<ExperimentPage />} />
+              <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
+              <Route path="/atlas" element={<MapPage />} />
+              <Route path="/sources" element={<SourcesPage />}>
+                <Route index element={<NoSourceOpen />} />
+                <Route path=":sourceId" element={<SourcePage />} />
+                <Route path=":sourceId/trials" element={<TrialsPage />} />
+              </Route>
+              <Route path="/review" element={<ReviewQueuePage />} />
+              <Route path="/review/quality" element={<QualityPage />} />
+              <Route path="/review/:sourceId" element={<ReviewPage />} />
+              <Route path="/atlas/deleted" element={<DeletedPage />} />
+              <Route path="/atlas/noted" element={<NotedPage />} />
+              <Route path="/atlas/patterns" element={<PatternsPage />} />
+              <Route path="/atlas/timeline" element={<TimelinePage />} />
+              <Route path="/atlas/unsorted" element={<UnsortedPage />} />
+              <Route path="/settings" element={<SettingsPage />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
             </Route>
-            <Route path="/review" element={<ReviewQueuePage />} />
-            <Route path="/review/quality" element={<QualityPage />} />
-            <Route path="/review/:sourceId" element={<ReviewPage />} />
-            <Route path="/atlas/deleted" element={<DeletedPage />} />
-            <Route path="/atlas/noted" element={<NotedPage />} />
-            <Route path="/atlas/patterns" element={<PatternsPage />} />
-            <Route path="/atlas/timeline" element={<TimelinePage />} />
-            <Route path="/atlas/unsorted" element={<UnsortedPage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+          </Routes>
+        </BrowserRouter>
+      </AuthProvider>
+    </SkyProvider>
   )
 }

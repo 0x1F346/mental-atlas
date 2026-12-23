@@ -1,0 +1,204 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+
+import { nameOf, nameOfConstellation, rowsOf } from './paint'
+import { buildScene } from './scene'
+import { mapOf, mark, propsOf, ring } from './testMap'
+import type { MapRendererProps, Place } from './types'
+import { MapView, overlaps, samePlace, type Box } from './view'
+
+const { marks, links } = ring('r', 6)
+const MAP = mapOf([...marks, mark('guess', { life_area: 'family', is_hypothesis: true, status: 'hypothesis' })], links)
+const CLEAR = { left: 400, top: 60, right: 0, bottom: 0 }
+
+function open(props: Partial<MapRendererProps> = {}, clear = CLEAR) {
+  const places: [Place, number][] = []
+  const view = new MapView((place, depth) => places.push([place, depth]))
+  view.show(buildScene(propsOf(MAP, props), false), 0)
+  view.resize(1440, 900, clear)
+  let now = 1000
+  /** Lets time pass until the view has come to rest. */
+  const rest = (still = false) => {
+    for (let i = 0; i < 400; i++) view.step((now += 16), still)
+  }
+  return { view, places, rest }
+}
+
+test('the whole sky fits beside the panel', () => {
+  const { view } = open()
+  for (const area of view.scene?.sky.areas ?? []) {
+    expect(view.inSight(view.sx(area.x), view.sy(area.y)), area.key).toBe(true)
+  }
+})
+
+test('going to an area, to a constellation and back out again reports each place once', () => {
+  const { view, places, rest } = open()
+  view.go({ level: 'area', area: 'work' })
+  rest()
+  view.go({ level: 'constellation', area: 'work', id: 'around:r0' })
+  rest()
+  expect(view.up()).toBe(true)
+  rest()
+  expect(view.up()).toBe(true)
+  rest()
+  expect(view.up()).toBe(false)
+  const levels = places.map(([place]) => place.level).filter((level, index, all) => level !== all[index - 1])
+  expect(levels).toEqual(['area', 'constellation', 'area', 'universe'])
+  // By the end the buttons are those for the whole sky.
+  expect(places.at(-1)?.[1]).toBe(0)
+})
+
+test('a chosen rune comes to rest in the middle of what the panel leaves free', () => {
+  const { view, rest } = open({ selectedNodeId: 'r3' })
+  const rune = view.scene?.selected
+  if (!rune) throw new Error('nothing selected')
+  view.goToRune(rune)
+  rest()
+  expect(view.sx(rune.x)).toBeCloseTo((400 + 1440) / 2, 0)
+  expect(view.sy(rune.y)).toBeCloseTo((60 + 900) / 2, 0)
+  expect(view.detail('work')).toBeGreaterThan(0.9)
+})
+
+test('with reduced motion the view is there at the next frame', () => {
+  const { view } = open()
+  view.go({ level: 'area', area: 'family' })
+  expect(view.flying).toBe(true)
+  view.step(2000, true)
+  expect(view.flying).toBe(false)
+  const family = view.scene?.sky.areas.find((area) => area.key === 'family')
+  expect([view.camera.x, view.camera.y]).toEqual([family?.x, family?.y])
+})
+
+test('several runes are fitted into view together', () => {
+  const { view, rest } = open()
+  const runes = ['r1', 'guess'].map((id) => view.scene?.byId.get(id)).filter((rune) => rune !== undefined)
+  view.fit(runes)
+  rest()
+  for (const rune of runes) expect(view.inSight(view.sx(rune.x), view.sy(rune.y))).toBe(true)
+})
+
+test('coming closer by hand keeps the point under the pointer still, and says where it has come to', () => {
+  const { view, places, rest } = open()
+  const work = view.scene?.sky.areas.find((area) => area.key === 'work')
+  if (!work) throw new Error('no area')
+  const [x, y] = [view.sx(work.x), view.sy(work.y)]
+  while (view.nearness < 0.9) view.zoomBy(1.2, x, y)
+  expect([view.sx(work.x), view.sy(work.y)]).toEqual([expect.closeTo(x, 5), expect.closeTo(y, 5)])
+  rest()
+  expect(places.at(-1)?.[0]).toEqual({ level: 'area', area: 'work' })
+  // There is an end to it, in both directions.
+  for (let i = 0; i < 80; i++) view.zoomBy(2)
+  const deepest = view.camera.s
+  view.zoomBy(2)
+  expect(view.camera.s).toBe(deepest)
+  for (let i = 0; i < 80; i++) view.zoomBy(0.5)
+  expect(view.camera.s).toBeGreaterThan(view.whole.s * 0.6)
+})
+
+test('a window that changes size keeps the whole sky whole, and a close view close', () => {
+  const { view, rest } = open()
+  view.resize(800, 600, { ...CLEAR, left: 0 })
+  expect(view.camera).toEqual(view.whole)
+  view.go({ level: 'area', area: 'work' })
+  rest()
+  const near = view.nearness
+  view.resize(1200, 900, { ...CLEAR, left: 0 })
+  expect(view.nearness).toBeCloseTo(near, 1)
+})
+
+test('places are compared by where they are', () => {
+  expect(samePlace({ level: 'universe' }, { level: 'universe' })).toBe(true)
+  expect(samePlace({ level: 'area', area: 'work' }, { level: 'area', area: 'self' })).toBe(false)
+  expect(samePlace({ level: 'constellation', area: 'work', id: 'a' }, { level: 'constellation', area: 'work', id: 'b' })).toBe(false)
+  expect(samePlace({ level: 'area', area: 'work' }, { level: 'universe' })).toBe(false)
+})
+
+test('a hypothesis says so in the words under it, a rune and a constellation alike', () => {
+  expect(nameOf({ mark: mark('shame', { is_hypothesis: true }) })).toEqual({ text: 'shame', tag: 'Hypothesis' })
+  expect(nameOf({ mark: mark('shame') })).toEqual({ text: 'shame' })
+  expect(nameOfConstellation({ label: 'Being on call', guess: true })).toEqual({ text: 'Being on call', tag: 'Hypothesis' })
+})
+
+test('a long name is broken at its spaces', () => {
+  expect(rowsOf('dread')).toEqual(['dread'])
+  expect(rowsOf('the kitchen table talk with Mum')).toEqual(['the kitchen table', 'talk with Mum'])
+  const rows = rowsOf('a very long belief that goes on for a good while longer than anybody can read')
+  expect(rows).toHaveLength(3)
+  expect(rows.at(-1)).toMatch(/…$/)
+})
+
+/** A canvas that only remembers what was written on it, and where. */
+function notebook() {
+  const written: { text: string; box: Box }[] = []
+  let font = 16
+  const state: Record<string, unknown> = {}
+  const g = new Proxy(state, {
+    get(target, key) {
+      if (key === 'measureText') return (text: string) => ({ width: text.length * font * 0.5 })
+      if (key === 'fillText') {
+        return (text: string, x: number, y: number) =>
+          written.push({ text, box: { x: x - text.length * font * 0.25, y: y - font * 0.8, w: text.length * font * 0.5, h: font } })
+      }
+      if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop: () => undefined })
+      return key in target ? target[key as string] : () => undefined
+    },
+    set(target, key, value) {
+      if (key === 'font') font = parseFloat(String(value))
+      target[key as string] = value
+      return true
+    },
+  }) as unknown as CanvasRenderingContext2D
+  return { g, written }
+}
+
+beforeEach(() => vi.stubGlobal('Path2D', vi.fn()))
+afterEach(() => vi.unstubAllGlobals())
+
+test('close up every rune of a constellation is named, no name lies on another, and a guess is marked', () => {
+  const guesses = ring('g', 8, { is_hypothesis: true, status: 'hypothesis' })
+  const { view, rest } = open({ document: mapOf(guesses.marks, guesses.links) })
+  view.go({ level: 'constellation', area: 'work', id: 'around:g0' })
+  rest()
+  const { g, written } = notebook()
+  view.paint(g, 0)
+  const names = written.filter((one) => /^g\d$/.test(one.text))
+  expect(names.map((one) => one.text).sort()).toEqual(guesses.marks.map((one) => one.id))
+  expect(written.filter((one) => one.text === 'Hypothesis')).toHaveLength(8)
+  names.forEach((one, index) => {
+    for (const other of names.slice(index + 1)) expect(overlaps(one.box, other.box, 0), `${one.text} ${other.text}`).toBe(false)
+  })
+})
+
+test('names that would lie on each other are left out, the less said ones first', () => {
+  const long = (index: number) => `a name of length ${index}`
+  const crowd = ring('g', 12)
+  const map = mapOf(
+    crowd.marks.map((one, index) => ({ ...one, name: long(index) })),
+    crowd.links,
+  )
+  const { view } = open({ document: map })
+  view.go({ level: 'constellation', area: 'work', id: 'around:g0' })
+  view.step(2000, true)
+  // Far enough out for the names to be in each other's way, near enough for them to be drawn.
+  while (view.detail('work') > 0.62) view.zoomBy(0.95)
+  view.step(3000, true)
+  const { g, written } = notebook()
+  view.paint(g, 0)
+  const names = written.filter((one) => one.text.startsWith('a name'))
+  expect(names.length).toBeGreaterThan(3)
+  expect(names.length).toBeLessThan(12)
+  expect(names.map((one) => one.text)).toContain(long(0))
+  names.forEach((one, index) => {
+    for (const other of names.slice(index + 1)) expect(overlaps(one.box, other.box, 0), `${one.text} ${other.text}`).toBe(false)
+  })
+})
+
+test('from far away the parts of life are named and the runes are only stars', () => {
+  const { view, rest } = open()
+  rest()
+  const { g, written } = notebook()
+  view.paint(g, 0)
+  const words = written.map((one) => one.text)
+  expect(words).toContain('Work')
+  expect(words).toContain('Friendships')
+  expect(words).not.toContain('r0')
+})

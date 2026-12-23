@@ -1948,3 +1948,22 @@ more were not reached.
 - Checked and found sound by that reader: every new table has `user_id` and its policy in its own migration; `atlas_due_schedules` returns two ids and nothing else; no added log line carries content; no query goes round the live-rows filter; the companion path only reads; nothing new counts attendance.
 - Not read by that reader: the backend tests, most browser tests, the stance and recommendation prompt files, the stylesheet.
 - Approved by owner: no. Part of the unattended night (D-114).
+
+## D-120 (2026-12-23) The cosmos: the look of the app, and the atlas as one sky
+
+- Context: The owner settled a new direction (`docs/design/cosmos/BRIEF.md`): a dark universe that fills with constellations, flown through; everyday tools as calm panels over the same sky; carved glyphs in place of icons that looked alike; Ljós left as he is. They approved the prototype ("this is fucking awesome") and asked for it to be built into the app. This replaces the look of D-023 and the map of D-024.
+- Decision:
+  - **One sky, one canvas.** `web/src/cosmos/` draws the background on a single canvas that stays while pages change. The atlas takes it over while it is open; other pages see it dimmed. In a journey's session it stops and is hidden, so that screen stays black and still.
+  - **The map** still goes through `MapRenderer`, unchanged in role: `CosmosMapRenderer` replaces `SvgMapRenderer`. The canvas draws the light; every rune, line, constellation and marker is also a real button, so the keyboard and a screen reader reach all of it. `/map` and the saved positions are unchanged.
+  - **Colour says which life area, the glyph says which kind.** Until now colour said the kind. A rune's outline still says its status, and a guess still has its label.
+  - **Constellations** are the themes the analysis found. Runes that no theme holds are gathered around the one most of them are connected to, and that gathering is called only "Around …": it claims nothing. Neither is stored.
+  - **Four distances** (whole sky, life area, constellation, rune). Each shows its own level and leaves the rest out, which is the answer to clutter. A panel says in words where the owner is and what is there. The filters fold away behind one button.
+  - **A rune never moves** because a filter, a chapter or a neighbour changed. Positions follow from the saved ones.
+  - **Alive, quietly.** Stars twinkle faintly, the bright ones brighten and fade over ten to twenty-five seconds, gas drifts, and a shooting star crosses every 45 to 170 seconds. With reduced motion set, nothing moves at all.
+  - **Colours and type.** A new palette in `index.css` (violet-black ground, moonlit accent) under the same token names. Marcellus is added for names and headings, bundled like the other fonts (D-023). The first chart series is now `#5fe0c8`, because the accent it used became violet and too close to the second. Ljós keeps his green.
+  - **Other pages** are not redesigned. They have the new colours, and a dark surface over the sky so that text stays readable. Every link in the top bar is kept.
+  - **Removed:** `SvgMapRenderer.tsx`, `tissue.ts`, and the packages `d3-zoom` and `d3-selection`.
+- Reason: The atlas has to stay easy to read when it holds a great deal. Levels, named places and words beside the picture do that; the sky gives it the mood the owner asked for.
+- Alternatives considered: A 3D library (not needed: the depth is a parallax, and one shader draws the gas). Keeping colour for the kind (rejected: thirteen kinds are too many colours to tell apart, six areas are not). Redesigning pages at the same time (left: the owner does that one page at a time next).
+- Known limits: A machine with no graphics card draws the gas more coarsely. Speed on a real phone and with more than a few hundred runes is not measured.
+- Approved by owner: the direction and the prototype, yes. The way it is built here, not yet.

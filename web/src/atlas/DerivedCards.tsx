@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { api, unwrap, type BlindSpot, type Pattern, type PatternDetail, type Tension } from '../api/client'
 import { Icon, typeIcon, type IconName } from '../icons'
 import BringToTherapy from '../therapy/BringToTherapy'
-import { TYPE_LABELS, typeColour } from '../map/appearance'
+import { TYPE_LABELS } from '../map/appearance'
 import StatusLine from '../map/StatusLine'
 import type { EvidenceItem } from '../map/types'
 import { formatDate } from '../sources/labels'
@@ -54,7 +54,7 @@ function ToQuotes({
 function ConceptChip({ concept, onOpen }: { concept: Concept; onOpen?: OpenQuotes }) {
   return (
     <ToQuotes nodeId={concept.id} onOpen={onOpen} className="chip concept-chip">
-      <span style={{ color: typeColour(concept.type) }} aria-hidden="true">
+      <span aria-hidden="true">
         <Icon name={typeIcon(concept.type)} size={14} />
       </span>
       <span className="visually-hidden">{TYPE_LABELS[concept.type]}: </span>

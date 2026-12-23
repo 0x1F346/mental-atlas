@@ -1,0 +1,524 @@
+// Draws the atlas over the living background: stars that become carved runes as you come
+// close, the lines of the constellations, and names that keep out of each other's way.
+import { GLYPHS } from '../cosmos/glyphs'
+import { clamp, ease, mix, pale, rgba, seedOf, TAU, type Colour } from '../cosmos/maths'
+import { flare, type SkyView } from '../cosmos/void'
+import type { LifeArea, NodeType } from '../api/generated/vocabulary'
+import type { SkyRune } from './layout'
+import { glyphRadius, massOf, type Scene, type ShownConstellation } from './scene'
+import { along, overlaps, TENSION_BEND, type Box, type MapView } from './view'
+
+const TITLE_FONT = "Marcellus, 'Iowan Old Style', Georgia, serif"
+const TEXT_FONT = "'Figtree Variable', Figtree, sans-serif"
+const INK: Colour = [241, 238, 251]
+const SOFT: Colour = [201, 194, 226]
+const CLASH: Colour = [255, 156, 138]
+const GUESS = 'Hypothesis'
+
+interface Label {
+  text: string
+  /** A second, smaller line: that this is a hypothesis. */
+  tag?: string
+  x: number
+  y: number
+  size: number
+  /** Higher is placed first. */
+  rank: number
+  alpha: number
+  colour: Colour
+  /** How far from the point it may be moved to find room. */
+  gap?: number
+  /** Drawn even where it has to touch another name. */
+  must?: boolean
+  one?: boolean
+}
+
+/** Break a name into rows of about this many letters, at its spaces. */
+export function rowsOf(text: string, most = 18): string[] {
+  if (text.length <= most) return [text]
+  const rows: string[] = []
+  for (const word of text.split(' ')) {
+    const last = rows.at(-1)
+    if (last !== undefined && `${last} ${word}`.length <= most) rows[rows.length - 1] = `${last} ${word}`
+    else rows.push(word)
+  }
+  if (rows.length <= 3) return rows
+  return [rows[0] ?? '', rows[1] ?? '', `${rows[2] ?? ''}…`]
+}
+
+/**
+ * What is written under a rune. A hypothesis always says so where its name is
+ * (.claude/rules/web.md), and never only by how it is drawn.
+ */
+export function nameOf(rune: Pick<SkyRune, 'mark'>): { text: string; tag?: string } {
+  return rune.mark.is_hypothesis ? { text: rune.mark.name, tag: GUESS } : { text: rune.mark.name }
+}
+
+export function nameOfConstellation(one: Pick<ShownConstellation, 'label' | 'guess'>): { text: string; tag?: string } {
+  return one.guess ? { text: one.label, tag: GUESS } : { text: one.label }
+}
+
+/** Follows a value over time, at the same pace whatever the frame rate. */
+function follow(now: number, goal: number, gap: number, pace: number): number {
+  return now + (goal - now) * (1 - Math.exp(-gap / pace))
+}
+
+export class SkyPainter {
+  /** 0 to 1 for every rune ever seen: how present it is, eased as chapters and filters change. */
+  private readonly presence = new Map<string, number>()
+  private readonly glow = new Map<LifeArea, number>()
+  private readonly warm = new Map<LifeArea, number>()
+  private readonly flares = new Map<LifeArea, HTMLCanvasElement>()
+  private readonly marks = new Map<NodeType, Path2D>()
+  private readonly widths = new Map<string, number>()
+  private hush = 1
+  private apart = 0
+  private labels: Label[] = []
+  /** Where the carved runes are, so that no name is written across one. */
+  private solid: Box[] = []
+
+  /** Moves what eases on by `gap` milliseconds and says what the background is to show. */
+  prepare(view: MapView, gap: number, still: boolean): SkyView {
+    const scene = view.scene
+    const step = still ? 1e9 : gap
+    const deep = Math.max(0, ...(scene?.sky.areas.map((area) => this.nearest(view, area.key)) ?? []))
+    const set = scene?.lit && (scene.selected || scene.route || scene.derivedId || scene.compared) ? 1 : 0
+    this.apart = follow(this.apart, set, step, 220)
+    this.hush = follow(this.hush, mix(1, 0.62, set) * mix(1, 0.55, deep), step, 260)
+    if (scene) {
+      for (const rune of scene.sky.runes.values()) {
+        const goal = scene.byId.has(rune.id) ? 1 : 0
+        const now = this.presence.get(rune.id)
+        this.presence.set(rune.id, now === undefined && !still ? 0 : follow(now ?? goal, goal, step, 340))
+      }
+    }
+    const areas = (scene?.sky.areas ?? []).map((area) => {
+      const light = scene?.light.get(area.key) ?? area.light
+      const pointed = view.hovered === `area:${area.key}` ? 1 : 0
+      const glow = follow(this.glow.get(area.key) ?? light, clamp(light * 1.05, 0.05, 1), step, 520)
+      const warm = follow(this.warm.get(area.key) ?? 0, pointed, step, 260)
+      this.glow.set(area.key, glow)
+      this.warm.set(area.key, warm)
+      return { x: area.x, y: area.y, colour: area.colour, second: area.second, glow, warm }
+    })
+    return {
+      width: view.width,
+      height: view.height,
+      ox: view.ox,
+      oy: view.oy,
+      camera: view.camera,
+      whole: view.whole.s,
+      dim: 1,
+      near: this.hush,
+      deep,
+      shift: view.era * 260,
+      areas,
+    }
+  }
+
+  private nearest(view: MapView, area: LifeArea): number {
+    const place = view.place
+    return place.level !== 'universe' && place.area === area ? view.detail(area) : 0
+  }
+
+  paint(g: CanvasRenderingContext2D, view: MapView, scene: Scene, seconds: number) {
+    const { nearness } = view
+    const shown = (rune: SkyRune) => this.presence.get(rune.id) ?? 0
+    const colours = new Map(scene.sky.areas.map((area) => [area.key, area.colour]))
+    const colourOf = (area: LifeArea): Colour => colours.get(area) ?? INK
+    const details = new Map(scene.sky.areas.map((area) => [area.key, view.detail(area.key)]))
+    const current = view.current
+    const { lit } = scene
+    const apart = this.apart
+    this.labels = []
+    this.solid = []
+    g.globalCompositeOperation = 'lighter'
+    g.lineCap = 'round'
+
+    // The constellations' own lines.
+    for (const one of scene.constellations) {
+      const detail = details.get(one.area) ?? 0
+      const pointed = view.hovered === `constellation:${one.id}`
+      const mine = current?.id === one.id || pointed
+      const base = mix(mix(0.3, 0.55, nearness), mine ? 0.75 : 0.2, detail) * (pointed ? 1.3 : 1) * mix(1, 0.28, apart)
+      g.strokeStyle = rgba(pale(colourOf(one.area), 0.35), 1)
+      g.lineWidth = mix(0.7, 1.2, detail)
+      for (const { a, b, guess } of one.lines) {
+        const x1 = view.sx(a.x)
+        const y1 = view.sy(a.y)
+        const x2 = view.sx(b.x)
+        const y2 = view.sy(b.y)
+        if (off(view, Math.min(x1, x2), Math.max(x1, x2), Math.min(y1, y2), Math.max(y1, y2))) continue
+        g.globalAlpha = clamp(base * Math.min(shown(a), shown(b)))
+        g.setLineDash(guess && nearness > 0.5 ? [3, 6] : [])
+        g.beginPath()
+        g.moveTo(x1, y1)
+        g.lineTo(x2, y2)
+        g.stroke()
+      }
+    }
+    g.setLineDash([])
+
+    this.paintRoutes(g, view, scene, colourOf)
+    this.paintThreads(g, view, scene, colourOf)
+
+    // A concept that lives in a second area: a small ring there, tied to its own star.
+    for (const echo of scene.echoes) {
+      const home = scene.byId.get(echo.of.id)
+      if (!home) continue
+      const x = view.sx(echo.x)
+      const y = view.sy(echo.y)
+      const chosen = scene.selected?.id === home.id || view.hovered === `echo:${echo.id}` || view.hovered === `rune:${home.id}`
+      const alpha = (lit && !lit.has(home.id) ? 0.2 : mix(0.4, 0.8, details.get(echo.area) ?? 0)) * shown(home)
+      if (chosen) {
+        g.globalAlpha = 0.4 * shown(home)
+        g.strokeStyle = rgba(pale(colourOf(home.area), 0.4), 1)
+        g.lineWidth = 1
+        g.setLineDash([2, 6])
+        g.beginPath()
+        g.moveTo(view.sx(home.x), view.sy(home.y))
+        g.lineTo(x, y)
+        g.stroke()
+        g.setLineDash([])
+      }
+      if (off(view, x - 12, x + 12, y - 12, y + 12)) continue
+      g.globalAlpha = alpha
+      g.strokeStyle = rgba(pale(colourOf(home.area), 0.4), 1)
+      g.lineWidth = 1.2
+      g.beginPath()
+      g.arc(x, y, mix(2.6, 6, details.get(echo.area) ?? 0), 0, TAU)
+      g.stroke()
+      if (chosen || (details.get(echo.area) ?? 0) > 0.75) {
+        this.say({ ...nameOf(home), x, y: y + 10, size: 13, rank: chosen ? 45 : 6, alpha: chosen ? 1 : 0.6, colour: SOFT, gap: 10 })
+      }
+    }
+
+    for (const rune of scene.sky.runes.values()) this.paintRune(g, view, scene, rune, details, colourOf, seconds)
+    g.globalCompositeOperation = 'source-over'
+    g.globalAlpha = 1
+
+    // Names of places, by how far away they are.
+    const calm = mix(1, 0.28, apart)
+    for (const area of scene.sky.areas) {
+      const far = 1 - ease(clamp((nearness - 0.45) / 0.4))
+      this.say({
+        text: area.name,
+        x: view.sx(area.x),
+        y: view.sy(area.y + (view.phone ? 285 : 308)),
+        // On a phone with the sheet up the whole sky is small, and so are its names.
+        size: view.phone ? clamp(view.whole.s * 95, 12, 17) : 25,
+        rank: 60,
+        alpha: far * calm * mix(0.6, 1, clamp((this.glow.get(area.key) ?? 0) * 1.6)),
+        colour: pale(area.colour, 0.65),
+        must: true,
+        one: true,
+      })
+    }
+    for (const one of scene.constellations) {
+      const detail = details.get(one.area) ?? 0
+      const pointed = view.hovered === `constellation:${one.id}` && detail < 0.4
+      const seen = ease(clamp((nearness - 0.5) / 0.4)) * (1 - ease(clamp((detail - 0.35) / 0.3)))
+      const alpha = Math.max(seen, pointed ? 1 : 0)
+      if (alpha < 0.03) continue
+      const low = Math.max(...one.shown.map((rune) => rune.y))
+      const mine = view.place.level !== 'universe' && view.place.area === one.area
+      this.say({
+        ...nameOfConstellation(one),
+        x: view.sx(one.x),
+        y: view.sy(low) + 14,
+        size: view.phone ? 15 : one.shown.length > 5 ? 19 : 16,
+        rank: 50 + Math.min(9, one.shown.length / 4),
+        alpha: alpha * (mine || pointed ? 1 : 0.4) * calm * Math.max(...one.shown.map(shown)),
+        colour: pale(colourOf(one.area), 0.7),
+        must: true,
+      })
+    }
+    this.write(g, view)
+  }
+
+  private paintRune(
+    g: CanvasRenderingContext2D,
+    view: MapView,
+    scene: Scene,
+    rune: SkyRune,
+    details: ReadonlyMap<LifeArea, number>,
+    colourOf: (area: LifeArea) => Colour,
+    seconds: number,
+  ) {
+    const presence = this.presence.get(rune.id) ?? 0
+    if (presence < 0.02) return
+    const x = view.sx(rune.x)
+    const y = view.sy(rune.y)
+    if (off(view, x - 90, x + 90, y - 90, y + 90)) return
+    const { lit } = scene
+    const { phone, nearness } = view
+    const detail = details.get(rune.area) ?? 0
+    const colour = colourOf(rune.area)
+    const mass = massOf(rune)
+    const chosen = rune === scene.selected || rune === scene.compared
+    const pointed = view.hovered === `rune:${rune.id}`
+    const beat = seedOf(rune.id) % 628 / 100
+    const among = lit ? lit.has(rune.id) : true
+    const close =
+      view.hovered === `constellation:${rune.constellation}` ||
+      view.place.level !== 'constellation' ||
+      view.place.id === rune.constellation
+    // Out of the light: another constellation when close, anything unlit when some are lit.
+    const share = among ? (close || lit ? 1 : mix(1, 0.4, detail)) : mix(1, 0.2, scene.lit ? Math.max(this.apart, 0.75) : 0)
+    const age = (scene.fade.get(rune.id) ?? 0) * 0.35
+    const faint = scene.faint.has(rune.id)
+    const alpha = presence * share * (faint ? 0.6 : 1)
+
+    // Close enough to read, it stops being a star and becomes a rune.
+    const single = scene.lit && among && this.apart > 0.5 && !view.flying
+    const glyph = Math.max(ease(clamp((detail - 0.35) / 0.35)), single ? this.apart : 0)
+    const shimmer = 0.92 + 0.1 * Math.sin(seconds * 0.8 + beat) + 0.07 * Math.sin(seconds * 1.9 + beat * 3)
+    const size =
+      mix(mix(6.2, 8.2, nearness), 13, detail) *
+      (0.45 + mass * 0.36) *
+      shimmer *
+      (phone ? mix(0.66, 1, nearness) : mix(0.88, 1, nearness)) *
+      (chosen || pointed ? 1.35 : lit && among && !scene.selected ? 1.25 : 1)
+    g.globalCompositeOperation = 'lighter'
+    g.globalAlpha = clamp(alpha * (1 - age) * mix(1, 0.5, glyph))
+    g.drawImage(this.flareOf(rune.area, colour), x - size * 1.6, y - size * 1.6, size * 3.2, size * 3.2)
+
+    if (glyph > 0.02) {
+      const q = glyphRadius(rune, phone) * (chosen ? 1.2 : 1)
+      const ring = q * 1.55
+      const strength = glyph * alpha
+      if (glyph > 0.5 && alpha > 0.25) this.solid.push({ x: x - ring, y: y - ring, w: ring * 2, h: ring * 2 })
+      g.globalCompositeOperation = 'source-over'
+      g.globalAlpha = strength
+      g.fillStyle = 'rgba(9,7,22,.86)'
+      g.beginPath()
+      g.arc(x, y, ring, 0, TAU)
+      g.fill()
+      g.strokeStyle = rgba(colour, faint ? 0.4 : 0.85)
+      g.lineWidth = chosen ? 2 : 1.2
+      g.setLineDash(rune.mark.is_hypothesis ? [3, 5] : [])
+      g.stroke()
+      g.setLineDash([])
+      if (rune.mark.status === 'observed') {
+        g.globalAlpha = strength * 0.6
+        g.beginPath()
+        g.arc(x, y, ring + 4, 0, TAU)
+        g.stroke()
+        g.globalAlpha = strength
+      }
+      if (rune.mark.is_self) {
+        g.globalAlpha = strength * 0.5
+        g.beginPath()
+        g.arc(x, y, ring + 7 + Math.sin(seconds * 0.5) * 1.5, 0, TAU)
+        g.stroke()
+        g.globalAlpha = strength
+      }
+      // One bead for each chapter it lives in, when it is more than one.
+      const chapters = rune.mark.is_self ? [] : rune.mark.chapters
+      if (chapters.length > 1) {
+        g.fillStyle = rgba(pale(colour, 0.6), 1)
+        const far = ring + (rune.mark.status === 'observed' ? 8 : 4.5)
+        chapters.forEach((_, index) => {
+          const angle = -TAU / 4 + (index - (chapters.length - 1) / 2) * (11 / far)
+          g.beginPath()
+          g.arc(x + Math.cos(angle) * far, y + Math.sin(angle) * far, 2.1, 0, TAU)
+          g.fill()
+        })
+      }
+      g.save()
+      g.translate(x, y)
+      g.scale(q / 10.5, q / 10.5)
+      g.shadowColor = rgba(colour, 1)
+      g.shadowBlur = chosen || pointed ? 22 : 9
+      g.fillStyle = rgba(pale(colour, 0.5), 1 - age * 0.6)
+      g.fill(this.markOf(rune.mark.type))
+      g.restore()
+      this.say({
+        ...nameOf(rune),
+        x,
+        y: y + ring + 5,
+        size: chosen ? 19 : phone ? 14 : 16,
+        rank: 10 + Math.min(20, rune.mark.evidence_count) + (among && close ? 20 : 0) + (chosen ? 50 : 0),
+        alpha: strength,
+        colour: INK,
+        gap: ring + 5,
+        must: Boolean(chosen || (lit && among && lit.size < 12)),
+      })
+    } else if (pointed || (lit && among)) {
+      this.say({ ...nameOf(rune), x, y: y + 14, size: 16, rank: 40 + mass, alpha: alpha, colour: INK, gap: 14, must: pointed })
+    }
+  }
+
+  private paintRoutes(g: CanvasRenderingContext2D, view: MapView, scene: Scene, colourOf: (area: LifeArea) => Colour) {
+    for (const shown of scene.routes) {
+      const open = shown === scene.route
+      const pointed = view.hovered === `route:${shown.route.id}`
+      // From far away a pattern is not drawn: it would be one more line among many.
+      const strength = open ? 1 : (pointed ? 0.7 : 0.2) * ease(clamp((view.nearness - 0.5) / 0.4)) * mix(1, 0.2, this.apart)
+      if (strength < 0.02) continue
+      shown.steps.slice(1).forEach((to, index) => {
+        const from = shown.steps[index]
+        if (!from) return
+        const bend = view.bend({ from, to }, 0.2)
+        this.line(g, bend, colourOf(from.area), colourOf(to.area), strength, { arrow: open || pointed, guess: shown.route.is_hypothesis })
+      })
+    }
+    // What pulls apart, while its card is open or it is pointed at.
+    for (const { marker, runes } of scene.markers) {
+      const [from, to] = runes
+      if (marker.kind !== 'tension' || !from || !to) continue
+      const strength = marker.id === scene.derivedId ? 1 : view.hovered === `marker:${marker.id}` ? 0.7 : 0
+      if (strength) this.line(g, view.bend({ from, to }, TENSION_BEND), CLASH, CLASH, strength, { guess: marker.is_hypothesis })
+    }
+  }
+
+  private paintThreads(g: CanvasRenderingContext2D, view: MapView, scene: Scene, colourOf: (area: LifeArea) => Colour) {
+    for (const thread of scene.threads) {
+      const active = thread.line.edgeId === scene.selectedEdgeId
+      const pointed = view.hovered === `thread:${thread.line.edgeId}` || view.hovered === `sign:${thread.line.edgeId}`
+      const quiet = scene.selectedEdgeId !== null && !active
+      const from = thread.clash ? CLASH : colourOf(thread.from.area)
+      const to = thread.clash ? CLASH : colourOf(thread.to.area)
+      this.line(g, view.bend(thread), from, to, thread.away ? 0.4 : quiet ? 0.35 : 1, {
+        guess: thread.guess,
+        away: thread.away !== null,
+        wide: active || pointed,
+        // Which way it reads: towards the rune it is said of.
+        end: glyphRadius(thread.to, view.phone) * (thread.to === scene.selected ? 1.86 : 1.55) + 7,
+      })
+    }
+  }
+
+  private line(
+    g: CanvasRenderingContext2D,
+    bend: ReturnType<MapView['bend']>,
+    from: Colour,
+    to: Colour,
+    alpha: number,
+    how: { guess?: boolean; arrow?: boolean; away?: boolean; wide?: boolean; end?: number } = {},
+  ) {
+    const [x1, y1, cx, cy, x2, y2] = bend
+    const blend = g.createLinearGradient(x1, y1, x2, y2)
+    blend.addColorStop(0, rgba(pale(from, 0.3), 1))
+    blend.addColorStop(1, rgba(pale(to, 0.3), 1))
+    g.strokeStyle = blend
+    for (const [width, share] of [
+      [how.wide ? 11 : 7, how.wide ? 0.2 : 0.13],
+      [how.wide ? 2.2 : 1.6, 0.9],
+    ] as const) {
+      g.globalAlpha = alpha * share
+      g.lineWidth = width
+      g.setLineDash(width < 3 ? (how.away ? [1, 8] : how.guess ? [3, 7] : []) : [])
+      g.beginPath()
+      g.moveTo(x1, y1)
+      g.quadraticCurveTo(cx, cy, x2, y2)
+      g.stroke()
+    }
+    g.setLineDash([])
+    const length = Math.hypot(x2 - x1, y2 - y1)
+    if (how.arrow || (how.end && length > how.end * 2.2)) {
+      // In the middle of a pattern's step, or at the edge of the rune the line runs to.
+      const t = how.end ? 1 - how.end / length : 0.5
+      const [x, y] = along(bend, t)
+      const [bx, by] = along(bend, t - 0.02)
+      g.save()
+      g.translate(x, y)
+      g.rotate(Math.atan2(y - by, x - bx))
+      g.globalAlpha = alpha
+      g.fillStyle = rgba(pale(to, 0.6), 1)
+      g.beginPath()
+      g.moveTo(8, 0)
+      g.lineTo(-5, -5)
+      g.lineTo(-2, 0)
+      g.lineTo(-5, 5)
+      g.fill()
+      g.restore()
+    }
+    g.globalAlpha = 1
+  }
+
+  private flareOf(area: LifeArea, colour: Colour): HTMLCanvasElement {
+    let image = this.flares.get(area)
+    if (!image) this.flares.set(area, (image = flare(colour)))
+    return image
+  }
+
+  private markOf(type: NodeType): Path2D {
+    let path = this.marks.get(type)
+    if (!path) this.marks.set(type, (path = new Path2D(GLYPHS[type])))
+    return path
+  }
+
+  private say(label: Label) {
+    if (label.alpha > 0.03) this.labels.push(label)
+  }
+
+  private wide(g: CanvasRenderingContext2D, font: string, text: string): number {
+    const key = `${font}|${text}`
+    let width = this.widths.get(key)
+    if (width === undefined) {
+      g.font = font
+      width = g.measureText(text).width
+      // Measured before the fonts are in, it would be wrong for good.
+      if (document.fonts?.status !== 'loading') this.widths.set(key, width)
+    }
+    return width
+  }
+
+  /** Puts the names down, the most important first, each where there is still room for it. */
+  private write(g: CanvasRenderingContext2D, view: MapView) {
+    const used: Box[] = [...view.taken, ...this.solid]
+    g.textAlign = 'center'
+    g.lineJoin = 'round'
+    for (const label of this.labels.sort((a, b) => b.rank - a.rank)) {
+      const font = `${label.size}px ${TITLE_FONT}`
+      const small = Math.max(11, label.size * 0.68)
+      const tagFont = `${small}px ${TEXT_FONT}`
+      const rows = label.one ? [label.text] : rowsOf(label.text)
+      const high = label.size * 1.12
+      const width = Math.max(
+        ...rows.map((row) => this.wide(g, font, row)),
+        label.tag ? this.wide(g, tagFont, label.tag) : 0,
+      )
+      const height = rows.length * high + (label.tag ? small * 1.25 : 0)
+      const { x, y, gap } = label
+      const spots: [number, number][] = [[x, y]]
+      if (gap) {
+        spots.push(
+          [x, y - gap * 2 - height],
+          [x + gap + width / 2 + 6, y - gap - height / 2],
+          [x - gap - width / 2 - 6, y - gap - height / 2],
+        )
+      }
+      const boxAt = ([bx, by]: [number, number]): Box => ({ x: bx - width / 2 - 4, y: by, w: width + 8, h: height + 2 })
+      const inside = (box: Box) => box.x > view.clear.left && box.x + box.w < view.width
+      let spot = spots.find((one) => inside(boxAt(one)) && !used.some((other) => overlaps(boxAt(one), other, 0)))
+      if (!spot) {
+        if (!label.must) continue
+        spot = spots[0] as [number, number]
+      }
+      used.push(boxAt(spot))
+      const [sx, sy] = spot
+      g.lineWidth = 4
+      g.strokeStyle = `rgba(5,4,13,${label.alpha * 0.75})`
+      g.fillStyle = rgba(label.colour, label.alpha)
+      g.font = font
+      rows.forEach((row, index) => {
+        const line = sy + label.size * 0.86 + index * high
+        g.strokeText(row, sx, line)
+        g.fillText(row, sx, line)
+      })
+      if (label.tag) {
+        g.font = tagFont
+        g.fillStyle = rgba(SOFT, label.alpha)
+        const line = sy + rows.length * high + small * 0.9
+        g.strokeText(label.tag, sx, line)
+        g.fillText(label.tag, sx, line)
+      }
+    }
+  }
+}
+
+function off(view: MapView, left: number, right: number, top: number, bottom: number): boolean {
+  return right < 0 || left > view.width || bottom < 0 || top > view.height
+}

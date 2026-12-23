@@ -80,11 +80,12 @@ test('a pattern card is backed by events from two sources and opens to its quote
 test('the map draws themes and routes, and a marker opens its card', async ({ page }) => {
   await signIn(page)
   await page.goto('/atlas')
+  await page.getByRole('button', { name: /^Filters/ }).click()
   const inferred = page.getByRole('group', { name: 'Inferred' })
   await expect(inferred.getByRole('button', { name: 'Themes · 2' })).toBeVisible()
-  await expect(page.locator('path.territory')).toHaveCount(2)
-  await expect(page.locator('.territory-name').first()).toContainText('Hypothesis')
-  await expect(page.locator('path.route')).toHaveCount(2)
+  await expect(page.locator('.constellation[data-theme]')).toHaveCount(2)
+  await expect(page.locator('.constellation[data-theme]').first()).toHaveAccessibleName(/hypothesis/)
+  await expect(page.locator('button.route')).toHaveCount(2)
 
   const marker = page.getByRole('button', { name: /^Blind spot: I will be found out/ })
   await marker.focus()
@@ -100,5 +101,5 @@ test('the map draws themes and routes, and a marker opens its card', async ({ pa
   await expect(pattern.locator('blockquote').first()).toBeVisible()
 
   await inferred.getByRole('button', { name: /^Patterns/ }).click()
-  await expect(page.locator('path.route')).toHaveCount(0)
+  await expect(page.locator('button.route')).toHaveCount(0)
 })

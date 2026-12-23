@@ -2,9 +2,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
-import { themeColour } from './appearance'
+import CosmosMapRenderer from './CosmosMapRenderer'
 import MapPage from './MapPage'
-import SvgMapRenderer, { routeArrows } from './SvgMapRenderer'
 import type { Landmark, MapDocument } from './types'
 
 function landmark(id: string, x: number, y: number, more: Partial<Landmark> = {}): Landmark {
@@ -85,9 +84,9 @@ const MAP: MapDocument = {
   ],
 }
 
-function renderMap(props: Partial<Parameters<typeof SvgMapRenderer>[0]> = {}) {
+function renderMap(props: Partial<Parameters<typeof CosmosMapRenderer>[0]> = {}) {
   return render(
-    <SvgMapRenderer
+    <CosmosMapRenderer
       document={MAP}
       hiddenIds={new Set()}
       selectedNodeId={null}
@@ -100,42 +99,37 @@ function renderMap(props: Partial<Parameters<typeof SvgMapRenderer>[0]> = {}) {
   )
 }
 
-test('a theme is a shaded area with its name and its label', () => {
+test('a theme is a constellation of its members, and says that nobody stated it', () => {
   const { container } = renderMap()
-  const shape = container.querySelector('path.territory')
-  expect(shape).toHaveAttribute('data-theme', 't1')
-  expect(shape).toHaveClass('status-hypothesis')
-  expect(shape?.getAttribute('d')).toMatch(/^M/)
-  expect((shape as SVGPathElement).style.color).not.toBe('')
-  const name = container.querySelector('.territory-name')
-  expect(name).toHaveTextContent('Theme: Around reviews')
-  // A grouping nobody stated says so wherever it is drawn.
-  expect(within(name as HTMLElement).getByText('Hypothesis')).toBeInTheDocument()
-  expect(themeColour(1)).not.toBe(themeColour(2))
-  expect(themeColour(7)).toBe(themeColour(1))
+  const theme = container.querySelector('[data-theme]')
+  expect(theme).toHaveAttribute('data-theme', 't1')
+  expect(theme).toHaveClass('constellation', 'status-hypothesis')
+  expect(theme).toHaveAccessibleName('Constellation: Around reviews (hypothesis), 3 runes')
 })
 
-test('a pattern is a line through its steps in order, named with its label', () => {
+test('with themes switched off the constellation stays, named after the rune in its middle', () => {
+  const { container } = renderMap({ hideTerritories: true })
+  expect(container.querySelector('[data-theme]')).toBeNull()
+  const plain = container.querySelector('.constellation')
+  expect(plain).toHaveAccessibleName('Constellation: Around dread, 3 runes')
+  expect(plain).not.toHaveClass('status-hypothesis')
+})
+
+test('a pattern is a sign on its way, named with its label', () => {
   const { container } = renderMap()
   const route = screen.getByRole('button', { name: 'Pattern: dread, then going quiet, then relief (hypothesis)' })
-  expect(container.querySelector('path.route')).toHaveAttribute('data-route', 'p1')
-  expect(route.getAttribute('d')).toMatch(/^M300,300/)
-  // One arrowhead for each leg, turned the way the leg runs.
-  expect(container.querySelectorAll('.route-arrow')).toHaveLength(2)
-  expect(routeArrows([[0, 0], [10, 0], [10, 10]])).toEqual([
-    { at: [5, 0], degrees: 0 },
-    { at: [10, 5], degrees: 90 },
-  ])
+  expect(container.querySelector('.route')).toHaveAttribute('data-route', 'p1')
+  expect(within(route).getByText('Hypothesis')).toBeInTheDocument()
 })
 
-test('a route with a hidden step is not drawn, and a theme goes when all its members do', () => {
+test('a route with a hidden step is not drawn, and a theme goes when fewer than two members are left', () => {
   const { container, rerender } = renderMap({ hiddenIds: new Set(['relief']) })
-  expect(container.querySelector('path.route')).toBeNull()
-  expect(container.querySelector('path.territory')).not.toBeNull()
+  expect(container.querySelector('.route')).toBeNull()
+  expect(container.querySelector('[data-theme]')).toHaveAccessibleName(/2 runes/)
   rerender(
-    <SvgMapRenderer
+    <CosmosMapRenderer
       document={MAP}
-      hiddenIds={new Set(['dread', 'going quiet', 'relief'])}
+      hiddenIds={new Set(['dread', 'relief'])}
       selectedNodeId={null}
       selectedEdgeId={null}
       lines={[]}
@@ -143,13 +137,14 @@ test('a route with a hidden step is not drawn, and a theme goes when all its mem
       onSelectEdge={vi.fn()}
     />,
   )
-  expect(container.querySelector('path.territory')).toBeNull()
-  expect(container.querySelector('.territory-name')).toBeNull()
+  expect(container.querySelector('.constellation')).toBeNull()
+  // The one that is left is still a rune.
+  expect(screen.getByRole('button', { name: 'Behaviour: going quiet (stated)' })).toBeInTheDocument()
 })
 
 test('a map without themes or patterns draws neither', () => {
   const { container } = renderMap({ document: { ...MAP, territories: [], routes: [] } })
-  expect(container.querySelector('path.territory, path.route')).toBeNull()
+  expect(container.querySelector('[data-theme], .route')).toBeNull()
 })
 
 test('tensions and blind spots are marked with their labels and can be chosen', () => {
@@ -202,19 +197,21 @@ test('themes and patterns can be switched off from the toolbar', async () => {
       <MapPage />
     </MemoryRouter>,
   )
-  const group = await screen.findByRole('group', { name: 'Inferred' })
+  fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
+  const group = screen.getByRole('group', { name: 'Inferred' })
   const themes = within(group).getByRole('button', { name: 'Themes · 1' })
   const patterns = within(group).getByRole('button', { name: 'Patterns · 1' })
   expect(themes).toHaveAttribute('aria-pressed', 'true')
-  expect(container.querySelector('path.territory')).not.toBeNull()
+  expect(container.querySelector('[data-theme]')).not.toBeNull()
   fireEvent.click(themes)
-  await waitFor(() => expect(container.querySelector('path.territory')).toBeNull())
-  expect(container.querySelector('path.route')).not.toBeNull()
+  await waitFor(() => expect(container.querySelector('[data-theme]')).toBeNull())
+  expect(container.querySelector('button.route')).not.toBeNull()
   fireEvent.click(patterns)
-  await waitFor(() => expect(container.querySelector('path.route')).toBeNull())
+  await waitFor(() => expect(container.querySelector('button.route')).toBeNull())
 
   // Choosing a marker opens its card, lights what it rests on, and leads to the quotes.
-  fireEvent.click(screen.getByRole('button', { name: 'Tension: dread and relief (hypothesis)' }))
+  const map = screen.getByRole('group', { name: 'Map of your atlas' })
+  fireEvent.click(within(map).getByRole('button', { name: 'Tension: dread and relief (hypothesis)' }))
   const panel = await screen.findByRole('complementary', { name: 'Tension' })
   expect(await within(panel).findByTestId('status-line')).toHaveTextContent('Hypothesis:')
   expect(screen.getByRole('button', { name: 'Feeling: stray (stated)' })).toHaveClass('dimmed')

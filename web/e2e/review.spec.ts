@@ -30,6 +30,7 @@ async function openMapForThisSource(page: Page) {
   await page.getByRole('link', { name: 'Atlas', exact: true }).click()
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await expect(map.locator('.region')).toHaveCount(6)
+  await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: TITLE })
   return map
 }

@@ -4,7 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import EvidencePanel from './EvidencePanel'
 import ItemControls from './ItemControls'
 import { attributesToSave, parseNames } from './labels'
-import { hiddenLandmarks } from './MapPage'
+import { hiddenLandmarks } from './filters'
 import type { Evidence, Landmark, NodeDetail } from './types'
 
 afterEach(() => vi.unstubAllGlobals())

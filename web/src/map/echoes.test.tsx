@@ -1,8 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import CosmosMapRenderer from './CosmosMapRenderer'
 import ItemControls from './ItemControls'
-import SvgMapRenderer from './SvgMapRenderer'
 import type { Evidence, Landmark, MapDocument, NodeDetail } from './types'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -52,7 +52,7 @@ const MAP: MapDocument = {
 test('a concept in a second area is drawn there as a twin that selects the same concept', () => {
   const onSelectNode = vi.fn()
   const { container, rerender } = render(
-    <SvgMapRenderer
+    <CosmosMapRenderer
       document={MAP}
       hiddenIds={new Set()}
       selectedNodeId={null}
@@ -64,13 +64,13 @@ test('a concept in a second area is drawn there as a twin that selects the same 
   )
   const twin = screen.getByRole('button', { name: /Dana.*also in Family/ })
   expect(twin).toHaveAttribute('data-echo-of', 'Dana')
-  expect(container.querySelectorAll('.echo-link')).toHaveLength(1)
+  expect(container.querySelectorAll('.echo')).toHaveLength(1)
   fireEvent.click(twin)
   expect(onSelectNode).toHaveBeenCalledWith('Dana')
 
   // Hidden by a filter, the concept takes its twin with it.
   rerender(
-    <SvgMapRenderer
+    <CosmosMapRenderer
       document={MAP}
       hiddenIds={new Set(['Dana'])}
       selectedNodeId={null}
@@ -81,7 +81,7 @@ test('a concept in a second area is drawn there as a twin that selects the same 
     />,
   )
   expect(screen.queryByRole('button', { name: /also in Family/ })).toBeNull()
-  expect(container.querySelectorAll('.echo-link')).toHaveLength(0)
+  expect(container.querySelectorAll('.echo')).toHaveLength(0)
 })
 
 test('the owner chooses the other areas in the edit form; the home area is not offered', async () => {
