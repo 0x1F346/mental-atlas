@@ -51,13 +51,22 @@ const LONGEST_TRAIL = 40
 const ARRIVING_POLL_MS = 2_000
 const ARRIVING_TRIES = 60
 
-export default function MapPage() {
+/**
+ * The atlas. It is always there (D-135): while another page lies over it (`away`) it keeps
+ * its place, what is open and its address, and is out of reach of pointer and keyboard.
+ */
+export default function MapPage({ away = false }: { away?: boolean }) {
+  // The address the atlas was last at. A page laid over it has its own, which is not the atlas's.
+  const location = useLocation()
+  const [at, setAt] = useState(location)
+  if (!away && at !== location) setAt(location)
+  const params = useMemo(() => new URLSearchParams(at.search), [at.search])
   const [map, setMap] = useState<MapDocument | null>(null)
   const [sources, setSources] = useState<Source[]>([])
   const [failed, setFailed] = useState(false)
   const [filters, setFilters] = useState<Filters>(noFilters)
   // `?node=<id>` opens the map on that concept's evidence, as a chip under a reply does.
-  const [params, setParams] = useSearchParams()
+  const [, setParams] = useSearchParams()
   const [nodeId, setNodeId] = useState<string | null>(params.get('node'))
   // `&edge=<id>` opens one of that concept's relationships instead, as a tension card does.
   const [edgeId, setEdgeId] = useState<string | null>(params.get('node') ? params.get('edge') : null)
@@ -123,6 +132,8 @@ export default function MapPage() {
   const [trail, setTrail] = useState<Step[]>([])
   const [returnTo, setReturnTo] = useState<Spot | null>(null)
   const handle = useRef<MapHandle>(null)
+  // A constellation asked for by its address, as from under one of Ljós's replies (D-137).
+  const [wanted, setWanted] = useState<string | null>(params.get('constellation'))
   // On a phone the panel is a sheet over the lower part of the sky, which can be put away.
   const [folded, setFolded] = useState(() => window.innerWidth <= PHONE)
   const showFound = useCallback((hits: SearchHit[] | null) => {
@@ -131,7 +142,7 @@ export default function MapPage() {
     if (hits && hits.length > 0) setFolded(false)
   }, [])
   const body = useRef<HTMLElement>(null)
-  const clear = useClear(body)
+  const clear = useClear(body, away)
 
   useEffect(() => {
     let cancelled = false
@@ -368,18 +379,26 @@ export default function MapPage() {
 
   // A link to a concept that is pressed while the atlas is open, as under one of Ljós's
   // replies in his window, opens that concept here.
-  const { key: visit } = useLocation()
+  const visit = at.key
   const opened = useRef(visit)
-  const live = useRef({ openQuotes, back, escape })
-  live.current = { openQuotes, back, escape }
+  const live = useRef({ openQuotes, back, escape, arrive, away, setWanted })
+  live.current = { openQuotes, back, escape, arrive, away, setWanted }
   useEffect(() => {
     if (opened.current === visit) return
     opened.current = visit
     const asked = params.get('node')
     if (asked) live.current.openQuotes(asked, params.get('edge'))
+    live.current.arrive(params.get('arriving'))
+    live.current.setWanted(params.get('constellation'))
     // Only a new visit is news.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visit])
+
+  /** Coming back to the atlas: what was added while a page lay over it is read again. */
+  function arrive(source: string | null) {
+    if (source) setArriving(source)
+    setVersion((v) => v + 1)
+  }
 
   /** Escape undoes the last step: a choice being made, then the view, then whatever is open. */
   function escape() {
@@ -391,7 +410,7 @@ export default function MapPage() {
   }
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
+      if (event.key !== 'Escape' || event.defaultPrevented || live.current.away) return
       // Escape in a box of words belongs to the box.
       if ((event.target as Element | null)?.closest?.('input, textarea, select, [role="dialog"]')) return
       live.current.escape()
@@ -401,6 +420,7 @@ export default function MapPage() {
   }, [])
 
   if (failed) {
+    if (away) return null
     return (
       <main className="page">
         <p role="alert" className="error">
@@ -413,6 +433,17 @@ export default function MapPage() {
   }
   // The sky is already there. Nothing is laid over it while the map is on its way.
   if (!map) return <main className="map-page" aria-busy="true" />
+
+  if (wanted) {
+    // Gone to once the map is read. One the map no longer gathers is simply not opened.
+    const asked = gather(map).constellations.find((one) => one.id === wanted)
+    setWanted(null)
+    if (asked) {
+      const to: Place = { level: 'constellation', area: asked.area, id: asked.id }
+      setPlace(to)
+      setDestination({ ...to })
+    }
+  }
 
   const concepts = map.landmarks.filter((mark) => !mark.is_self).length
   const lens = lensOf(frameworks.find((framework) => framework.key === lensKey))
@@ -427,7 +458,7 @@ export default function MapPage() {
       : undefined
 
   return (
-    <main className="map-page" ref={body}>
+    <main className={`map-page${away ? ' away' : ''}`} ref={body} inert={away} aria-hidden={away || undefined}>
       <h1 className="visually-hidden">Your atlas</h1>
       <div className={`map-side glass${folded ? ' folded' : ''}`} data-clear="side">
         <button
@@ -455,7 +486,7 @@ export default function MapPage() {
         </div>
         <nav className="crumbs" aria-label="Where you are">
           <button type="button" aria-current={place.level === 'universe' ? 'location' : undefined} onClick={() => go({ level: 'universe' })}>
-            Whole sky
+            Universe
           </button>
           {area && (
             <button
@@ -506,6 +537,7 @@ export default function MapPage() {
             onGo={go}
             onSelectNode={(id) => selectNode(id)}
             onSelectDerived={selectDerived}
+            onNamed={() => setVersion((v) => v + 1)}
           />
           <nav className="map-more" aria-label="More of the atlas">
             <Link to="/atlas/patterns">Patterns</Link>

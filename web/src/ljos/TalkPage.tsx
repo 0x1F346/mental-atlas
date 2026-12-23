@@ -447,6 +447,12 @@ export function Talk({ embedded = false, onClose }: TalkProps) {
                           {item.status === 'observed' ? ' (an observation)' : ' (a guess)'}
                         </span>
                       </Link>
+                    ) : item.kind === 'constellation' ? (
+                      // How the map is gathered, said by nobody: the chip says so, and opens it there.
+                      <Link to={`/atlas?constellation=${item.id}`} className="cited-chip">
+                        Constellation: {item.label}
+                        <span className="cited-guess"> (a grouping, not something said)</span>
+                      </Link>
                     ) : item.node_id ? (
                       <Link to={`/atlas?node=${item.node_id}`} className="cited-chip">
                         {item.label}

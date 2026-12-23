@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 
 import ConnectionPanel, { byType } from './ConnectionPanel'
 import CosmosMapRenderer from './CosmosMapRenderer'
+import { withConstellations } from './testMap'
 import type { Connections, Landmark, MapDocument } from './types'
 
 type Summary = Connections['first']
@@ -88,7 +89,7 @@ function mark(id: string, x: number): Landmark {
   }
 }
 
-const MAP: MapDocument = {
+const MAP: MapDocument = withConstellations({
   chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
   links: [],
   layout_version: 1,
@@ -99,7 +100,7 @@ const MAP: MapDocument = {
   size: 1000,
   regions: [{ key: 'work', name: 'Work', anchor: [300, 300], polygon: [[100, 100], [600, 100], [600, 600], [100, 600]], light: 0.5 }],
   landmarks: [mark('Ana', 200), mark('dread', 300), mark('Bea', 400), mark('elsewhere', 500)],
-}
+})
 
 test('a shift-click picks a second landmark; a plain click does not', () => {
   const onSelectNode = vi.fn()

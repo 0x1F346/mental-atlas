@@ -1,5 +1,5 @@
 import { use, useCallback, useEffect, useState } from 'react'
-import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 
 import { api, type Home } from './api/client'
 
@@ -27,6 +27,7 @@ import ReviewQueuePage from './review/ReviewQueuePage'
 import SettingsPage from './settings/SettingsPage'
 import AddMenu from './shell/AddMenu'
 import NavMenu, { type MenuLink } from './shell/NavMenu'
+import Over from './shell/Over'
 import ExperimentPage from './experiments/ExperimentPage'
 import ExperimentsPage from './experiments/ExperimentsPage'
 import JourneyPage from './journeys/JourneyPage'
@@ -81,9 +82,24 @@ function useLjosShortcut(toggle: () => void) {
 
 const IN_SESSION = /^\/journeys\/[^/]+\/session\/?$/
 
+/** What opened the atlas on something, once. Coming back to the atlas does not open it again. */
+const ONCE = ['node', 'edge', 'arriving', 'constellation']
+
 function Shell() {
   const { me, loading, signOut } = useAuth()
-  const { pathname } = useLocation()
+  const { pathname, search } = useLocation()
+  const navigate = useNavigate()
+  // The atlas is under every page (D-135). Any other page lies over it, and putting that
+  // page away returns to the atlas at the address it was left at.
+  const onAtlas = pathname === '/atlas'
+  const [atlasSearch, setAtlasSearch] = useState(onAtlas ? search : '')
+  if (onAtlas && atlasSearch !== search) setAtlasSearch(search)
+  const toAtlas = useCallback(() => {
+    const kept = new URLSearchParams(atlasSearch)
+    for (const key of ONCE) kept.delete(key)
+    const text = kept.toString()
+    navigate({ pathname: '/atlas', search: text ? `?${text}` : '' })
+  }, [atlasSearch, navigate])
   const sky = useSky()
   // In session there is one still screen: no navigation, no Ljós, no sky, nothing else to tap.
   const inSession = me !== null && IN_SESSION.test(pathname)
@@ -202,9 +218,15 @@ function Shell() {
           </button>
         </div>
       </header>
-      <Outlet />
-      {/* On the atlas it is over the zoom buttons. Elsewhere it is there while it plays, to turn it off. */}
-      {pathname !== '/atlas' && <MusicButton whilePlaying className="glass music-corner no-print" />}
+      <MapPage away={!onAtlas} />
+      <div className={`over-veil${onAtlas ? '' : ' on'}`} aria-hidden="true" />
+      {!onAtlas && (
+        <Over onClose={toAtlas}>
+          <Outlet />
+        </Over>
+      )}
+      {/* On the atlas it is with the zoom buttons. Over it, it is there while it plays, to turn it off. */}
+      {!onAtlas && <MusicButton whilePlaying className="glass music-corner no-print" />}
       {docked && <LjosDock home={home} open={talking} onOpen={setTalking} />}
       {adding && <AddMenu onClose={() => setAdding(false)} />}
     </>
@@ -246,7 +268,8 @@ export default function App() {
                 <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />
                 <Route path="/experiments/:experimentId" element={<ExperimentPage />} />
                 <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
-                <Route path="/atlas" element={<MapPage />} />
+                {/* The atlas itself is drawn by the shell, under every page. */}
+                <Route path="/atlas" element={null} />
                 <Route path="/sources" element={<SourcesPage />}>
                   <Route index element={<NoSourceOpen />} />
                   <Route path=":sourceId" element={<SourcePage />} />

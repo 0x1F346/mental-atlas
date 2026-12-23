@@ -326,6 +326,7 @@ test('what analysis worked out is cited with its label, whatever its status', as
   const cited = [
     { kind: 'derived', id: 'd1', label: 'dread, then going quiet', status: 'hypothesis', derived_type: 'pattern' },
     { kind: 'derived', id: 'd2', label: 'I will be found out', status: 'observed', derived_type: 'blind_spot' },
+    { kind: 'constellation', id: 'k1', label: 'The review weeks', status: 'hypothesis', life_area: 'work' },
   ]
   stub({
     'GET /conversations/c1': () =>
@@ -340,8 +341,14 @@ test('what analysis worked out is cited with its label, whatever its status', as
   expect(links.map((link) => link.textContent)).toEqual([
     'Pattern: dread, then going quiet (a guess)',
     'Blind spot: I will be found out (an observation)',
+    // A constellation is how the map is gathered: it says so, and opens there (D-137).
+    'Constellation: The review weeks (a grouping, not something said)',
   ])
-  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/atlas/patterns', '/atlas/patterns'])
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    '/atlas/patterns',
+    '/atlas/patterns',
+    '/atlas?constellation=k1',
+  ])
 })
 
 test('a reply that cites nothing shows no list', async () => {

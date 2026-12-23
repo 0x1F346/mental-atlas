@@ -10,6 +10,7 @@ import EvidencePanel from './EvidencePanel'
 import { hiddenLandmarks } from './filters'
 import MapPage from './MapPage'
 import { glyphRadius } from './scene'
+import { withConstellations } from './testMap'
 import type { Evidence, EvidenceItem, Landmark, MapDocument, NodeDetail } from './types'
 
 function landmark(id: string, more: Partial<Landmark> = {}): Landmark {
@@ -45,7 +46,7 @@ const HYPOTHESIS: Pick<Landmark, 'status' | 'status_line' | 'is_hypothesis' | 'n
   noticed_by: ['ai'],
 }
 
-const MAP: MapDocument = {
+const MAP: MapDocument = withConstellations({
   chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
   links: [],
   layout_version: 1,
@@ -63,7 +64,7 @@ const MAP: MapDocument = {
     landmark('shame', { ...HYPOTHESIS, x: 340, y: 380 }),
     landmark('found out', { type: 'belief', status: 'observed', noticed_by: ['therapist'], x: 380, y: 300 }),
   ],
-}
+})
 
 function renderMap(props: Partial<Parameters<typeof CosmosMapRenderer>[0]> = {}) {
   const onSelectNode = vi.fn()
@@ -344,7 +345,7 @@ test('what is chosen opens on the right, and Back and Escape return to the view 
   expect(within(crumbs).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-current', 'location')
   // Escape is the same step, and the last one leaves nothing to go back to.
   fireEvent.keyDown(document.body, { key: 'Escape' })
-  expect(within(crumbs).getByRole('button', { name: 'Whole sky' })).toHaveAttribute('aria-current', 'location')
+  expect(within(crumbs).getByRole('button', { name: 'Universe' })).toHaveAttribute('aria-current', 'location')
   expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
   // Escape in the search box belongs to the box.
   fireEvent.click(within(screen.getByRole('list', { name: 'Parts of your life' })).getByRole('button', { name: /Work/ }))

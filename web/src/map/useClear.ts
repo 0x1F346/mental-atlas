@@ -7,18 +7,30 @@ import { NO_CLEAR, PHONE } from './view'
  * Which part of the window no panel covers, so that what is chosen comes to rest where it
  * can be seen. Panels say they are in the way with `data-clear`: `side` stands on the left
  * and `detail` on the right (both at the foot of the screen on a phone), and `top` hangs
- * from the top.
+ * from the top. While `still`, nothing is measured and the last answer stands.
  */
-export function useClear(ref: RefObject<HTMLElement | null>): Clear {
+/**
+ * Where a panel rests, whatever it is doing on its way there. Panels are fixed to the
+ * window and ease in and out by a transform, which this leaves out: the view is centred
+ * for where they will be, once, and not again for every frame of their coming.
+ */
+function resting(panel: HTMLElement | null) {
+  if (!panel) return undefined
+  const { offsetLeft: left, offsetTop: top, offsetWidth: width, offsetHeight: height } = panel
+  return { left, top, right: left + width, bottom: top + height }
+}
+
+export function useClear(ref: RefObject<HTMLElement | null>, still = false): Clear {
   const [clear, setClear] = useState(NO_CLEAR)
   useLayoutEffect(() => {
     const page = ref.current
-    if (!page || typeof ResizeObserver === 'undefined') return
+    // While a page lies over the atlas its panels are eased away, and the view must not follow them.
+    if (still || !page || typeof ResizeObserver === 'undefined') return
     const measure = () => {
       const { innerWidth: width, innerHeight: height } = window
-      const side = page.querySelector('[data-clear="side"]')?.getBoundingClientRect()
-      const detail = page.querySelector('[data-clear="detail"]')?.getBoundingClientRect()
-      const top = page.querySelector('[data-clear="top"]')?.getBoundingClientRect()
+      const side = resting(page.querySelector<HTMLElement>('[data-clear="side"]'))
+      const detail = resting(page.querySelector<HTMLElement>('[data-clear="detail"]'))
+      const top = resting(page.querySelector<HTMLElement>('[data-clear="top"]'))
       // On a phone both are sheets at the foot of the screen; the taller one is what covers.
       const sheetTop = Math.min(side?.top ?? height, detail?.top ?? height)
       const phone = width <= PHONE

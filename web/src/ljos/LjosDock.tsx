@@ -50,9 +50,9 @@ export default function LjosDock({ home, open, onOpen }: Props) {
       onClick={() => onOpen(true)}
     >
       <span className="ljos-bubble" aria-hidden="true">
-        {met ? 'Talk with me' : 'Shall we meet?'}
+        {met ? '…' : 'Shall we meet?'}
       </span>
-      <Ljos state={home?.ljos?.state ?? 'listening'} glow={home?.ljos?.glow ?? 0.3} size={76} decorative />
+      <Ljos state={home?.ljos?.state ?? 'listening'} glow={home?.ljos?.glow ?? 0.3} size={104} decorative />
     </button>
   )
 }

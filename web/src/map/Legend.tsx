@@ -31,7 +31,7 @@ export default function Legend() {
         </li>
         <li>
           <span className="legend-light" aria-hidden="true" />
-          A part of the sky glows with how much is known there
+          A part of the universe glows with how much is known there
         </li>
         <li>
           <span className="legend-line clash" aria-hidden="true" />

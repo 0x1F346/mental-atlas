@@ -30,7 +30,9 @@ async function openMapForThisSource(page: Page) {
   await openAtlas(page)
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await expect(map.locator('.region')).toHaveCount(6)
-  await page.getByRole('button', { name: /^Filters/ }).click()
+  // The atlas is as it was left (D-135): the filters may already be open.
+  const filters = page.getByRole('button', { name: /^Filters/ })
+  if ((await filters.getAttribute('aria-expanded')) !== 'true') await filters.click()
   await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: TITLE })
   return map
 }

@@ -66,6 +66,8 @@ const PATHS = {
       <circle cx="17" cy="18.5" r="1.4" fill="currentColor" stroke="none" />
     </>
   ),
+  // A pen: the owner's own words.
+  edit: <path d="M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5" />,
   // The five ways to add to the atlas.
   checkin: <path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z" />,
   journal: <path d="M6 4h11a1 1 0 0 1 1 1v15H7a1.5 1.5 0 0 1 0-3h11M9.5 8.5h5M9.5 12h5" />,

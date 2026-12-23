@@ -1,10 +1,13 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { expect, test, vi } from 'vitest'
+import { afterEach, expect, test, vi } from 'vitest'
+
+afterEach(() => vi.useRealTimers())
 
 import AddMenu, { WAYS } from './AddMenu'
 import Hint from './Hint'
 import NavMenu from './NavMenu'
+import Over from './Over'
 
 function add() {
   const onClose = vi.fn()
@@ -106,4 +109,62 @@ test('a hint describes the words it is on, for a pointer and for the keyboard', 
   expect(tip).toHaveTextContent('What a type is.')
   expect(tip.parentElement).toHaveAttribute('aria-describedby', tip.id)
   expect(tip.parentElement).toHaveAttribute('tabindex', '0')
+})
+
+function over(inside = <p>A page</p>) {
+  vi.useFakeTimers()
+  const onClose = vi.fn()
+  const { container } = render(<Over onClose={onClose}>{inside}</Over>)
+  return { onClose, page: container.querySelector('.over') as HTMLElement }
+}
+
+test('a page over the atlas is put away by its cross, after it has eased out', () => {
+  const { onClose, page } = over()
+  fireEvent.click(screen.getByRole('button', { name: 'Return to your atlas' }))
+  expect(page).toHaveClass('leaving')
+  expect(onClose).not.toHaveBeenCalled()
+  // A second press while it leaves does nothing more.
+  fireEvent.click(screen.getByRole('button', { name: 'Return to your atlas' }))
+  vi.advanceTimersByTime(200)
+  expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+test('Escape and a press on the dimmed atlas beside the page put it away too', () => {
+  const first = over()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  vi.advanceTimersByTime(200)
+  expect(first.onClose).toHaveBeenCalledTimes(1)
+  cleanup()
+  const second = over()
+  // A press inside the page is not a press beside it.
+  fireEvent.mouseDown(screen.getByText('A page'))
+  vi.advanceTimersByTime(200)
+  expect(second.onClose).not.toHaveBeenCalled()
+  fireEvent.mouseDown(second.page)
+  vi.advanceTimersByTime(200)
+  expect(second.onClose).toHaveBeenCalledTimes(1)
+})
+
+test('Escape leaves a page alone while words are being written on it', () => {
+  const { onClose } = over(
+    <>
+      <label>
+        A few words
+        <textarea defaultValue="" />
+      </label>
+      <button type="button">Somewhere else</button>
+    </>,
+  )
+  const box = screen.getByLabelText('A few words')
+  // In the box, Escape is the box's.
+  fireEvent.keyDown(box, { key: 'Escape' })
+  // Out of the box, with words in it, they are not thrown away by one key.
+  fireEvent.change(box, { target: { value: 'An invented thought' } })
+  fireEvent.keyDown(screen.getByRole('button', { name: 'Somewhere else' }), { key: 'Escape' })
+  vi.advanceTimersByTime(200)
+  expect(onClose).not.toHaveBeenCalled()
+  // The cross still works: it is pressed on purpose.
+  fireEvent.click(screen.getByRole('button', { name: 'Return to your atlas' }))
+  vi.advanceTimersByTime(200)
+  expect(onClose).toHaveBeenCalledTimes(1)
 })

@@ -35,15 +35,41 @@ for (const width of [1440, 390]) {
     await page.keyboard.press('Escape')
     await expect(sheet).toHaveCount(0)
     await page.getByRole('button', { name: 'Add to your atlas' }).click()
+    // Where the atlas is looking, by where a part of life is drawn on the screen.
+    const family = page.locator('.map-frame button.region[data-area="family"]')
+    await expect.poll(async () => (await family.boundingBox())?.width ?? 0).toBeGreaterThan(0)
+    const before = await family.boundingBox()
     await sheet.getByRole('link', { name: /^Sources/ }).click()
     await expect(page).toHaveURL(/\/sources$/)
     await expect(page.getByRole('heading', { name: 'Sources', level: 1 })).toBeVisible()
     expect(await overflows(page)).toBe(false)
 
+    // The page lies over the atlas (D-135): the atlas is still there, has not moved, and
+    // is out of reach. Only the page over it is a page to a reader.
+    await expect(page.locator('.map-page')).toHaveAttribute('inert', '')
+    await expect(page.getByRole('main')).toHaveCount(1)
+    expect(await family.boundingBox()).toEqual(before)
+    // The cross in the corner puts the page away, and the atlas is as it was left.
+    const cross = page.getByRole('button', { name: 'Return to your atlas' })
+    const corner = await cross.boundingBox()
+    expect((corner?.x ?? 0) + (corner?.width ?? 0)).toBeGreaterThan(width - 60)
+    await cross.click()
+    await expect(page).toHaveURL(/\/atlas$/)
+    await expect(page.locator('.map-page')).not.toHaveAttribute('inert', '')
+    await expect(cross).toHaveCount(0)
+    expect(await family.boundingBox()).toEqual(before)
+    // Escape does the same.
+    await page.goto('/sources')
+    await expect(page.getByRole('heading', { name: 'Sources', level: 1 })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page).toHaveURL(/\/atlas$/)
+    await page.goto('/sources')
+
     // Ljós is in the corner of every page, and the conversation opens over it.
     const ljos = page.getByRole('button', { name: 'Talk with Ljós' })
     const box = await ljos.boundingBox()
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(width - 40)
+    expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThan(width - 130)
+    expect((box?.y ?? 0) + (box?.height ?? 0)).toBeGreaterThan((page.viewportSize()?.height ?? 0) - 40)
     await ljos.click()
     const pane = page.getByRole('dialog', { name: 'Conversation with Ljós' })
     await expect(pane.getByLabel('Write to Ljós')).toBeVisible()

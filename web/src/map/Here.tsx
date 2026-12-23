@@ -6,6 +6,7 @@ import { Icon, typeIcon } from '../icons'
 import Hint from '../shell/Hint'
 import { TYPE_LABELS } from './appearance'
 import { gather } from './constellations'
+import ConstellationWords from './ConstellationWords'
 import Legend from './Legend'
 import { CHAPTER_NAMES } from './chapters'
 import type { Chapter, DerivedKind, Landmark, MapDocument, Place } from './types'
@@ -26,6 +27,8 @@ interface Props {
   onGo: (place: Place) => void
   onSelectNode: (id: string) => void
   onSelectDerived: (kind: DerivedKind, id: string) => void
+  /** The owner named a constellation or wrote on it: the map is read again. */
+  onNamed?: () => void
 }
 
 const WORTH_A_LOOK = 6
@@ -163,13 +166,15 @@ export default function Here(props: Props) {
           </h2>
           <p className="muted">
             {count(inside.runes.length, 'rune', 'runes')}
+            {inside.ownerName && ' · named by you'}
             {guessed(inside) && (
               <>
                 {' '}
-                · a theme nobody has named <Guess />
+                · {inside.ownerName ? 'a theme found in your atlas' : 'a theme nobody has named'} <Guess />
               </>
             )}
           </p>
+          {props.onNamed && <ConstellationWords key={inside.id} constellation={inside} onSaved={props.onNamed} />}
         </header>
         <ul className="here-list" aria-label="Runes here">
           {inside.runes.map((mark) => (
@@ -238,7 +243,7 @@ export default function Here(props: Props) {
   return (
     <div className="here">
       <header className="here-head">
-        <h2>{chapter ? CHAPTER_NAMES[chapter] : 'Your sky'}</h2>
+        <h2>{chapter ? CHAPTER_NAMES[chapter] : 'Your Universe'}</h2>
         <p className="muted">
           {count(runes.length, 'rune', 'runes')} in {count(here.length, 'constellation', 'constellations')}
         </p>
@@ -264,7 +269,7 @@ export default function Here(props: Props) {
       </ul>
       {worth}
       <details className="here-key">
-        <summary>How to read the sky</summary>
+        <summary>How to read your universe</summary>
         <Legend />
       </details>
     </div>

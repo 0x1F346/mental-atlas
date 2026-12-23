@@ -103,3 +103,38 @@ test('the map draws themes and routes, and a marker opens its card', async ({ pa
   await inferred.getByRole('button', { name: /^Patterns/ }).click()
   await expect(page.locator('button.route')).toHaveCount(0)
 })
+
+// D-137: a constellation is the owner's to name and write on, and the words are kept.
+test('the owner names a constellation and writes a note on it', async ({ page }) => {
+  await signIn(page)
+  const map = (await (await page.request.get('/api/v1/map')).json()) as {
+    constellations: { id: string; name: string; member_ids: string[] }[]
+  }
+  const one = map.constellations[0]
+  expect(one).toBeTruthy()
+  // Its own address opens it, as a citation under one of Ljós's replies does.
+  await page.goto(`/atlas?constellation=${one?.id}`)
+  await expect(page.getByRole('heading', { level: 2, name: one?.name })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Runes here' }).getByRole('listitem')).toHaveCount(one?.member_ids.length ?? 0)
+
+  await page.getByRole('button', { name: 'Name it, or write a note' }).click()
+  const form = page.getByRole('form', { name: 'Your words on this constellation' })
+  await form.getByLabel('What you call it').fill('An invented name')
+  await form.getByLabel('Your note').fill('An invented note on these runes.')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: 'An invented name' })).toBeVisible()
+  await expect(page.getByLabel('Your note')).toHaveText('An invented note on these runes.')
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth > html.clientWidth)).toBe(false)
+
+  // Kept: it is there when the atlas is opened again, with the same runes in it.
+  await page.goto(`/atlas?constellation=${one?.id}`)
+  await expect(page.getByRole('heading', { level: 2, name: 'An invented name' })).toBeVisible()
+  await expect(page.getByRole('list', { name: 'Runes here' }).getByRole('listitem')).toHaveCount(one?.member_ids.length ?? 0)
+
+  // Taking both away gives back the name it had.
+  await page.getByRole('button', { name: 'Change its name or note' }).click()
+  await form.getByLabel('What you call it').fill('')
+  await form.getByLabel('Your note').fill('')
+  await form.getByRole('button', { name: 'Save' }).click()
+  await expect(page.getByRole('heading', { level: 2, name: one?.name })).toBeVisible()
+})

@@ -19,12 +19,12 @@ test('shows the sign-in form when nobody is signed in', async () => {
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
 })
 
-test('shows the app when signed in', async () => {
-  // Answer each route with its own shape: the map page loads as soon as the user is known,
-  // and a map document without landmarks used to crash it before the nav was found.
+/** A signed-in owner with an empty atlas. Every call that was made is kept, in order. */
+function signedIn(asked: string[] = []) {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (request: Request) => {
+      asked.push(new URL(request.url).pathname.replace('/api/v1', ''))
       // Without the query: home is asked for with the day's start.
       const url = new URL(request.url).pathname
       const body = url.endsWith('/auth/me')
@@ -45,6 +45,13 @@ test('shows the app when signed in', async () => {
       return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     }),
   )
+  return asked
+}
+
+test('shows the app when signed in', async () => {
+  // Answer each route with its own shape: the map page loads as soon as the user is known,
+  // and a map document without landmarks used to crash it before the nav was found.
+  signedIn()
   render(<App />)
   // The atlas is home (D-130): the address is answered by it.
   expect(await screen.findByRole('heading', { level: 1, name: 'Your atlas' })).toBeInTheDocument()
@@ -82,5 +89,45 @@ test('shows the app when signed in', async () => {
   expect(await screen.findByRole('dialog', { name: 'Conversation with Ljós' })).toBeInTheDocument()
   fireEvent.keyDown(window, { code: 'KeyL', altKey: true })
   expect(screen.queryByRole('dialog')).toBeNull()
+  window.history.pushState(null, '', '/')
+})
+
+test('a page lies over the atlas, which stays as it was, and the cross returns to it', async () => {
+  window.history.pushState(null, '', '/atlas?chapter=childhood')
+  const asked = signedIn()
+  render(<App />)
+  const atlas = (await screen.findByRole('heading', { level: 1, name: 'Your atlas' })).closest('main') as HTMLElement
+  expect(atlas).not.toHaveAttribute('inert')
+  expect(screen.queryByRole('button', { name: 'Return to your atlas' })).toBeNull()
+  const maps = () => asked.filter((path) => path === '/map').length
+  const before = maps()
+
+  // Review opens over the atlas (D-135). The atlas is the same element, out of reach, not gone.
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /^Review/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/review')
+  expect(atlas).toBeInTheDocument()
+  expect(atlas).toHaveAttribute('inert')
+  expect(atlas).toHaveAttribute('aria-hidden', 'true')
+  expect(atlas).toHaveClass('away')
+  expect(document.querySelector('.over-veil')).toHaveClass('on')
+  // Only the page over it is a page to a reader, and the slider under it has not moved.
+  expect(screen.getAllByRole('main')).toHaveLength(1)
+  expect(atlas.querySelector('.chapters-rail')).toHaveAttribute('data-chapter', 'childhood')
+  // Escape belongs to the page over the atlas now, not to the atlas.
+  expect(maps()).toBe(before)
+
+  // The cross is in the corner of every such page, and puts it away.
+  vi.useFakeTimers()
+  fireEvent.click(screen.getByRole('button', { name: 'Return to your atlas' }))
+  expect(document.querySelector('.over')).toHaveClass('leaving')
+  await vi.advanceTimersByTimeAsync(200)
+  vi.useRealTimers()
+  await vi.waitFor(() => expect(window.location.pathname).toBe('/atlas'))
+  // The atlas is where it was left, and reads again what may have been added meanwhile.
+  expect(window.location.search).toBe('?chapter=childhood')
+  await vi.waitFor(() => expect(atlas).not.toHaveAttribute('inert'))
+  expect(document.querySelector('.over-veil')).not.toHaveClass('on')
+  await vi.waitFor(() => expect(maps()).toBeGreaterThan(before))
   window.history.pushState(null, '', '/')
 })

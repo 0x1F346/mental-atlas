@@ -196,7 +196,11 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
   }
 
   function onBackground(event: MouseEvent<HTMLDivElement>) {
-    if (!(event.target as Element).closest('button, a, [data-still]')) onSelectNode(null)
+    const pressed = (event.target as Element).closest<HTMLElement>('button, a, [data-still]')
+    if (!pressed) onSelectNode(null)
+    // Pressed with a pointer, the thing does not keep the keyboard. Otherwise the next key,
+    // such as Escape, leaves a focus ring around a part of life that is no longer open.
+    else if (event.detail > 0 && pressed.matches('button[data-at]')) pressed.blur()
   }
 
   /** Tab can reach a rune the view has moved away from: bring it back. */

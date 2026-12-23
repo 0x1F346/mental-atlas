@@ -42,7 +42,7 @@ test('Ljós waits in the corner with a bubble that says he can be talked to', ()
   stub()
   render(<Dock />)
   const dock = screen.getByRole('button', { name: 'Talk with Ljós' })
-  expect(dock).toHaveTextContent('Talk with me')
+  expect(dock).toHaveTextContent('…')
   expect(dock).toHaveAttribute('aria-expanded', 'false')
   // He is in the state the API gives.
   expect(dock.querySelector('.ljos')).toHaveAttribute('data-state', 'curious')

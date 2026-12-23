@@ -3,6 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import CosmosMapRenderer from './CosmosMapRenderer'
 import ItemControls from './ItemControls'
+import { withConstellations } from './testMap'
 import type { Evidence, Landmark, MapDocument, NodeDetail } from './types'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -33,7 +34,7 @@ function mark(id: string, more: Partial<Landmark> = {}): Landmark {
   }
 }
 
-const MAP: MapDocument = {
+const MAP: MapDocument = withConstellations({
   chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
   links: [],
   layout_version: 1,
@@ -47,7 +48,7 @@ const MAP: MapDocument = {
     { key: 'family', name: 'Family', anchor: [700, 300], polygon: [[600, 200], [800, 200], [800, 400], [600, 400]], light: 0.5 },
   ],
   landmarks: [mark('Dana', { echoes: [{ area: 'family', x: 700, y: 300 }] }), mark('Bea', { x: 350, y: 650 })],
-}
+})
 
 test('a concept in a second area is drawn there as a twin that selects the same concept', () => {
   const onSelectNode = vi.fn()

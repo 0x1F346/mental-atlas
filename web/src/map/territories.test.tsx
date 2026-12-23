@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
 import CosmosMapRenderer from './CosmosMapRenderer'
 import MapPage from './MapPage'
+import { withConstellations } from './testMap'
 import type { Landmark, MapDocument } from './types'
 
 function landmark(id: string, x: number, y: number, more: Partial<Landmark> = {}): Landmark {
@@ -38,7 +39,7 @@ const GUESS = {
   is_hypothesis: true,
 } as const
 
-const MAP: MapDocument = {
+const MAP: MapDocument = withConstellations({
   chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
   links: [],
   layout_version: 2,
@@ -82,7 +83,7 @@ const MAP: MapDocument = {
   routes: [
     { id: 'p1', name: 'dread, then going quiet, then relief', ...GUESS, step_ids: ['dread', 'going quiet', 'relief'], event_count: 2 },
   ],
-}
+})
 
 function renderMap(props: Partial<Parameters<typeof CosmosMapRenderer>[0]> = {}) {
   return render(
@@ -185,7 +186,7 @@ const TENSION = {
 
 vi.mock('../api/client', async () => {
   const actual = await vi.importActual<typeof import('../api/client')>('../api/client')
-  return { ...actual, api: { GET: vi.fn(), POST: vi.fn() } }
+  return { ...actual, api: { GET: vi.fn(), POST: vi.fn(), PUT: vi.fn() } }
 })
 
 test('themes and patterns can be switched off from the toolbar', async () => {
@@ -220,4 +221,52 @@ test('themes and patterns can be switched off from the toolbar', async () => {
   expect(screen.queryByRole('complementary', { name: 'Tension' })).toBeNull()
   fireEvent.click(within(group).getByRole('button', { name: 'Tensions and blind spots · 2' }))
   await waitFor(() => expect(container.querySelector('.marker')).toBeNull())
+})
+
+test('a constellation is opened by its address, and the owner names it and writes a note on it', async () => {
+  const { api } = await import('../api/client')
+  let map = MAP
+  vi.mocked(api.GET).mockImplementation(((path: string) =>
+    Promise.resolve({ data: path === '/api/v1/map' ? map : [], response: new Response() })) as never)
+  vi.mocked(api.PUT).mockImplementation(((_path: string, sent: { body: { name: string | null; note: string | null } }) => {
+    // As the server answers: the owner's name is the name everywhere, and the map carries it.
+    const named = { ...(map.constellations[0] as MapDocument['constellations'][number]), name: sent.body.name ?? 'Around reviews', plain_name: sent.body.name ?? 'Around dread', owner_name: sent.body.name, note: sent.body.note }
+    map = { ...map, constellations: [named] }
+    return Promise.resolve({ data: named, response: new Response() })
+  }) as never)
+  render(
+    <MemoryRouter initialEntries={['/atlas?constellation=t1']}>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  // As from under one of Ljós's replies: the address opens the constellation itself.
+  expect(await screen.findByRole('heading', { level: 2, name: 'Around reviews' })).toBeInTheDocument()
+  expect(screen.getByText(/a theme nobody has named/)).toBeInTheDocument()
+
+  // The sky reports where it is once it has gone there.
+  await act(async () => {
+    await new Promise((done) => setTimeout(done, 0))
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Name it, or write a note' }))
+  const form = screen.getByRole('form', { name: 'Your words on this constellation' })
+  fireEvent.change(within(form).getByLabelText('What you call it'), { target: { value: ' The review weeks ' } })
+  fireEvent.change(within(form).getByLabelText('Your note'), { target: { value: 'An invented note.' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByRole('heading', { level: 2, name: 'The review weeks' })).toBeInTheDocument()
+  expect(vi.mocked(api.PUT)).toHaveBeenCalledWith('/api/v1/map/constellations/{constellation_id}', {
+    params: { path: { constellation_id: 't1' } },
+    body: { name: 'The review weeks', note: 'An invented note.' },
+  })
+  expect(screen.getByLabelText('Your note')).toHaveTextContent('An invented note.')
+  // Named by the owner, and still a grouping nobody said: the label stays.
+  const head = screen.getByRole('heading', { level: 2, name: 'The review weeks' }).closest('header') as HTMLElement
+  expect(head).toHaveTextContent('named by you')
+  expect(within(head).getByText('Hypothesis')).toBeInTheDocument()
+
+  // Escape leaves the writing and nothing else.
+  fireEvent.click(screen.getByRole('button', { name: 'Change its name or note' }))
+  fireEvent.keyDown(screen.getByLabelText('What you call it'), { key: 'Escape' })
+  expect(screen.queryByRole('form', { name: 'Your words on this constellation' })).toBeNull()
+  expect(screen.getByRole('heading', { level: 2, name: 'The review weeks' })).toBeInTheDocument()
 })
