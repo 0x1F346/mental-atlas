@@ -16,9 +16,16 @@ A concept or a relationship can also be said against: `"contradicted": 1` adds t
 many statements by the owner that dispute it. A relationship can carry its place in
 an event (`"order"`, on OCCURRED_IN) and the event it happened in (`"in_event"`, on
 LED_TO), which the analysis jobs read.
+
+`"about"` says what time the statements behind an item are about, one entry for each, as
+a year, a month, a day, two of those with a slash between, or the words for it:
+`"about": ["1994", "2003-05", "2001/2006", "when I was seven"]`. It is what places an item in a chapter of the owner's life.
 """
 
+import calendar
+import datetime
 import json
+import re
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
@@ -74,6 +81,39 @@ class BlobError(ValueError):
     """The blob is not valid test data. The message names the place, never the content."""
 
 
+_DAYS = re.compile(r"\d{4}(-\d{2}){0,2}(/\d{4}(-\d{2}){0,2})?")
+
+
+def _day(text: str, *, last: bool) -> datetime.date:
+    """The first or last day a year, a month or a day covers."""
+    year, *rest = (int(part) for part in text.split("-"))
+    if len(rest) == 2:
+        return datetime.date(year, rest[0], rest[1])
+    month = rest[0] if rest else (12 if last else 1)
+    return datetime.date(year, month, calendar.monthrange(year, month)[1] if last else 1)
+
+
+class About(BaseModel):
+    """The time one statement is about: days, or the words for them."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    start: datetime.date | None = None
+    end: datetime.date | None = None
+    words: str | None = Field(default=None, max_length=200)
+
+    @model_validator(mode="before")
+    @classmethod
+    def from_text(cls, value: object) -> object:
+        if not isinstance(value, (str, int)):
+            return value
+        text = str(value).strip()
+        if not _DAYS.fullmatch(text):
+            return {"words": text}
+        start, _, end = text.partition("/")
+        return {"start": _day(start, last=False), "end": _day(end or start, last=True)}
+
+
 class Item(BaseModel):
     """One concept. Any other field is a type-specific attribute, such as `body_area`."""
 
@@ -90,6 +130,8 @@ class Item(BaseModel):
     aliases: list[str] = Field(default_factory=list, max_length=20)
     # How many statements by the owner dispute it. Both sides are kept.
     contradicted: int = Field(default=0, ge=0, le=MAX_COUNT)
+    # What time each statement behind it is about, in the order of its quotes.
+    about: list[About] = Field(default_factory=list, max_length=MAX_COUNT)
 
     @model_validator(mode="before")
     @classmethod
@@ -110,6 +152,7 @@ class Relationship(BaseModel):
     order: int | None = Field(default=None, ge=1, le=MAX_COUNT)
     # The event it happened in, by name, on a relationship that records one.
     in_event: str | None = Field(default=None, min_length=1)
+    about: list[About] = Field(default_factory=list, max_length=MAX_COUNT)
 
 
 class DataBlob(BaseModel):
@@ -233,6 +276,11 @@ def _quotes(given: list[str], count: int, fallback: str) -> list[str]:
     return quotes
 
 
+def _dated(quotes: list[str], about: list[About]) -> list[tuple[str, About | None]]:
+    """Each quote with the time it is about. The ones past the end of `about` have none."""
+    return [(quote, about[i] if i < len(about) else None) for i, quote in enumerate(quotes)]
+
+
 def import_stage(ctx: StageContext) -> Outcome:
     """Turn the stored blob into statements, concepts, relationships and evidence."""
     media = original_media(ctx)
@@ -263,7 +311,13 @@ def import_stage(ctx: StageContext) -> Outcome:
     drafts: list[dict[str, Any]] = []
     offset = 0
 
-    def say(text: str, status: Status, *, against: bool = False) -> dict[str, Any]:
+    def say(
+        text: str,
+        status: Status,
+        *,
+        against: bool = False,
+        about: About | None = None,
+    ) -> dict[str, Any]:
         """One segment holding one statement, in the voice the status calls for. Said
         `against`, it is the owner disputing the thing in so many words."""
         nonlocal offset
@@ -291,9 +345,9 @@ def import_stage(ctx: StageContext) -> Outcome:
             "quote_end": len(text),
             "text": text,
             "kind": kind.value,
-            "about_time_text": None,
-            "about_from": None,
-            "about_to": None,
+            "about_time_text": about.words if about else None,
+            "about_from": about.start.isoformat() if about and about.start else None,
+            "about_to": about.end.isoformat() if about and about.end else None,
             "confidence": 1.0,
         }
         drafts.append(draft)
@@ -329,8 +383,10 @@ def import_stage(ctx: StageContext) -> Outcome:
         weights = {(item.life_area or LifeArea.SELF).value: 1.0}
         fallback = f'Test data: {node_type} "{item.name}"'
         evidence = [
-            {**say(quote, item.status), "life_area_weights": weights}
-            for quote in _quotes(item.quotes, item.count, fallback)
+            {**say(quote, item.status, about=about), "life_area_weights": weights}
+            for quote, about in _dated(
+                _quotes(item.quotes, max(item.count, len(item.about)), fallback), item.about
+            )
         ]
         evidence += [
             {**say(f"{fallback}: said against ({n + 1})", item.status, against=True),
@@ -384,7 +440,11 @@ def import_stage(ctx: StageContext) -> Outcome:
                 "valid_from": None,
                 "valid_to": None,
                 "evidence": [
-                    say(q, relationship.status) for q in _quotes(relationship.quotes, 1, fallback)
+                    say(quote, relationship.status, about=about)
+                    for quote, about in _dated(
+                        _quotes(relationship.quotes, max(1, len(relationship.about)), fallback),
+                        relationship.about,
+                    )
                 ]
                 + [
                     say(f"{fallback}: said against ({n + 1})", relationship.status, against=True)

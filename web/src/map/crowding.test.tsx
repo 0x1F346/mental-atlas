@@ -25,6 +25,8 @@ function landmark(id: string, x: number, y: number, more: Partial<Landmark> = {}
     source_ids: ['s1'],
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     ...more,
   }
 }
@@ -33,6 +35,8 @@ function mapOf(landmarks: Landmark[]): MapDocument {
   return {
     layout_version: 2,
     unsorted_count: 0,
+    chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
+    links: [],
     size: 1000,
     regions: [{ key: 'work', name: 'Work', anchor: [300, 300], polygon: [[100, 100], [900, 100], [900, 900], [100, 900]], light: 0.5 }],
     landmarks,

@@ -77,6 +77,8 @@ function mark(id: string, x: number): Landmark {
     is_hypothesis: false,
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     noticed_by: ['self'],
     evidence_count: 1,
     first_seen_at: null,
@@ -87,6 +89,8 @@ function mark(id: string, x: number): Landmark {
 }
 
 const MAP: MapDocument = {
+  chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
+  links: [],
   layout_version: 1,
   unsorted_count: 0,
   territories: [],

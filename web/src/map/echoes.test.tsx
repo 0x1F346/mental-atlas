@@ -21,6 +21,8 @@ function mark(id: string, more: Partial<Landmark> = {}): Landmark {
     is_hypothesis: false,
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     noticed_by: ['self'],
     evidence_count: 1,
     first_seen_at: null,
@@ -32,6 +34,8 @@ function mark(id: string, more: Partial<Landmark> = {}): Landmark {
 }
 
 const MAP: MapDocument = {
+  chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
+  links: [],
   layout_version: 1,
   unsorted_count: 0,
   territories: [],
@@ -103,6 +107,8 @@ test('the owner chooses the other areas in the edit form; the home area is not o
     aliases: [],
     life_area: 'work',
     also_in: ['family'],
+    chapters: [],
+    placed_by: 'none',
     status: 'stated',
     status_line: 's',
     is_hypothesis: false,

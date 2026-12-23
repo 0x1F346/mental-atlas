@@ -18,6 +18,9 @@ function relationship(edge_id: string, type: Relationship['type'], name: string)
     evidence_count: 1,
     valid_from: null,
     valid_to: null,
+    chapters: [],
+    crosses: false,
+    other_chapters: [],
     other: { id: name, type: 'feeling', kind: null, name, status: 'stated', status_line: 's', is_hypothesis: false, labels: {} },
   }
 }

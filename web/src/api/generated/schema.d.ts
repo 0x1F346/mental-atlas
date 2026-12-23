@@ -134,6 +134,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/chapters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Chapters */
+        get: operations["get_chapters_api_v1_chapters_get"];
+        /**
+         * Put Chapters
+         * @description Set the birth year and the two ages. Nothing in the atlas changes: only where its
+         *     dated concepts are shown.
+         */
+        put: operations["put_chapters_api_v1_chapters_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/check-ins": {
         parameters: {
             query?: never;
@@ -2631,6 +2653,39 @@ export interface components {
             /** Text */
             text: string | null;
         };
+        /**
+         * Chapter
+         * @description In the order they are lived.
+         * @enum {string}
+         */
+        Chapter: "childhood" | "adolescence" | "adulthood";
+        /** ChaptersIn */
+        ChaptersIn: {
+            /**
+             * Adolescence From
+             * @default 13
+             */
+            adolescence_from: number;
+            /**
+             * Adulthood From
+             * @default 18
+             */
+            adulthood_from: number;
+            /** Birth Year */
+            birth_year: number | null;
+        };
+        /**
+         * ChaptersOut
+         * @description When the chapters of the owner's life were. Without a birth year no date is placed.
+         */
+        ChaptersOut: {
+            /** Adolescence From */
+            adolescence_from: number;
+            /** Adulthood From */
+            adulthood_from: number;
+            /** Birth Year */
+            birth_year: number | null;
+        };
         /** CheckInCreate */
         CheckInCreate: {
             /** At */
@@ -3214,9 +3269,20 @@ export interface components {
         EvidenceBasis: "explicit" | "implied";
         /** EvidenceItem */
         EvidenceItem: {
+            /** About From */
+            about_from?: string | null;
+            /** About Time Text */
+            about_time_text?: string | null;
+            /** About To */
+            about_to?: string | null;
             /** Audio Media Id */
             audio_media_id: string | null;
             basis: components["schemas"]["EvidenceBasis"];
+            /**
+             * Chapters
+             * @default []
+             */
+            chapters: components["schemas"]["Chapter"][];
             /** End Ms */
             end_ms: number | null;
             /**
@@ -4124,6 +4190,11 @@ export interface components {
         /** Landmark */
         Landmark: {
             /**
+             * Chapters
+             * @default []
+             */
+            chapters: components["schemas"]["Chapter"][];
+            /**
              * Echoes
              * @default []
              */
@@ -4157,6 +4228,12 @@ export interface components {
             name: string;
             /** Noticed By */
             noticed_by: components["schemas"]["NoticedBy"][];
+            /**
+             * Placed By
+             * @default none
+             * @enum {string}
+             */
+            placed_by: "owner" | "said" | "none";
             /** Source Ids */
             source_ids: string[];
             status: components["schemas"]["Status"];
@@ -4261,6 +4338,42 @@ export interface components {
          * @enum {string}
          */
         LifeArea: "love" | "family" | "friendships" | "work" | "body_health" | "self";
+        /**
+         * Link
+         * @description A relationship between two landmarks. The map draws it without its quotes.
+         */
+        Link: {
+            /**
+             * Chapters
+             * @default []
+             */
+            chapters: components["schemas"]["Chapter"][];
+            /**
+             * Crosses
+             * @default false
+             */
+            crosses: boolean;
+            /** Evidence Count */
+            evidence_count: number;
+            /**
+             * From Id
+             * Format: uuid
+             */
+            from_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /**
+             * To Id
+             * Format: uuid
+             */
+            to_id: string;
+            type: components["schemas"]["RelationshipType"];
+        };
         /** LjosOut */
         LjosOut: {
             /** Glow */
@@ -4285,10 +4398,16 @@ export interface components {
         };
         /** MapDocument */
         MapDocument: {
+            chapters: components["schemas"]["ChaptersOut"];
             /** Landmarks */
             landmarks: components["schemas"]["Landmark"][];
             /** Layout Version */
             layout_version: number;
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["Link"][];
             /**
              * Markers
              * @default []
@@ -4488,6 +4607,11 @@ export interface components {
             attributes: {
                 [key: string]: unknown;
             };
+            /**
+             * Chapters
+             * @default []
+             */
+            chapters: components["schemas"]["Chapter"][];
             /** Description */
             description: string | null;
             /** Evidence Count */
@@ -4519,6 +4643,12 @@ export interface components {
             name: string;
             /** Noticed By */
             noticed_by: components["schemas"]["NoticedBy"][];
+            /**
+             * Placed By
+             * @default none
+             * @enum {string}
+             */
+            placed_by: "owner" | "said" | "none";
             /** Relationships */
             relationships: components["schemas"]["RelationshipOut"][];
             status: components["schemas"]["Status"];
@@ -5261,6 +5391,16 @@ export interface components {
         /** RelationshipOut */
         RelationshipOut: {
             /**
+             * Chapters
+             * @default []
+             */
+            chapters: components["schemas"]["Chapter"][];
+            /**
+             * Crosses
+             * @default false
+             */
+            crosses: boolean;
+            /**
              * Direction
              * @enum {string}
              */
@@ -5275,6 +5415,11 @@ export interface components {
             /** Is Hypothesis */
             is_hypothesis: boolean;
             other: components["schemas"]["NodeSummary"];
+            /**
+             * Other Chapters
+             * @default []
+             */
+            other_chapters: components["schemas"]["Chapter"][];
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
@@ -7012,6 +7157,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_chapters_api_v1_chapters_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaptersOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_chapters_api_v1_chapters_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChaptersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaptersOut"];
                 };
             };
             /** @description Client Error */

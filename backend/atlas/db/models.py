@@ -942,6 +942,8 @@ class Node(SoftDeletable, Row):
     owner_set: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     # Other life areas the owner says this belongs to; the map shows an echo of it in each.
     also_in: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
+    # Chapters of their life the owner says this belongs to. Empty: its dates decide (D-121).
+    chapters: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     embedding: Mapped[Any | None] = mapped_column(Vector())
     embedding_model: Mapped[str | None]
     embedding_dimension: Mapped[int | None]
@@ -1063,6 +1065,10 @@ class UserSettings(Row):
     review_modes: Mapped[Json] = mapped_column(default=dict, server_default="{}")
     # When the owner last opened their reviews. Never shown.
     reviews_seen_at: Mapped[datetime.datetime | None]
+    # When the chapters of the owner's life were (D-121). No year: no date is placed.
+    birth_year: Mapped[int | None]
+    adolescence_from: Mapped[int] = mapped_column(default=13, server_default="13")
+    adulthood_from: Mapped[int] = mapped_column(default=18, server_default="18")
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 

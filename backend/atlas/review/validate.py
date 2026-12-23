@@ -12,6 +12,7 @@ from typing import Any
 from pydantic import ValidationError
 
 from atlas.domain import rules
+from atlas.domain.chapters import Chapter, in_order
 from atlas.domain.generated.vocabulary import (
     CORE_TYPES,
     EDGE_ATTRIBUTE_MODELS,
@@ -136,7 +137,7 @@ def clean_node_edit(
     """Name, description, type, kind, type-specific fields, home life area, aliases.
 
     `committed` is true for a concept already in the atlas, which can also be given
-    other life areas to appear in (`also_in`).
+    other life areas to appear in (`also_in`) and chapters it belongs to (`chapters`).
 
     `current` holds the node's type, kind and attributes. `facts` is its evidence, for
     the diagnosis rule. A type change must leave every relationship valid; the ones it
@@ -212,6 +213,15 @@ def clean_node_edit(
             out["also_in"] = sorted({LifeArea(str(area)).value for area in areas})
         except (AssertionError, ValueError) as error:
             raise EditRefused("unknown_life_area", "That is not a life area.") from error
+    if "chapters" in payload:
+        chapters = payload["chapters"]
+        try:
+            assert isinstance(chapters, list)
+            out["chapters"] = [c.value for c in in_order({Chapter(str(c)) for c in chapters})]
+        except (AssertionError, ValueError) as error:
+            raise EditRefused("unknown_chapter", "That is not a chapter.") from error
+        if out["chapters"] and current.get("attributes", {}).get("is_self"):
+            raise EditRefused("system_node", "You are in every chapter of your own life.")
     if "aliases" in payload:
         aliases = payload["aliases"]
         if not isinstance(aliases, list) or not all(isinstance(a, str) for a in aliases):

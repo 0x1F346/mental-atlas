@@ -6,6 +6,7 @@ from atlas.api.errors import ErrorResponse, install_error_handlers
 from atlas.api.routes import (
     auth,
     calendar,
+    chapters,
     check_ins,
     conversations,
     drawn,
@@ -82,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(reviews.router, prefix=API_PREFIX)
     app.include_router(schedules.router, prefix=API_PREFIX)
     app.include_router(insights.router, prefix=API_PREFIX)
+    app.include_router(chapters.router, prefix=API_PREFIX)
     app.include_router(items.router, prefix=API_PREFIX)
     app.include_router(noted.router, prefix=API_PREFIX)
     app.include_router(settings.router, prefix=API_PREFIX)

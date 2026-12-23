@@ -39,6 +39,8 @@ function landmark(id: string, more: Partial<Landmark> = {}): Landmark {
     source_ids: ['s1'],
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     ...more,
   }
 }
@@ -51,6 +53,8 @@ const HYPOTHESIS: Pick<Landmark, 'status' | 'status_line' | 'is_hypothesis' | 'n
 }
 
 const MAP: MapDocument = {
+  chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
+  links: [],
   layout_version: 1,
   unsorted_count: 0,
   territories: [],
@@ -356,6 +360,7 @@ function quote(id: string, more: Partial<EvidenceItem> = {}): EvidenceItem {
     source_title: 'Invented session',
     source_occurred_at: '2026-01-12T10:00:00Z',
     audio_media_id: 'media1',
+    chapters: [],
     ...more,
   }
 }
@@ -381,6 +386,8 @@ const NODE: NodeDetail = {
   aliases: [],
   life_area: 'family',
   also_in: [],
+  chapters: [],
+  placed_by: 'none',
   evidence_count: 2,
   first_seen_at: '2026-01-12T10:00:00Z',
   last_seen_at: '2026-01-19T10:00:00Z',
@@ -398,6 +405,9 @@ const NODE: NodeDetail = {
       evidence_count: 1,
       valid_from: null,
       valid_to: null,
+      chapters: [],
+      crosses: false,
+      other_chapters: [],
       other: { id: 'dinner', type: 'event', kind: null, name: 'The dinner', status: 'stated', status_line: 's', is_hypothesis: false, labels: {} },
     },
   ],

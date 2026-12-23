@@ -34,6 +34,7 @@ from atlas.db.models import (
     Run,
     Statement,
 )
+from atlas.domain.chapters import Chapter, in_order
 from atlas.domain.generated.vocabulary import (
     VOCABULARY_VERSION,
     EvidenceBasis,
@@ -43,6 +44,7 @@ from atlas.domain.generated.vocabulary import (
 )
 from atlas.domain.rules import EvidenceFact, RuleViolation
 from atlas.domain.text import normalize_name
+from atlas.graph.chapters import placed
 from atlas.providers.base import Embedder
 from atlas.review.fingerprints import (
     edge_fingerprint,
@@ -176,6 +178,7 @@ def snapshot(session: Session, kind: Target, row: Any) -> dict[str, Any]:
             "life_area": area.key if area else None,
             "aliases": [a for a in aliases if a != row.name],
             "also_in": list(row.also_in),
+            "chapters": list(row.chapters),
             "owner_set": list(row.owner_set),
         }
     if kind is Target.EDGE:
@@ -521,7 +524,7 @@ def edit_node(
     reason: Reason | None,
     touched: Touched,
 ) -> dict[str, Any]:
-    if node.is_system and set(changes) - {"name", "description", "aliases"}:
+    if node.is_system and set(changes) - {"name", "description", "aliases", "chapters"}:
         raise EditRefused(
             "system_node", "Only the name, description and other names can change here."
         )
@@ -576,6 +579,8 @@ def edit_node(
             owner_set.add("life_area")
     if "also_in" in payload:
         node.also_in = list(payload["also_in"])
+    if "chapters" in payload:
+        node.chapters = list(payload["chapters"])
     # An echo is for another area: never the home, and never for the owner's own concept.
     home = session.get(LifeArea, node.life_area_id) if node.life_area_id else None
     kept = [a for a in node.also_in if home is None or a != home.key]
@@ -730,6 +735,11 @@ def merge(
     dropped: list[str] = []
     repointed: list[str] = []
     folded: list[str] = []
+    # The owner's word on either one outlives the merge. Their dates move with the quotes.
+    chapters = [*node.chapters, *into.chapters]
+    if chapters:
+        chapters = [*placed(session, node).chapters, *placed(session, into).chapters]
+        into.chapters = [c.value for c in in_order(Chapter(c) for c in chapters)]
     _move_links(
         session, _evidence_of(session, "node", [node.id]), "node", into.id, when, moved, dropped
     )

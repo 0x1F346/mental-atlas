@@ -42,6 +42,7 @@ function quote(id: string, source: string, text: string): EvidenceItem {
     source_title: `Invented sitting ${source}`,
     source_occurred_at: '2026-01-08T10:00:00Z',
     audio_media_id: null,
+    chapters: [],
   }
 }
 

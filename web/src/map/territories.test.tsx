@@ -27,6 +27,8 @@ function landmark(id: string, x: number, y: number, more: Partial<Landmark> = {}
     source_ids: ['s1'],
     labels: {},
     echoes: [],
+    chapters: [],
+    placed_by: 'none',
     ...more,
   }
 }
@@ -38,6 +40,8 @@ const GUESS = {
 } as const
 
 const MAP: MapDocument = {
+  chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
+  links: [],
   layout_version: 2,
   unsorted_count: 0,
   size: 1000,
