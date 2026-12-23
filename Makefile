@@ -1,4 +1,4 @@
-.PHONY: eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: demo eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -64,6 +64,11 @@ e2e:
 
 # The older name for the same thing.
 e2e-scratch: e2e
+
+# The app over an invented life told across three ages, on its own database, bucket and
+# ports, with fake providers. `make demo FRESH=1` begins it again. Never the owner's data.
+demo: infra
+	FRESH=$(FRESH) ./scripts/demo.sh
 
 # Live extraction scorecard, on the scratch database (D-090). Calls the paid model: ask
 # the owner first. `make eval NOTES=1` also lists what was missed.
