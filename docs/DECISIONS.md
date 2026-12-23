@@ -2066,3 +2066,53 @@ more were not reached.
 - Context: The owner asked how the atlas could have a slight grain or static to it. Sliders were put on the sky to try it: grain over everything (strength, speck size, shimmer), and gas that is stepped or drawn in blocks.
 - Decision: The owner tried them and did not like them. The sky has no texture: every dial is off. The sliders stay, at the owner's wish, for when they want to try again. They are only there when a page is opened with `?textures`, they start at off, and nothing they set is kept.
 - Approved by owner: yes.
+
+## D-129 (2026-12-23) Ljós is the owner's picture
+
+- Context: The owner gave a picture of Ljós, a small violet creature holding a star, and asked that it be him.
+- Decision: Ljós is that picture everywhere he is drawn (`web/src/ljos/ljos.png`, cut to 320 px from the picture the owner uploaded to the session). The drawn figure of M7 is gone. His four states stay, and are now told by how the picture moves and by the light behind it: listening breathes slowly, curious leans, playful bobs, quiet is still and dimmer. The glow behind him still follows how much the atlas knows. Under reduced motion nothing moves.
+- Lost: he no longer blinks, and his ears and star no longer move by themselves. One picture cannot do that.
+- Not changed: the page's icon in the browser tab.
+- Approved by owner: asked for by the owner. The four motions, not yet.
+
+## D-130 (2026-12-23) The atlas is home, and the top bar is a few words (changes D-027 and D-091)
+
+- Context: The owner found the first page had "way too much", and called the sixteen links of the top bar insane. Their words: the atlas is the core, it is always there; anything else is an interface that sits on top of it and feeds it.
+- Decision:
+  - The address of the app opens the atlas. The home page of M7 is removed. The name in the top bar leads to the atlas.
+  - The top bar holds, in order: the name, one button "Add to your atlas", Review with the number waiting, two short menus (Understand: Timeline, Looking back, Patterns, Network. Act: Practices, Journeys, Experiments, Library), then the bad-day plan, Settings, the lock and Sign out. Each place in a menu has one line under its name that says what it is.
+  - "Add to your atlas" opens a sheet over the atlas, which dims behind it. Ljós is in it and asks "What would you like to add?". Five ways: Check-in, Journal, Therapy, Body signals, Sources. Pointing at one, or reaching it by keyboard, makes Ljós say in one line what it is. Escape, the cross and a press on the dimmed sky close it.
+  - What home showed "for today" (plan v2 section 9.1) is kept as one more menu, "For today", with its count. It is in the bar only while it holds something, and holds at most three, as home did.
+  - Medication is switched off on screen by one flag, `MEDICATION` in `web/src/features.ts`: its pages, its card for today, its lane and markers on the Timeline and the signal charts, and the offer in a conversation to log a dose. Nothing is deleted: the tables, the API and what was logged are kept, and its tests still run except the browser test, which is skipped while the flag is off.
+- Reason: One way in for everything that feeds the atlas, and a bar that can be read at a glance. A flag for medication because the owner said it may come back.
+- Lost from the screen: Ljós's greeting on home (it is still the first thing in a conversation), and the "Capture something" button (the Add sheet replaces it).
+- Changes: D-027 (Ljós is no longer the home page; he is in the corner of every page, D-131) and D-091's home.
+- Not done: the owner said the other sections of the bar come later. Understand and Act are a first grouping, not a settled one.
+- Approved by owner: asked for by the owner. The grouping of the two menus and the "For today" menu, not yet.
+
+## D-131 (2026-12-23) Ljós waits in the corner, and the conversation opens in a window
+
+- Context: The owner asked for Ljós in the bottom right corner of the main page with a small chat bubble, a sign on hover that he can be pressed, and a chat window that opens from him. The conversation page was hard to read: its words lay straight on the sky.
+- Decision:
+  - On every page but the conversation's own, and never during a journey's session, Ljós is in the bottom right corner with a bubble: "Talk with me", or "Shall we meet?" before the first meeting. Pointing at him lifts him and brightens his light and the bubble.
+  - Pressing him opens a window in that corner with the conversation in it. The page under it keeps its place and its address. The window has a solid ground, so the words never lie on the sky. It can be put away with its button or Escape, and opened on its own page with the button beside that.
+  - The conversation's own page (`/talk`) has the same solid ground behind it.
+  - Alt+L opens and closes the window. It used to go to the conversation's page.
+  - On the atlas the music and zoom buttons sit above him; on a phone the tools beside the search box make room for him.
+- Rules kept: the window is the same conversation code as the page, so the safety check, the citations and "the companion never writes the atlas" are untouched (rules 12, 14, 16).
+- Known limits: the window holds one conversation at a time and does not follow the address, so a reload closes it. On a phone the window covers the page below the top bar.
+- Approved by owner: asked for by the owner. The details, not yet.
+
+## D-132 (2026-12-23) The atlas page: a card on the right, a way back, and filters that say what they are
+
+- Context: The owner's notes on the atlas panel: the card of a rune was cramped in the left panel; filters hid types under "More types"; the names of the rows were weak and the Lens was unclear; there was no way back to the view before a press; constellations had no sign of their own; "Worth a look" did not say what it was.
+- Decision:
+  - What is chosen (a rune, a connection, a pattern) opens in its own panel on the right. The left panel keeps the search, the filters and the list of where you are. The sky centres in what is left between the two.
+  - "Back", at the top left of the sky, and Escape return to the view before the last press: the place the camera was, and what was open there. It unwinds one press at a time, up to forty. With nothing to go back to, Escape steps up one level, as it did. Escape in a box of text or in a window belongs to that box. The renderer no longer listens for Escape itself; the page does.
+  - A link to a rune that is pressed while the atlas is already open now opens that rune. Before, it only did so when the page was loaded.
+  - "Find on the map" is "Search the atlas".
+  - Filters list every type that is on the map. Each row's name (Type, Connections, Lens, Noticed by, Source and the others) is larger and stronger, and says in one line what it does when pointed at or reached by keyboard. With a lens on, a line under it says whose words are being shown.
+  - A constellation has its own sign, three joined stars: in the lists, in the trail of where you are, and before its name in the sky.
+  - "Worth a look" says under its name what it is ("Noticed across your runes. Open one to see what it rests on."), each row says its kind when pointed at, and a link leads to all of them.
+- Not done, and asked of the owner: constellations as something stored, with a summary each, that Ljós can bring into a conversation. Today a theme is stored (`Territory`) and a constellation gathered around one rune is worked out in the browser and stored nowhere. Storing them touches the schema, perhaps the vocabulary, and a summary would be written by a model, so it waits for the owner's word (rules 6 and 11).
+- Approved by owner: asked for by the owner. The details, not yet.
