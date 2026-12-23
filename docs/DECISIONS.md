@@ -2009,6 +2009,23 @@ more were not reached.
 - Alternatives considered: Treating every start without an end as going on (rejected for concepts: "in 1997" is a year and not a beginning).
 - Approved by owner: not yet.
 
+## D-124 (2026-12-23) The opening: the sky comes into being
+
+- Context: The owner opened the app and saw "a stuttery jumpy mess as the universe renders". They asked for an opening that is slow and meant, of up to six seconds, and gave its order: the dark, the far galaxies, the far stars from the middle outwards, Self, the other parts, and then the runes, from Self, part by part with the fullest first, and in each part constellation by constellation by size and then the rest from the middle out.
+- What was wrong: The first frames of the sky took long (measured here: one stall of about 2.5 seconds with no graphics card), and during them the page was half there. After it every rune faded in at once while the sky was still deciding how finely to draw itself, which showed as jumps.
+- Decision:
+  - **One clock, in the owner's order** (`web/src/cosmos/opening.ts`, `web/src/map/birth.ts`). Nothing for 0.4 s. The far galaxies open out and turn into place, each in its own turn. The far stars come from the middle outwards. From 2.2 s the gas of Self unwinds into place, and from 2.9 s the other parts follow, the one with the most runes first. From 3.5 s the runes: the owner's own star, the rest of the part it stands in, then each part by how much it holds. In a part the constellations come largest first, those of one size together, each from its own middle. What belongs to no constellation comes last, from the middle of the part outwards. It is over after 5.9 s.
+  - **The clock only moves while frames are drawn.** A frame that took long slows the opening and never skips part of it. The sky's slow first frames, and its choice of how finely to draw, happen in the dark.
+  - **The page waits with it.** The bar and the panels are not there in the dark. They fade in from 2.2 s, with Self, and their frosted glass comes after that.
+  - **Every time the app is opened, once.** Going from page to page does not play it again. Opened on a page other than the atlas, the sky's part plays there, and the runes come when the atlas is first gone to.
+  - **A press hurries it.** A click, a key or the wheel lets it finish about six times as fast. Nothing is skipped, and what was pressed still does what it does.
+  - **Names and lines wait.** A part is not named before it is there. Routes, threads and the words on them come with the runes they join.
+  - **With reduced motion there is no opening.** Everything is simply there, as before.
+- Reason: The order is the owner's. One clock that counts drawn frames is what makes it the same on a slow machine as on a fast one, only later.
+- Alternatives considered: A loading screen until everything is ready (rejected: the wait is the stutter the owner saw, only hidden, and the sky would still pop in). Playing it once a day or once per sign-in (not chosen: the owner asked for how the site opens; easy to change). A way to skip it entirely (rejected for now: a press already makes it short).
+- Known limits: Measured without a graphics card and at 1440 and 390 px wide. Not seen on the owner's own machine or phone.
+- Approved by owner: the order and the length are the owner's. The rest, not yet.
+
 ## D-126 (2026-12-23) The camera glides
 
 - Context: The owner pressed things on the atlas and the view "pans hard a direction into space then suddenly pops into the place". Every flight did it.

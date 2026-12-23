@@ -16,6 +16,11 @@ export function ease(t: number): number {
   return t * t * (3 - 2 * t)
 }
 
+/** Quick to set off and slow to arrive, as a thing is that opens out and comes to rest. */
+export function arrive(t: number): number {
+  return 1 - (1 - t) ** 3
+}
+
 /** Like `ease`, and gentler still at both ends: nothing sets off or lands with a jolt. */
 export function glide(t: number): number {
   return t * t * t * (t * (t * 6 - 15) + 10)

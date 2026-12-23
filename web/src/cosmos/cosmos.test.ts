@@ -5,6 +5,7 @@ import { AREA_RADIUS, areasFor } from './areas'
 import { flight, sane, type Camera } from './camera'
 import { SkyEngine, type Painter } from './engine'
 import { GLYPHS } from './glyphs'
+import { OPENING, OPENING_MS, Opening, turnsOf, type Dawn, type Lit } from './opening'
 import { SHOOTING, starfall } from './void'
 
 afterEach(() => {
@@ -178,4 +179,186 @@ test('the atlas drives the sky while it is open, and nothing is drawn while the 
   expect(painter.paint).toHaveBeenCalledTimes(2)
   unmount()
   expect(engine.drawing).toBe(false)
+})
+
+/* --- The opening (D-124) ---------------------------------------------------------- */
+
+const SIX_AREAS: Lit[] = [
+  { x: -700, y: -300, glow: 0.4, weight: 11 },
+  { x: 700, y: -300, glow: 0.9, weight: 26 },
+  { x: 0, y: 0, glow: 0.2, weight: 3 },
+  { x: -700, y: 300, glow: 0.5, weight: 18 },
+  { x: 700, y: 300, glow: 0.5 },
+  { x: 0, y: 600, glow: 0.7, weight: 13 },
+]
+
+/** Runs an opening frame by frame and says when each thing was first there, and when all there. */
+function watchOpening(opening: Opening, atlas: boolean, frame = 16, most = 12_000) {
+  const first = new Map<string, number>()
+  const whole = new Map<string, number>()
+  const seen: Dawn[] = []
+  let clock = 0
+  for (; clock < most && !(atlas ? opening.over : opening.skyOver); clock += frame) {
+    opening.step(frame, atlas)
+    const dawn = opening.dawn(SIX_AREAS)
+    seen.push(dawn)
+    const shares: Record<string, number> = {
+      galaxies: dawn.far(0),
+      'last galaxy': dawn.far(1),
+      'stars in the middle': dawn.star(0),
+      'stars at the edge': dawn.star(1),
+      self: dawn.areas[2] ?? 0,
+      fullest: dawn.areas[1] ?? 0,
+      emptiest: dawn.areas[4] ?? 0,
+      runes: dawn.runes === null ? 0 : dawn.runes >= 0 ? 1 : 0,
+    }
+    for (const [name, share] of Object.entries(shares)) {
+      if (share > 0 && !first.has(name)) first.set(name, clock)
+      if (share >= 1 && !whole.has(name)) whole.set(name, clock)
+    }
+  }
+  return { first, whole, seen, clock }
+}
+
+test('the sky comes into being in order, slowly, and in under six seconds', () => {
+  const { first, whole, clock } = watchOpening(new Opening(), true)
+  const order = ['galaxies', 'stars in the middle', 'stars at the edge', 'self', 'fullest', 'emptiest', 'runes']
+  const times = order.map((name) => first.get(name) ?? Infinity)
+  expect(times).toEqual([...times].sort((a, b) => a - b))
+  expect(new Set(times).size).toBe(order.length)
+  // Nothing at all at first, and each part takes its time.
+  expect(times[0]).toBeGreaterThanOrEqual(OPENING.dark)
+  for (const name of ['galaxies', 'stars in the middle', 'self', 'fullest']) {
+    expect((whole.get(name) ?? 0) - (first.get(name) ?? 0), name).toBeGreaterThanOrEqual(400)
+  }
+  // The far sky is there before the life is, and the middle of the life before the rest of it.
+  expect(whole.get('last galaxy')).toBeLessThanOrEqual(first.get('self') ?? 0)
+  expect(first.get('self')).toBeLessThan(first.get('fullest') ?? 0)
+  expect(clock).toBeGreaterThan(5000)
+  expect(clock).toBeLessThanOrEqual(6000)
+  expect(OPENING_MS).toBeLessThanOrEqual(6000)
+})
+
+test('every part of the opening comes steadily: nothing is there all at once, and nothing goes back', () => {
+  const { seen } = watchOpening(new Opening(), true)
+  const shares = (dawn: Dawn) => [dawn.haze, dawn.far(0.5), dawn.star(0.5), ...dawn.areas]
+  seen.slice(1).forEach((dawn, index) => {
+    const before = shares(seen[index] as Dawn)
+    shares(dawn).forEach((share, which) => {
+      expect(share).toBeGreaterThanOrEqual(before[which] ?? 0)
+      expect(share - (before[which] ?? 0)).toBeLessThan(0.05)
+    })
+  })
+})
+
+test('a frame that took long slows the opening down and skips none of it', () => {
+  const opening = new Opening()
+  // The first frames set the sky up. However long they take, nothing has begun.
+  for (let i = 0; i < 3; i++) opening.step(2500, true)
+  expect(opening.dawn(SIX_AREAS).far(0)).toBe(0)
+  expect(opening.dark).toBe(true)
+  opening.step(3000, true)
+  expect(opening.dark).toBe(true)
+  expect(opening.dawn(SIX_AREAS).far(0)).toBe(0)
+})
+
+test('a press hurries what is still to come, and leaves none of it out', () => {
+  const opening = new Opening()
+  for (let i = 0; i < 40; i++) opening.step(16, true)
+  opening.hurry()
+  expect(opening.hurried).toBe(true)
+  const { seen, clock } = watchOpening(opening, true)
+  expect(clock).toBeLessThan(1200)
+  // Each thing is still seen on its way in.
+  for (const share of [(dawn: Dawn) => dawn.star(0.5), (dawn: Dawn) => dawn.areas[2] ?? 0, (dawn: Dawn) => dawn.areas[1] ?? 0]) {
+    expect(seen.some((dawn) => share(dawn) > 0.05 && share(dawn) < 0.95)).toBe(true)
+  }
+})
+
+test('away from the atlas the sky opens and the runes wait for it, at their own pace', () => {
+  const opening = new Opening()
+  const { clock } = watchOpening(opening, false)
+  expect(opening.skyOver).toBe(true)
+  expect(opening.over).toBe(false)
+  expect(clock).toBeLessThan(5000)
+  expect(opening.dawn(SIX_AREAS).runes).toBeNull()
+  // A press on another page, long after, hurries nothing that has not begun.
+  opening.hurry()
+  opening.step(16, true)
+  expect(opening.dawn(SIX_AREAS).runes).toBeLessThan(0)
+  const { clock: runes } = watchOpening(opening, true)
+  expect(runes).toBeGreaterThan(2000)
+  expect(runes).toBeLessThan(3200)
+})
+
+test('the middle of the life comes first, and then the others, the fullest before the rest', () => {
+  expect(turnsOf(SIX_AREAS)).toEqual([4, 1, 0, 2, 5, 3])
+  // Where nothing says how full they are, the best known come first.
+  expect(turnsOf(SIX_AREAS.map(({ x, y, glow }) => ({ x, y, glow })))).toEqual([5, 1, 0, 3, 4, 2])
+})
+
+const BLANK = { width: 1000, height: 800, ox: 500, oy: 400, camera: { x: 0, y: 0, s: 0.3 }, whole: 0.3, dim: 1, near: 1, deep: 0, areas: [] }
+
+test('the page waits in the dark while the sky opens, comes in over it, and is then left alone', () => {
+  const frame = stubFrames()
+  const engine = new SkyEngine()
+  const unmount = engine.mount(document.createElement('canvas'))
+  const page = () => document.documentElement.dataset.opening
+  expect(page()).toBe('dark')
+  expect(engine.opens).toBe(true)
+  const step = vi.fn<Painter['step']>(() => BLANK)
+  engine.attach({ step, paint: vi.fn() })
+  let now = 1000
+  const run = (ms: number) => {
+    for (const end = now + ms; now < end; ) frame((now += 16))
+  }
+  run(OPENING.page.at - 200)
+  expect(page()).toBe('dark')
+  expect(step.mock.lastCall?.[2]?.runes).toBeNull()
+  run(400)
+  expect(page()).toBe('rising')
+  run(OPENING.page.each)
+  expect(page()).toBe('settling')
+  run(OPENING.page.settle + 100)
+  expect(page()).toBeUndefined()
+  // The atlas is told how far the sky is for as long as it is coming, and no longer.
+  expect(step.mock.lastCall?.[2]?.runes).toBeGreaterThan(0)
+  run(3000)
+  expect(engine.opens).toBe(false)
+  expect(step.mock.lastCall?.[2]).toBeNull()
+  unmount()
+})
+
+test('a press brings the page in at once, and leaving takes the dark with it', () => {
+  const frame = stubFrames()
+  const engine = new SkyEngine()
+  const unmount = engine.mount(document.createElement('canvas'))
+  let now = 1000
+  for (let i = 0; i < 20; i++) frame((now += 16))
+  expect(document.documentElement.dataset.opening).toBe('dark')
+  window.dispatchEvent(new Event('keydown'))
+  for (let i = 0; i < 40; i++) frame((now += 16))
+  expect(document.documentElement.dataset.opening).toBe('rising quick')
+  unmount()
+  expect(document.documentElement.dataset.opening).toBeUndefined()
+})
+
+test('where nothing is to move, and in a session, the sky does not open: it is there', () => {
+  vi.stubGlobal('matchMedia', () => ({ matches: true }))
+  const still = new SkyEngine()
+  const unmount = still.mount(document.createElement('canvas'))
+  expect(still.opens).toBe(false)
+  expect(document.documentElement.dataset.opening).toBeUndefined()
+  unmount()
+  vi.unstubAllGlobals()
+
+  const frame = stubFrames()
+  const engine = new SkyEngine()
+  const leave = engine.mount(document.createElement('canvas'))
+  frame(1000)
+  expect(document.documentElement.dataset.opening).toBe('dark')
+  engine.sleep()
+  expect(engine.opens).toBe(false)
+  expect(document.documentElement.dataset.opening).toBeUndefined()
+  leave()
 })

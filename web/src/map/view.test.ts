@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import { OPENING, type Dawn } from '../cosmos/opening'
 import { nameOf, nameOfConstellation, rowsOf } from './paint'
 import { buildScene } from './scene'
 import { mapOf, mark, propsOf, ring } from './testMap'
@@ -230,9 +231,10 @@ test('a long name is broken at its spaces', () => {
   expect(rows.at(-1)).toMatch(/…$/)
 })
 
-/** A canvas that only remembers what was written on it, and where. */
+/** A canvas that only remembers what was written on it, and where, and how many lights were put on it. */
 function notebook() {
   const written: { text: string; box: Box; alpha: number }[] = []
+  const lights: { x: number; alpha: number }[] = []
   let font = 16
   const state: Record<string, unknown> = {}
   const g = new Proxy(state, {
@@ -243,6 +245,7 @@ function notebook() {
           written.push({ text, alpha: parseFloat(String(state.fillStyle).split(',').at(-1) ?? ''), box: { x: x - text.length * font * 0.25, y: y - font * 0.8, w: text.length * font * 0.5, h: font } })
       }
       if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop: () => undefined })
+      if (key === 'drawImage') return (_image: unknown, x: number) => lights.push({ x, alpha: Number(state.globalAlpha) })
       return key in target ? target[key as string] : () => undefined
     },
     set(target, key, value) {
@@ -251,7 +254,7 @@ function notebook() {
       return true
     },
   }) as unknown as CanvasRenderingContext2D
-  return { g, written }
+  return { g, written, lights }
 }
 
 beforeEach(() => vi.stubGlobal('Path2D', vi.fn()))
@@ -310,6 +313,53 @@ test('names that would lie on each other are left out, the less said ones first'
   names.forEach((one, index) => {
     for (const other of names.slice(index + 1)) expect(overlaps(one.box, other.box, 0), `${one.text} ${other.text}`).toBe(false)
   })
+})
+
+test('while the sky comes into being a part of the life has no name before it is there, and no rune is lit before its turn', () => {
+  const { view } = open()
+  const areas = view.scene?.sky.areas ?? []
+  const work = areas.findIndex((area) => area.key === 'work')
+  let now = 1000
+  /** What is on the sky once the opening has come this far. */
+  const at = (runes: number | null, there: (index: number) => number) => {
+    const dawn: Dawn = { haze: 1, far: () => 1, star: () => 1, areas: areas.map((_, index) => there(index)), runes }
+    view.step((now += 16), false, dawn)
+    const { g, written, lights } = notebook()
+    view.paint(g, 0)
+    return { words: written.map((one) => one.text), lights: lights.length }
+  }
+  // The far sky is there and nothing of the life yet.
+  expect(at(null, () => 0)).toEqual({ words: [], lights: 0 })
+  // Work has come, the others have not: only it is named, and its runes still wait.
+  expect(at(null, (index) => (index === work ? 1 : 0))).toEqual({ words: ['Work'], lights: 0 })
+  expect(at(-200, () => 1).lights).toBe(0)
+  // The fullest part first: the six of Work are lit while the one in Family still waits.
+  expect(at(OPENING.runes.each * 1.2, () => 1).lights).toBe(6)
+  expect(at(OPENING.runes.spread + OPENING.runes.each, () => 1).lights).toBe(7)
+  // Once it is over, everything is simply there.
+  view.step((now += 16), false, null)
+  const { g, lights } = notebook()
+  view.paint(g, 0)
+  expect(lights).toHaveLength(7)
+})
+
+test('what is written over the runes waits while the sky comes into being, and comes after it', () => {
+  const { view } = open()
+  const frame = document.createElement('div')
+  view.collect(frame)
+  const dawn: Dawn = { haze: 1, far: () => 1, star: () => 1, areas: [], runes: null }
+  let now = 1000
+  view.step((now += 16), false, null)
+  expect(frame.className).toBe('')
+  view.step((now += 16), false, dawn)
+  view.step((now += 16), false, { ...dawn, runes: 300 })
+  expect(frame.className).toBe('dawning')
+  view.step((now += 16), false, null)
+  expect(frame.className).toBe('dawned')
+  view.step((now += 400), false, null)
+  expect(frame.className).toBe('dawned')
+  view.step(now + 400, false, null)
+  expect(frame.className).toBe('')
 })
 
 test('from far away the parts of life are named and the runes are only stars', () => {

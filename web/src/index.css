@@ -857,6 +857,48 @@ a.button-link:hover {
   border: 1px solid var(--line-2);
 }
 
+/*
+ * The opening (D-124). While the sky comes into being the page's own things wait, then come
+ * in over it, and then their glass clears. The sky says which of the three it is. Left
+ * alone for long, they come in by themselves: nothing may stay hidden because a script did.
+ */
+html[data-opening='dark'] #root > :not(.sky) {
+  animation: page-rise 1.5s ease-in-out 9s both;
+}
+
+html[data-opening~='rising'] #root > :not(.sky) {
+  animation: page-come 1.5s ease-in-out both;
+}
+
+html[data-opening~='quick'] #root > :not(.sky) {
+  animation-duration: 0.45s;
+}
+
+/* Glass cannot blur what is behind it while what holds it is fading in. It clears after. */
+html[data-opening='dark'] :is(.topbar, .glass, .talk-form),
+html[data-opening~='rising'] :is(.topbar, .glass, .talk-form) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+html[data-opening='settling'] :is(.topbar, .glass, .talk-form) {
+  transition:
+    backdrop-filter 0.9s ease,
+    -webkit-backdrop-filter 0.9s ease;
+}
+
+@keyframes page-rise {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes page-come {
+  from {
+    opacity: 0;
+  }
+}
+
 /* The frame is the whole window, so that what it holds lines up with what is drawn. */
 .map-frame {
   position: fixed;
@@ -935,6 +977,17 @@ button.lm.echo {
 .map-frame[data-depth='1'] button.derived-sign:not(.selected):not(:focus-visible) {
   opacity: 0;
   pointer-events: none;
+}
+
+/* While the sky comes into being, what is written over the runes waits for them, and
+   comes once they are all there (D-124). */
+.map-frame.dawning :is(button.strand, button.sign, button.derived-sign) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.map-frame.dawned :is(button.strand, button.sign, button.derived-sign) {
+  animation: page-come 0.7s ease-out both;
 }
 
 /* A line's words sit on the line. Out of room they shrink to a bead until pointed at. */

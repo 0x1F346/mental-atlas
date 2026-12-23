@@ -65,7 +65,7 @@ starts from**, then **what it feels like**.
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
-| 24 | **The sky** | Fly from the whole sky to a part of life, a constellation, a rune | Top bar, and every link to a rune | New tonight. |
+| 24 | **The sky** | Fly from the whole sky to a part of life, a constellation, a rune | Top bar, and every link to a rune | When the app opens it comes into being over about six seconds; a press hurries it (D-124). |
 | 25 | **Chapters** | Childhood, Adolescence, Adulthood, or the whole life | The slider over the sky | New tonight. The years are also in Settings. |
 | 26 | **When things were** | Place everything that has no time yet | The clock on the slider | New tonight. |
 | 27 | **Find** | Search runes by name | The atlas panel | Does not search quotes. |

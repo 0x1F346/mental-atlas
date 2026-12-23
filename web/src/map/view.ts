@@ -4,6 +4,7 @@ import { AREA_RADIUS } from '../cosmos/areas'
 import { flight, sane, type Camera, type Flight } from '../cosmos/camera'
 import type { Painter } from '../cosmos/engine'
 import { clamp } from '../cosmos/maths'
+import type { Dawn } from '../cosmos/opening'
 import type { SkyView } from '../cosmos/void'
 import type { LifeArea } from '../api/generated/vocabulary'
 import type { SkyRune } from './layout'
@@ -24,6 +25,8 @@ const DRAG_PX = 6
 const EDGE = 1900
 /** For how long a trip begun in mid-flight still carries the speed the camera had. */
 const CARRY_MS = 450
+/** How long the words over the runes take to come, once the sky is whole. Matches `.dawned` in the style sheet. */
+const WORDS_MS = 700
 /** How quickly the middle of the view follows a panel that opened or closed: a soft spring. */
 const SLIDE_MS = 95
 /** How far the line of a tension bends away from the straight one. */
@@ -114,6 +117,10 @@ export class MapView implements Painter {
   private seen = false
   private readonly painter = new SkyPainter()
   private elements = new Map<string, Placed>()
+  /** The frame the buttons are in. */
+  private frame: HTMLElement | null = null
+  /** Whether what is written over the runes waits for them, or when it stopped waiting. */
+  private held: 'waiting' | number | null = null
   private sizes = new WeakMap<HTMLElement, { w: number; h: number }>()
   private stale = true
   private readonly pointers = new Map<string, { x: number; y: number }>()
@@ -455,7 +462,7 @@ export class MapView implements Painter {
     this.placeElements()
   }
 
-  step(now: number, still: boolean): SkyView {
+  step(now: number, still: boolean, dawn: Dawn | null = null): SkyView {
     const gap = clamp(now - this.last, 0, 60)
     this.last = now
     this.seen = true
@@ -468,7 +475,30 @@ export class MapView implements Painter {
       this.placeElements()
       this.stale = false
     }
-    return this.painter.prepare(this, gap, still)
+    this.hold(now, dawn !== null)
+    return this.painter.prepare(this, gap, still, dawn)
+  }
+
+  /**
+   * While the sky comes into being, what is written over the runes and their lines waits
+   * for them, and comes once they are all there (D-124).
+   */
+  private hold(now: number, dawning: boolean) {
+    const names = this.frame?.classList
+    if (!names) return
+    if (dawning) {
+      if (this.held === 'waiting') return
+      names.remove('dawned')
+      names.add('dawning')
+      this.held = 'waiting'
+    } else if (this.held === 'waiting') {
+      names.remove('dawning')
+      names.add('dawned')
+      this.held = now
+    } else if (this.held !== null && now - this.held > WORDS_MS) {
+      names.remove('dawned')
+      this.held = null
+    }
   }
 
   paint(g: CanvasRenderingContext2D, seconds: number) {
@@ -483,6 +513,10 @@ export class MapView implements Painter {
 
   /** Finds the map's buttons after React has put them there. */
   collect(root: HTMLElement) {
+    if (root !== this.frame) {
+      this.frame = root
+      this.held = null
+    }
     const before = this.elements
     this.elements = new Map()
     for (const element of root.querySelectorAll<HTMLElement>('[data-at]')) {

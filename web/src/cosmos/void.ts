@@ -1,7 +1,8 @@
 // The living background: one field of gas every life area shares, distant galaxies, and
 // stars at many depths. None of it is information. The atlas is drawn over it.
 import type { Camera } from './camera'
-import { mix, rgba, seeded, TAU, type Colour } from './maths'
+import { arrive, ease, mix, rgba, seeded, TAU, type Colour } from './maths'
+import type { Dawn } from './opening'
 
 export interface SkyArea {
   x: number
@@ -12,6 +13,8 @@ export interface SkyArea {
   glow: number
   /** 0 to 1: the pointer rests on it. */
   warm: number
+  /** How many runes it holds, while the sky is still coming into being and that settles its turn. */
+  weight?: number
 }
 
 export interface SkyView {
@@ -33,13 +36,20 @@ export interface SkyView {
   /** How far the far sky has slid sideways, for moving through time and not through space. */
   shift?: number
   areas: SkyArea[]
+  /** While the sky is still coming into being (D-124): how much of it is there. */
+  dawn?: Dawn
 }
+
+/** How far the gas of an area is wound up before it opens, in radians at its middle. */
+const WOUND = 2.8
+/** The far stars drift this share of the way outwards as they come. */
+const DRIFT = 0.07
 
 /* --- Gas: a shader, so colours meet and mix instead of lying side by side --- */
 const FRAGMENT = `
 precision highp float;
-uniform vec2 res, org, cam; uniform float s, u, t, dim, near;
-uniform vec2 pos[6]; uniform vec3 ca[6], cb[6]; uniform float glow[6];
+uniform vec2 res, org, cam; uniform float s, u, t, dim, near, rise;
+uniform vec2 pos[6]; uniform vec3 ca[6], cb[6]; uniform float glow[6], twist[6], open[6];
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 way(vec2 p){ float a = hash(p) * 6.2832; return vec2(cos(a), sin(a)); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p), k = f*f*f*(f*(f*6.-15.)+10.);
@@ -53,16 +63,16 @@ void main(){
   vec2 b = f / (u * pow(s/u, .3)) + cam * .45;
   float b1 = fbm3(b/1150. + vec2(t*.0035, 7.)), b2 = fbm3(b/760. + b1*1.7 + vec2(3., -t*.005)), hue = noise(b/1500. + 20.);
   vec3 far = mix(vec3(.10,.075,.26), vec3(.055,.15,.24), smoothstep(.3,.7,hue)); far = mix(far, vec3(.25,.07,.17), smoothstep(.5,.78,b1)*.75);
-  vec3 col = vec3(.017,.014,.043) + far * pow(smoothstep(.34,.76,b2), 1.6) * .5;
+  vec3 col = vec3(.017,.014,.043) + far * pow(smoothstep(.34,.76,b2), 1.6) * .5 * rise;
   // Near gas: moves with the map. Each area stirs it slowly, one way and then back.
   vec2 w = f / s + cam, p = w;
-  for(int i=0;i<6;i++){ vec2 d = w - pos[i]; float g = exp(-dot(d,d)/360000.), a = g * .34 * sin(t*.043 + float(i)*1.9); p += vec2(d.x*cos(a) - d.y*sin(a), d.x*sin(a) + d.y*cos(a)) - d; }
+  for(int i=0;i<6;i++){ vec2 d = w - pos[i]; float g = exp(-dot(d,d)/360000.), a = g * (.34 * sin(t*.043 + float(i)*1.9) + twist[i]); p += vec2(d.x*cos(a) - d.y*sin(a), d.x*sin(a) + d.y*cos(a)) - d; }
   vec2 n = p / 520.;
   vec2 q = vec2(fbm3(n + vec2(0., t*.011)), fbm3(n + vec2(5.2 - t*.009, 1.3)));
   float d1 = fbm6(n*1.25 + q*2.3 + vec2(-t*.006, t*.004)), lane = fbm3(n*2.1 - q*1.6 + 11.);
   vec3 c = vec3(0.); float W = 0., I = 0.;
   for(int i=0;i<6;i++){
-    vec2 d = w - pos[i] + (q - .5) * 420.; float r2 = dot(d,d), g = exp(-r2/235000.), core = exp(-r2/60000.), own = pow(g, 1.7) + .0004;
+    vec2 d = w - pos[i] + (q - .5) * 420.; float r2 = dot(d,d), g = exp(-r2/(235000.*open[i])), core = exp(-r2/60000.), own = pow(g, 1.7) + .0004;
     float tint = smoothstep(.42,.72, q.y) * .62;
     c += mix(ca[i], cb[i], tint) * own; W += own; I += (g + core*.3) * glow[i];
   }
@@ -86,6 +96,7 @@ const TINTS: Pair[] = [
   [[255, 240, 205], [255, 170, 100]],
   [[240, 230, 255], [210, 120, 230]],
 ]
+const SIX = [0, 1, 2, 3, 4, 5]
 const STAR_HUES = ['#ffffff', '#dfe6ff', '#c3d2ff', '#fff0dc', '#ffd9c2', '#e6d6ff']
 const HALO_HUES: Colour[] = [[205, 215, 255], [255, 226, 205], [228, 208, 255]]
 
@@ -151,6 +162,8 @@ export class Void {
     flat: number
     tilt: number
     spin: number
+    /** 0 to 1: how early it opens out when the sky comes into being. */
+    turn: number
   })[]
   private readonly stars: (Placed & { size: number; alpha: number; hue: string; phase: number; speed: number; sway: number })[]
   private readonly glints: (Placed & {
@@ -202,6 +215,8 @@ export class Void {
         flat: 0.28 + random() * 0.7,
         tilt: random() * TAU,
         spin: (random() < 0.5 ? -1 : 1) * (0.006 + random() * 0.012),
+        // Spread evenly, and from no draw of the dice: the sky itself stays as it was.
+        turn: (index * 0.618034) % 1,
       }
     })
     this.stars = Array.from({ length: 1500 }, () => {
@@ -304,18 +319,22 @@ export class Void {
   }
 
   private gas(g: CanvasRenderingContext2D, view: SkyView, time: number) {
-    const { width, height, camera, areas } = view
+    const { width, height, camera, areas, dawn } = view
+    // How far each area has opened: 1 once the sky is all there.
+    const opened = areas.map((_, index) => (dawn ? (dawn.areas[index] ?? 0) : 1))
     const gl = this.gl
     if (!this.ready || !gl) {
       // No WebGL here: soft pools of the same colours.
       g.fillStyle = '#05040d'
       g.fillRect(0, 0, width, height)
       g.globalCompositeOperation = 'lighter'
-      for (const area of areas) {
+      for (const [index, area] of areas.entries()) {
+        const here = opened[index] ?? 1
+        if (here <= 0) continue
         const x = (area.x - camera.x) * camera.s + view.ox
         const y = (area.y - camera.y) * camera.s + view.oy
-        const radius = 760 * camera.s
-        const share = area.glow * mix(0.3, 1, view.dim) * view.near
+        const radius = 760 * camera.s * mix(0.2, 1, arrive(here))
+        const share = area.glow * mix(0.3, 1, view.dim) * view.near * ease(here)
         const pool = g.createRadialGradient(x, y, 0, x, y, radius)
         pool.addColorStop(0, rgba(area.colour, 0.34 * share))
         pool.addColorStop(0.5, rgba(area.second, 0.1 * share))
@@ -341,11 +360,18 @@ export class Void {
     gl.uniform1f(this.place('t'), time + 40)
     gl.uniform1f(this.place('dim'), view.dim)
     gl.uniform1f(this.place('near'), view.near)
+    gl.uniform1f(this.place('rise'), dawn ? ease(dawn.haze) : 1)
     const linear = (colour: Colour) => colour.map((n) => (n / 255) ** 1.9)
     gl.uniform2fv(this.place('pos[0]'), areas.flatMap((area) => [area.x, area.y]))
     gl.uniform3fv(this.place('ca[0]'), areas.flatMap((area) => linear(area.colour)))
     gl.uniform3fv(this.place('cb[0]'), areas.flatMap((area) => linear(area.second)))
-    gl.uniform1fv(this.place('glow[0]'), areas.map((area) => (0.13 + 0.87 * area.glow) * (1 + 0.22 * area.warm)))
+    gl.uniform1fv(
+      this.place('glow[0]'),
+      areas.map((area, index) => (0.13 + 0.87 * area.glow) * (1 + 0.22 * area.warm) * ease(opened[index] ?? 1)),
+    )
+    // An area opens from its middle, and its gas unwinds as it does: that is the swirl.
+    gl.uniform1fv(this.place('twist[0]'), SIX.map((_, index) => (1 - arrive(opened[index] ?? 1)) * WOUND))
+    gl.uniform1fv(this.place('open[0]'), SIX.map((_, index) => mix(0.05, 1, arrive(opened[index] ?? 1))))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     g.imageSmoothingEnabled = true
     g.imageSmoothingQuality = 'high'
@@ -399,7 +425,7 @@ export class Void {
 
   /** `time` is in seconds. Held at 0, nothing moves: that is how reduced motion is drawn. */
   draw(g: CanvasRenderingContext2D, view: SkyView, time: number, still: boolean) {
-    const { width, height, camera } = view
+    const { width, height, camera, dawn } = view
     g.globalCompositeOperation = 'source-over'
     g.globalAlpha = 1
     this.gas(g, view, time)
@@ -421,37 +447,53 @@ export class Void {
     const lit = mix(0.35, 1, view.dim)
     const calm = mix(1, 0.55, view.deep)
     const small = width <= 760 ? 0.75 : 1
+    // While the sky comes into being, a far star is there once the light from the middle
+    // has reached it, and it drifts a little outwards as it comes.
+    const corner = Math.hypot(Math.max(view.ox, width - view.ox), Math.max(view.oy, height - view.oy))
+    const born = (x: number, y: number): [number, number, number] => {
+      if (!dawn) return [x, y, 1]
+      const share = dawn.star(Math.hypot(x - view.ox, y - view.oy) / corner)
+      const out = 1 - DRIFT * (1 - arrive(share))
+      return [view.ox + (x - view.ox) * out, view.oy + (y - view.oy) * out, ease(share)]
+    }
 
     for (const galaxy of this.galaxies) {
       const [x, y, grow] = at(galaxy)
-      const r = galaxy.radius * grow * small
+      // It opens out from nothing, turning as it does.
+      const here = dawn ? dawn.far(galaxy.turn) : 1
+      if (here <= 0) continue
+      const r = galaxy.radius * grow * small * arrive(here)
       if (x < -r || x > width + r || y < -r || y > height + r) continue
       g.save()
-      g.globalAlpha = galaxy.alpha * lit * calm
+      g.globalAlpha = galaxy.alpha * lit * calm * ease(here)
       g.translate(x, y)
       g.rotate(galaxy.tilt)
       g.scale(1, galaxy.flat)
-      g.rotate(time * galaxy.spin)
+      g.rotate(time * galaxy.spin - Math.sign(galaxy.spin) * (1 - arrive(here)) * 1.6)
       g.drawImage(galaxy.image, -r, -r, r * 2, r * 2)
       g.restore()
     }
 
     let hue = ''
     for (const star of this.stars) {
-      const [x, y, grow] = at(star)
-      if (x < 0 || x > width || y < 0 || y > height) continue
+      const [fx, fy, grow] = at(star)
+      if (fx < 0 || fx > width || fy < 0 || fy > height) continue
+      const [x, y, here] = born(fx, fy)
+      if (here <= 0) continue
       if (star.hue !== hue) g.fillStyle = hue = star.hue
-      g.globalAlpha = star.alpha * lit * (1 - star.sway + star.sway * 1.5 * twinkle(time, star))
+      g.globalAlpha = star.alpha * lit * here * (1 - star.sway + star.sway * 1.5 * twinkle(time, star))
       const r = star.size * Math.sqrt(grow)
       g.fillRect(x, y, r, r)
     }
 
     for (const glint of this.glints) {
-      const [x, y, grow] = at(glint)
+      const [fx, fy, grow] = at(glint)
+      const [x, y, here] = born(fx, fy)
+      if (here <= 0) continue
       const breath = pulse(time, glint)
-      const r = glint.radius * grow * small * (0.82 + 0.3 * breath)
+      const r = glint.radius * grow * small * (0.82 + 0.3 * breath) * mix(0.4, 1, here)
       if (x < -r * 3 || x > width + r * 3 || y < -r * 3 || y > height + r * 3) continue
-      const alpha = glint.alpha * lit * calm * (0.4 + 0.6 * breath)
+      const alpha = glint.alpha * lit * calm * here * (0.4 + 0.6 * breath)
       g.globalAlpha = alpha
       const halo = this.halos[glint.halo] as HTMLCanvasElement
       g.drawImage(halo, x - r, y - r, r * 2, r * 2)
@@ -465,15 +507,20 @@ export class Void {
     }
 
     view.areas.forEach((area, index) => {
+      // Its dust comes out of its middle, turning the way the gas unwinds.
+      const here = dawn ? (dawn.areas[index] ?? 0) : 1
+      if (here <= 0) return
+      const out = mix(0.12, 1, arrive(here))
+      const wound = (1 - arrive(here)) * WOUND * 0.8
       g.fillStyle = `rgb(${area.colour.map((n) => Math.round(mix(n, 255, 0.45))).join(',')})`
-      const share = lit * view.near * (0.3 + 0.7 * area.glow)
+      const share = lit * view.near * (0.3 + 0.7 * area.glow) * ease(here)
       const grow = mix(1.1, 1.7, view.deep)
       for (let j = index; j < this.motes.length; j += 6) {
         const mote = this.motes[j]
         if (!mote) break
-        const angle = mote.turn + time * mote.drift
-        const x = (area.x + Math.cos(angle) * mote.radius - camera.x) * camera.s + view.ox
-        const y = (area.y + Math.sin(angle) * mote.radius * 0.92 - camera.y) * camera.s + view.oy
+        const angle = mote.turn + time * mote.drift - wound
+        const x = (area.x + Math.cos(angle) * mote.radius * out - camera.x) * camera.s + view.ox
+        const y = (area.y + Math.sin(angle) * mote.radius * out * 0.92 - camera.y) * camera.s + view.oy
         if (x < 0 || x > width || y < 0 || y > height) continue
         g.globalAlpha = mote.alpha * share * (0.45 + 0.8 * twinkle(time, mote))
         g.fillRect(x, y, mote.size * grow, mote.size * grow)

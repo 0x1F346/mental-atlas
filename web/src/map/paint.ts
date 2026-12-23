@@ -1,10 +1,12 @@
 // Draws the atlas over the living background: stars that become carved runes as you come
 // close, the lines of the constellations, and names that keep out of each other's way.
 import { GLYPHS } from '../cosmos/glyphs'
-import { clamp, ease, mix, pale, rgba, seedOf, TAU, type Colour } from '../cosmos/maths'
+import { arrive, clamp, ease, mix, pale, rgba, seedOf, TAU, type Colour } from '../cosmos/maths'
+import { OPENING, type Dawn } from '../cosmos/opening'
 import { flare, type SkyView } from '../cosmos/void'
 import type { LifeArea, NodeType } from '../api/generated/vocabulary'
-import type { SkyRune } from './layout'
+import { birthTimes } from './birth'
+import type { SkyMap, SkyRune } from './layout'
 import { glyphRadius, isOver, massOf, type Scene, type ShownConstellation } from './scene'
 import { along, overlaps, TENSION_BEND, type Box, type MapView } from './view'
 
@@ -14,6 +16,8 @@ const INK: Colour = [241, 238, 251]
 const SOFT: Colour = [201, 194, 226]
 const CLASH: Colour = [255, 156, 138]
 const GUESS = 'Hypothesis'
+/** A rune that is coming into being starts this share of the way in towards the middle of its area. */
+const RUNE_DRIFT = 0.1
 
 interface Label {
   text: string
@@ -76,11 +80,29 @@ export class SkyPainter {
   private labels: Label[] = []
   /** Where the carved runes are, so that no name is written across one. */
   private solid: Box[] = []
+  /** While the sky is coming into being (D-124): how far it is, and when each rune is due. */
+  private dawn: Dawn | null = null
+  private births: { of: SkyMap; at: Map<string, number>; counts: Map<LifeArea, number> } | null = null
+
+  /** 0 to 1: how far a rune has come into being. 1 for all of them once the opening is over. */
+  private born(rune: SkyRune): number {
+    const { dawn } = this
+    if (!dawn) return 1
+    if (dawn.runes === null) return 0
+    return clamp((dawn.runes - (this.births?.at.get(rune.id) ?? 0)) / OPENING.runes.each)
+  }
 
   /** Moves what eases on by `gap` milliseconds and says what the background is to show. */
-  prepare(view: MapView, gap: number, still: boolean): SkyView {
+  prepare(view: MapView, gap: number, still: boolean, dawn: Dawn | null = null): SkyView {
     const scene = view.scene
     const step = still ? 1e9 : gap
+    this.dawn = still ? null : dawn
+    if (!this.dawn) this.births = null
+    else if (scene && this.births?.of !== scene.sky) {
+      const counts = new Map<LifeArea, number>()
+      for (const rune of scene.sky.runes.values()) counts.set(rune.area, (counts.get(rune.area) ?? 0) + 1)
+      this.births = { of: scene.sky, at: birthTimes(scene.sky, OPENING.runes.spread), counts }
+    }
     const deep = Math.max(0, ...(scene?.sky.areas.map((area) => this.nearest(view, area.key)) ?? []))
     const set = scene?.lit && (scene.selected || scene.route || scene.derivedId || scene.compared) ? 1 : 0
     this.apart = follow(this.apart, set, step, 220)
@@ -89,7 +111,9 @@ export class SkyPainter {
       for (const rune of scene.sky.runes.values()) {
         const goal = scene.byId.has(rune.id) ? 1 : 0
         const now = this.presence.get(rune.id)
-        this.presence.set(rune.id, now === undefined && !still ? 0 : follow(now ?? goal, goal, step, 340))
+        // What is there when the atlas opens comes in its turn, and not all at once.
+        const first = still || this.dawn ? goal : 0
+        this.presence.set(rune.id, now === undefined ? first : follow(now, goal, step, 340))
       }
     }
     const areas = (scene?.sky.areas ?? []).map((area) => {
@@ -99,7 +123,9 @@ export class SkyPainter {
       const warm = follow(this.warm.get(area.key) ?? 0, pointed, step, 260)
       this.glow.set(area.key, glow)
       this.warm.set(area.key, warm)
-      return { x: area.x, y: area.y, colour: area.colour, second: area.second, glow, warm }
+      const lit = { x: area.x, y: area.y, colour: area.colour, second: area.second, glow, warm }
+      // The galaxies follow in the order their runes will.
+      return this.births ? { ...lit, weight: this.births.counts.get(area.key) ?? 0 } : lit
     })
     return {
       width: view.width,
@@ -123,7 +149,7 @@ export class SkyPainter {
 
   paint(g: CanvasRenderingContext2D, view: MapView, scene: Scene, seconds: number) {
     const { nearness } = view
-    const shown = (rune: SkyRune) => this.presence.get(rune.id) ?? 0
+    const shown = (rune: SkyRune) => (this.presence.get(rune.id) ?? 0) * ease(this.born(rune))
     const colours = new Map(scene.sky.areas.map((area) => [area.key, area.colour]))
     const colourOf = (area: LifeArea): Colour => colours.get(area) ?? INK
     const details = new Map(scene.sky.areas.map((area) => [area.key, view.detail(area.key)]))
@@ -199,8 +225,9 @@ export class SkyPainter {
 
     // Names of places, by how far away they are.
     const calm = mix(1, 0.28, apart)
-    for (const area of scene.sky.areas) {
-      const far = 1 - ease(clamp((nearness - 0.45) / 0.4))
+    for (const [index, area] of scene.sky.areas.entries()) {
+      // A place has its name once it is there.
+      const far = (1 - ease(clamp((nearness - 0.45) / 0.4))) * ease(this.dawn ? (this.dawn.areas[index] ?? 0) : 1)
       this.say({
         text: area.name,
         x: view.sx(area.x),
@@ -245,10 +272,14 @@ export class SkyPainter {
     colourOf: (area: LifeArea) => Colour,
     seconds: number,
   ) {
-    const presence = this.presence.get(rune.id) ?? 0
+    const birth = this.born(rune)
+    const presence = (this.presence.get(rune.id) ?? 0) * ease(birth)
     if (presence < 0.02) return
-    const x = view.sx(rune.x)
-    const y = view.sy(rune.y)
+    // Coming into being, it moves a little way out from the middle of its area.
+    const middle = birth < 1 ? scene.sky.areas.find((area) => area.key === rune.area) : undefined
+    const out = middle ? 1 - RUNE_DRIFT * (1 - arrive(birth)) : 1
+    const x = view.sx(middle ? middle.x + (rune.x - middle.x) * out : rune.x)
+    const y = view.sy(middle ? middle.y + (rune.y - middle.y) * out : rune.y)
     if (off(view, x - 90, x + 90, y - 90, y + 90)) return
     const { lit } = scene
     const { phone, nearness } = view
@@ -278,7 +309,9 @@ export class SkyPainter {
       (0.45 + mass * 0.36) *
       shimmer *
       (phone ? mix(0.66, 1, nearness) : mix(0.88, 1, nearness)) *
-      (chosen || pointed ? 1.35 : lit && among && !scene.selected ? 1.25 : 1)
+      (chosen || pointed ? 1.35 : lit && among && !scene.selected ? 1.25 : 1) *
+      // It swells as it lights, and settles.
+      (birth < 1 ? mix(0.4, 1, arrive(birth)) * (1 + 0.55 * Math.sin(Math.PI * birth)) : 1)
     g.globalCompositeOperation = 'lighter'
     g.globalAlpha = clamp(alpha * (1 - age) * mix(1, 0.5, glyph))
     g.drawImage(this.flareOf(rune.area, colour), x - size * 1.6, y - size * 1.6, size * 3.2, size * 3.2)
@@ -360,7 +393,10 @@ export class SkyPainter {
         const from = shown.steps[index]
         if (!from) return
         const bend = view.bend({ from, to }, 0.2)
-        this.line(g, bend, colourOf(from.area), colourOf(to.area), strength, { arrow: open || pointed, guess: shown.route.is_hypothesis })
+        this.line(g, bend, colourOf(from.area), colourOf(to.area), strength * this.both(from, to), {
+          arrow: open || pointed,
+          guess: shown.route.is_hypothesis,
+        })
       })
     }
     // What pulls apart, while its card is open or it is pointed at.
@@ -368,7 +404,9 @@ export class SkyPainter {
       const [from, to] = runes
       if (marker.kind !== 'tension' || !from || !to) continue
       const strength = marker.id === scene.derivedId ? 1 : view.hovered === `marker:${marker.id}` ? 0.7 : 0
-      if (strength) this.line(g, view.bend({ from, to }, TENSION_BEND), CLASH, CLASH, strength, { guess: marker.is_hypothesis })
+      if (strength) {
+        this.line(g, view.bend({ from, to }, TENSION_BEND), CLASH, CLASH, strength * this.both(from, to), { guess: marker.is_hypothesis })
+      }
     }
   }
 
@@ -379,7 +417,7 @@ export class SkyPainter {
       const quiet = scene.selectedEdgeId !== null && !active
       const from = thread.clash ? CLASH : colourOf(thread.from.area)
       const to = thread.clash ? CLASH : colourOf(thread.to.area)
-      this.line(g, view.bend(thread), from, to, thread.away ? 0.4 : quiet ? 0.35 : 1, {
+      this.line(g, view.bend(thread), from, to, (thread.away ? 0.4 : quiet ? 0.35 : 1) * this.both(thread.from, thread.to), {
         guess: thread.guess,
         away: thread.away !== null,
         wide: active || pointed,
@@ -387,6 +425,11 @@ export class SkyPainter {
         end: glyphRadius(thread.to, view.phone) * (thread.to === scene.selected ? 1.86 : 1.55) + 7,
       })
     }
+  }
+
+  /** A line is there once both its ends are. */
+  private both(a: SkyRune, b: SkyRune): number {
+    return this.dawn ? ease(Math.min(this.born(a), this.born(b))) : 1
   }
 
   private line(
