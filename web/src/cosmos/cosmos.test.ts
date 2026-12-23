@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { LIFE_AREAS, NODE_TYPES } from '../api/generated/vocabulary'
 import { AREA_RADIUS, areasFor } from './areas'
-import { flight, sane } from './camera'
+import { flight, sane, type Camera } from './camera'
 import { SkyEngine, type Painter } from './engine'
 import { GLYPHS } from './glyphs'
 import { SHOOTING, starfall } from './void'
@@ -19,9 +19,54 @@ test('a flight starts and ends exactly where it should, and a long one pulls bac
   expect(trip.at(0)).toEqual({ x: expect.closeTo(0, 6), y: expect.closeTo(0, 6), s: expect.closeTo(3, 6) })
   expect(trip.at(1)).toEqual(to)
   expect(trip.at(0.5).s).toBeLessThan(1.5)
-  expect(trip.duration).toBeGreaterThanOrEqual(500)
-  expect(trip.duration).toBeLessThanOrEqual(2600)
+  expect(trip.duration).toBeGreaterThanOrEqual(700)
+  expect(trip.duration).toBeLessThanOrEqual(3200)
   for (let share = 0; share <= 1; share += 0.05) expect(sane(trip.at(share))).toBe(true)
+})
+
+test('a flight goes steadily towards its end, also when it moves the camera it set off from', () => {
+  const trips: [Camera, Camera][] = [
+    [
+      { x: 0, y: 40, s: 0.33 },
+      { x: 420, y: 80, s: 1 },
+    ],
+    [
+      { x: 420, y: 80, s: 1 },
+      { x: 500, y: 120, s: 4.6 },
+    ],
+    [
+      { x: 500, y: 120, s: 4.6 },
+      { x: -900, y: -300, s: 4.6 },
+    ],
+    [
+      { x: 10, y: 10, s: 2 },
+      { x: 10.2, y: 10, s: 0.4 },
+    ],
+  ]
+  for (const [start, to] of trips) {
+    // The view hands over its own camera and then moves it, step by step.
+    const camera = { ...start }
+    const trip = flight(camera, to, 780)
+    const whole = Math.hypot(to.x - start.x, to.y - start.y)
+    let left = whole
+    for (let share = 0; share <= 1.0001; share += 1 / 64) {
+      Object.assign(camera, trip.at(Math.min(1, share)))
+      const now = Math.hypot(to.x - camera.x, to.y - camera.y)
+      expect(now).toBeLessThanOrEqual(left + 1e-6)
+      expect(now).toBeLessThanOrEqual(whole + 1e-6)
+      left = now
+    }
+    expect(camera).toEqual(to)
+  }
+})
+
+test('a flight sets off and lands gently', () => {
+  const trip = flight({ x: 0, y: 0, s: 1 }, { x: 300, y: 0, s: 1 }, 900)
+  const first = trip.at(0.02).x
+  const middle = trip.at(0.51).x - trip.at(0.49).x
+  const last = 300 - trip.at(0.98).x
+  expect(first).toBeLessThan(middle / 20)
+  expect(last).toBeLessThan(middle / 20)
 })
 
 test('coming straight closer never leaves the spot', () => {

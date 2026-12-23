@@ -16,6 +16,11 @@ export function ease(t: number): number {
   return t * t * (3 - 2 * t)
 }
 
+/** Like `ease`, and gentler still at both ends: nothing sets off or lands with a jolt. */
+export function glide(t: number): number {
+  return t * t * t * (t * (t * 6 - 15) + 10)
+}
+
 export function rgba(colour: Colour, alpha: number): string {
   return `rgba(${colour[0]},${colour[1]},${colour[2]},${alpha})`
 }

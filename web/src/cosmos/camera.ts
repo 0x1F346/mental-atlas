@@ -1,5 +1,5 @@
 // Where the sky is looked at from, and how it travels.
-import { ease } from './maths'
+import { clamp, glide } from './maths'
 
 export interface Camera {
   /** The point of the sky in the middle of the view. */
@@ -17,13 +17,22 @@ export interface Flight {
 }
 
 const RHO = 1.3
+/** How long a trip takes for each unit of its length, and the least and most it may take. */
+const FLIGHT_MS = 880
+const SHORTEST_MS = 720
+const LONGEST_MS = 3200
 
 /**
  * A smooth way from one view to another (van Wijk and Nuij, 2003): a long trip pulls back
  * first and then dives, so the eye keeps its bearings. `view` is the width in pixels the
  * trip is planned for.
+ *
+ * Both ends are read once, here. The camera that is handed in is the one the trip then
+ * moves, so nothing may be read from it afterwards.
  */
-export function flight(from: Camera, to: Camera, view: number): Flight {
+export function flight(start: Camera, end: Camera, view: number): Flight {
+  const from = { ...start }
+  const to = { ...end }
   const w0 = view / from.s
   const w1 = view / to.s
   const dx = to.x - from.x
@@ -53,9 +62,9 @@ export function flight(from: Camera, to: Camera, view: number): Flight {
     }
   }
   return {
-    duration: Math.min(2600, Math.max(500, length * 620)),
+    duration: clamp(length * FLIGHT_MS, SHORTEST_MS, LONGEST_MS),
     // The last step is exact, whatever rounding did on the way.
-    at: (share) => (share >= 1 ? { ...to } : path(ease(Math.max(0, share)))),
+    at: (share) => (share >= 1 ? { ...to } : path(glide(Math.max(0, share)))),
   }
 }
 

@@ -22,6 +22,10 @@ const LEAST_CLOSE = 380
 /** A press that moves less than this is a click and not a drag. */
 const DRAG_PX = 6
 const EDGE = 1900
+/** For how long a trip begun in mid-flight still carries the speed the camera had. */
+const CARRY_MS = 450
+/** How quickly the middle of the view follows a panel that opened or closed: a soft spring. */
+const SLIDE_MS = 95
 /** How far the line of a tension bends away from the straight one. */
 export const TENSION_BEND = 0.12
 
@@ -64,6 +68,23 @@ interface Placed {
   y: number
 }
 
+/** How fast the camera moves, for each millisecond. `z` is of the logarithm of its scale. */
+interface Speed {
+  x: number
+  y: number
+  z: number
+}
+
+const AT_REST: Speed = { x: 0, y: 0, z: 0 }
+
+interface Trip {
+  path: Flight
+  share: number
+  /** The speed the camera had when this trip took over from another, and for how long. */
+  carry: Speed | null
+  age: number
+}
+
 export class MapView implements Painter {
   width = FALLBACK_SIZE.width
   height = FALLBACK_SIZE.height
@@ -81,9 +102,16 @@ export class MapView implements Painter {
   private kept: Box[] = []
   /** Set by a press that turned into a drag, until the click it ends in has been stopped. */
   private dragged = false
-  private trip: { path: Flight; share: number } | null = null
+  private trip: Trip | null = null
+  private speed: Speed = AT_REST
+  /** Where the trip under way leads, worked out again if the window changes on the way. */
+  private aim: (() => Camera | null) | null = null
+  /** How far the middle of the view still is from where the panels now leave it. */
+  private readonly slide = { x: 0, y: 0, vx: 0, vy: 0 }
   private eraGoal = 0
   private last = 0
+  /** Whether it has been drawn yet. */
+  private seen = false
   private readonly painter = new SkyPainter()
   private elements = new Map<string, Placed>()
   private sizes = new WeakMap<HTMLElement, { w: number; h: number }>()
@@ -106,11 +134,11 @@ export class MapView implements Painter {
   }
 
   get ox(): number {
-    return (this.clear.left + this.width - this.clear.right) / 2
+    return (this.clear.left + this.width - this.clear.right) / 2 + this.slide.x
   }
 
   get oy(): number {
-    return (this.clear.top + this.height - this.clear.bottom) / 2
+    return (this.clear.top + this.height - this.clear.bottom) / 2 + this.slide.y
   }
 
   private get room(): { w: number; h: number; least: number } {
@@ -188,12 +216,29 @@ export class MapView implements Painter {
     // A view of the whole stays a view of the whole; a closer one keeps what it is close to.
     const all = this.camera.s <= 0 || this.camera.s <= this.whole.s * 1.03
     const share = this.camera.s / this.areaScale
+    // When only a panel moved, the view glides to its new middle. A new window is taken as it is.
+    // Before it has once been drawn there is nothing to glide from.
+    const glides = this.seen && width === this.width && height === this.height
+    const middle = { x: this.ox, y: this.oy }
     this.width = width
     this.height = height
     this.clear = clear
-    if (all) Object.assign(this.camera, this.whole)
-    else this.camera.s = this.areaScale * share
-    if (this.trip) this.send(this.goal, false)
+    this.slide.x = this.slide.y = 0
+    if (glides) {
+      // It stays where it was for now, and keeps whatever speed it was following with.
+      this.slide.x = middle.x - this.ox
+      this.slide.y = middle.y - this.oy
+    } else this.slide.vx = this.slide.vy = 0
+    if (this.trip) {
+      // On the way somewhere: the same place, as it now lies, and no jump to get there.
+      this.send(this.aim?.() ?? this.goal)
+    } else if (all) {
+      this.aim = () => this.whole
+      this.send(this.whole, glides)
+    } else {
+      this.aim = null
+      this.send({ ...this.camera, s: this.areaScale * share }, glides)
+    }
     this.stale = true
   }
 
@@ -203,12 +248,37 @@ export class MapView implements Painter {
 
   private send(to: Camera, smooth = true) {
     this.goal = to
-    if (!sane(this.camera)) Object.assign(this.camera, to)
-    if (!smooth) {
+    if (!smooth || !sane(this.camera)) {
       this.trip = null
+      this.speed = AT_REST
       Object.assign(this.camera, to)
-    } else this.trip = { path: flight(this.camera, to, this.room.least), share: 0 }
+    } else {
+      // A trip that takes over from another keeps the speed it finds, and lets it fade.
+      const carry = this.trip ? { ...this.speed } : null
+      this.trip = { path: flight(this.camera, to, this.room.least), share: 0, carry, age: 0 }
+    }
     this.stale = true
+  }
+
+  /** Sets off for wherever `aim` says. False when there is no such place. */
+  private head(aim: () => Camera | null): boolean {
+    const to = aim()
+    if (!to) return false
+    this.aim = aim
+    this.send(to)
+    return true
+  }
+
+  private cameraFor(place: Place): Camera | null {
+    const sky = this.scene?.sky
+    if (!sky) return null
+    if (place.level === 'universe') return this.whole
+    if (place.level === 'area') {
+      const area = sky.areas.find((one) => one.key === place.area)
+      return area ? { x: area.x, y: area.y, s: this.areaScale } : null
+    }
+    const one = sky.constellations.find((item) => item.id === place.id)
+    return one ? { x: one.x, y: one.y, s: this.scaleFor(one) } : null
   }
 
   private arrive(place: Place) {
@@ -218,18 +288,7 @@ export class MapView implements Painter {
   }
 
   go(place: Place) {
-    if (!this.scene) return
-    if (place.level === 'universe') this.send(this.whole)
-    else if (place.level === 'area') {
-      const area = this.scene.sky.areas.find((one) => one.key === place.area)
-      if (!area) return
-      this.send({ x: area.x, y: area.y, s: this.areaScale })
-    } else {
-      const one = this.scene.sky.constellations.find((item) => item.id === place.id)
-      if (!one) return
-      this.send({ x: one.x, y: one.y, s: this.scaleFor(one) })
-    }
-    this.arrive(place)
+    if (this.head(() => this.cameraFor(place))) this.arrive(place)
   }
 
   private scaleFor(one: { r: number; area: LifeArea }): number {
@@ -238,8 +297,11 @@ export class MapView implements Painter {
 
   goToRune(rune: SkyRune) {
     // What it is connected to is chosen with it, so its neighbours get more room than usual.
-    const close = this.closeScale(rune.area) * (this.phone ? 1.6 : 1.3)
-    this.send({ x: rune.x, y: rune.y, s: Math.max(close, Math.min(this.camera.s, close * 1.5)) })
+    const from = this.camera.s
+    this.head(() => {
+      const close = this.closeScale(rune.area) * (this.phone ? 1.6 : 1.3)
+      return { x: rune.x, y: rune.y, s: clamp(from, close, close * 1.5) }
+    })
     this.arrive(
       rune.constellation
         ? { level: 'constellation', area: rune.area, id: rune.constellation }
@@ -258,10 +320,12 @@ export class MapView implements Painter {
     const right = Math.max(...xs)
     const top = Math.min(...ys)
     const bottom = Math.max(...ys)
-    const { w, h } = this.room
-    const closest = Math.min(...runes.map((rune) => this.closeScale(rune.area))) * 1.1
-    const s = Math.min((w - 170) / (right - left + 1), (h - 150) / (bottom - top + 1), closest)
-    this.send({ x: (left + right) / 2, y: (top + bottom) / 2, s: Math.max(s, this.whole.s) })
+    this.head(() => {
+      const { w, h } = this.room
+      const closest = Math.min(...runes.map((rune) => this.closeScale(rune.area))) * 1.1
+      const s = Math.min((w - 170) / (right - left + 1), (h - 150) / (bottom - top + 1), closest)
+      return { x: (left + right) / 2, y: (top + bottom) / 2, s: Math.max(s, this.whole.s) }
+    })
   }
 
   /** One step back out. True when there was somewhere to go back to. */
@@ -274,8 +338,15 @@ export class MapView implements Painter {
     return true
   }
 
-  zoomBy(factor: number, x = this.ox, y = this.oy) {
+  /** A hand on the sky ends whatever trip was under way. */
+  private take() {
     this.trip = null
+    this.aim = null
+    this.speed = AT_REST
+  }
+
+  zoomBy(factor: number, x = this.ox, y = this.oy) {
+    this.take()
     const areas = this.scene?.sky.areas ?? []
     const deepest = Math.max(1, ...areas.map((area) => this.closeScale(area.key))) * 2.6
     const s = clamp(this.camera.s * factor, this.whole.s * 0.7, deepest)
@@ -288,7 +359,7 @@ export class MapView implements Painter {
   }
 
   private pan(dx: number, dy: number) {
-    this.trip = null
+    this.take()
     this.camera.x = clamp(this.camera.x - dx / this.camera.s, -EDGE, EDGE)
     this.camera.y = clamp(this.camera.y - dy / this.camera.s, -EDGE, EDGE)
     this.stale = true
@@ -337,8 +408,48 @@ export class MapView implements Painter {
     this.stale = true
   }
 
+  /** The middle of the view comes to rest where the panels leave it, without a start or a stop. */
+  private follow(gap: number, still: boolean) {
+    const slide = this.slide
+    const rate = 1 / SLIDE_MS
+    const fade = Math.exp(-gap * rate)
+    for (const [at, speed] of [
+      ['x', 'vx'],
+      ['y', 'vy'],
+    ] as const) {
+      const pull = slide[speed] + rate * slide[at]
+      slide[speed] = (slide[speed] - pull * rate * gap) * fade
+      slide[at] = (slide[at] + pull * gap) * fade
+    }
+    if (still || Math.abs(slide.x) + Math.abs(slide.y) < 0.3) slide.x = slide.y = slide.vx = slide.vy = 0
+    this.stale = true
+  }
+
+  private fly(trip: Trip, gap: number, still: boolean) {
+    const before = { ...this.camera }
+    trip.share = still ? 1 : Math.min(1, trip.share + gap / trip.path.duration)
+    trip.age += gap
+    const next = trip.path.at(trip.share)
+    if (trip.carry && trip.share < 1 && trip.age < CARRY_MS) {
+      // What it was doing is not dropped at once: that speed fades out over the new way.
+      const fade = trip.age * (1 - trip.age / CARRY_MS) ** 2
+      next.x += trip.carry.x * fade
+      next.y += trip.carry.y * fade
+      next.s *= Math.exp(trip.carry.z * fade)
+    }
+    Object.assign(this.camera, next)
+    if (trip.share >= 1) {
+      this.trip = null
+      this.speed = AT_REST
+    } else if (gap > 0) {
+      this.speed = { x: (next.x - before.x) / gap, y: (next.y - before.y) / gap, z: Math.log(next.s / before.s) / gap }
+    }
+    this.stale = true
+  }
+
   /** With no sky to draw on, everything is put in its place at once. */
   settle() {
+    this.slide.x = this.slide.y = this.slide.vx = this.slide.vy = 0
     if (this.trip) this.send(this.goal, false)
     this.sense()
     this.placeElements()
@@ -347,13 +458,10 @@ export class MapView implements Painter {
   step(now: number, still: boolean): SkyView {
     const gap = clamp(now - this.last, 0, 60)
     this.last = now
+    this.seen = true
     if (!sane(this.camera)) this.send(this.whole, false)
-    if (this.trip) {
-      this.trip.share = still ? 1 : Math.min(1, this.trip.share + gap / this.trip.path.duration)
-      Object.assign(this.camera, this.trip.path.at(this.trip.share))
-      if (this.trip.share >= 1) this.trip = null
-      this.stale = true
-    }
+    if (this.trip) this.fly(this.trip, gap, still)
+    if (this.slide.x !== 0 || this.slide.y !== 0) this.follow(gap, still)
     this.era = still ? this.eraGoal : this.era + (this.eraGoal - this.era) * (1 - Math.exp(-gap / 420))
     this.sense()
     if (this.stale) {

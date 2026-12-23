@@ -2008,3 +2008,16 @@ more were not reached.
 - Reason: A friendship that began in childhood vanished from adulthood, where it is most alive.
 - Alternatives considered: Treating every start without an end as going on (rejected for concepts: "in 1997" is a year and not a beginning).
 - Approved by owner: not yet.
+
+## D-126 (2026-12-23) The camera glides
+
+- Context: The owner pressed things on the atlas and the view "pans hard a direction into space then suddenly pops into the place". Every flight did it.
+- What was wrong: A flight kept the camera it set off from as the very object the view moves each frame (`flight` in `web/src/cosmos/camera.ts`). Its starting point therefore moved under it, the path ran away, sometimes by thousands of pixels in one frame, and the last frame snapped to the goal. A window or panel that changed size in mid-flight also cut the flight short with a jump.
+- Decision:
+  - A flight copies where it starts and where it ends.
+  - A flight takes 0.72 to 3.2 seconds by how far it goes, and both sets off and lands gently (smootherstep, no speed at either end).
+  - Going somewhere else in mid-flight carries the speed it had into the new flight, and lets it fade over 0.45 s. Dragging or zooming by hand ends a flight where it is.
+  - When a panel opens or closes, the middle of the view slides to its new place on a spring. A flight under way is aimed at the new place and goes on.
+- Reason: The fault was one line. The rest is what makes a flight that is interrupted, which is most of them, feel like one movement.
+- Verified by: the camera's place recorded frame by frame in a browser, at 1440 and 390 px, before and after. Tests hold a flight to a steady approach that never passes its goal and never jumps.
+- Approved by owner: not yet.

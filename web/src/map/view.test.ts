@@ -68,6 +68,110 @@ test('with reduced motion the view is there at the next frame', () => {
   expect([view.camera.x, view.camera.y]).toEqual([family?.x, family?.y])
 })
 
+/** Where a point of the sky is on the screen, frame by frame, until the view is at rest. */
+function watch(view: MapView, point: { x: number; y: number }, from = 5000, frames = 400) {
+  const seen: { x: number; y: number; s: number }[] = []
+  let now = from
+  for (let i = 0; i < frames; i++) {
+    view.step((now += 16), false)
+    seen.push({ x: view.sx(point.x), y: view.sy(point.y), s: view.camera.s })
+    if (!view.flying && i > 2) break
+  }
+  return { seen, now }
+}
+
+const stepsOf = (seen: { x: number; y: number }[]) =>
+  seen.slice(1).map((one, index) => Math.hypot(one.x - (seen[index]?.x ?? 0), one.y - (seen[index]?.y ?? 0)))
+
+test('what is gone to comes steadily to the middle: it never passes it, and never jumps', () => {
+  const { view, rest } = open()
+  rest()
+  const scene = view.scene
+  const rune = scene?.byId.get('r3')
+  const work = scene?.sky.areas.find((area) => area.key === 'work')
+  if (!rune || !work) throw new Error('nothing to go to')
+  const middle = { x: (400 + 1440) / 2, y: (60 + 900) / 2 }
+  const ways: [() => void, { x: number; y: number }][] = [
+    [() => view.go({ level: 'area', area: 'work' }), work],
+    [() => view.go({ level: 'constellation', area: 'work', id: 'around:r0' }), view.scene?.sky.constellations[0] ?? work],
+    [() => view.goToRune(rune), rune],
+    [() => view.go({ level: 'universe' }), { x: view.whole.x, y: view.whole.y }],
+  ]
+  let now = 5000
+  for (const [set, target] of ways) {
+    const from = Math.hypot(view.sx(target.x) - middle.x, view.sy(target.y) - middle.y)
+    set()
+    const { seen, now: then } = watch(view, target, now)
+    now = then
+    let left = from
+    for (const one of seen) {
+      const away = Math.hypot(one.x - middle.x, one.y - middle.y)
+      // Coming closer makes everything grow, so a little is allowed, and never a flight off the screen.
+      expect(away).toBeLessThanOrEqual(Math.max(left, from) + 2)
+      left = away
+    }
+    expect(left).toBeLessThan(0.5)
+    const steps = stepsOf(seen)
+    const widest = Math.max(...steps)
+    // It lands softly: the last steps are the smallest, and no step is a leap.
+    expect(steps.at(-1) ?? 0).toBeLessThan(Math.max(0.5, widest / 10))
+    expect(widest).toBeLessThan(Math.max(8, from / 6))
+    expect(seen.length).toBeGreaterThan(40)
+  }
+})
+
+test('going elsewhere in mid-flight keeps the speed it had, and does not jolt', () => {
+  const { view, rest } = open()
+  rest()
+  const areas = view.scene?.sky.areas ?? []
+  const [work, family] = [areas.find((area) => area.key === 'work'), areas.find((area) => area.key === 'family')]
+  if (!work || !family) throw new Error('no areas')
+  view.go({ level: 'area', area: 'work' })
+  let now = 9000
+  const seen: { x: number; y: number }[] = []
+  const frame = () => {
+    view.step((now += 16), false)
+    seen.push({ x: view.sx(work.x), y: view.sy(work.y) })
+  }
+  for (let i = 0; i < 24; i++) frame()
+  view.go({ level: 'area', area: 'family' })
+  for (let i = 0; i < 300 && (view.flying || i < 3); i++) frame()
+  const steps = stepsOf(seen)
+  // The step after the turn is close to the one before it: no stop, no leap.
+  const [before, after] = [steps[22] ?? 0, steps[23] ?? 0]
+  expect(before).toBeGreaterThan(1)
+  expect(Math.abs(after - before)).toBeLessThan(before * 0.35)
+  steps.slice(1).forEach((step, index) => expect(Math.abs(step - (steps[index] ?? 0))).toBeLessThan(6))
+  expect(view.sx(family.x)).toBeCloseTo((400 + 1440) / 2, 0)
+})
+
+test('a panel that opens in mid-flight moves the middle without a jump', () => {
+  const { view, rest } = open()
+  rest()
+  const work = view.scene?.sky.areas.find((area) => area.key === 'work')
+  if (!work) throw new Error('no area')
+  view.go({ level: 'area', area: 'work' })
+  let now = 9000
+  const seen: { x: number; y: number }[] = []
+  const frame = () => {
+    view.step((now += 16), false)
+    seen.push({ x: view.sx(work.x), y: view.sy(work.y) })
+  }
+  for (let i = 0; i < 20; i++) frame()
+  view.resize(1440, 900, { ...CLEAR, left: 700, top: 140 })
+  for (let i = 0; i < 400 && (view.flying || i < 60); i++) frame()
+  const steps = stepsOf(seen)
+  steps.slice(1).forEach((step, index) => expect(Math.abs(step - (steps[index] ?? 0))).toBeLessThan(6))
+  expect(view.sx(work.x)).toBeCloseTo((700 + 1440) / 2, 0)
+  expect(view.sy(work.y)).toBeCloseTo((140 + 900) / 2, 0)
+  // At rest, a panel that moves is followed in the same way.
+  view.resize(1440, 900, CLEAR)
+  const first = view.sx(work.x)
+  expect(first).toBeCloseTo((700 + 1440) / 2, 0)
+  for (let i = 0; i < 400 && (view.flying || i < 80); i++) frame()
+  expect(view.sx(work.x)).toBeCloseTo((400 + 1440) / 2, 0)
+})
+
 test('several runes are fitted into view together', () => {
   const { view, rest } = open()
   const runes = ['r1', 'guess'].map((id) => view.scene?.byId.get(id)).filter((rune) => rune !== undefined)
