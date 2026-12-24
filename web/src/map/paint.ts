@@ -108,6 +108,44 @@ function follow(now: number, goal: number, gap: number, pace: number): number {
   return now + (goal - now) * (1 - Math.exp(-gap / pace))
 }
 
+/**
+ * The owner's own star, drawn the way the pole star is: a bright heart, four long rays
+ * up, down and to the sides, and four short ones between them (D-140).
+ */
+function polaris(g: CanvasRenderingContext2D, x: number, y: number, reach: number, colour: Colour) {
+  g.save()
+  g.translate(x, y)
+  g.globalCompositeOperation = 'lighter'
+  const halo = g.createRadialGradient(0, 0, 0, 0, 0, reach * 0.55)
+  halo.addColorStop(0, 'rgba(255,255,255,.95)')
+  halo.addColorStop(0.18, rgba(pale(colour, 0.75), 0.7))
+  halo.addColorStop(1, rgba(colour, 0))
+  g.fillStyle = halo
+  g.beginPath()
+  g.arc(0, 0, reach * 0.55, 0, TAU)
+  g.fill()
+  for (let ray = 0; ray < 8; ray++) {
+    const long = ray % 2 === 0
+    const length = reach * (long ? 1 : 0.46)
+    const half = reach * (long ? 0.055 : 0.04)
+    g.save()
+    g.rotate((ray * TAU) / 8)
+    const light = g.createLinearGradient(0, 0, length, 0)
+    light.addColorStop(0, 'rgba(255,255,255,.95)')
+    light.addColorStop(0.35, rgba(pale(colour, 0.8), long ? 0.75 : 0.5))
+    light.addColorStop(1, rgba(pale(colour, 0.6), 0))
+    g.fillStyle = light
+    g.beginPath()
+    g.moveTo(0, -half)
+    g.lineTo(length, 0)
+    g.lineTo(0, half)
+    g.closePath()
+    g.fill()
+    g.restore()
+  }
+  g.restore()
+}
+
 export class SkyPainter {
   /** 0 to 1 for every rune ever seen: how present it is, eased as chapters and filters change. */
   private readonly presence = new Map<string, number>()
@@ -357,6 +395,11 @@ export class SkyPainter {
     g.globalCompositeOperation = 'lighter'
     g.globalAlpha = clamp(alpha * (1 - age) * mix(1, 0.5, glyph))
     g.drawImage(this.flareOf(rune.area, colour), x - size * 1.6, y - size * 1.6, size * 3.2, size * 3.2)
+    if (rune.mark.is_self) {
+      const reach = Math.max(phone ? 22 : 30, mix(size * 4.4, glyphRadius(rune, phone) * 5, glyph)) * (chosen || pointed ? 1.15 : 1)
+      g.globalAlpha = clamp(alpha)
+      polaris(g, x, y, reach * (1 + 0.05 * Math.sin(seconds * 0.9)), colour)
+    }
 
     if (glyph > 0.02) {
       const q = glyphRadius(rune, phone) * (chosen ? 1.2 : 1)
@@ -364,6 +407,8 @@ export class SkyPainter {
       const strength = glyph * alpha
       if (glyph > 0.5 && alpha > 0.25) this.solid.push({ x: x - ring, y: y - ring, w: ring * 2, h: ring * 2 })
       g.globalCompositeOperation = 'source-over'
+      // The owner's own star stays a star, the one the rest is found by (D-140).
+      if (!rune.mark.is_self) {
       g.globalAlpha = strength
       g.fillStyle = 'rgba(9,7,22,.86)'
       g.beginPath()
@@ -381,15 +426,8 @@ export class SkyPainter {
         g.stroke()
         g.globalAlpha = strength
       }
-      if (rune.mark.is_self) {
-        g.globalAlpha = strength * 0.5
-        g.beginPath()
-        g.arc(x, y, ring + 7 + Math.sin(seconds * 0.5) * 1.5, 0, TAU)
-        g.stroke()
-        g.globalAlpha = strength
-      }
       // One bead for each chapter it lives in, when it is more than one.
-      const chapters = rune.mark.is_self ? [] : rune.mark.chapters
+      const chapters = rune.mark.chapters
       if (chapters.length > 1) {
         g.fillStyle = rgba(pale(colour, 0.6), 1)
         const far = ring + (rune.mark.status === 'observed' ? 8 : 4.5)
@@ -408,6 +446,7 @@ export class SkyPainter {
       g.fillStyle = rgba(pale(colour, 0.5), 1 - age * 0.6)
       g.fill(this.markOf(rune.mark.type))
       g.restore()
+      }
       this.say({
         ...nameOf(rune),
         x,
