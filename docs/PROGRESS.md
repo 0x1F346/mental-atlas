@@ -5,8 +5,8 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
 - Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`. On 2026-12-23 the owner began the user journeys with four notes, all built on the branch `claude/optimistic-keller-q2axn1` and not yet merged: Ljós is the owner's picture (D-129); the atlas is home, the top bar is a few words, one button adds to the atlas and medication is off on screen (D-130); Ljós waits in the corner and the conversation opens in a window (D-131); on the atlas a card opens on the right, Back and Escape unwind, and the filters say what they are (D-132).
-- Next step for Claude Code: wait for the owner's look at D-133 to D-137. Then step 3 of the constellations (summaries written by a model) once the owner has used steps 1 and 2 and says so; the rest of the top bar, which the owner said comes later; and on through `docs/FEATURES.md`.
-- Next step for the owner: `make migrate` (to 0052), then look at the branch (`make dev`, or `make demo` for an invented life) and items 202 to 207. After that, begin with your own sessions. Earlier items still stand: 186 to 201, and 116 to 185, which were merged before being read. Decide on Neo4j (`docs/NEO4J_DECISION.md`).
+- Next step for Claude Code: wait for the owner's look at D-133 to D-140. Then step 3 of the constellations (summaries written by a model) once the owner has used steps 1 and 2 and says so; the rest of the top bar, which the owner said comes later; and on through `docs/FEATURES.md`.
+- Next step for the owner: `make migrate` (to 0052), then look at the branch (`make dev`, or `make demo` for an invented life) and items 202 to 209. After that, begin with your own sessions. Earlier items still stand: 186 to 201, and 116 to 185, which were merged before being read. Decide on Neo4j (`docs/NEO4J_DECISION.md`).
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -229,6 +229,8 @@ In order. Nothing below has been done unless marked.
 205. `make migrate` (to 0052), then open a constellation and give it a name and a note (D-137). Say if the name should also be changeable from the list of a part of life.
 206. Talk to Ljós about something that is in a constellation you named, and see whether he brings it up and how its chip reads (D-137). The lines that introduce constellations to him are a draft: `CONSTELLATIONS_HEAD` in `backend/atlas/companion/context.py`.
 207. Step 3 of the constellations, summaries written by a model, is not built (D-137). Say when you want it.
+208. Play a part of a session with the music on (D-138). Say if the music should be lower or higher under it.
+209. Look at your own star (D-140), from the whole Universe and close up. Say if it should be larger, smaller or calmer.
 
 ## Milestones
 
@@ -911,6 +913,14 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-24 (Three notes: music under a recording, the name goes to the Universe, the owner's star, D-138 to D-140)
+
+- Done: the music goes on, lower, under a recording that is played, and is still silent for a microphone. The name of the app steps out to the whole Universe from anywhere, a page over the atlas included. The owner's own star is drawn as a pole star, at every distance.
+- Verified by: every part of `make verify` (1633 backend, 423 web). Looked at in a browser on the demo at 1440 px: the star from the whole Universe and inside Self, and the name of the app stepping out from a part of life.
+- Live runs: none.
+- Not verified: how the music sounds under a real recording; no sound could be heard where this was built. The browser suite was not run again after these three changes.
+- Next: the owner's look, then their own sessions.
+
 ### 2026-12-23 (The owner's second notes: pages over the atlas, the Universe, constellations stored and citable, D-133 to D-137)
 
 - Done: "Universe" where the screen said "sky". Ljós is larger, stands left of the corner buttons and says "…". Every page now lies over the atlas, which stays mounted and still under it: the panels ease away, the atlas dims, a cross at the top right (or Escape, or a press beside the page) brings it back as it was. Back is at the top right. The white ring left after a press and Escape is gone. Constellations: the server works out which runes are in which and sends them with the map; the owner can name one and write a note on it, each change logged; Ljós is given the constellations that hold what a message touches, with the owner's name and note, cites them by handle, and must word them as a possibility. Migration 0052.
@@ -995,16 +1005,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen: the route's model was first named `EntryOut`, as the journal's is; the web types failed to build in `make verify` and it was renamed `TimelineEntry` before the commit.
 - Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
 - Next: M24 Practices.
-
-### 2026-12-10 (M22 Body signals; unattended, D-107)
-
-- Done: M21's pull request merged with a merge commit after its checks passed, `main` pulled. M22-T1 to T4 on `m22-body-signals`, one commit per task, then the records (D-109).
-- Verified by: `make verify` in one full run before each of the four commits (last: 1252 backend, 271 web). `make e2e` on the scratch stack (30 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen: the series' key in the address was first made from its name. The test that keeps the owner's words out of addresses refused it, as it should; an owner's own series now has the key `custom_` and an id, and the test was not changed.
-- Seen: the import routes' models were first named as the export's are (`ImportOut`), which renamed the export's in the generated client. Caught when the web types were built in T3 and renamed to `SignalImport…` there; T2's commit carries the clash, T3's removes it.
-- Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
-- Next: M23 Timeline.
 
 ## Known issues
 

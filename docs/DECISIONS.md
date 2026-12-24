@@ -2169,3 +2169,22 @@ more were not reached.
 - Chosen where the plans are silent: the owner's words are kept in their own table and their changes in their own log, not in `item_edits`, which is for atlas items and is read by the review log. Names and notes are in a full export like every other table.
 - Approved by owner: steps 1 and 2 asked for by the owner. The details above, not yet.
 
+## D-138 (2026-12-24) The music goes on, lower, under a recording that is played
+
+- Context: The owner: playing back a part of a therapy session should not pause the music. It can come down in volume, and it should go on.
+- Decision: While a recording is played on any page the music goes on at about a third of its level and comes back up when the recording stops. It still falls silent while a microphone is listening, so that a recording being made does not hear it.
+- Changes: D-122, where a recording that was played was heard on its own.
+- Approved by owner: asked for by the owner. How far it comes down (`UNDER` in `web/src/sound/drone.ts`), not yet.
+
+## D-139 (2026-12-24) The name of the app goes out to the whole Universe
+
+- Context: The owner: pressing "Mental Atlas" in the top left corner should zoom out to the Universe from wherever you are.
+- Decision: Pressed on the atlas, the name steps out to the whole Universe and closes what was open; the atlas's Back returns to where that was. Pressed from a page over the atlas, it puts the page away and does the same. Filters and the chapter are kept.
+- Approved by owner: asked for by the owner.
+
+## D-140 (2026-12-24) The owner's own star is drawn as a pole star
+
+- Context: The owner asked for the "Me" star to be shaped differently, the way Polaris is drawn, so that it stands out.
+- Decision: The rune that is the owner is drawn as a bright heart with four long rays, up, down and to the sides, and four short ones between them, at every distance. Close up it stays that star and does not become a ring with a sign in it, as the other runes do. It breathes slowly and grows a little when pointed at or chosen. Its name, its card and how it is pressed are unchanged.
+- Approved by owner: asked for by the owner. Its size and brightness, not yet.
+
