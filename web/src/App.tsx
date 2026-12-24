@@ -167,7 +167,8 @@ function Shell() {
   return (
     <>
       <header className="topbar">
-        <Link to="/atlas" className="brand" aria-label="Mental Atlas: your atlas">
+        {/* From anywhere, to the whole of the atlas: a page is put away and the view steps out (D-139). */}
+        <Link to="/atlas" state={{ universe: true }} className="brand" aria-label="Mental Atlas: your atlas">
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <circle cx="14" cy="14" r="12" fill="none" stroke="var(--accent)" strokeWidth="1" strokeDasharray="2 4" />
             <circle cx="14" cy="14" r="7" fill="none" stroke="var(--accent)" strokeWidth="1.2" />

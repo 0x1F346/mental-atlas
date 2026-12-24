@@ -381,8 +381,8 @@ export default function MapPage({ away = false }: { away?: boolean }) {
   // replies in his window, opens that concept here.
   const visit = at.key
   const opened = useRef(visit)
-  const live = useRef({ openQuotes, back, escape, arrive, away, setWanted })
-  live.current = { openQuotes, back, escape, arrive, away, setWanted }
+  const live = useRef({ openQuotes, back, escape, arrive, away, setWanted, go })
+  live.current = { openQuotes, back, escape, arrive, away, setWanted, go }
   useEffect(() => {
     if (opened.current === visit) return
     opened.current = visit
@@ -390,6 +390,8 @@ export default function MapPage({ away = false }: { away?: boolean }) {
     if (asked) live.current.openQuotes(asked, params.get('edge'))
     live.current.arrive(params.get('arriving'))
     live.current.setWanted(params.get('constellation'))
+    // The name of the app, pressed: out to the whole Universe, from wherever this was (D-139).
+    if ((at.state as { universe?: boolean } | null)?.universe) live.current.go({ level: 'universe' })
     // Only a new visit is news.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visit])

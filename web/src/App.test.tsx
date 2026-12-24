@@ -131,3 +131,26 @@ test('a page lies over the atlas, which stays as it was, and the cross returns t
   await vi.waitFor(() => expect(maps()).toBeGreaterThan(before))
   window.history.pushState(null, '', '/')
 })
+
+test('the name of the app goes out to the whole Universe from wherever the atlas was', async () => {
+  window.history.pushState(null, '', '/atlas')
+  signedIn()
+  render(<App />)
+  const atlas = (await screen.findByRole('heading', { level: 1, name: 'Your atlas' })).closest('main') as HTMLElement
+  // Into a part of life.
+  fireEvent.click(within(await within(atlas).findByRole('list', { name: 'Parts of your life' })).getByRole('button', { name: /^Family/ }))
+  expect(await within(atlas).findByRole('heading', { level: 2, name: 'Family' })).toBeInTheDocument()
+  // From a page over it, the name puts the page away and steps all the way out (D-139).
+  fireEvent.click(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /^Review/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Review' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Mental Atlas: your atlas' }))
+  expect(await within(atlas).findByRole('heading', { level: 2, name: 'Your Universe' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/atlas')
+  expect(atlas).not.toHaveAttribute('inert')
+  // And from inside the atlas itself.
+  fireEvent.click(within(within(atlas).getByRole('list', { name: 'Parts of your life' })).getByRole('button', { name: /^Work/ }))
+  expect(await within(atlas).findByRole('heading', { level: 2, name: 'Work' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('link', { name: 'Mental Atlas: your atlas' }))
+  expect(await within(atlas).findByRole('heading', { level: 2, name: 'Your Universe' })).toBeInTheDocument()
+  window.history.pushState(null, '', '/')
+})
