@@ -21,6 +21,7 @@ export const KIND_LABELS: Record<Source['kind'], string> = {
   chat: 'Conversation with Ljós',
   check_in: 'Check-in note',
   note: 'Note',
+  answer: 'Answer to a question',
   test_data: 'Test data',
 }
 
@@ -32,6 +33,7 @@ export const KIND_ICONS: Record<Source['kind'], IconName> = {
   chat: 'talk',
   check_in: 'page',
   note: 'page',
+  answer: 'page',
   test_data: 'page',
 }
 

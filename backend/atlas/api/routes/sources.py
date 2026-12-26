@@ -327,6 +327,9 @@ def create_source(
     if body.kind is SourceKind.NOTE:
         # A note is written where it belongs: on a practice session, a journey.
         raise ApiError(422, "kind_not_uploadable", "A note is written on what it is about.")
+    if body.kind is SourceKind.ANSWER:
+        # An answer is typed under the question it answers.
+        raise ApiError(422, "kind_not_uploadable", "An answer is written under its question.")
     names = [name.strip() for name in body.expected_names if name.strip()]
     if body.test_data is not None:
         try:

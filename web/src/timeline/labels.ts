@@ -35,6 +35,7 @@ const SOURCE_KINDS: Record<string, string> = {
   archive: 'From an archive',
   chat: 'Talk with Ljós',
   note: 'Note',
+  answer: 'Answer to a question',
   test_data: 'Test data',
 }
 

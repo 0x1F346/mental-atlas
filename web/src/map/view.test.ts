@@ -275,11 +275,11 @@ test('close up every rune of a constellation is named, no name lies on another, 
   })
 })
 
-test('what the owner has said is past is quieter, until it is chosen', () => {
+test('what is over is faint, until it is chosen or everything is asked for', () => {
   const some = ring('g', 5)
-  const past = some.marks.map((one) => (one.id === 'g2' ? { ...one, labels: { time_status: 'past' } } : one))
-  const strength = (marks: typeof past, selectedNodeId: string | null = null) => {
-    const { view, rest } = open({ document: mapOf(marks, some.links), selectedNodeId })
+  const past = some.marks.map((one) => (one.id === 'g2' ? { ...one, over: 'resolved' as const } : one))
+  const strength = (marks: typeof past, selectedNodeId: string | null = null, everything = false) => {
+    const { view, rest } = open({ document: mapOf(marks, some.links), selectedNodeId, everything })
     view.go({ level: 'constellation', area: 'work', id: 'around:g0' })
     rest()
     const { g, written } = notebook()
@@ -289,6 +289,18 @@ test('what the owner has said is past is quieter, until it is chosen', () => {
   expect(strength(past)).toBeGreaterThan(0)
   expect(strength(past)).toBeLessThan(strength(some.marks))
   expect(strength(past, 'g2')).toBeCloseTo(strength(some.marks, 'g2'))
+  expect(strength(past, null, true)).toBeCloseTo(strength(some.marks))
+})
+
+test('a constellation steps back once most of what it holds is over', () => {
+  const some = ring('g', 5)
+  const over = (count: number, everything = false) => {
+    const marks = some.marks.map((one, index) => (index < count ? { ...one, over: 'past' as const } : one))
+    return buildScene(propsOf(mapOf(marks, some.links), { everything }), false).constellations[0]?.strength
+  }
+  expect(over(2)).toBe(1)
+  expect(over(3)).toBeLessThan(1)
+  expect(over(3, true)).toBe(1)
 })
 
 test('names that would lie on each other are left out, the less said ones first', () => {

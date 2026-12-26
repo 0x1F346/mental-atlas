@@ -7,7 +7,7 @@ import { flare, type SkyView } from '../cosmos/void'
 import type { LifeArea, NodeType } from '../api/generated/vocabulary'
 import { birthTimes } from './birth'
 import type { SkyMap, SkyRune } from './layout'
-import { glyphRadius, isOver, massOf, type Scene, type ShownConstellation } from './scene'
+import { glyphRadius, massOf, type Scene, type ShownConstellation } from './scene'
 import { along, overlaps, TENSION_BEND, type Box, type MapView } from './view'
 
 const TITLE_FONT = "Marcellus, 'Iowan Old Style', Georgia, serif"
@@ -245,7 +245,7 @@ export class SkyPainter {
       const detail = details.get(one.area) ?? 0
       const pointed = view.hovered === `constellation:${one.id}`
       const mine = current?.id === one.id || pointed
-      const base = mix(mix(0.3, 0.55, nearness), mine ? 0.75 : 0.2, detail) * (pointed ? 1.3 : 1) * mix(1, 0.28, apart)
+      const base = mix(mix(0.3, 0.55, nearness), mine ? 0.75 : 0.2, detail) * (pointed ? 1.3 : 1) * mix(1, 0.28, apart) * one.strength
       g.strokeStyle = rgba(pale(colourOf(one.area), 0.35), 1)
       g.lineWidth = mix(0.7, 1.2, detail)
       for (const { a, b, guess } of one.lines) {
@@ -334,7 +334,7 @@ export class SkyPainter {
         y: view.sy(low) + 14,
         size: view.phone ? 15 : one.shown.length > 5 ? 19 : 16,
         rank: 50 + Math.min(9, one.shown.length / 4),
-        alpha: alpha * (mine || pointed ? 1 : 0.4) * calm * Math.max(...one.shown.map(shown)),
+        alpha: alpha * (mine || pointed ? 1 : 0.4) * (pointed ? 1 : mix(0.4, 1, one.strength)) * calm * Math.max(...one.shown.map(shown)),
         colour: pale(colourOf(one.area), 0.7),
         must: true,
         sign: true,
@@ -378,7 +378,9 @@ export class SkyPainter {
     const share = among ? (close || lit ? 1 : mix(1, 0.4, detail)) : mix(1, 0.2, scene.lit ? Math.max(this.apart, 0.75) : 0)
     const age = (scene.fade.get(rune.id) ?? 0) * 0.35
     const faint = scene.faint.has(rune.id)
-    const alpha = presence * share * (faint || (isOver(rune.mark) && !chosen) ? 0.6 : 1)
+    // What is over steps back until it is pointed at or chosen (D-145).
+    const standing = chosen || pointed ? 1 : (scene.strength.get(rune.id) ?? 1)
+    const alpha = presence * share * Math.min(faint ? 0.6 : 1, standing)
 
     // Close enough to read, it stops being a star and becomes a rune.
     const single = scene.lit && among && this.apart > 0.5 && !view.flying
@@ -452,7 +454,7 @@ export class SkyPainter {
         x,
         y: y + ring + 5,
         size: chosen ? 19 : phone ? 14 : 16,
-        rank: 10 + Math.min(20, rune.mark.evidence_count) + (among && close ? 20 : 0) + (chosen ? 50 : 0),
+        rank: 10 + Math.min(20, rune.mark.evidence_count) + (among && close ? 20 : 0) + (chosen ? 50 : 0) - (rune.mark.over ? 15 : 0),
         alpha: strength,
         colour: INK,
         gap: ring + 5,

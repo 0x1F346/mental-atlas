@@ -1802,6 +1802,18 @@ button.lm.echo {
   font-size: 0.74rem;
 }
 
+.here-over {
+  flex: none;
+  color: var(--text-3);
+  font-size: 0.74rem;
+}
+
+.standing-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
 .here-count {
   flex: none;
   min-width: 1.4rem;
@@ -2031,6 +2043,10 @@ button.lm.echo {
 
 .legend-dot.faded {
   opacity: 0.4;
+}
+
+.legend-dot.past {
+  opacity: 0.2;
 }
 
 .legend-light {

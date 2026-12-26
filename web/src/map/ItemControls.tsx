@@ -5,11 +5,11 @@ import { CORE_NODE_TYPES, LIFE_AREAS, LIFE_AREA_LABELS, type LifeArea, type Node
 import { REASON_LABELS } from '../review/labels'
 import { formatDate } from '../sources/labels'
 import { TYPE_LABELS } from './appearance'
-import { attributesToSave, LABEL_NAMES, labelValue, ownerFields, parseNames } from './labels'
+import { attributesToSave, LABEL_NAMES, labelValue, ownerFields, parseNames, standingOf } from './labels'
 import type { Evidence, Landmark, NodeDetail } from './types'
 import { useItemChange } from './useItemChange'
 
-type Mode = 'edit' | 'delete' | 'merge' | 'split' | 'history' | null
+type Mode = 'edit' | 'standing' | 'delete' | 'merge' | 'split' | 'history' | null
 
 const ACTION_LABELS: Record<ItemEdit['action'], string> = {
   edit: 'Edited',
@@ -62,6 +62,8 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
   const [splitName, setSplitName] = useState('')
   const [history, setHistory] = useState<ItemEdit[] | null>(null)
   const isSelf = node?.is_self ?? false
+  const standing = node && !isSelf ? standingOf(node.type) : null
+  const stands = standing ? String(node?.attributes[standing.field] ?? '') : ''
 
   function open(next: Mode) {
     change.clear()
@@ -105,6 +107,21 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
           .PATCH('/api/v1/{kind}/{item_id}', {
             params: { path: { kind, item_id: id } },
             body: { changes, confirm, reason: reason || null },
+          })
+          .then(unwrap),
+      false,
+    )
+  }
+
+  function mark(field: string, value: string) {
+    if (!node) return
+    const kept = Object.entries(node.attributes).filter(([key]) => key !== 'is_self')
+    void apply(
+      () =>
+        api
+          .PATCH('/api/v1/{kind}/{item_id}', {
+            params: { path: { kind, item_id: id } },
+            body: { changes: { attributes: { ...Object.fromEntries(kept), [field]: value } }, confirm: false, reason: null },
           })
           .then(unwrap),
       false,
@@ -175,6 +192,11 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
         {node && (
           <button type="button" className="linklike" aria-pressed={mode === 'edit'} onClick={() => open('edit')}>
             Edit
+          </button>
+        )}
+        {standing && (
+          <button type="button" className="linklike" aria-pressed={mode === 'standing'} onClick={() => open('standing')}>
+            Where it stands
           </button>
         )}
         {node && !isSelf && mergeTargets.length > 0 && (
@@ -293,6 +315,26 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
             {change.pending ? 'Saving…' : 'Save'}
           </button>
         </form>
+      )}
+
+      {mode === 'standing' && standing && (
+        <div className="item-form" role="group" aria-label="Where it stands">
+          <p className="muted">What is over stays in your atlas, drawn faintly, as what was true then.</p>
+          <div className="standing-choices">
+            {standing.values.map((value) => (
+              <button
+                key={value}
+                type="button"
+                className="chip"
+                aria-pressed={stands === value}
+                disabled={change.pending || stands === value}
+                onClick={() => mark(standing.field, value)}
+              >
+                {labelValue(value)}
+              </button>
+            ))}
+          </div>
+        </div>
       )}
 
       {mode === 'delete' && (

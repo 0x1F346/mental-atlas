@@ -5,7 +5,7 @@
 # To change it: get the owner's approval, edit this file, raise `version`,
 # run `make generate`, and add a migration.
 
-version: 7
+version: 8
 
 # ---------------------------------------------------------------------------
 # Node types
@@ -42,7 +42,7 @@ node_types:
     fields:
       start: {type: date, meaning: When the situation began, if known.}
       end: {type: date, meaning: When the situation ended, if it has.}
-      time_status: {type: enum, values: [current, past, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, or not yet certain."}
+      time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   event:
     label: Event
     group: core
@@ -55,25 +55,34 @@ node_types:
     label: Feeling
     group: core
     meaning: An emotion.
+    fields:
+      time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   sensation:
     label: Sensation
     group: core
     meaning: A bodily sensation.
     fields:
       body_area: {type: text, meaning: Where in the body it is felt.}
+      time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   belief:
     label: Belief
     group: core
     meaning: A standing conviction about oneself, a person or the world. Judgements of people are Beliefs.
+    fields:
+      time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   behaviour:
     label: Behaviour
     group: core
     meaning: Something a person does.
     kinds: [coping_tool]
+    fields:
+      time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   need:
     label: Need
     group: core
     meaning: What a feeling or behaviour seeks or protects.
+    fields:
+      time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   value:
     label: Value
     group: core
@@ -274,6 +283,7 @@ enums:
       chat: A conversation with Ljós. Only the owner's turns become segments.
       check_in: The free-text note on a check-in. The numbers are a signal and are not in it.
       note: The owner's note on a practice, a journey, an experiment or a library item.
+      answer: The owner's answer to a question asked after an earlier source.
       test_data: Invented concepts uploaded as JSON, to fill the atlas without a recording or a model.
   source_status:
     meaning: Where a source is in the pipeline.

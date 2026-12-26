@@ -39,7 +39,7 @@ from atlas.domain.generated.vocabulary import (
     StatementKind,
     Status,
 )
-from atlas.domain.labels import labels_of
+from atlas.domain.labels import Over, labels_of, over_as
 from atlas.graph.chapters import ChapterMap, PlacedBy, Told, chapter_settings, load_chapters
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.light import region_light
@@ -95,6 +95,7 @@ class Landmark(BaseModel):
     is_self: bool
     source_ids: list[uuid.UUID]
     labels: dict[str, str] = {}
+    over: Over | None = None
     echoes: list[Echo] = []
     # The chapters of the owner's life it is in, and what says so. None: no time yet.
     chapters: list[Chapter] = []
@@ -228,6 +229,8 @@ class NodeSummary(BaseModel):
     is_hypothesis: bool
     # Labels the owner set, and an event's past or tentative from its `occurrence`.
     labels: dict[str, str] = {}
+    # How it came to be over, when it is. The atlas draws such a rune faint (D-145).
+    over: Over | None = None
 
 
 class RelationshipOut(BaseModel):
@@ -349,6 +352,7 @@ def summary_of(node: GraphNode) -> NodeSummary:
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
         labels=labels_of(node.type, node.attributes),
+        over=over_as(node.attributes),
     )
 
 

@@ -2217,3 +2217,27 @@ more were not reached.
 - Changes: how rule 4 has been applied (the pipeline proposed only additions and joins). The stage gates of plan v2 are not reopened by this; the owner's order above is what is followed.
 - Approved by owner: yes, in the session of 2026-12-26. The details of each item when it is built, not yet.
 
+
+## D-144 (2026-12-26) Vocabulary version 8: "resolved", and answers as a kind of source
+
+- Context: The first task of the plan the owner approved for the "Now" and "Next" parts of the roadmap (D-143).
+- Decision:
+  - The owner's label for where something stands gains the value `resolved`: worked through, not only over. A situation had the label already; a feeling, a sensation, a belief, a behaviour and a need get it now, with current, past, resolved and tentative. Only the owner sets it, as before.
+  - A person, a group and a role keep current, past and tentative. Nobody resolves a person.
+  - A goal keeps its own `progress` (open, reached, dropped), which says the same thing.
+  - `answer` is a kind of source: what the owner types under a question asked after an earlier source. It cannot be uploaded.
+  - Migration 0053 allows both, and `change` as a kind of review item for the next tasks.
+- Narrower than the plan: the plan also listed patterns, tensions and blind spots. Each analysis run replaces what the one before it wrote, so a label set on one would be lost at the next run. They need another way to be marked and are left out.
+- Approved by owner: the word and the kind of source, in D-143. Which concept types can be resolved, in the plan of 2026-12-26 (wider there than what was built).
+
+## D-145 (2026-12-26) The atlas shows now, and what is over steps back
+
+- Context: The owner fears an atlas that only grows, and wants what they have come through to make room for what is new. Past things faint by default was agreed in D-143.
+- Decision:
+  - A rune is over when the owner marked it past or resolved, or when a goal is reached or let go. It is drawn at about a third of its light, its name gives way to others when there is no room for both, and it comes back to full light while it is pointed at or chosen. Nothing is removed and nothing else about it changes.
+  - A constellation steps back in the same way once more than half of what it holds is over.
+  - An event that has happened is not over in this sense. It is drawn as it was before (D-080).
+  - The filters have one more row once something is over: "What is now" (the default) and "Everything", which draws all of it alike. It hides nothing, so clearing the filters leaves it as it is.
+  - A rune's card has "Where it stands": one press marks it current, past, resolved or tentative, and a goal open, reached or let go. It goes through the same logged edit as before (rule 20). The lists on the left say beside a rune how it is over.
+- Changes: D-080, where past was drawn at six tenths.
+- Approved by owner: the principle, in D-143. How faint, and that events are left out, not yet.

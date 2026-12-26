@@ -390,6 +390,7 @@ test('filters by type, by who noticed it and by source', () => {
     sourceId: '',
     times: new Set<string>(),
     categories: new Set<string>(),
+    everything: false,
   }
   expect(hiddenLandmarks(marks, none)).toEqual(new Set())
   expect(hiddenLandmarks(marks, { ...none, types: new Set(['belief']) })).toEqual(new Set(['a', 'c']))

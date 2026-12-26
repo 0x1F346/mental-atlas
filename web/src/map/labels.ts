@@ -1,4 +1,4 @@
-import { OWNER_FIELDS, type NodeType } from '../api/generated/vocabulary'
+import { OWNER_FIELDS, type GoalAttributes, type NodeType } from '../api/generated/vocabulary'
 
 /** What each label is called where the owner sets it. */
 export const LABEL_NAMES: Record<string, string> = {
@@ -12,7 +12,11 @@ export const LABEL_VALUES: Record<string, string> = {
   deceased: 'Deceased',
   current: 'Current',
   past: 'Past',
+  resolved: 'Resolved',
   tentative: 'Tentative',
+  open: 'Open',
+  reached: 'Reached',
+  dropped: 'Let go',
   career: 'Career',
   money: 'Money',
   health: 'Health',
@@ -23,7 +27,8 @@ export const LABEL_VALUES: Record<string, string> = {
   home_living: 'Home and living',
 }
 
-export const TIME_STATUSES = ['current', 'past', 'tentative'] as const
+export const TIME_STATUSES = ['current', 'past', 'resolved', 'tentative'] as const
+const GOAL_PROGRESS: readonly NonNullable<GoalAttributes['progress']>[] = ['open', 'reached', 'dropped']
 export const GOAL_CATEGORIES = OWNER_FIELDS.goal?.category ?? []
 
 export function labelValue(value: string): string {
@@ -33,6 +38,13 @@ export function labelValue(value: string): string {
 /** The labels the owner can set on a concept of this type, with their allowed values. */
 export function ownerFields(type: NodeType): Record<string, readonly string[]> {
   return OWNER_FIELDS[type] ?? {}
+}
+
+/** Where something stands: the field that says it for this type, and its values. Null when it has none. */
+export function standingOf(type: NodeType): { field: string; values: readonly string[] } | null {
+  if (type === 'goal') return { field: 'progress', values: GOAL_PROGRESS }
+  const values = ownerFields(type).time_status
+  return values ? { field: 'time_status', values } : null
 }
 
 /**

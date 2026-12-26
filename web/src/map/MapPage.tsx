@@ -625,6 +625,7 @@ export default function MapPage({ away = false }: { away?: boolean }) {
         document={map}
         links={view?.links}
         faintIds={view?.faint}
+        everything={filters.everything}
         light={view?.light}
         era={chapter ? CHAPTERS.indexOf(chapter) : 1}
         onOpenAway={(id) => selectNode(id)}

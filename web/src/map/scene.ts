@@ -16,6 +16,8 @@ export interface ShownConstellation extends SkyConstellation {
   /** A theme nobody has stated: it carries its label wherever its name is. */
   guess: boolean
   lines: { a: SkyRune; b: SkyRune; guess: boolean }[]
+  /** 0 to 1: less than 1 once most of what it holds is over. */
+  strength: number
 }
 
 export interface Thread {
@@ -54,6 +56,8 @@ export interface Scene {
   /** Runes the eye should be on. Null when nothing is set apart. */
   lit: ReadonlySet<string> | null
   faint: ReadonlySet<string>
+  /** 0 to 1 for each rune: less than 1 for what is over. */
+  strength: ReadonlyMap<string, number>
   /** 0 (just mentioned) to 1 (unmentioned for months), for each rune. */
   fade: ReadonlyMap<string, number>
   light: ReadonlyMap<LifeArea, number>
@@ -82,6 +86,8 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
     inside.set(a.constellation, [...(inside.get(a.constellation) ?? []), link])
   }
 
+  const strength = new Map(runes.map((rune) => [rune.id, strengthOf(rune.mark, props.everything)]))
+
   const constellations = sky.constellations.flatMap((one): ShownConstellation[] => {
     const shown = one.memberIds.flatMap((id) => byId.get(id) ?? [])
     // One rune on its own is a rune, not a constellation.
@@ -98,6 +104,7 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
         shown,
         label: named ? one.name : one.plainName,
         guess: named && one.theme?.status !== 'stated',
+        strength: !props.everything && shown.filter((rune) => rune.mark.over).length * 2 > shown.length ? OVER : 1,
         lines: drawn.flatMap((link) => {
           const a = byId.get(link.from_id)
           const b = byId.get(link.to_id)
@@ -157,6 +164,7 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
     markers,
     lit,
     faint: props.faintIds ?? NOTHING,
+    strength,
     fade: new Map(runes.map((rune) => [rune.id, fadeOf(rune.mark.last_seen_at, newest)])),
     light: new Map(sky.areas.map((area) => [area.key, props.light?.[area.key] ?? area.light])),
     selected,
@@ -167,9 +175,15 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
   }
 }
 
-/** What the owner has said is past. It is drawn more quietly than what is going on (D-080). */
-export function isOver(mark: Landmark): boolean {
-  return mark.labels?.time_status === 'past'
+/** How strongly what is over is drawn, and an event that has happened (D-080, D-145). */
+const OVER = 0.3
+const HAPPENED = 0.6
+
+/** The atlas shows now: what is past or resolved steps back, unless everything is asked for. */
+function strengthOf(mark: Landmark, everything = false): number {
+  if (everything) return 1
+  if (mark.over) return OVER
+  return mark.labels?.time_status === 'past' ? HAPPENED : 1
 }
 
 /** How large a rune is drawn, from how often it has come up. */

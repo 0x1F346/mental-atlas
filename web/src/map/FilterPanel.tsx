@@ -51,7 +51,8 @@ const SAYS = {
   inferred:
     'Worked out from your atlas rather than said by anyone: themes, patterns, tensions and blind spots. They are guesses for you to judge.',
   lens: 'Shows what a school of therapy calls each type, beside its plain name. It changes the words only, never your atlas.',
-  time: 'Whether something is part of your life now, in the past, or not settled yet.',
+  now: 'Your atlas shows what is part of your life now. What is past, or that you have worked through, is still there, drawn faintly. "Everything" draws it all alike.',
+  time: 'Whether something is part of your life now, in the past, worked through, or not settled yet. Choose some to see only those.',
   goals: 'Your goals, by the part of life each belongs to.',
   noticed: 'Who it came from: your own words, your therapist\'s, or a reading worked out from them.',
   source: 'Show only what came from one recording, journal entry or conversation.',
@@ -62,6 +63,7 @@ export default function FilterPanel(props: Props) {
   const { map, sources, filters, onFilters, hiddenGroups, onHiddenGroups, inferred, onInferred, frameworks, lens } = props
   const typesPresent = NODE_TYPES.filter((type) => map.landmarks.some((mark) => mark.type === type))
   // A filter row appears only once some concept carries that label.
+  const someOver = map.landmarks.some((mark) => mark.over)
   const timesPresent = TIME_STATUSES.filter((value) => map.landmarks.some((mark) => mark.labels?.time_status === value))
   const categoriesPresent = GOAL_CATEGORIES.filter((value) =>
     map.landmarks.some((mark) => mark.labels?.category === value),
@@ -146,6 +148,22 @@ export default function FilterPanel(props: Props) {
           )}
         </div>
       )}
+      {someOver && (
+        <div className="filter-row" role="group" aria-label="What is drawn brightly">
+          <span className="filter-label">
+            <Hint says={SAYS.now}>Bright</Hint>
+          </span>
+          {([false, true] as const).map((everything) => (
+            <Chip
+              key={String(everything)}
+              on={filters.everything === everything}
+              onClick={() => onFilters({ ...filters, everything })}
+            >
+              {everything ? 'Everything' : 'What is now'}
+            </Chip>
+          ))}
+        </div>
+      )}
       {timesPresent.length > 0 && (
         <div className="filter-row" role="group" aria-label="Filter by time">
           <span className="filter-label">
@@ -213,7 +231,7 @@ export default function FilterPanel(props: Props) {
           {props.shown} of {props.total} concepts
         </span>
         {isFiltering(filters) && (
-          <button type="button" className="linklike" onClick={() => onFilters(noFilters())}>
+          <button type="button" className="linklike" onClick={() => onFilters({ ...noFilters(), everything: filters.everything })}>
             Clear the filters
           </button>
         )}

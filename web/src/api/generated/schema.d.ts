@@ -4283,6 +4283,7 @@ export interface components {
             name: string;
             /** Noticed By */
             noticed_by: components["schemas"]["NoticedBy"][];
+            over?: components["schemas"]["Over"] | null;
             /**
              * Placed By
              * @default none
@@ -4640,6 +4641,7 @@ export interface components {
             life_area: components["schemas"]["LifeArea"];
             /** Name */
             name: string;
+            over?: components["schemas"]["Over"] | null;
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
@@ -4703,6 +4705,7 @@ export interface components {
             name: string;
             /** Noticed By */
             noticed_by: components["schemas"]["NoticedBy"][];
+            over?: components["schemas"]["Over"] | null;
             /**
              * Placed By
              * @default none
@@ -4736,6 +4739,7 @@ export interface components {
             };
             /** Name */
             name: string;
+            over?: components["schemas"]["Over"] | null;
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
@@ -4899,6 +4903,8 @@ export interface components {
             /** Until */
             until?: string | null;
         };
+        /** @enum {string} */
+        Over: "past" | "resolved" | "reached" | "dropped";
         /** OverlayList */
         OverlayList: {
             /** Frameworks */
@@ -5830,6 +5836,7 @@ export interface components {
             matched: "name" | "alias" | "description";
             /** Name */
             name: string;
+            over?: components["schemas"]["Over"] | null;
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
@@ -6215,7 +6222,7 @@ export interface components {
          * @description What sort of input a source is.
          * @enum {string}
          */
-        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in" | "note" | "test_data";
+        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in" | "note" | "answer" | "test_data";
         /** SourceOut */
         SourceOut: {
             /** Audio Media Id */

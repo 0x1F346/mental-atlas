@@ -7,6 +7,7 @@ import Hint from '../shell/Hint'
 import { TYPE_LABELS } from './appearance'
 import { gather } from './constellations'
 import ConstellationWords from './ConstellationWords'
+import { labelValue } from './labels'
 import Legend from './Legend'
 import { CHAPTER_NAMES } from './chapters'
 import type { Chapter, DerivedKind, Landmark, MapDocument, Place } from './types'
@@ -79,6 +80,7 @@ function RuneRow({ mark, onSelect }: { mark: Landmark; onSelect: (id: string) =>
         <span className="visually-hidden">{TYPE_LABELS[mark.type]}: </span>
         {mark.name}
       </span>
+      {mark.over && <span className="here-over">{labelValue(mark.over)}</span>}
       {mark.is_hypothesis && <Guess />}
       <span className="here-count" title={`Said ${count(mark.evidence_count, 'time', 'times')}`}>
         {mark.evidence_count}

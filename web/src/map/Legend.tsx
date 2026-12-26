@@ -30,6 +30,13 @@ export default function Legend() {
           Dimmer when it has not come up for a while
         </li>
         <li>
+          <span className="legend-pair" aria-hidden="true">
+            <span className="legend-dot" />
+            <span className="legend-dot past" />
+          </span>
+          Faint when it is past, or you have worked through it
+        </li>
+        <li>
           <span className="legend-light" aria-hidden="true" />
           A part of the universe glows with how much is known there
         </li>

@@ -13,10 +13,12 @@ export interface Filters {
   times: Set<string>
   /** Goal categories. */
   categories: Set<string>
+  /** Draw what is over as brightly as what is not. It hides nothing, so it is no filter. */
+  everything: boolean
 }
 
 export function noFilters(): Filters {
-  return { types: new Set(), noticed: new Set(), sourceId: '', times: new Set(), categories: new Set() }
+  return { types: new Set(), noticed: new Set(), sourceId: '', times: new Set(), categories: new Set(), everything: false }
 }
 
 export function isFiltering(filters: Filters): boolean {

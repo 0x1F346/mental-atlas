@@ -2,6 +2,7 @@
 
 import uuid
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
@@ -119,8 +120,11 @@ def test_validation_errors_do_not_echo_pasted_text(signed_in: TestClient) -> Non
     assert "private" not in response.text
 
 
-def test_a_conversation_cannot_be_uploaded(signed_in: TestClient) -> None:
-    response = signed_in.post(f"{API}/sources", json={**ENTRY, "kind": "chat", "text": "Hello."})
+@pytest.mark.parametrize("kind", ["chat", "answer"])
+def test_what_is_made_elsewhere_in_the_app_cannot_be_uploaded(
+    signed_in: TestClient, kind: str
+) -> None:
+    response = signed_in.post(f"{API}/sources", json={**ENTRY, "kind": kind, "text": "Hello."})
     assert response.status_code == 422
     assert response.json()["error"]["code"] == "kind_not_uploadable"
     assert signed_in.get(f"{API}/sources").json() == []

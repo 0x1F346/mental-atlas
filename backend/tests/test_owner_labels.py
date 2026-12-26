@@ -4,9 +4,12 @@ import json
 import uuid
 from pathlib import Path
 
+import pytest
 from fastapi.testclient import TestClient
+from pydantic import ValidationError
 
 from atlas.domain.generated.vocabulary import NODE_ATTRIBUTE_MODELS, OWNER_ONLY_FIELDS, NodeType
+from atlas.domain.labels import over_as
 from atlas.pipeline.concepts import (
     PROMPT_VERSION,
     Pending,
@@ -26,14 +29,34 @@ API = "/api/v1"
 GENERATED = Path(__file__).parents[1] / "atlas" / "domain" / "generated"
 
 
+# What a person can work through, so what can be marked resolved (D-144).
+RESOLVABLE = (
+    NodeType.SITUATION,
+    NodeType.FEELING,
+    NodeType.SENSATION,
+    NodeType.BELIEF,
+    NodeType.BEHAVIOUR,
+    NodeType.NEED,
+)
+
+
 def test_the_owner_only_fields_are_the_approved_ones() -> None:
     assert {
         NodeType.PERSON: frozenset({"vital_status", "time_status"}),
         NodeType.GROUP: frozenset({"time_status"}),
-        NodeType.SITUATION: frozenset({"time_status"}),
         NodeType.GOAL: frozenset({"category"}),
         NodeType.ROLE: frozenset({"time_status"}),
+        **dict.fromkeys(RESOLVABLE, frozenset({"time_status"})),
     } == OWNER_ONLY_FIELDS
+
+
+def test_a_struggle_can_be_resolved_and_a_person_cannot() -> None:
+    for node_type in RESOLVABLE:
+        fields = NODE_ATTRIBUTE_MODELS[node_type](time_status="resolved")
+        assert fields.model_dump(mode="json")["time_status"] == "resolved"
+    for node_type in (NodeType.PERSON, NodeType.GROUP, NodeType.ROLE):
+        with pytest.raises(ValidationError):
+            NODE_ATTRIBUTE_MODELS[node_type](time_status="resolved")
 
 
 def test_a_model_is_never_offered_an_owner_only_field() -> None:
@@ -185,3 +208,11 @@ def test_who_this_is_answered_in_review_reaches_the_atlas(
     assert detail["attributes"]["relationship_to_owner"] == "manager"
     # The name it was found under stays, so a later source still matches it.
     assert person["name"] in detail["aliases"]
+
+
+def test_what_is_over_is_what_the_owner_marked_or_a_goal_that_is_done() -> None:
+    assert over_as({"time_status": "resolved"}) == "resolved"
+    assert over_as({"time_status": "past", "relationship_to_owner": "father"}) == "past"
+    assert over_as({"progress": "reached"}) == "reached"
+    for still in ({}, {"time_status": "current"}, {"progress": "open"}, {"occurrence": "happened"}):
+        assert over_as(still) is None

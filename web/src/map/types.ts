@@ -92,6 +92,8 @@ export interface MapRendererProps {
   links?: readonly Link[]
   /** Landmarks drawn more quietly: nothing says when in a life they belong. */
   faintIds?: ReadonlySet<string>
+  /** What is over is drawn as brightly as what is not (D-145). */
+  everything?: boolean
   /** How lit each life area is, when that is not what the document says. */
   light?: Partial<Record<LifeArea, number>>
   /** Somewhere to go. A new object moves the view, even to where it has been before. */
