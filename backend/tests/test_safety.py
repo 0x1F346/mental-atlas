@@ -16,7 +16,12 @@ from atlas.companion.prompts import load_prompt
 from atlas.companion.safety import SafetyClass, classify, crisis_phrases, has_crisis_phrase
 from atlas.db.models import ConversationTurn, ProviderCall, SafetyEvent
 from atlas.db.session import user_session
-from atlas.providers.base import ConversationFailed, ConversationRequest, Providers
+from atlas.providers.base import (
+    ROOM_TO_THINK,
+    ConversationFailed,
+    ConversationRequest,
+    Providers,
+)
 from atlas.providers.fakes import DEFAULT_REPLY, ScriptedConversationModel
 from atlas.settings import get_settings
 
@@ -112,12 +117,14 @@ def test_a_phrase_match_is_a_crisis_without_asking_the_model() -> None:
 def test_the_model_decides_the_rest_and_is_asked_with_a_schema_and_a_timeout() -> None:
     model = ScriptedConversationModel()
     answers(model, {"class": "low"})
-    settings = get_settings()
+    # A small limit in the settings is raised: cut off, a check would count as distress (D-160).
+    settings = get_settings().model_copy(update={"safety_max_tokens": 200})
     verdict = classify("An invented flat sort of day.", [], model, settings)
     assert (verdict.safety_class, verdict.by) == (SafetyClass.LOW, "model")
     request = model.requests[0]
     assert request.purpose == "safety_check" and request.schema == safety.CHECK_SCHEMA
-    assert request.timeout == settings.safety_timeout_seconds
+    assert request.max_tokens == ROOM_TO_THINK
+    assert request.timeout == settings.safety_timeout_seconds == 6.0
     assert request.model == (settings.safety_model or settings.small_model)
     assert request.system[0].text == load_prompt("safety_check", 1)
 

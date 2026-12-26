@@ -82,8 +82,9 @@ class Settings(BaseSettings):
     summary_model: str | None = None
     # The safety check on every owner turn. Unset, it uses `small_model`. A check that
     # takes longer than the timeout counts as failed, and a failed check is `distress`.
+    # Its thinking counts towards the tokens too, so it has the same room as a reply (D-160).
     safety_model: str | None = None
-    safety_max_tokens: int = 200
+    safety_max_tokens: int = 16000
     safety_timeout_seconds: float = 6.0
     # The model that reads a photographed journal page. Unset: `extraction_model`.
     image_reader_model: str | None = None

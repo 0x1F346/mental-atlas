@@ -2407,9 +2407,9 @@ more were not reached.
   - A reply may take 16000 tokens, and a lower number in the settings is raised to that. It is a limit and not a target: `answering_v1.md` still says how long he speaks.
   - The same limit for the summary of a conversation (it was 600) and for the two judges of the companion scorecard (200). A judge that was cut off counted as a verdict.
   - Under his fixed line the page now says in a few words why there was no answer. It is not stored, so it is gone when the conversation is opened again.
-- Left for the owner: the safety check on every message has the same kind of limit, 200 tokens. Cut off, it counts as `distress`, so it errs to the careful side and answers a harmless message with the fixed distress reply. It is a safety setting, so nothing was changed.
+- The safety check on every message had the same kind of limit, 200 tokens. Cut off, it counts as `distress`, so a harmless message could get the fixed distress reply. It is a safety setting, so the owner was asked, and had it raised to 16000 as well. Its prompt, its phrases, its classes and its timeout of 6 seconds are as they were, and a check that fails for any reason is still `distress`.
 - Not tried with a real model.
-- Approved by owner: not yet.
+- Approved by owner: the limit of the safety check, on 2026-12-26. The rest, not yet.
 
 ## D-161 (2026-12-26) "Open in transcript" opens at the quote
 
