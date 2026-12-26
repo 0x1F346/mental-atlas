@@ -120,6 +120,7 @@ def test_review_mode_per_source_kind(signed_in: TestClient) -> None:
         "chat",
         "check_in",
         "note",
+        "answer",
         "test_data",
     }
     changed = signed_in.put(f"{API}/settings", json={"review_modes": {"journal": "always"}})

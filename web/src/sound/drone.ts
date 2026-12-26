@@ -3,6 +3,8 @@ import { score, type Note } from './score'
 import { furnish, master, sound, type Room } from './synth'
 
 const LOUD = 0.8
+// Under a recording that is being played: still there, and well below the voice (D-138).
+const UNDER = 0.25
 /** How long it takes to come in, to go out, and to make way for something else, in seconds. */
 const FADE = { in: 5, out: 2.5, aside: 0.6 }
 /** Notes are handed over this far ahead, so that a busy page is never heard as a gap. */
@@ -37,6 +39,7 @@ export class Drone {
   private readonly listeners = new Set<() => void>()
   /** How many things now want to be heard instead. */
   private aside = 0
+  private under = 0
 
   static get possible(): boolean {
     return typeof AudioContext !== 'undefined'
@@ -79,7 +82,7 @@ export class Drone {
     }
     this.session = session
     this.fill()
-    this.fade(this.aside > 0 ? 0 : LOUD, FADE.in)
+    this.fade(this.wanted(), FADE.in)
     // Held back, its clock stands still, so the slow way in begins with the press that frees it.
     const ask = () => void ctx.resume().catch(() => undefined)
     ask()
@@ -101,7 +104,12 @@ export class Drone {
     this.tell()
   }
 
-  /** Makes way for a recording or for something being played. Call what it returns to come back. */
+  /** How loud it should be now: silent for a microphone, low under a recording, else as it is. */
+  private wanted(): number {
+    return this.aside > 0 ? 0 : this.under > 0 ? UNDER : LOUD
+  }
+
+  /** Falls silent, so that a microphone does not hear it. Call what it returns to come back. */
   makeWay(): () => void {
     let over = false
     this.aside += 1
@@ -110,7 +118,20 @@ export class Drone {
       if (over) return
       over = true
       this.aside -= 1
-      if (this.aside === 0) this.fade(LOUD, FADE.in)
+      this.fade(this.wanted(), FADE.in)
+    }
+  }
+
+  /** Goes on playing, lower, under a recording that is played. Call what it returns to come back up. */
+  playUnder(): () => void {
+    let over = false
+    this.under += 1
+    this.fade(this.wanted(), FADE.aside)
+    return () => {
+      if (over) return
+      over = true
+      this.under -= 1
+      this.fade(this.wanted(), FADE.in)
     }
   }
 

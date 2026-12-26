@@ -1,9 +1,10 @@
 """The items a source proposes, and the owner's decisions applied to them before commit.
 
 A proposal is what the concepts stage (or a test-data import) keeps on its run:
-statement drafts, and nodes and edges matched against the atlas. The review window
-shows one item per statement, node and edge; each gets a verdict. Commit applies
-the verdicts here, then writes what is left exactly as it would have without review.
+statement drafts, nodes and edges matched against the atlas, and changes to what is
+already there. The review window shows one item for each, and each gets a verdict.
+Commit applies the verdicts here, then writes what is left exactly as it would have
+without review. A change alone needs the owner's yes: with no verdict it is not made.
 """
 
 import copy
@@ -14,13 +15,19 @@ from enum import StrEnum
 from typing import Any
 
 from atlas.db.ids import new_id
-from atlas.review.fingerprints import edge_fingerprint, node_fingerprint, statement_fingerprint
+from atlas.review.fingerprints import (
+    change_fingerprint,
+    edge_fingerprint,
+    node_fingerprint,
+    statement_fingerprint,
+)
 
 
 class ItemKind(StrEnum):
     STATEMENT = "statement"
     NODE = "node"
     EDGE = "edge"
+    CHANGE = "change"
 
 
 class Verdict(StrEnum):
@@ -96,6 +103,11 @@ def edge_key(edge: Mapping[str, Any]) -> str:
     return f"{edge['type']}|{edge['from_node_id']}|{edge['to_node_id']}|{context}"
 
 
+def change_key(change: Mapping[str, Any]) -> str:
+    """A proposal holds one change of each kind per item, so the two name it."""
+    return f"{change['action']}|{change['target_id']}"
+
+
 def statement_span(draft: Mapping[str, Any], segment_starts: Mapping[str, int]) -> tuple[int, int]:
     """The quote's span in the whole source, as stored on the statement."""
     start = segment_starts[draft["segment_id"]]
@@ -133,6 +145,14 @@ def proposed_items(
                 ),
             )
         )
+    items += [
+        ProposedItem(
+            ItemKind.CHANGE,
+            change_key(change),
+            change_fingerprint(change["action"], change["target_id"], change["to"]),
+        )
+        for change in proposal.get("changes", [])
+    ]
     return items
 
 
@@ -151,9 +171,9 @@ def apply_rulings(
     Cascades, as section 6A sets them out: a rejected statement is removed as evidence
     everywhere; a rejected concept takes the relationships that need it (an Event that
     is only a relationship's context is cleared from it); a new concept or a
-    relationship left with no evidence is rejected with it.
+    relationship left with no evidence is rejected with it, and so is a change.
     """
-    out = Applied(drafts=[], proposal={**proposal, "nodes": [], "edges": []})
+    out = Applied(drafts=[], proposal={**proposal, "nodes": [], "edges": [], "changes": []})
 
     def ruling(kind: ItemKind, key: str) -> Ruling:
         return rulings.get((kind, key), Ruling(Verdict.APPROVED))
@@ -224,6 +244,14 @@ def apply_rulings(
             out.count(ItemKind.EDGE)
             continue
         out.proposal["edges"].append(edge)
+    for change in proposal.get("changes", []):
+        answer = rulings.get((ItemKind.CHANGE, change_key(change)))
+        rests_on = kept_statements & set(change["statement_ids"])
+        # Never made without the owner's own yes, unlike an item with no ruling above.
+        if answer is None or answer.verdict is not Verdict.APPROVED or not rests_on:
+            out.count(ItemKind.CHANGE)
+            continue
+        out.proposal["changes"].append(change)
     # The matching log keeps no entry for a concept the owner left out.
     out.proposal["decisions"] = [
         d

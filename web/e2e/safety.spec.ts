@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { meetLjos, signIn, waitForApi } from './helpers.ts'
+import { endConversations, meetLjos, signIn, waitForApi } from './helpers.ts'
 
 test.beforeAll(async ({ request }) => {
   await waitForApi(request)
@@ -11,7 +11,7 @@ test.beforeAll(async ({ request }) => {
 // these tests check where the words come from, not what they say.
 test('the bad-day plan is written by hand and reachable from anywhere', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('main').getByRole('link', { name: 'Bad-day plan' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Bad-day plan' }).click()
   await expect(page.getByRole('heading', { name: 'Bad-day plan' })).toBeVisible()
 
   const edit = page.getByRole('button', { name: 'Edit' })
@@ -36,16 +36,12 @@ test('the bad-day plan is written by hand and reachable from anywhere', async ({
   await expect(page.getByRole('region', { name: 'What helps' })).toContainText('A walk by the river')
 })
 
-test('a crisis line gets the fixed reply with the contacts the owner wrote', async ({ page }) => {
+test('a crisis line gets the fixed reply with the contacts the owner wrote', async ({ page, request }) => {
+  await endConversations(request)
   await signIn(page)
   await page.goto('/talk')
   const input = page.getByLabel('Write to Ljós')
   await expect(input).toBeVisible()
-  const endButton = page.getByRole('button', { name: 'End conversation' })
-  if (await endButton.isVisible().catch(() => false)) {
-    await endButton.click()
-    await page.getByRole('link', { name: 'Start a new one' }).click()
-  }
 
   await input.fill('An invented line: some nights I want to end my life.')
   await input.press('Enter')

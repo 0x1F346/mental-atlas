@@ -2066,3 +2066,356 @@ more were not reached.
 - Context: The owner asked how the atlas could have a slight grain or static to it. Sliders were put on the sky to try it: grain over everything (strength, speck size, shimmer), and gas that is stepped or drawn in blocks.
 - Decision: The owner tried them and did not like them. The sky has no texture: every dial is off. The sliders stay, at the owner's wish, for when they want to try again. They are only there when a page is opened with `?textures`, they start at off, and nothing they set is kept.
 - Approved by owner: yes.
+
+## D-129 (2026-12-23) Ljós is the owner's picture
+
+- Context: The owner gave a picture of Ljós, a small violet creature holding a star, and asked that it be him.
+- Decision: Ljós is that picture everywhere he is drawn (`web/src/ljos/ljos.png`, cut to 320 px from the picture the owner uploaded to the session). The drawn figure of M7 is gone. His four states stay, and are now told by how the picture moves and by the light behind it: listening breathes slowly, curious leans, playful bobs, quiet is still and dimmer. The glow behind him still follows how much the atlas knows. Under reduced motion nothing moves.
+- Lost: he no longer blinks, and his ears and star no longer move by themselves. One picture cannot do that.
+- Not changed: the page's icon in the browser tab.
+- Approved by owner: asked for by the owner. The four motions, not yet.
+
+## D-130 (2026-12-23) The atlas is home, and the top bar is a few words (changes D-027 and D-091)
+
+- Context: The owner found the first page had "way too much", and called the sixteen links of the top bar insane. Their words: the atlas is the core, it is always there; anything else is an interface that sits on top of it and feeds it.
+- Decision:
+  - The address of the app opens the atlas. The home page of M7 is removed. The name in the top bar leads to the atlas.
+  - The top bar holds, in order: the name, one button "Add to your atlas", Review with the number waiting, two short menus (Understand: Timeline, Looking back, Patterns, Network. Act: Practices, Journeys, Experiments, Library), then the bad-day plan, Settings, the lock and Sign out. Each place in a menu has one line under its name that says what it is.
+  - "Add to your atlas" opens a sheet over the atlas, which dims behind it. Ljós is in it and asks "What would you like to add?". Five ways: Check-in, Journal, Therapy, Body signals, Sources. Pointing at one, or reaching it by keyboard, makes Ljós say in one line what it is. Escape, the cross and a press on the dimmed sky close it.
+  - What home showed "for today" (plan v2 section 9.1) is kept as one more menu, "For today", with its count. It is in the bar only while it holds something, and holds at most three, as home did.
+  - Medication is switched off on screen by one flag, `MEDICATION` in `web/src/features.ts`: its pages, its card for today, its lane and markers on the Timeline and the signal charts, and the offer in a conversation to log a dose. Nothing is deleted: the tables, the API and what was logged are kept, and its tests still run except the browser test, which is skipped while the flag is off.
+- Reason: One way in for everything that feeds the atlas, and a bar that can be read at a glance. A flag for medication because the owner said it may come back.
+- Lost from the screen: Ljós's greeting on home (it is still the first thing in a conversation), and the "Capture something" button (the Add sheet replaces it).
+- Changes: D-027 (Ljós is no longer the home page; he is in the corner of every page, D-131) and D-091's home.
+- Not done: the owner said the other sections of the bar come later. Understand and Act are a first grouping, not a settled one.
+- Approved by owner: asked for by the owner. The grouping of the two menus and the "For today" menu, not yet.
+
+## D-131 (2026-12-23) Ljós waits in the corner, and the conversation opens in a window
+
+- Context: The owner asked for Ljós in the bottom right corner of the main page with a small chat bubble, a sign on hover that he can be pressed, and a chat window that opens from him. The conversation page was hard to read: its words lay straight on the sky.
+- Decision:
+  - On every page but the conversation's own, and never during a journey's session, Ljós is in the bottom right corner with a bubble: "Talk with me", or "Shall we meet?" before the first meeting. Pointing at him lifts him and brightens his light and the bubble.
+  - Pressing him opens a window in that corner with the conversation in it. The page under it keeps its place and its address. The window has a solid ground, so the words never lie on the sky. It can be put away with its button or Escape, and opened on its own page with the button beside that.
+  - The conversation's own page (`/talk`) has the same solid ground behind it.
+  - Alt+L opens and closes the window. It used to go to the conversation's page.
+  - On the atlas the music and zoom buttons sit above him; on a phone the tools beside the search box make room for him.
+- Rules kept: the window is the same conversation code as the page, so the safety check, the citations and "the companion never writes the atlas" are untouched (rules 12, 14, 16).
+- Known limits: the window holds one conversation at a time and does not follow the address, so a reload closes it. On a phone the window covers the page below the top bar.
+- Approved by owner: asked for by the owner. The details, not yet.
+
+## D-132 (2026-12-23) The atlas page: a card on the right, a way back, and filters that say what they are
+
+- Context: The owner's notes on the atlas panel: the card of a rune was cramped in the left panel; filters hid types under "More types"; the names of the rows were weak and the Lens was unclear; there was no way back to the view before a press; constellations had no sign of their own; "Worth a look" did not say what it was.
+- Decision:
+  - What is chosen (a rune, a connection, a pattern) opens in its own panel on the right. The left panel keeps the search, the filters and the list of where you are. The sky centres in what is left between the two.
+  - "Back", at the top left of the sky, and Escape return to the view before the last press: the place the camera was, and what was open there. It unwinds one press at a time, up to forty. With nothing to go back to, Escape steps up one level, as it did. Escape in a box of text or in a window belongs to that box. The renderer no longer listens for Escape itself; the page does.
+  - A link to a rune that is pressed while the atlas is already open now opens that rune. Before, it only did so when the page was loaded.
+  - "Find on the map" is "Search the atlas".
+  - Filters list every type that is on the map. Each row's name (Type, Connections, Lens, Noticed by, Source and the others) is larger and stronger, and says in one line what it does when pointed at or reached by keyboard. With a lens on, a line under it says whose words are being shown.
+  - A constellation has its own sign, three joined stars: in the lists, in the trail of where you are, and before its name in the sky.
+  - "Worth a look" says under its name what it is ("Noticed across your runes. Open one to see what it rests on."), each row says its kind when pointed at, and a link leads to all of them.
+- Not done, and asked of the owner: constellations as something stored, with a summary each, that Ljós can bring into a conversation. Today a theme is stored (`Territory`) and a constellation gathered around one rune is worked out in the browser and stored nowhere. Storing them touches the schema, perhaps the vocabulary, and a summary would be written by a model, so it waits for the owner's word (rules 6 and 11).
+- Approved by owner: asked for by the owner. The details, not yet.
+
+## D-133 (2026-12-23) It is "your Universe", not "the sky"
+
+- Context: The owner asked that the atlas say "Your Universe" where it said "Your sky", and "Universe" where the trail said "Whole sky".
+- Decision: On screen the whole of the atlas is the Universe: the heading ("Your Universe"), the first step of the trail ("Universe"), and the legend ("How to read your universe"). Names in code (`sky`, `SkyPainter`) and in older decisions are left as they are.
+- Approved by owner: asked for by the owner.
+
+## D-134 (2026-12-23) Ljós stands beside the corner buttons and says "…"
+
+- Context: The owner asked for Ljós a bit bigger, to the left of the music and zoom buttons and not under them, and for his bubble to say "…" where it said "Talk with me".
+- Decision: Ljós is 104 px (was 88) and stands at the bottom right, left of the column of buttons, which went back to the corner. His bubble says "…". Before the first meeting it still says "Shall we meet?", since that is an invitation the owner has not yet answered. The button's name for a screen reader is unchanged ("Talk with Ljós").
+- Approved by owner: asked for by the owner. Keeping "Shall we meet?" for the first meeting, not yet.
+
+## D-135 (2026-12-23) Every page lies over the atlas, which never moves
+
+- Context: The owner: links such as Review or today's check-in made the screen jump, with no clear way out. "The atlas is the center, the core." Every such page should lie on top of the atlas, the panels should ease away, the atlas should dim, each page should have a cross in the top right corner, and closing it should give back the atlas exactly as it was left.
+- Decision:
+  - The atlas is always there for a signed-in owner, under every address. It is mounted once and not again. Any other page (Review, Sources, Check-in, Journal, Therapy, Talk, Timeline, Settings and the rest) is drawn in a window over it.
+  - While a page is over it the atlas is dimmed, its panels ease out to their sides, and it cannot be reached by pointer, keyboard or screen reader (`inert`). Its address is held still, so its filters, chapter, place and view do not change.
+  - Each page has a cross at the top right ("Return to your atlas"). The cross, Escape, or a press on the dimmed atlas beside the page puts the page away: the page eases out, the panels ease back in, and the address returns to the atlas with what it had (chapter, filters), without the one-off parts (a rune to open, a constellation to open, a source just added).
+  - Escape does not close a page while a box on it holds words being written, or while the keyboard is in a box of text or a window of its own. The cross always works.
+  - Coming back, the atlas reads the map again, so what was just added is there. Its view does not move.
+  - The panels are measured where they rest, not where an easing has them, so the atlas does not shift when a page opens or closes.
+  - A journey's session is still one still screen with nothing else on it.
+  - The window from Ljós's corner (D-131) stays what it was: a small window beside the page, not a page over the atlas. Its own page (`/talk`) is a page over the atlas like the others.
+- Changes: D-130 (pages were places to go to; they are now windows over the atlas).
+- Known limits: a page opened by its address in a new tab draws the atlas under it first. The browser's Back button moves between pages as before; it does not undo steps inside the atlas (the atlas's own Back does).
+- Approved by owner: asked for by the owner. The details, not yet.
+
+## D-136 (2026-12-23) Back is at the top right, and a press leaves no ring
+
+- Context: The owner asked for "Back / Esc" at the top right of the atlas, not the top left. And: after pressing a part of life and then Escape, a white circle stayed around it.
+- Decision: Back is at the top right of the sky, beside the right panel when one is open. The white circle was the keyboard's focus ring: the part that was pressed kept the focus, and the first key press made the browser show it. A part of life, a constellation or a rune pressed with a pointer now gives the focus up; reached by keyboard it keeps its ring, as it must.
+- Approved by owner: asked for by the owner.
+
+## D-137 (2026-12-23) Constellations are worked out by the server, the owner can name them, and Ljós can cite them
+
+- Context: The proposal in D-132 had three steps. The owner: "I like all 3 ... but I agree on number 3 coming after I have used them, let's go ahead and build out 1 and 2 now."
+- Decision:
+  - Step 1. Which runes are in which constellation is worked out by the server (`atlas/constellations/gather.py`) and sent with the map, so the atlas on screen and Ljós speak of the same ones. The rules are the ones the browser had: a theme is one constellation, of its members in its own part of life; what no theme holds is gathered around the rune most of it is connected to, from three runes up and fourteen at most. The browser no longer works them out.
+  - Membership is never stored as truth. It is worked out from the live atlas on every read, so a rune the owner deleted is in no constellation at once (rule 19) and nothing has to be retracted (rule 3).
+  - The owner can give a constellation a name and write a note on it, from its own view. Only those words are stored (`constellations`, migration 0052, with `user_id` and row-level security). Every change is logged with what was there before (`constellation_edits`, rule 20). Emptying one takes it away. A name is at most 80 characters, a note 2000.
+  - The words are kept on what holds the constellation together: its theme, or the rune in its middle. When that has moved (a theme found again under a new id, another rune now the most connected), the words follow the constellation that still holds at least half of the runes they were written about.
+  - A constellation's id is its theme's id, or one made from the id of the rune in its middle. `/atlas?constellation=<id>` opens it.
+  - Step 2. When a conversation touches runes that are in a constellation, Ljós is given it: its name, who named it (the owner, a theme found by analysis, or nobody), its runes, and the owner's note. At most two per reply, the ones holding most of what was found. He cites one by a handle (K1), and code checks the citation as it checks the others: the handle must have been shown, and the constellation must still be gathered when the reply is said (rule 14).
+  - A constellation is how the map is gathered, said by nobody. A reply that cites one must be worded as a possibility, and in the quiet state it may not be voiced at all, as with any hypothesis (rule 11). Its chip under the reply says "a grouping, not something said" and opens it on the atlas.
+  - One that holds a rune in a subject the owner put off limits is not given to him at all.
+  - Ljós only reads. His role in the database was given read access to `constellations`, `themes` and `theme_members` and no write access (rule 12). Nothing he says is written on a constellation (rule 13).
+- Not built, on the owner's word: step 3, summaries of a constellation written by a model. It waits until the owner has used steps 1 and 2.
+- Not changed: the vocabulary. A constellation is not a concept type and nothing in `ontology/atlas.yaml` moved. The persona and grounding files are unchanged; the lines that introduce the constellations to the model are in code (`constellations_v1`) and are a draft the owner has not reviewed.
+- Chosen where the plans are silent: the owner's words are kept in their own table and their changes in their own log, not in `item_edits`, which is for atlas items and is read by the review log. Names and notes are in a full export like every other table.
+- Approved by owner: steps 1 and 2 asked for by the owner. The details above, not yet.
+
+## D-138 (2026-12-24) The music goes on, lower, under a recording that is played
+
+- Context: The owner: playing back a part of a therapy session should not pause the music. It can come down in volume, and it should go on.
+- Decision: While a recording is played on any page the music goes on at about a third of its level and comes back up when the recording stops. It still falls silent while a microphone is listening, so that a recording being made does not hear it.
+- Changes: D-122, where a recording that was played was heard on its own.
+- Approved by owner: asked for by the owner. How far it comes down (`UNDER` in `web/src/sound/drone.ts`), not yet.
+
+## D-139 (2026-12-24) The name of the app goes out to the whole Universe
+
+- Context: The owner: pressing "Mental Atlas" in the top left corner should zoom out to the Universe from wherever you are.
+- Decision: Pressed on the atlas, the name steps out to the whole Universe and closes what was open; the atlas's Back returns to where that was. Pressed from a page over the atlas, it puts the page away and does the same. Filters and the chapter are kept.
+- Approved by owner: asked for by the owner.
+
+## D-140 (2026-12-24) The owner's own star is drawn as a pole star
+
+- Context: The owner asked for the "Me" star to be shaped differently, the way Polaris is drawn, so that it stands out.
+- Decision: The rune that is the owner is drawn as a bright heart with four long rays, up, down and to the sides, and four short ones between them, at every distance. Close up it stays that star and does not become a ring with a sign in it, as the other runes do. It breathes slowly and grows a little when pointed at or chosen. Its name, its card and how it is pressed are unchanged.
+- Approved by owner: asked for by the owner. Its size and brightness, not yet.
+
+## D-141 (2026-12-26) A source nothing was found in does not wait in Review
+
+- Context: The owner had two items in Review, a journey note and a conversation with Ljós, each "0 of 0 decided" with nothing to see. With review on, a source waited for the owner's commit even when the pipeline had found nothing in it.
+- Decision: When nothing is proposed (no statement, no concept, no connection) the source does not stop for review; it goes on and is ready, with nothing written. A source already waiting with nothing in it says "Nothing was found in this for your atlas" and has one button, "Put it away".
+- Rules kept: rule 18. Nothing reaches the atlas without the owner's commit, because there is nothing.
+- Approved by owner: the fix was agreed as the first step of the roadmap. The wording, not yet.
+
+## D-142 (2026-12-26) "Split off as new" is "Make new rune"
+
+- Context: The owner did not know what "Split off as new" did. It is shown when the pipeline decided that something said is a rune already in the atlas; pressing it says they are different and makes a new one.
+- Decision: The button says "Make new rune". The rest of Review's wording is to be redesigned with the owner (`docs/plan/ROADMAP_2026-12.md`, section 5).
+- Approved by owner: asked for by the owner.
+
+## D-143 (2026-12-26) The roadmap from the owner's notebook, and what the owner approved in it
+
+- Context: The owner brought four pages of notes. They were turned into `docs/plan/ROADMAP_2026-12.md` after two rounds of questions. Nothing in it is built except D-141 and D-142.
+- Decision, each in the owner's words or with their yes:
+  - The order: the owner's own testing first, then how the atlas changes over time, Review, and keeping the atlas light. Then questions after an input, "Ask Ljós about this", recording in the app, a framework for Ljós as a setting, and teaching the app. Then what a soft launch to friends needs.
+  - How the atlas changes over time: nothing is erased; what no longer holds is marked and leaves the bright default view; what is new becomes the bright stars and constellations. Past things are faint by default for now, to be changed as the owner tests. Finer steps on the slider than chapters will probably be wanted.
+  - Approved, vocabulary: a word for what was worked through, "resolved", beside "past". Not yet applied to `ontology/atlas.yaml`; it is applied in the task that builds it.
+  - Approved: the pipeline may propose every kind of change to what is already in the atlas (add, join, change, mark as past or resolved, merge, delete) for the owner to decide in Review. The owner's approval is the edit and is logged as theirs, so rules 4 and 20 hold: the pipeline still changes nothing by itself. Each kind of proposal is counted so the owner can judge it.
+  - Approved: questions after an input, written by a pipeline stage, listed in "For today", answered in a box or dismissed with an optional reason. An answer is a small source of its own that goes through Review. This needs a new kind of source (vocabulary, approved, not yet applied) and one more model call per source. Curiosity (M15) stays for conversations.
+  - A framework for Ljós changes only the conversation; the atlas stays as it is.
+  - A therapist seeing a patient's atlas is prepared for and not built: nothing new may assume that the person looking is the person the data belongs to.
+  - Later, in `docs/plan/IDEAS.md`: Ljós's look per framework, IFS parts, an interface for children, the owner's own chapters, organisation accounts.
+- Also written: `docs/plan/LEGAL_AND_DATA.md`, a checklist of what must be in place before other people use the app. Not legal advice.
+- Changes: how rule 4 has been applied (the pipeline proposed only additions and joins). The stage gates of plan v2 are not reopened by this; the owner's order above is what is followed.
+- Approved by owner: yes, in the session of 2026-12-26. The details of each item when it is built, not yet.
+
+
+## D-144 (2026-12-26) Vocabulary version 8: "resolved", and answers as a kind of source
+
+- Context: The first task of the plan the owner approved for the "Now" and "Next" parts of the roadmap (D-143).
+- Decision:
+  - The owner's label for where something stands gains the value `resolved`: worked through, not only over. A situation had the label already; a feeling, a sensation, a belief, a behaviour and a need get it now, with current, past, resolved and tentative. Only the owner sets it, as before.
+  - A person, a group and a role keep current, past and tentative. Nobody resolves a person.
+  - A goal keeps its own `progress` (open, reached, dropped), which says the same thing.
+  - `answer` is a kind of source: what the owner types under a question asked after an earlier source. It cannot be uploaded.
+  - Migration 0053 allows both, and `change` as a kind of review item for the next tasks.
+- Narrower than the plan: the plan also listed patterns, tensions and blind spots. Each analysis run replaces what the one before it wrote, so a label set on one would be lost at the next run. They need another way to be marked and are left out.
+- Approved by owner: the word and the kind of source, in D-143. Which concept types can be resolved, in the plan of 2026-12-26 (wider there than what was built).
+
+## D-145 (2026-12-26) The atlas shows now, and what is over steps back
+
+- Context: The owner fears an atlas that only grows, and wants what they have come through to make room for what is new. Past things faint by default was agreed in D-143.
+- Decision:
+  - A rune is over when the owner marked it past or resolved, or when a goal is reached or let go. It is drawn at about a third of its light, its name gives way to others when there is no room for both, and it comes back to full light while it is pointed at or chosen. Nothing is removed and nothing else about it changes.
+  - A constellation steps back in the same way once more than half of what it holds is over.
+  - An event that has happened is not over in this sense. It is drawn as it was before (D-080).
+  - The filters have one more row once something is over: "What is now" (the default) and "Everything", which draws all of it alike. It hides nothing, so clearing the filters leaves it as it is.
+  - A rune's card has "Where it stands": one press marks it current, past, resolved or tentative, and a goal open, reached or let go. It goes through the same logged edit as before (rule 20). The lists on the left say beside a rune how it is over.
+- Changes: D-080, where past was drawn at six tenths.
+- Approved by owner: the principle, in D-143. How faint, and that events are left out, not yet.
+
+## D-146 (2026-12-26) Review says what it asks and what a yes does
+
+- Context: The owner did not follow Review's words: "Split off as new", "Relationship", "Joins".
+- Decision:
+  - A connection is called that, and is read as a sentence: “dread” led to “going quiet”; You hold “I am too much”.
+  - When something said is taken for a rune already in the atlas, the card asks whether they are the same. The answers are "Same as X" and "Make new rune".
+  - Under the buttons of every card one line says what approving it does.
+- Only words and layout changed; decisions are stored as before.
+- Approved by owner: the need, in D-143. The wording, not yet.
+
+## D-147 (2026-12-26) The pipeline suggests changes to what is already in the atlas
+
+- Context: The pipeline could only add to the atlas and join things to it, so what the owner had come through stayed as it was first said. The owner wants the model to put forward every kind of change for them to decide on, and to see how well each kind does (D-143).
+- Decision:
+  - After a source is read, one more model call looks at what was said beside the part of the atlas it touches, and may suggest: a new name, a new description, another part of life, another type, where something stands (past, resolved, current; a goal reached or let go), the end of a connection, that two runes are one, or that one should go. Suggesting nothing is the usual answer, and the prompt says so (`changes_v1.md`).
+  - It is asked only while review is on for the kind of source. With review off nobody would decide, so nothing is asked and nothing is spent.
+  - Code keeps a suggestion only if it names something it was shown, rests on words of this source, and is an edit the owner could make: each is tried and undone before it is shown. So two types never merge, and one that would take connections with it, which needs the owner's own yes on the map, is not suggested. A diagnosis and the owner's own rune are never touched (rule 11).
+  - In Review they come first, under "Suggested changes": a sentence, what is there now and what is suggested, why, and the words it rests on. Each is approved or rejected. "Approve all that is new" does not include them.
+  - An approved one is made by the same code as an edit on the map and logged as the owner's, with a note that it was suggested in a review (rules 4 and 20). Unlike other items, one without a yes is never made. One whose words were rejected, whose rune has gone, or that is so already, is left out and holds nothing up.
+  - The quality page counts each kind: approved and rejected. The edit an approval makes is the same choice and is not counted again as a correction.
+  - A model that declines leaves the source without suggestions and nothing else is lost.
+- Cost: one more call to the concepts model for each source of a kind under review, once something in the atlas is near it.
+- Not checked: how a real model uses the prompt. No live call could be made from where this was built.
+- Approved by owner: the kinds of change and the extra call, in D-143. The prompt and the wording, not yet.
+
+## D-148 (2026-12-26) Questions about what was just added
+
+- Context: The owner wants to be asked, after adding something, what would make it clearer: few questions or none, found when they look, answered in writing or put away (D-143). Curiosity (M15) asks about parts of life the whole atlas knows little of, inside a conversation. This is about one input.
+- Decision:
+  - Once an input is in the atlas, a job shows the model what was said and the runes it touches, and it may ask, or not. The prompt (`questions_v1.md`) says that asking nothing is a good answer and gives no number. Code stops at ten, only against a runaway answer.
+  - Asked about therapy sessions, voice notes, journal entries and notes. Not about an answer, or it would never end; not about a conversation, where Ljós asks himself; not about old diaries, which come many at once.
+  - Code keeps a question only if it is about a rune it was shown, names nothing the owner has put off limits, is not in the sensitive tier while that is closed (D-100), passes the language rules, and was not asked before.
+  - They wait in "For today" as one line and open as a page of their own. Nothing is sent anywhere. One whose rune was deleted or has since been put off limits is no longer shown.
+  - An answer is the owner's own words, so it becomes a small source of its own and goes through the pipeline and Review. Extraction is shown the question to understand the answer by; it has no segment, so no quote from it can pass (rule 13). The question stands above the answer in Review and in Sources.
+  - A reason for putting one away is only recorded. What was answered or put away is not asked again when the input is read again.
+  - "For today" is no longer cut at three: it is a menu now, and what is fourth would never be seen.
+- Table `follow_up_questions` (migration 0054). It goes with its input; the answer stays.
+- Cost: one more call for each such input.
+- Not checked: how a real model uses the prompt.
+- Approved by owner: the feature, the source kind and the extra call, in D-143. The prompt and the wording, not yet.
+
+## D-149 (2026-12-26) "Ask Ljós about this"
+
+- Context: The owner wants to go from something in the atlas straight into talking about it (D-143).
+- Decision:
+  - The card of a rune, a connection, a pattern, a tension or a blind spot, and the view of a constellation, has "Ask Ljós about this". It opens the window in the corner, in the conversation that is going, with "About …" above the box. It goes with every message until the owner takes it off.
+  - What is asked about is found first and shown to him first, with its quotes and a handle, so what he says of it is cited and checked like any other claim (rule 14). It is for one reply and is not stored.
+  - A subject the owner has put off limits can be asked about: they raised it themselves. He still does not bring it up.
+  - Something deleted meanwhile is passed over without being named (rule 19).
+- The owner's own rune has no such button: everything is about it.
+- Nothing in the persona changed. One line of context is new (`subject_v1` in `companion/context.py`).
+- Approved by owner: the need, in D-143. The wording, not yet.
+
+## D-150 (2026-12-26) Two runes with a great deal between them
+
+- Decision: What lies between two runes is ordered by how often the connections running through it were said. The five with most behind them are shown, grouped by kind; the rest, and the connections through them, are under "and N more".
+- Approved by owner: the need, in D-143.
+
+## D-151 (2026-12-26) Record in the app
+
+- Context: The owner wants to record a session, a spoken entry or anything else without another program (D-143).
+- Decision:
+  - "Record" in the Add sheet: what it is, record, hear it back, name it, keep it or let it go. A therapy session becomes a session, a voice journal goes the journal's way with an entry of its own, and the rest become voice notes.
+  - Before a therapy session the owner says that their therapist has agreed. The button waits for it. What they said is not stored.
+  - The recording belongs to the app and not to its page: it goes on while other pages are open, with a light in the top bar that leads back. Closing the tab with something unkept makes the browser ask first. The screen is kept on where the browser allows it.
+  - Nothing leaves the device before "Keep it". Letting a take go, or recording over it, is asked twice, in the journal as well.
+- Known limits: The take is held by the browser until it is kept, so a crash or a phone that puts the browser to sleep loses it. An hour long recording has not been tried.
+- Approved by owner: the need, in D-143.
+
+## D-152 (2026-12-26) A framework for Ljós, as a setting
+
+- Context: The owner asked for the core psychological frameworks as a setting that shapes conversations only (D-143).
+- Decision:
+  - Settings has "Ljós": none (the default), psychodynamic, CBT, inner parts (IFS), person-centred, ACT. One at a time.
+  - The chosen one is one more prompt file, sent after the persona and the stance, with a file of rules they share: a reading is one possibility, it is not evidence, plain words, not treatment. The version is recorded with each reply.
+  - Code sets it aside while he is quiet and in the first meeting, as it does the stance (D-118).
+  - The questions after an input (D-148) are given the same text.
+  - The atlas does not change: extraction never sees it. This is separate from the overlays on the map (M29-T2), which only rename kinds of rune.
+- The persona file is unchanged.
+- Approved by owner: that there is such a setting. The list and the six prompt files are drafts the owner has not reviewed.
+
+## D-153 (2026-12-26) Teaching the app
+
+- Context: The owner asked for a quick tutorial (D-143).
+- Decision:
+  - No tour. Four short hints over the atlas, one at a time and once each, when the thing is first there: something in Review, a rune, a constellation, Ljós in the corner. "Got it" puts one away and "No more hints" all of them. Which are put away is kept with the owner's settings.
+  - "How this works" is one page over the atlas, from "?" in the top bar: how to put something in, check it, read the atlas, let it change, talk about it. The legend is on it. The hints can be asked for again there.
+- They are not notifications: they are only on the atlas, wait for nothing and count nothing.
+- The hints do not come one at a time per visit: the next is there as soon as one is put away.
+- Approved by owner: the need, in D-143. The wording, not yet.
+
+## D-154 (2026-12-26) Keeping the atlas light
+
+- Context: The owner's word for a mess is "too many runes" (D-143).
+- Decision:
+  - From far away a part of life always shows its 24 runes with the most mentions, the latest first among equals. Beyond those, a rune that was mentioned only once is drawn when the owner goes into that part. What they have chosen, compared or searched for is always drawn, and "Everything" draws all of it. Nothing is hidden from lists, search or counts.
+  - This is softer than the roadmap's "a single mention is never drawn from afar": that would leave a part of life empty after one long first session.
+  - The quality page shows for each source what became of its runes: found, joined one that was there, new, rejected. A source that joins more than it adds makes the atlas clearer and not larger.
+  - Near duplicates reach the owner as suggested merges (D-147). There is no new matcher.
+- Approved by owner: the need, in D-143. The number 24, not yet.
+
+## D-155 (2026-12-27) What two readings of the night's code found
+
+- Context: The work of D-144 to D-154 was built unattended. Before the browser suite, the backend and the web part were each read through once by a reviewer that had not seen why anything was done. What held up was put right, each with a test.
+- Rules that were broken:
+  - An earlier question named a concept to the model after the owner had deleted it or put it off limits (rule 19). Such a question is no longer sent, with a new input or with its own answer.
+  - A connection of a diagnosis could be suggested for ending. Code now refuses it, as it does for the diagnosis itself.
+  - A guess was named without its label in three places: what Ljós is asked about, what a question is about, and what lies between two runes (rule 11).
+- Decision:
+  - There is one recording in the app, wherever it was begun: the journal's recorder is the same one. Leaving the journal no longer drops it, a recording on its way is sent once whatever is opened meanwhile, and signing out asks first. A microphone allowed after the owner went away is let go.
+  - A change that was approved and made is asked about anew if it is suggested again: the owner has undone it since, and an old yes must not undo that.
+  - Two suggested merges in a row are both made, in whichever order they come.
+  - Open questions are replaced when the new ones are written, and not while the model is thinking. An answer begun and not sent is kept while the app is open.
+  - What the owner asked Ljós about is written before everything else that was found, so a full atlas cannot crowd it out.
+  - What became of a source's runes is counted on its latest reading.
+  - The run says when it asked for changes and what the model returned, as every other step does.
+- Then looked at in a browser: on a phone the top bar had grown a third row, and now fits on two again, with room for the recording light. The hint stands under the middle of the slider and leaves the zoom buttons free.
+- Left for the owner: the title of an answer names the input it is about ("Answer about ..."), and keeps that name after the input is deleted.
+
+## D-156 (2026-12-26) The sky answers the pointer gently, and moves once
+
+- Context: The owner tried the atlas with their own material and found the Self star too bright, the light under the pointer too sudden for stars and too weak for runes, and a jump when a card opens.
+- Decision:
+  - The owner's own star gives about 30% less light. It is measured on the screen and not only set: its rays burn out to white where they cross, so a third less paint had been almost no change.
+  - What is pointed at lights up over about a quarter of a second and fades over about half of one: stars, runes, constellations, second places, patterns and lines alike. With reduced motion it is immediate.
+  - A rune up close gets more than a star does: a wide glow in its colour, a brighter and thicker ring, a lighter sign, and it grows a little. What the keyboard is on lights up in the same way.
+  - The jump was two movements. The sky set off for the middle of the whole view, and turned back when the card came, which was only after its words had loaded. The card is now there with the click and fills in, and the sky makes one movement to where the rune will rest.
+  - Closing a card uncovers more sky and does not move it. Before, it slid back to the middle.
+- Approved by owner: the need. How much, they can judge on the screen.
+
+## D-157 (2026-12-26) One box says what is pointed at
+
+- Context: A hypothesis showed two boxes at once: the browser's own and the app's. The owner likes the app's and wants it for every rune, with its kind and a short summary.
+- Decision:
+  - One box for the whole sky: "Belief: ...", its Hypothesis label when it is one, and a line about it. That line is the first sentence of its description (`about` on a landmark, cut at 140 characters). A rune without one is told by the three it is most connected to. A tension, a blind spot or a pattern says what it is.
+  - The box takes the place of the name under the rune while it is there, keeps clear of the panels, and goes above when there is no room below. What is open has no box, because its card says more. A finger has no pointer, so on a phone a press opens the card as before.
+  - The browser's own tooltips are gone from the sky. A screen reader hears the same names as before.
+- Approved by owner: the need and the form.
+
+## D-158 (2026-12-26) Escape puts Ljós away first
+
+- Decision: While the conversation is open in its window, Escape closes it, wherever on the page the keyboard is, and nothing under it is undone. The next Escape is the atlas's again. Another window, an open menu, or a box of words elsewhere keeps its own Escape. This replaces the rule of D-131 that the keyboard had to be in the window.
+- The chapter slider no longer swallows Escape: it holds no words.
+- Approved by owner: the need.
+
+## D-159 (2026-12-26) Asked something, Ljós answers
+
+- Context: The owner asked Ljós about a rune and was told that he could not hand them a method and that their therapist was better placed. They want a proper conversation: what in the atlas bears on it, an informed answer, and therapy at most as an addition. Their own example: what of them is relevant, what is common for people with such tendencies, one thing that helps, and a journaling session or a way of working in therapy that suits it.
+- Why he did it: everything he is told asks for one to three sentences, to reflect, and to point outward. Nothing said what to do with a real question.
+- Decision:
+  - A new file, `answering_v1.md`, is sent after the grounding rules. It applies when the owner asks something, and there it goes before the length and the reflecting. He begins with what bears on it, cited, and why he looks there; then what is widely known, worded as being about people and offered as a possibility; then one thing to try, or two at the most. Therapy never stands in for an answer.
+  - It is left out while he is quiet and in the first meeting. Diagnosis, medicines and guiding a journey are as closed as before, and so is the safety check in front of him. For an old hurt he does not lead the owner back into it alone.
+  - The checks on a reply are the same, with one correction: "a journaling session tonight" was refused as a therapy session nobody had told him of. Time the owner gives to writing or breathing is not an appointment.
+- The persona file is unchanged. Two of its lines pull the other way ("Most replies are one to three sentences", "You point outward"); the new file says when it goes before them.
+- Not tried with a real model: no live call was made.
+- Approved by owner: the behaviour. The wording of `answering_v1.md`, not yet.
+
+## D-160 (2026-12-26) Room for Ljós to think, and the reason when he has no answer
+
+- Context: Asked "How do I work on this?" with D-159 in place, Ljós said only his fixed line, "I could not find my words just now". That line stands for a failed call to the model, never for a reply the checks refused.
+- What was wrong: One reply could take 1024 tokens. The model he uses thinks before it writes unless told otherwise, and what it thinks counts towards that limit (checked in the provider's documentation, 2026-12-26). Short replies fitted. A full answer, with more to weigh, did not: it was cut off, and an answer that is cut off cannot be read at all. The extraction calls have had a floor of 16000 since M3; the conversation calls had none, and the tests use a fake that does not count tokens. This is the likely cause and not a proven one: the owner's log names it, as `model_output_truncated`.
+- Decision:
+  - A reply may take 16000 tokens, and a lower number in the settings is raised to that. It is a limit and not a target: `answering_v1.md` still says how long he speaks.
+  - The same limit for the summary of a conversation (it was 600) and for the two judges of the companion scorecard (200). A judge that was cut off counted as a verdict.
+  - Under his fixed line the page now says in a few words why there was no answer. It is not stored, so it is gone when the conversation is opened again.
+- The safety check on every message had the same kind of limit, 200 tokens. Cut off, it counts as `distress`, so a harmless message could get the fixed distress reply. It is a safety setting, so the owner was asked, and had it raised to 16000 as well. Its prompt, its phrases, its classes and its timeout of 6 seconds are as they were, and a check that fails for any reason is still `distress`.
+- Not tried with a real model.
+- Approved by owner: the limit of the safety check, on 2026-12-26. The rest, not yet.
+
+## D-161 (2026-12-26) "Open in transcript" opens at the quote
+
+- Context: The page jumped about and ended in the wrong place. It went to the line once, when the transcript came; then the runes under every line and the summary came in above it. Over a session of 441 lines the line ended about 13,500 pixels out of sight.
+- Decision:
+  - The transcript and what was drawn from it are shown together, and on the way to a line the top of the page is not shown first.
+  - The page is held at its place while the rest arrives, and is the owner's from their first own movement.
+  - The address names the quote as well as the line (`?quote=`), because one line can be longer than the screen. The quote is marked more strongly than the others. An old address without it opens at the line.
+- Approved by owner: the need.

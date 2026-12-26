@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { api, unwrap, type InsightParagraph, type SummaryState } from '../api/client'
 import BringToTherapy from '../therapy/BringToTherapy'
+import { transcriptLink } from './transcriptLink'
 
 const ROLE_LABELS = { self: 'Me', therapist: 'Therapist', other: 'Other' } as const
 const POLL_MS = 2000
@@ -103,7 +104,7 @@ function SummaryParagraph({ paragraph, insightId }: { paragraph: InsightParagrap
               )}
               <q>{cited.text}</q>
               {cited.source_id && cited.segment_id && (
-                <Link to={`/sources/${cited.source_id}#segment-${cited.segment_id}`} className="to-transcript">
+                <Link to={transcriptLink(cited.source_id, cited.segment_id, cited.id)} className="to-transcript">
                   Open in transcript
                 </Link>
               )}

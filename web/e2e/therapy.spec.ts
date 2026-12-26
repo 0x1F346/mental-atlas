@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openWay } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const RECORDING = path.resolve(here, '../../evals/fixtures/synthetic/audio/two_voice_session.m4a')
@@ -55,10 +55,10 @@ test.afterEach(async ({ request }) => {
 
 test('a session gets a summary, a line of it is flagged, and the brief for the next appointment holds it', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Sources' }).click()
+  await openWay(page, 'Sources')
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}therapy hub session`)
   await page.getByLabel('Audio or video file').setInputFiles(RECORDING)
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
 
   // What was drawn from it, and the recording itself.
@@ -73,13 +73,13 @@ test('a session gets a summary, a line of it is flagged, and the brief for the n
   await expect(summary.getByRole('button', { name: 'Flagged for therapy: this paragraph' })).toHaveCount(1)
 
   // The hub lists the flag; homework and an appointment are added by hand.
-  await page.getByRole('link', { name: 'Therapy', exact: true }).click()
+  await openWay(page, 'Therapy')
   await expect(page.getByRole('list', { name: 'Flagged to bring up' }).getByRole('listitem')).toHaveCount(1)
   await page.getByLabel('Add something to do').fill('An invented thing to try this week')
-  await page.getByRole('region', { name: 'Homework' }).getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('region', { name: 'Homework' }).getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByRole('list', { name: 'Homework to do' })).toContainText('An invented thing to try this week')
   await page.getByLabel('Add an appointment').fill(inThreeDays())
-  await page.getByRole('region', { name: 'Appointments' }).getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('region', { name: 'Appointments' }).getByRole('button', { name: 'Add', exact: true }).click()
   const coming = page.getByRole('list', { name: 'Coming up' })
   await expect(coming.getByRole('listitem')).toHaveCount(1)
 

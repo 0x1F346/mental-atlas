@@ -99,7 +99,8 @@ test('saving a label sends every field, so the ones not shown are kept', () => {
   expect(attributesToSave(before, { time_status: 'past', vital_status: 'living' }, 'role', true)).toEqual({
     time_status: 'past',
   })
-  expect(attributesToSave(before, {}, 'feeling', true)).toBeNull()
+  expect(attributesToSave(before, {}, 'value', true)).toBeNull()
+  expect(attributesToSave({}, { time_status: 'resolved' }, 'feeling', false)).toEqual({ time_status: 'resolved' })
   expect(parseNames(' Dana R, my boss,, Dana R ')).toEqual(['Dana R', 'my boss'])
 })
 
@@ -127,6 +128,25 @@ test('the owner sets labels and other names in the edit form', async () => {
       reason: null,
     },
   ])
+})
+
+test('one press says where something stands, and what else is known of it is kept', async () => {
+  const sent = stubEdits()
+  const belief: NodeDetail = { ...DANA, type: 'belief', attributes: { time_status: 'current' } }
+  const { unmount } = render(<ItemControls node={belief} evidence={EVIDENCE} landmarks={[]} onApplied={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Where it stands' }))
+  expect(screen.getByRole('button', { name: 'Current' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.click(screen.getByRole('button', { name: 'Resolved' }))
+  await waitFor(() => expect(sent).toHaveLength(1))
+  expect(sent[0]).toMatchObject({ changes: { attributes: { time_status: 'resolved' } } })
+  unmount()
+
+  const goal: NodeDetail = { ...DANA, type: 'goal', attributes: { category: 'health' } }
+  render(<ItemControls node={goal} evidence={EVIDENCE} landmarks={[]} onApplied={vi.fn()} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Where it stands' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reached' }))
+  await waitFor(() => expect(sent).toHaveLength(2))
+  expect(sent[1]).toMatchObject({ changes: { attributes: { category: 'health', progress: 'reached' } } })
 })
 
 test('a goal offers its part of life, and labels show as chips in the panel', () => {
@@ -172,6 +192,7 @@ test('the time and goal filters narrow the map to what carries that label', () =
     sourceId: '',
     times: new Set<string>(),
     categories: new Set<string>(),
+    everything: false,
   }
   expect(hiddenLandmarks(marks, none)).toEqual(new Set())
   expect(hiddenLandmarks(marks, { ...none, times: new Set(['past']) })).toEqual(

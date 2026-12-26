@@ -1,6 +1,31 @@
 {
   "components": {
     "schemas": {
+      "AboutIn": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "node",
+              "edge",
+              "constellation",
+              "derived"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "AboutIn",
+        "type": "object"
+      },
       "Action": {
         "enum": [
           "edit",
@@ -11,6 +36,34 @@
         ],
         "title": "Action",
         "type": "string"
+      },
+      "AnswerIn": {
+        "properties": {
+          "text": {
+            "maxLength": 20000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "AnswerOut": {
+        "properties": {
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id"
+        ],
+        "title": "AnswerOut",
+        "type": "object"
       },
       "AppointmentCreate": {
         "properties": {
@@ -429,6 +482,20 @@
         "title": "BriefText",
         "type": "object"
       },
+      "ChangeAction": {
+        "enum": [
+          "rename",
+          "describe",
+          "move",
+          "retype",
+          "mark",
+          "end",
+          "merge",
+          "delete"
+        ],
+        "title": "ChangeAction",
+        "type": "string"
+      },
       "Chapter": {
         "description": "In the order they are lived.",
         "enum": [
@@ -759,7 +826,7 @@
         "type": "object"
       },
       "CitedOut": {
-        "description": "What a reply rests on: an atlas item, as a chip that opens its evidence, a\ncheck-in the owner made, or something an analysis job worked out, which always\nshows its label.",
+        "description": "What a reply rests on: an atlas item, as a chip that opens its evidence, a\ncheck-in the owner made, something an analysis job worked out, which always\nshows its label, or a constellation of the map, which opens there.",
         "properties": {
           "at": {
             "anyOf": [
@@ -800,7 +867,8 @@
               "edge",
               "statement",
               "check_in",
-              "derived"
+              "derived",
+              "constellation"
             ],
             "title": "Kind",
             "type": "string"
@@ -808,6 +876,17 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "life_area": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Life Area"
           },
           "node_id": {
             "anyOf": [
@@ -1062,6 +1141,108 @@
           "truncated"
         ],
         "title": "ConnectionsOut",
+        "type": "object"
+      },
+      "ConstellationIn": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "title": "ConstellationIn",
+        "type": "object"
+      },
+      "ConstellationOut": {
+        "description": "One constellation: the concepts the map draws together, and what the owner calls\nit. A way the map is gathered, not something anybody said.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "life_area": {
+            "$ref": "#/components/schemas/LifeArea"
+          },
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Member Ids",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "plain_name": {
+            "title": "Plain Name",
+            "type": "string"
+          },
+          "theme_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Theme Id"
+          }
+        },
+        "required": [
+          "id",
+          "life_area",
+          "name",
+          "plain_name",
+          "member_ids"
+        ],
+        "title": "ConstellationOut",
         "type": "object"
       },
       "Contact": {
@@ -1445,6 +1626,24 @@
           "source_title"
         ],
         "title": "DeletedItemOut",
+        "type": "object"
+      },
+      "DismissIn": {
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "DismissIn",
         "type": "object"
       },
       "DoseOffer": {
@@ -3160,6 +3359,18 @@
         "title": "FlagPut",
         "type": "object"
       },
+      "Framework": {
+        "enum": [
+          "none",
+          "psychodynamic",
+          "cbt",
+          "ifs",
+          "person_centred",
+          "act"
+        ],
+        "title": "Framework",
+        "type": "string"
+      },
       "FrameworkOut": {
         "properties": {
           "key": {
@@ -3320,6 +3531,17 @@
         "title": "HighlightOut",
         "type": "object"
       },
+      "Hint": {
+        "description": "The short explanations shown once each over the atlas (D-153).",
+        "enum": [
+          "review",
+          "rune",
+          "constellation",
+          "ljos"
+        ],
+        "title": "Hint",
+        "type": "string"
+      },
       "HomeCard": {
         "properties": {
           "at": {
@@ -3353,7 +3575,8 @@
             "enum": [
               "check_in",
               "due",
-              "surfaced"
+              "surfaced",
+              "question"
             ],
             "title": "Kind",
             "type": "string"
@@ -4037,6 +4260,10 @@
             "title": "Id",
             "type": "string"
           },
+          "proposed": {
+            "title": "Proposed",
+            "type": "boolean"
+          },
           "reapplied": {
             "title": "Reapplied",
             "type": "boolean"
@@ -4059,7 +4286,8 @@
           "edited_at",
           "before",
           "after",
-          "reapplied"
+          "reapplied",
+          "proposed"
         ],
         "title": "ItemEditOut",
         "type": "object"
@@ -4068,7 +4296,8 @@
         "enum": [
           "statement",
           "node",
-          "edge"
+          "edge",
+          "change"
         ],
         "title": "ItemKind",
         "type": "string"
@@ -4769,6 +4998,17 @@
       },
       "Landmark": {
         "properties": {
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About"
+          },
           "chapters": {
             "default": [],
             "items": {
@@ -4858,6 +5098,16 @@
             },
             "title": "Noticed By",
             "type": "array"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Over"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "placed_by": {
             "default": "none",
@@ -5293,6 +5543,14 @@
           "chapters": {
             "$ref": "#/components/schemas/ChaptersOut"
           },
+          "constellations": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConstellationOut"
+            },
+            "title": "Constellations",
+            "type": "array"
+          },
           "landmarks": {
             "items": {
               "$ref": "#/components/schemas/Landmark"
@@ -5662,6 +5920,16 @@
             "title": "Name",
             "type": "string"
           },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Over"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "status": {
             "$ref": "#/components/schemas/Status"
           },
@@ -5831,6 +6099,16 @@
             "title": "Noticed By",
             "type": "array"
           },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Over"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "placed_by": {
             "default": "none",
             "enum": [
@@ -5914,6 +6192,16 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Over"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/Status"
@@ -6316,6 +6604,15 @@
         ],
         "title": "OtherTopic",
         "type": "object"
+      },
+      "Over": {
+        "enum": [
+          "past",
+          "resolved",
+          "reached",
+          "dropped"
+        ],
+        "type": "string"
       },
       "OverlayList": {
         "properties": {
@@ -7044,6 +7341,41 @@
         "title": "QualityGroup",
         "type": "object"
       },
+      "QualityOutcome": {
+        "description": "What became of the concepts found in one source.",
+        "properties": {
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "integer"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "found",
+          "joined",
+          "new",
+          "rejected"
+        ],
+        "title": "QualityOutcome",
+        "type": "object"
+      },
       "QualityReason": {
         "properties": {
           "count": {
@@ -7063,6 +7395,13 @@
       },
       "QualityReport": {
         "properties": {
+          "by_change": {
+            "items": {
+              "$ref": "#/components/schemas/QualityGroup"
+            },
+            "title": "By Change",
+            "type": "array"
+          },
           "by_concept_type": {
             "items": {
               "$ref": "#/components/schemas/QualityGroup"
@@ -7098,6 +7437,13 @@
             "title": "By Week",
             "type": "array"
           },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/QualityOutcome"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
           "total": {
             "$ref": "#/components/schemas/QualityCounts"
           }
@@ -7106,7 +7452,9 @@
           "total",
           "by_item_kind",
           "by_concept_type",
+          "by_change",
           "by_source",
+          "outcomes",
           "by_week",
           "by_reason"
         ],
@@ -7214,6 +7562,82 @@
           "week_of"
         ],
         "title": "QualityWeek",
+        "type": "object"
+      },
+      "QuestionConcept": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NodeType"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type",
+          "is_hypothesis"
+        ],
+        "title": "QuestionConcept",
+        "type": "object"
+      },
+      "QuestionOut": {
+        "properties": {
+          "concepts": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionConcept"
+            },
+            "title": "Concepts",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "occurred_at": {
+            "format": "date-time",
+            "title": "Occurred At",
+            "type": "string"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          },
+          "source_kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "source_title": {
+            "title": "Source Title",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "source_id",
+          "source_title",
+          "source_kind",
+          "occurred_at",
+          "concepts"
+        ],
+        "title": "QuestionOut",
         "type": "object"
       },
       "QuoteSpan": {
@@ -7927,7 +8351,8 @@
               "concepts",
               "unsorted",
               "relationships",
-              "statements"
+              "statements",
+              "changes"
             ],
             "title": "Group",
             "type": "string"
@@ -7944,6 +8369,94 @@
           }
         },
         "title": "ReviewBulkIn",
+        "type": "object"
+      },
+      "ReviewChangeOut": {
+        "description": "A change to something already in the atlas. It is made only when approved.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ChangeAction"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewEndOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewSaidOut"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRelationshipEndsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "action",
+          "concept",
+          "relationship",
+          "before",
+          "after",
+          "why",
+          "quotes",
+          "decision"
+        ],
+        "title": "ReviewChangeOut",
         "type": "object"
       },
       "ReviewConceptOut": {
@@ -8306,6 +8819,28 @@
         "title": "ReviewQuoteOut",
         "type": "object"
       },
+      "ReviewRelationshipEndsOut": {
+        "properties": {
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "to_name": {
+            "title": "To Name",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RelationshipType"
+          }
+        },
+        "required": [
+          "type",
+          "from_name",
+          "to_name"
+        ],
+        "title": "ReviewRelationshipEndsOut",
+        "type": "object"
+      },
       "ReviewRelationshipOut": {
         "properties": {
           "attributes": {
@@ -8403,6 +8938,29 @@
           "decision"
         ],
         "title": "ReviewRelationshipOut",
+        "type": "object"
+      },
+      "ReviewSaidOut": {
+        "description": "The words a proposed change rests on.",
+        "properties": {
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "speaker_role": {
+            "$ref": "#/components/schemas/SpeakerRole"
+          },
+          "statement_key": {
+            "title": "Statement Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_key",
+          "quote",
+          "speaker_role"
+        ],
+        "title": "ReviewSaidOut",
         "type": "object"
       },
       "ReviewStatementOut": {
@@ -8535,6 +9093,13 @@
             "title": "Can Commit",
             "type": "boolean"
           },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "concepts": {
             "items": {
               "$ref": "#/components/schemas/ReviewConceptOut"
@@ -8594,6 +9159,7 @@
           "unsorted",
           "relationships",
           "statements",
+          "changes",
           "unmatched",
           "total",
           "decided",
@@ -8857,6 +9423,16 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Over"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "status": {
             "$ref": "#/components/schemas/Status"
@@ -9414,6 +9990,31 @@
       },
       "SettingsIn": {
         "properties": {
+          "companion_framework": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Framework"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hints_seen": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Hint"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hints Seen"
+          },
           "music": {
             "anyOf": [
               {
@@ -9442,6 +10043,16 @@
       },
       "SettingsOut": {
         "properties": {
+          "companion_framework": {
+            "$ref": "#/components/schemas/Framework"
+          },
+          "hints_seen": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "title": "Hints Seen",
+            "type": "array"
+          },
           "music": {
             "title": "Music",
             "type": "boolean"
@@ -9459,7 +10070,9 @@
         },
         "required": [
           "review_modes",
-          "music"
+          "music",
+          "companion_framework",
+          "hints_seen"
         ],
         "title": "SettingsOut",
         "type": "object"
@@ -9976,6 +10589,7 @@
           "chat",
           "check_in",
           "note",
+          "answer",
           "test_data"
         ],
         "title": "SourceKind",
@@ -10046,6 +10660,17 @@
             "format": "date-time",
             "title": "Occurred At",
             "type": "string"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
           },
           "stages": {
             "items": {
@@ -11530,6 +12155,16 @@
       },
       "TurnIn": {
         "properties": {
+          "about": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AboutIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "text": {
             "maxLength": 16000,
             "title": "Text",
@@ -15293,6 +15928,60 @@
         ]
       }
     },
+    "/api/v1/map/constellations/{constellation_id}": {
+      "put": {
+        "description": "The owner's own name and note for a constellation. Which concepts are in it does\nnot change, and nothing else in the atlas does.",
+        "operationId": "name_constellation_api_v1_map_constellations__constellation_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "constellation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Constellation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConstellationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConstellationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Name Constellation",
+        "tags": [
+          "map"
+        ]
+      }
+    },
     "/api/v1/media/{media_id}/link": {
       "get": {
         "operationId": "media_link_api_v1_media__media_id__link_get",
@@ -16370,6 +17059,140 @@
         "summary": "Edit Practice",
         "tags": [
           "practices"
+        ]
+      }
+    },
+    "/api/v1/questions": {
+      "get": {
+        "operationId": "list_questions_api_v1_questions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionOut"
+                  },
+                  "title": "Response List Questions Api V1 Questions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Questions",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{question_id}/answer": {
+      "post": {
+        "operationId": "answer_question_api_v1_questions__question_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnswerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Answer Question",
+        "tags": [
+          "questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{question_id}/dismiss": {
+      "post": {
+        "operationId": "dismiss_question_api_v1_questions__question_id__dismiss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "question_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Question Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DismissIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Dismiss Question",
+        "tags": [
+          "questions"
         ]
       }
     },
@@ -17956,7 +18779,7 @@
     },
     "/api/v1/sources/{source_id}/review/bulk": {
       "post": {
-        "description": "Approve every undecided item under one heading, or every one left.",
+        "description": "Approve every undecided item under one heading, or every new one left.",
         "operationId": "bulk_approve_api_v1_sources__source_id__review_bulk_post",
         "parameters": [
           {

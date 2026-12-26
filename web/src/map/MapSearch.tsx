@@ -72,12 +72,12 @@ export default function MapSearch({ onResults, onSelect, colourOf }: Props) {
   return (
     <form className="map-search" role="search" onSubmit={next}>
       <label className="visually-hidden" htmlFor="map-search">
-        Find on the map
+        Search the atlas
       </label>
       <input
         id="map-search"
         type="search"
-        placeholder="Find on the map"
+        placeholder="Search the atlas"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
         autoComplete="off"

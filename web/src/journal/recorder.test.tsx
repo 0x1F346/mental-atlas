@@ -1,27 +1,10 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import RecordingProvider from '../recording/RecordingProvider'
+import { FakeRecorder } from '../recording/testRecorder'
 import Recorder, { SPOKEN_TITLE } from './Recorder'
-
-/** A stand-in for the browser's recorder: it "records" a few invented bytes. */
-class FakeRecorder {
-  static isTypeSupported = (type: string) => type === 'audio/webm;codecs=opus'
-  state = 'inactive'
-  mimeType: string
-  ondataavailable: ((event: { data: Blob }) => void) | null = null
-  onstop: (() => void) | null = null
-  constructor(_stream: unknown, options?: { mimeType?: string }) {
-    this.mimeType = options?.mimeType ?? ''
-  }
-  start() {
-    this.state = 'recording'
-  }
-  stop() {
-    this.state = 'inactive'
-    this.ondataavailable?.({ data: new Blob(['invented sound'], { type: this.mimeType }) })
-    this.onstop?.()
-  }
-}
 
 const stopTrack = vi.fn()
 let allow = true
@@ -79,6 +62,19 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'mediaDevices')
 })
 
+function open() {
+  render(
+    <MemoryRouter initialEntries={['/journal']}>
+      <RecordingProvider>
+        <Routes>
+          <Route path="/journal" element={<Recorder />} />
+          <Route path="/journal/e9" element={<p>The entry</p>} />
+        </Routes>
+      </RecordingProvider>
+    </MemoryRouter>,
+  )
+}
+
 async function recordOne() {
   fireEvent.click(screen.getByRole('button', { name: 'Speak' }))
   fireEvent.click(await screen.findByRole('button', { name: 'Stop' }))
@@ -87,10 +83,11 @@ async function recordOne() {
 
 test('a recording is heard back before anything is sent', async () => {
   const calls = stubNetwork()
-  render(<Recorder onKept={() => {}} />)
+  open()
   fireEvent.click(screen.getByRole('button', { name: 'Speak' }))
   const stop = await screen.findByRole('button', { name: 'Stop' })
-  expect(screen.getByRole('status')).toHaveTextContent('Recording 0:00')
+  expect(screen.getByRole('status')).toHaveTextContent('Recording')
+  expect(screen.getByText('0:00')).toBeInTheDocument()
   fireEvent.click(stop)
   await screen.findByRole('button', { name: 'Keep it' })
   expect(screen.getByLabelText('Your recording')).toHaveAttribute('src', 'blob:invented')
@@ -101,10 +98,9 @@ test('a recording is heard back before anything is sent', async () => {
 
 test('keeping it sends it down the voice note path and makes a spoken entry', async () => {
   const calls = stubNetwork()
-  const onKept = vi.fn()
-  render(<Recorder onKept={onKept} />)
+  open()
   fireEvent.click(await recordOne())
-  await waitFor(() => expect(onKept).toHaveBeenCalledWith('e9'))
+  expect(await screen.findByText('The entry')).toBeInTheDocument()
   expect(calls.map((call) => `${call.method} ${call.url}`)).toEqual([
     'POST /sources',
     'PUT https://storage.invalid/put',
@@ -118,20 +114,25 @@ test('keeping it sends it down the voice note path and makes a spoken entry', as
 
 test('a recording that cannot be sent is still there to try again', async () => {
   stubNetwork(true)
-  const onKept = vi.fn()
-  render(<Recorder onKept={onKept} />)
+  open()
   fireEvent.click(await recordOne())
   expect(await screen.findByRole('alert')).toHaveTextContent('It is still here')
   expect(screen.getByLabelText('Your recording')).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Keep it' })).toBeEnabled()
-  expect(onKept).not.toHaveBeenCalled()
+  expect(screen.queryByText('The entry')).toBeNull()
 })
 
 test('a discarded recording is gone and nothing was sent', async () => {
   const calls = stubNetwork()
-  render(<Recorder onKept={() => {}} />)
+  open()
   await recordOne()
   fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  // Asked twice, and the way back keeps it.
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('cannot be brought back')
+  fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
+  expect(screen.getByLabelText('Your recording')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, let it go' }))
   expect(screen.getByRole('button', { name: 'Speak' })).toBeInTheDocument()
   expect(screen.queryByLabelText('Your recording')).toBeNull()
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:invented')
@@ -141,7 +142,7 @@ test('a discarded recording is gone and nothing was sent', async () => {
 test('a refused microphone says so', async () => {
   allow = false
   stubNetwork()
-  render(<Recorder onKept={() => {}} />)
+  open()
   fireEvent.click(screen.getByRole('button', { name: 'Speak' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('microphone could not be used')
   expect(screen.getByRole('button', { name: 'Speak' })).toBeInTheDocument()
@@ -149,7 +150,7 @@ test('a refused microphone says so', async () => {
 
 test('a browser that cannot record says so and offers no button', () => {
   vi.stubGlobal('MediaRecorder', undefined)
-  render(<Recorder onKept={() => {}} />)
+  open()
   expect(screen.getByText(/This browser cannot record/)).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Speak' })).toBeNull()
 })

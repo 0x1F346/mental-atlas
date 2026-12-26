@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from atlas.api.routes.map import BRIEF_CHARS, in_brief
 from atlas.db.models import MapLayout, MapPosition, Node, Source
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import LifeArea
@@ -238,6 +239,32 @@ def test_node_detail_and_evidence(
     missing = uuid.uuid4()
     for path in (f"nodes/{missing}", f"nodes/{missing}/evidence", f"edges/{missing}/evidence"):
         assert signed_in.get(f"{API}/{path}").status_code == 404
+
+
+def test_a_landmark_carries_the_first_sentence_of_its_description(
+    signed_in: TestClient, account: tuple[uuid.UUID, str], providers: Providers
+) -> None:
+    use_oracle(providers)
+    process(account[0], providers, load_fixture("session_one"))
+    said = "Comes on for days before a review. It eases once it is over."
+    with user_session(account[0]) as session:
+        dread = session.scalars(select(Node).where(Node.name == "dread")).one()
+        dread.description = said
+        dana = session.scalars(select(Node).where(Node.name == "Dana")).one()
+        dana.description = None
+        session.commit()
+    marks = {mark["name"]: mark for mark in signed_in.get(f"{API}/map").json()["landmarks"]}
+    assert marks["dread"]["about"] == "Comes on for days before a review."
+    assert marks["Dana"]["about"] is None
+
+
+def test_a_description_is_cut_short_at_a_word() -> None:
+    assert in_brief(None) is None and in_brief("  ") is None
+    assert in_brief("A  short\none") == "A short one"
+    # A full stop this early is an abbreviation.
+    assert in_brief("Dr. Lind, seen on Thursdays. Kind.") == "Dr. Lind, seen on Thursdays."
+    long = in_brief("word " * 60)
+    assert long is not None and len(long) <= BRIEF_CHARS and long.endswith("word…")
 
 
 def test_the_map_is_empty_but_drawn_before_any_source(signed_in: TestClient) -> None:

@@ -134,29 +134,28 @@ test('mood, a body series and what happened are shown together', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Steps' }))
   expect(await screen.findByRole('img', { name: /^Steps from/ })).toBeInTheDocument()
 
-  // The change of dose is marked on all three charts, and said in words under each.
-  const marked = await screen.findAllByRole('list', { name: 'Marked on the chart' })
-  expect(marked).toHaveLength(3)
-  for (const list of marked) expect(list).toHaveTextContent('Dose changed: Inventol, one tablet → two tablets')
+  // Medication is away for now (D-130): a change of dose that was logged is kept and not shown.
+  expect(screen.queryByRole('list', { name: 'Marked on the chart' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Medication' })).toBeNull()
+  expect(document.body).not.toHaveTextContent('Inventol')
 
   const coming = screen.getByRole('list', { name: 'Coming up' })
   expect(within(coming).getAllByRole('listitem')).toHaveLength(1)
   const past = screen.getAllByRole('listitem').filter((item) => item.hasAttribute('data-kind') && !coming.contains(item))
   // Newest first.
-  expect(past.map((item) => item.getAttribute('data-kind'))).toEqual(['event', 'regimen_changed', 'source'])
+  expect(past.map((item) => item.getAttribute('data-kind'))).toEqual(['event', 'source'])
   expect(past[0]).toHaveTextContent('Hypothesis')
-  expect(past[1]).toHaveTextContent('one tablet → two tablets')
-  expect(within(past[2] as HTMLElement).getByRole('link', { name: 'A session' })).toHaveAttribute('href', '/sources/source-1')
+  expect(within(past[1] as HTMLElement).getByRole('link', { name: 'A session' })).toHaveAttribute('href', '/sources/source-1')
 })
 
 test('a sort of entry can be put away', async () => {
-  stub({ entries: [entry('source', 'A session'), entry('regimen_started', 'Inventol', { at: ago(9) })] })
+  stub({ entries: [entry('source', 'A session'), entry('event', 'The move', { at: ago(9) })] })
   show()
   await screen.findByText('A session')
-  fireEvent.click(screen.getByRole('button', { name: 'Medication' }))
-  expect(screen.queryByText('Inventol')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Events' }))
+  expect(screen.queryByText('The move')).toBeNull()
   expect(screen.getByText('A session')).toBeInTheDocument()
-  expect(screen.getByRole('button', { name: 'Medication' })).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('button', { name: 'Events' })).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('a calendar is added by its address, read again on request, and its state is said plainly', async () => {

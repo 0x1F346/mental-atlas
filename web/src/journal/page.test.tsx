@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import RecordingProvider from '../recording/RecordingProvider'
 import EntryPage from './EntryPage'
 import JournalPage from './JournalPage'
 
@@ -65,7 +66,7 @@ function renderJournal() {
   render(
     <MemoryRouter initialEntries={['/journal']}>
       <Routes>
-        <Route path="/journal" element={<JournalPage />} />
+        <Route path="/journal" element={<RecordingProvider><JournalPage /></RecordingProvider>} />
         <Route path="/journal/:entryId" element={<p>The entry page</p>} />
       </Routes>
     </MemoryRouter>,

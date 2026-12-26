@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import SourcePage from './SourcePage'
-import { pieces } from './spans'
+import { pieceAt, pieces } from './spans'
 
 // Invented words only.
 const SOURCE = {
@@ -73,12 +73,14 @@ function stub(source: object = SOURCE, drawn: object = DRAWN) {
   return asked
 }
 
-function show() {
-  render(
-    <MemoryRouter initialEntries={['/sources/s1']}>
-      <Routes>
-        <Route path="/sources/:sourceId" element={<SourcePage />} />
-      </Routes>
+function show(at = '/sources/s1') {
+  return render(
+    <MemoryRouter initialEntries={[at]}>
+      <div className="over">
+        <Routes>
+          <Route path="/sources/:sourceId" element={<SourcePage />} />
+        </Routes>
+      </div>
     </MemoryRouter>,
   )
 }
@@ -115,11 +117,67 @@ test('pieces cuts a line at its quotes and joins the ones that overlap', () => {
     { text: 'gh', quoted: true },
     { text: 'ij', quoted: false },
   ])
+  const parts = pieces('abcdefghij', [{ start: 1, end: 4 }])
+  expect([0, 1, 3, 4, 10].map((at) => pieceAt(parts, at))).toEqual([0, 1, 1, 2, -1])
   // A span past the end of the line is cut to it; an empty one is left out.
   expect(pieces('abc', [{ start: 2, end: 9 }, { start: 1, end: 1 }])).toEqual([
     { text: 'ab', quoted: false },
     { text: 'c', quoted: true },
   ])
+})
+
+test('a link to a quote opens the page at it, and holds it there until the owner moves', async () => {
+  let resized = () => {}
+  const stopped = vi.fn()
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(told: () => void) {
+        resized = told
+      }
+      observe() {}
+      disconnect = stopped
+    },
+  )
+  // jsdom lays nothing out: every place is this far down, in a room 400 high.
+  let down = 5000
+  vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.id === 'opened-quote' ? down : 0
+  })
+  vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockImplementation(function (this: HTMLElement) {
+    return this.closest('.over')
+  })
+  vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(400)
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(40)
+  stub()
+  const { container } = show('/sources/s1?quote=t1#segment-g1')
+  // The top of the page is not shown on the way there.
+  await waitFor(() => expect(container.querySelector('[aria-busy="true"].source-detail')).toBeInTheDocument())
+  const quote = await waitFor(() => {
+    const found = document.getElementById('opened-quote')
+    if (!found) throw new Error('not there yet')
+    return found
+  })
+  expect(quote).toHaveTextContent(/^I slept badly all week\.$/)
+  expect(quote.closest('li')).toHaveTextContent('Opened from the atlas')
+  const room = container.querySelector('.over') as HTMLElement
+  expect(room.scrollTop).toBe(5000 - 180)
+
+  // Something above it arrives and pushes it down: it is followed.
+  down = 19000
+  resized()
+  expect(room.scrollTop).toBe(19000 - 180)
+  // From the owner's own first movement the page is theirs.
+  expect(stopped).not.toHaveBeenCalled()
+  fireEvent.wheel(room)
+  expect(stopped).toHaveBeenCalled()
+})
+
+test('a link that names a line and no quote opens at the line', async () => {
+  stub()
+  show('/sources/s1#segment-g3')
+  expect(await screen.findByText('Opened from the atlas')).toBeInTheDocument()
+  expect(document.getElementById('opened-quote')).toBeNull()
 })
 
 test('a ready session shows what was drawn: counts, marked quotes and concept chips', async () => {

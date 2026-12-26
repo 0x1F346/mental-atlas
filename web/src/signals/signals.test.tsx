@@ -255,7 +255,7 @@ test('what became of a file is said in plain words', async () => {
   expect(list).toHaveTextContent('CSV file')
 })
 
-test('a change to what the owner takes is marked on a signal chart', async () => {
+test('a change to what the owner takes is not marked on a signal chart while medication is away', async () => {
   const at = new Date(Date.now() - 20 * 86_400_000)
   const noon = new Date(Date.UTC(at.getFullYear(), at.getMonth(), at.getDate(), 12)).toISOString()
   const sent = stub({
@@ -277,8 +277,9 @@ test('a change to what the owner takes is marked on a signal chart', async () =>
     ],
   })
   render(<SignalsPage />)
-  const marked = await screen.findByRole('list', { name: 'Marked on the chart' })
-  expect(marked).toHaveTextContent('Started: Inventol, one tablet')
-  const asked = sent.find((request) => request.path === '/timeline')
-  expect(asked?.query.getAll('kinds')).toEqual(['regimen_started', 'regimen_changed', 'regimen_ended'])
+  expect(await screen.findByRole('img', { name: /^Coffee from/ })).toBeInTheDocument()
+  await waitFor(() => expect(sent.some((request) => request.path === '/timeline')).toBe(true))
+  // Medication is away for now (D-130): what was logged is kept and not drawn.
+  expect(screen.queryByRole('list', { name: 'Marked on the chart' })).toBeNull()
+  expect(document.body).not.toHaveTextContent('Inventol')
 })

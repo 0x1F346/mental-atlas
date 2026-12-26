@@ -1,10 +1,12 @@
 """What Ljós is given for one reply (plan v2 section 8.3).
 
-Blocks, in order: the standing prompt (cached); his state and the grounding rules; what
-the atlas holds (the profile brief); last time; now (the latest check-ins, as numbers);
-what was found for this message. Every item in them carries a handle, and the handles
-are the only things a reply may cite. The atlas blocks share one token budget; when it
-is short, what was found for the message is kept and the brief is cut first.
+Blocks, in order: the standing prompt (cached); the stance and the framework, when the
+owner has picked one; his state and the grounding rules; how to answer when he is asked
+something; what the atlas holds (the profile brief); last time; now (the latest
+check-ins, as numbers); what was found for this message. Every item in them carries a
+handle, and the handles are the only things a reply may cite. The atlas blocks share one
+token budget; when it is short, what was found for the message is kept and the brief is
+cut first.
 
 Then what is off limits, when anything is: the subjects under "not now" or "never".
 In the curious state the curiosity block follows: at most two subjects he may ask
@@ -16,15 +18,31 @@ Not built yet, because their tables are not: what is due and planned events in "
 """
 
 import datetime
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, experiments, journeys, outward, practices, topics
+from atlas.companion import (
+    curiosity,
+    experiments,
+    frameworks,
+    journeys,
+    outward,
+    practices,
+    topics,
+)
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
-from atlas.companion.handles import CHECK_IN, DERIVED, EDGE, NODE, STATEMENT, Handles
+from atlas.companion.handles import (
+    CHECK_IN,
+    CONSTELLATION,
+    DERIVED,
+    EDGE,
+    NODE,
+    STATEMENT,
+    Handles,
+)
 from atlas.companion.prompts import load_prompt, prompt_version
 from atlas.companion.retrieval import Quote, Retrieved
 from atlas.db.models import CheckIn, Conversation, ConversationTurn
@@ -35,6 +53,9 @@ STANDING = "persona"
 STANDING_VERSION = 1
 GROUNDING = "grounding"
 GROUNDING_VERSION = 4
+# How he answers when he is asked something (D-159). A draft the owner has not reviewed.
+ANSWERING = "answering"
+ANSWERING_VERSION = 1
 # The stances the owner can pick for a conversation (M29-T1). A mirror is the persona
 # alone. Each other stance is one more file, sent after the persona; drafts the owner
 # has not reviewed (D-118).
@@ -115,6 +136,29 @@ DERIVED_LABELS = {
     "hypothesis": "hypothesis: nobody has said this directly",
     "observed": "observed: their therapist has said this; the owner has not",
 }
+# The constellations that hold what was found (D-137). The wording is a draft the owner
+# has not reviewed.
+CONSTELLATIONS_VERSION = "constellations_v1"
+CONSTELLATIONS_HEAD = (
+    "Constellations on the owner's map that hold what was found. A constellation is a "
+    "group of concepts the map draws together: a way of arranging the atlas, not "
+    "something anybody said. A name or a note marked as the owner's is the owner's own "
+    "words about the group. Each has a handle such as [K1]. You need not mention them. "
+    "If your reply speaks of one, put the handle in `cited` and never in `text`, and "
+    "word what the grouping might mean as a possibility, never as a fact."
+)
+CONSTELLATION_NAMED_BY = {
+    "owner": "named by the owner",
+    "theme": "a theme found by analysis; hypothesis: nobody has said this directly",
+    "hub": "not named; called after the concept in its middle",
+}
+# Asked from a card of the atlas (D-149). The wording is a draft the owner has not reviewed.
+SUBJECT_VERSION = "subject_v1"
+SUBJECT_LINE = (
+    'The owner is looking at "{name}" in their atlas and is asking about it. It comes first '
+    'under "Found for this message". Take their message to be about it unless it plainly '
+    "is not."
+)
 OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
 
@@ -164,50 +208,80 @@ def _status(described: str) -> str | None:
     return None
 
 
-def retrieved_block(found: Retrieved, handles: Handles, budget: int) -> str:
-    if found.empty:
-        return "Found for this message: nothing in the atlas is close to it."
-    out = ["Found for this message:"]
-
-    def add(text: str) -> bool:
-        if estimate_tokens("\n".join([*out, text])) > budget:
-            return False
-        out.append(text)
-        return True
-
+def _node_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
     for node in found.nodes:
         kind = f", {node.kind}" if node.kind else ""
         head = (
             f"- [{handles.handle(NODE, node.id, node.status)}] {node.name} "
             f"({node.type}{kind}; {node.status})"
         )
-        quotes = "".join(
+        yield head + "".join(
             f"\n    [{handles.handle(STATEMENT, q.statement_id)}] {_said(q)}"
             + (" (implied, not said outright)" if q.basis == "implied" else "")
             for q in found.quotes.get(node.id, [])
         )
-        if not add(head + quotes):
-            break
+
+
+def _edge_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
     for edge in found.edges:
         ends = (found.names.get(edge.from_id), found.names.get(edge.to_id))
-        if None in ends:
-            continue
-        if not add(
-            f"- [{handles.handle(EDGE, edge.id, edge.status)}] {ends[0]} {edge.type} {ends[1]} "
-            f"({edge.status})"
-        ):
-            break
+        if None not in ends:
+            yield (
+                f"- [{handles.handle(EDGE, edge.id, edge.status)}] {ends[0]} {edge.type} {ends[1]} "
+                f"({edge.status})"
+            )
+
+
+def _statement_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
     for quote in found.statements:
-        if not add(f"- [{handles.handle(STATEMENT, quote.statement_id)}] {_said(quote)}"):
-            break
-    if found.derived and add(DERIVED_HEAD):
-        for item in found.derived:
-            label = DERIVED_LABELS.get(item.status, DERIVED_LABELS["hypothesis"])
-            kind = item.type.replace("_", " ")
-            if not add(
-                f"- [{handles.handle(DERIVED, item.id, item.status)}] {kind} ({label}): {item.name}"
-            ):
+        yield f"- [{handles.handle(STATEMENT, quote.statement_id)}] {_said(quote)}"
+
+
+def _derived_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
+    if found.derived:
+        yield DERIVED_HEAD
+    for item in found.derived:
+        label = DERIVED_LABELS.get(item.status, DERIVED_LABELS["hypothesis"])
+        kind = item.type.replace("_", " ")
+        yield f"- [{handles.handle(DERIVED, item.id, item.status)}] {kind} ({label}): {item.name}"
+
+
+def _constellation_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
+    if found.constellations:
+        yield CONSTELLATIONS_HEAD
+    for group in found.constellations:
+        line = (
+            f'- [{handles.handle(CONSTELLATION, group.id, "hypothesis")}] "{group.name}" '
+            f"({CONSTELLATION_NAMED_BY[group.named_by]}): {', '.join(group.members)}"
+        )
+        if group.note:
+            line += f'\n    The owner\'s note on it: "{group.note}"'
+        yield line
+
+
+# What was found, in the order it is written, each kind until the budget is spent.
+SECTIONS: dict[str, Callable[[Retrieved, Handles], Iterator[str]]] = {
+    NODE: _node_lines,
+    EDGE: _edge_lines,
+    STATEMENT: _statement_lines,
+    DERIVED: _derived_lines,
+    CONSTELLATION: _constellation_lines,
+}
+
+
+def retrieved_block(found: Retrieved, handles: Handles, budget: int) -> str:
+    """What was found for a message. What the owner asked about from its card is the first
+    of its kind, and its kind is written first, so the budget is never spent before it."""
+    if found.empty:
+        return "Found for this message: nothing in the atlas is close to it."
+    out = ["Found for this message:"]
+    # What was said of a connection is with the loose quotes.
+    first = {EDGE, STATEMENT} if found.subject_kind == EDGE else {found.subject_kind}
+    for kind in sorted(SECTIONS, key=lambda kind: kind not in first):
+        for line in SECTIONS[kind](found, handles):
+            if estimate_tokens("\n".join([*out, line])) > budget:
                 break
+            out.append(line)
     return "\n".join(out)
 
 
@@ -298,15 +372,29 @@ def build_context(
             else NO_QUESTIONS_LINE
         )
     rules.extend(limits)
+    subject = found.subject if found is not None else None
+    if subject is not None:
+        rules.append(SUBJECT_LINE.format(name=subject))
     if opened:
         rules.append(f"{OPENED_LINE}\n" + "\n".join(opened))
     system = [TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True)]
     stance_used = stance_file(stance, state, first_meeting)
     if stance_used is not None:
         system.append(TextBlock(load_prompt(*stance_used), cache=True))
+    # Set aside with the stance, and for the same reasons (D-152).
+    lens = frameworks.Framework.NONE
+    if session is not None and state != "quiet" and not first_meeting:
+        lens = frameworks.chosen(session)
+    lens_block = frameworks.block(lens)
+    if lens_block is not None:
+        system.append(TextBlock(lens_block))
     system.append(
         TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
     )
+    # On a hard day he says little, and on the first day he knows nothing to answer from.
+    answers = state != "quiet" and not first_meeting
+    if answers:
+        system.append(TextBlock(load_prompt(ANSWERING, ANSWERING_VERSION)))
     current: str | None = None
     curious: str | None = None
     closed: str | None = None
@@ -360,9 +448,13 @@ def build_context(
         prompt_version=(
             f"{prompt_version(STANDING, STANDING_VERSION)}+"
             + (f"{prompt_version(*stance_used)}+" if stance_used is not None else "")
+            + (f"{frameworks.version(lens)}+" if lens_block is not None else "")
             + f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
+            + (f"+{prompt_version(ANSWERING, ANSWERING_VERSION)}" if answers else "")
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
+            + (f"+{SUBJECT_VERSION}" if subject is not None else "")
             + (f"+{NOW_VERSION}" if current else "")
+            + (f"+{CONSTELLATIONS_VERSION}" if found and found.constellations else "")
             + (f"+{topics.VERSION}" if closed else "")
             + (f"+{curiosity.VERSION}" if curious else "")
             + (f"+{outward.VERSION}" if ahead else "")

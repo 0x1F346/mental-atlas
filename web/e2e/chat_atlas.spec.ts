@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { meetLjos, signIn, waitForApi } from './helpers.ts'
+import { endConversations, meetLjos, signIn, waitForApi } from './helpers.ts'
 
 // What the scripted model says when it has no script (atlas.providers.fakes).
 const SCRIPTED_REPLY = 'I am listening. Tell me more when you are ready.'
@@ -11,16 +11,12 @@ test.beforeAll(async ({ request }) => {
   await meetLjos(request)
 })
 
-test('a conversation becomes a source holding only what the owner said', async ({ page }) => {
+test('a conversation becomes a source holding only what the owner said', async ({ page, request }) => {
+  await endConversations(request)
   await signIn(page)
   await page.goto('/talk')
   const input = page.getByLabel('Write to Ljós')
   await expect(input).toBeVisible()
-  const endButton = page.getByRole('button', { name: 'End conversation' })
-  if (await endButton.isVisible().catch(() => false)) {
-    await endButton.click()
-    await page.getByRole('link', { name: 'Start a new one' }).click()
-  }
   await input.fill(OWNER_LINE)
   await input.press('Enter')
   const turns = page.getByRole('list', { name: 'Conversation' }).locator('> li')

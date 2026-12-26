@@ -92,8 +92,8 @@ test('a first message starts a conversation and shows the reply as it is written
   // The router applies the new address as a deferred update, which can land after the reply.
   await waitFor(() => expect(screen.getByTestId('where')).toHaveTextContent('/talk/c1'))
   expect(screen.getByRole('button', { name: 'End conversation' })).toBeInTheDocument()
-  // The last call reads the owner's message for a dose they said they took (M21-T3).
-  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations', 'POST /conversations/c1/turns', 'POST /intake/told'])
+  // Medication is away (D-130): the owner's message is not read for a dose they took.
+  expect(calls).toEqual(['GET /conversations', 'GET /companion', 'POST /conversations', 'POST /conversations/c1/turns'])
 })
 
 test('opening /talk picks up the conversation that is still open', async () => {
@@ -124,6 +124,8 @@ test('when the reply fails, what was written so far gives way to the stored line
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
   expect(await screen.findByText('A fixed line.')).toBeInTheDocument()
   expect(screen.queryByText(/Half a/)).toBeNull()
+  // The fixed line does not say what went wrong, so the page does (D-160).
+  expect(screen.getByText('The model could not be reached, or was busy.')).toBeInTheDocument()
 })
 
 /** A reply stream that gives `events` and then breaks, as a dropped connection does. */
@@ -326,6 +328,7 @@ test('what analysis worked out is cited with its label, whatever its status', as
   const cited = [
     { kind: 'derived', id: 'd1', label: 'dread, then going quiet', status: 'hypothesis', derived_type: 'pattern' },
     { kind: 'derived', id: 'd2', label: 'I will be found out', status: 'observed', derived_type: 'blind_spot' },
+    { kind: 'constellation', id: 'k1', label: 'The review weeks', status: 'hypothesis', life_area: 'work' },
   ]
   stub({
     'GET /conversations/c1': () =>
@@ -340,8 +343,14 @@ test('what analysis worked out is cited with its label, whatever its status', as
   expect(links.map((link) => link.textContent)).toEqual([
     'Pattern: dread, then going quiet (a guess)',
     'Blind spot: I will be found out (an observation)',
+    // A constellation is how the map is gathered: it says so, and opens there (D-137).
+    'Constellation: The review weeks (a grouping, not something said)',
   ])
-  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/atlas/patterns', '/atlas/patterns'])
+  expect(links.map((link) => link.getAttribute('href'))).toEqual([
+    '/atlas/patterns',
+    '/atlas/patterns',
+    '/atlas?constellation=k1',
+  ])
 })
 
 test('a reply that cites nothing shows no list', async () => {

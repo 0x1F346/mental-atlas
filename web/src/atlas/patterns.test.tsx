@@ -111,7 +111,7 @@ test('a pattern card shows its steps in order with its label, and opens to its q
   fireEvent.click(within(card).getByRole('button', { name: 'Show the events and quotes' }))
   const january = await within(card).findByRole('list', { name: 'Quotes behind The January review' })
   expect(within(january).getByText('“An invented line about January.”')).toBeInTheDocument()
-  expect(within(january).getByRole('link', { name: /Open in transcript/ })).toHaveAttribute('href', '/sources/one#segment-seg-q1')
+  expect(within(january).getByRole('link', { name: /Open in transcript/ })).toHaveAttribute('href', '/sources/one?quote=st-q1#segment-seg-q1')
   expect(within(card).getByText('Invented sitting two')).toBeInTheDocument()
   fireEvent.click(within(card).getByRole('button', { name: 'Hide the events and quotes' }))
   expect(within(card).queryByText('“An invented line about January.”')).toBeNull()

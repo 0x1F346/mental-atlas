@@ -28,6 +28,7 @@ from atlas.analysis import derived
 from atlas.companion import handles as handle_kinds
 from atlas.companion import outward
 from atlas.companion.handles import EDGE, NODE, QUESTION, STATEMENT, Handles, Item
+from atlas.constellations import store as constellations
 from atlas.db.models import CheckIn, Edge, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
 from atlas.graph.store import load_graph
@@ -521,7 +522,10 @@ def question_kind(text: str, marked: object) -> str | None:
 def a_guess(item: Item) -> bool:
     """Whether a reply that rests on this must be worded as a guess: a hypothesis, and
     anything an analysis job worked out, which nobody said as it stands (M18-T5)."""
-    return item.status == "hypothesis" or item.kind == handle_kinds.DERIVED
+    return item.status == "hypothesis" or item.kind in (
+        handle_kinds.DERIVED,
+        handle_kinds.CONSTELLATION,
+    )
 
 
 def check(
@@ -660,4 +664,10 @@ def still_there(session: Session, items: list[Item]) -> bool:
         return False
     worked_out = {item.id for item in items if item.kind == handle_kinds.DERIVED}
     # A derived item holds only while every concept it rests on is live.
-    return not worked_out or derived.holding(session, load_graph(session), worked_out)
+    if worked_out and not derived.holding(session, load_graph(session), worked_out):
+        return False
+    gathered = {item.id for item in items if item.kind == handle_kinds.CONSTELLATION}
+    # A constellation is there while the map still gathers it.
+    return not gathered or gathered <= {
+        one.id for one in constellations.load(session, load_graph(session))
+    }

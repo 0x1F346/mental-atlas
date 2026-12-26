@@ -24,7 +24,7 @@ from atlas.domain.rules import RuleViolation
 from atlas.logging import get_logger
 from atlas.pipeline import queue
 from atlas.review import edits
-from atlas.review.edits import PURGE, REAPPLIED, Action, Request, Target
+from atlas.review.edits import PROPOSED, PURGE, REAPPLIED, Action, Request, Target
 from atlas.review.items import Reason
 from atlas.review.validate import EditRefused
 
@@ -47,6 +47,10 @@ TARGETS = {
     ItemPath.STATEMENTS: Target.STATEMENT,
     ItemPath.EVIDENCE: Target.EVIDENCE,
 }
+
+
+# Notes the log keeps beside an item's values. They are shown in words, not as values.
+MARKS = {REAPPLIED, PROPOSED}
 
 
 class ItemEditIn(BaseModel):
@@ -83,6 +87,8 @@ class ItemEditOut(BaseModel):
     after: dict[str, Any] | None
     # Logged when a reprocess recreated the item and the owner's change was applied again.
     reapplied: bool
+    # The pipeline proposed it and the owner approved it in a review.
+    proposed: bool
 
 
 def queue_change(db: Session, auth_user: uuid.UUID, request: Request) -> JobOut:
@@ -176,8 +182,9 @@ def item_history(kind: ItemPath, item_id: uuid.UUID, db: DbDep) -> list[ItemEdit
             reason=Reason(row.reason) if row.reason else None,
             edited_at=row.edited_at,
             before=row.before,
-            after={k: v for k, v in (row.after or {}).items() if k != REAPPLIED} or None,
+            after={k: v for k, v in (row.after or {}).items() if k not in MARKS} or None,
             reapplied=REAPPLIED in (row.after or {}),
+            proposed=PROPOSED in (row.after or {}),
         )
         for row in rows
     ]

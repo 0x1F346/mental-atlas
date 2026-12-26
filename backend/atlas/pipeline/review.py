@@ -6,11 +6,12 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Node, ReviewDecision, Run, Segment, Source
+from atlas.db.models import ItemEdit, Node, ReviewDecision, Run, Segment, Source
 from atlas.domain.generated.vocabulary import SourceStatus
 from atlas.pipeline import queue
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import STATUS_DURING, Next, Outcome, Stage, Wait
+from atlas.review.edits import PROPOSED
 from atlas.review.items import ItemKind, ProposedItem, Ruling, Verdict, proposed_items
 from atlas.review.modes import ReviewMode, review_mode
 
@@ -27,7 +28,11 @@ def pause_for_review(ctx: StageContext, outcome: Next, drafts: list[dict[str, An
     if not reviewing(ctx.session, ctx.source):
         return outcome
     assert outcome.raw_output is not None
-    carry_forward(ctx.session, ctx.source, ctx.run, drafts, outcome.raw_output["proposal"])
+    proposal = outcome.raw_output["proposal"]
+    # Nothing was found, so there is nothing to decide: it does not wait in Review (D-141).
+    if not drafts and not proposal["nodes"] and not proposal["edges"]:
+        return outcome
+    carry_forward(ctx.session, ctx.source, ctx.run, drafts, proposal)
     return Wait(
         SourceStatus.NEEDS_REVIEW,
         usage=outcome.usage,
@@ -96,7 +101,9 @@ def carry_forward(
 
     After a reprocess the source's rows are new, so decisions are found again by what
     they were about, not by id. The newest earlier decision for each fingerprint wins.
-    An item that already has a decision on this run keeps it. Earlier decisions that
+    An item that already has a decision on this run keeps it. A change to the atlas that
+    was approved and made is asked about anew: when it is proposed again the owner has
+    since undone it, and an old yes must not undo that. Earlier decisions that
     match nothing stay where they are; the review window lists them as unmatched.
     Returns how many were carried.
     """
@@ -119,6 +126,8 @@ def carry_forward(
             continue
         if (item.kind.value, item.key) in decided:
             continue
+        if item.kind is ItemKind.CHANGE and _was_made(session, previous):
+            continue
         session.add(
             ReviewDecision(
                 user_id=source.user_id,
@@ -137,6 +146,15 @@ def carry_forward(
         carried += 1
     session.flush()
     return carried
+
+
+def _was_made(session: Session, decision: ReviewDecision) -> bool:
+    """Whether the change this decision was about has been made to the atlas."""
+    target = uuid.UUID(decision.item_key.partition("|")[2])
+    edits = select(ItemEdit.id).where(
+        ItemEdit.target_id == target, ItemEdit.after[PROPOSED].astext == str(decision.run_id)
+    )
+    return session.scalar(select(edits.exists())) or False
 
 
 def _carried_payload(previous: ReviewDecision, item: ProposedItem) -> dict[str, Any] | None:

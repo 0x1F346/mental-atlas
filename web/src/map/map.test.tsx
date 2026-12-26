@@ -10,6 +10,7 @@ import EvidencePanel from './EvidencePanel'
 import { hiddenLandmarks } from './filters'
 import MapPage from './MapPage'
 import { glyphRadius } from './scene'
+import { withConstellations } from './testMap'
 import type { Evidence, EvidenceItem, Landmark, MapDocument, NodeDetail } from './types'
 
 function landmark(id: string, more: Partial<Landmark> = {}): Landmark {
@@ -45,7 +46,7 @@ const HYPOTHESIS: Pick<Landmark, 'status' | 'status_line' | 'is_hypothesis' | 'n
   noticed_by: ['ai'],
 }
 
-const MAP: MapDocument = {
+const MAP: MapDocument = withConstellations({
   chapters: { birth_year: null, adolescence_from: 13, adulthood_from: 18 },
   links: [],
   layout_version: 1,
@@ -63,7 +64,7 @@ const MAP: MapDocument = {
     landmark('shame', { ...HYPOTHESIS, x: 340, y: 380 }),
     landmark('found out', { type: 'belief', status: 'observed', noticed_by: ['therapist'], x: 380, y: 300 }),
   ],
-}
+})
 
 function renderMap(props: Partial<Parameters<typeof CosmosMapRenderer>[0]> = {}) {
   const onSelectNode = vi.fn()
@@ -98,8 +99,38 @@ test('every landmark is a button at its saved position, outlined by its status',
   expect(dread).toHaveClass('status-stated')
   expect(shame).toHaveClass('status-hypothesis')
   expect(belief).toHaveClass('status-observed')
-  // The hypothesis label is on the landmark itself, not only in the panel.
-  expect(shame).toHaveAttribute('title', 'Feeling: shame (hypothesis)')
+  // The browser's own tooltip would come on top of the sky's box of words.
+  expect(map.querySelector('[data-at][title]')).toBeNull()
+})
+
+/** jsdom has no pointer events of its own, so this is a mouse event that says it is one. */
+const pointAt = (element: Element) =>
+  fireEvent(element, Object.assign(new MouseEvent('pointermove', { bubbles: true }), { pointerId: 1, pointerType: 'mouse' }))
+
+test('what is pointed at is named with its kind and a line about it, in one box', () => {
+  const about = 'Comes when a mistake is seen by others.'
+  const links: MapDocument['links'] = [
+    { id: 'l1', type: 'LED_TO', from_id: 'dread', to_id: 'found out', is_hypothesis: false, evidence_count: 1, chapters: [], crosses: false },
+    { id: 'l2', type: 'LED_TO', from_id: 'shame', to_id: 'dread', is_hypothesis: false, evidence_count: 3, chapters: [], crosses: false },
+  ]
+  const landmarks = MAP.landmarks.map((one) => (one.id === 'shame' ? { ...one, about } : one))
+  renderMap({ document: { ...MAP, landmarks, links }, selectedNodeId: 'found out' })
+  const map = mapGroup()
+  const box = map.querySelector('.sky-words')
+  expect(box).not.toHaveClass('shown')
+
+  pointAt(screen.getByRole('button', { name: /^Feeling: shame/ }))
+  expect(box).toHaveClass('shown')
+  // A hypothesis says so here too.
+  expect(box).toHaveTextContent(`Feeling: shame Hypothesis${about}`)
+  // One without a description is told by what it is most tied to.
+  pointAt(screen.getByRole('button', { name: /^Feeling: dread/ }))
+  expect(box).toHaveTextContent(/^Feeling: dread Connected to shame and found out$/)
+  // What is open has its card, and a part of life has its name in the sky.
+  for (const other of [screen.getByRole('button', { name: /^Belief: found out/ }), screen.getByRole('button', { name: 'Work' })]) {
+    pointAt(other)
+    expect(box).not.toHaveClass('shown')
+  }
 })
 
 test('the six parts of a life are always there, each by its name', () => {
@@ -131,8 +162,7 @@ test('landmarks are selected by click, and a click on the background clears the 
   const { onSelectNode } = renderMap({ selectedNodeId: 'dread' })
   fireEvent.click(screen.getByRole('button', { name: /shame/ }))
   fireEvent.click(mapGroup())
-  fireEvent.keyDown(mapGroup(), { key: 'Escape' })
-  expect(onSelectNode.mock.calls).toEqual([['shame'], [null], [null]])
+  expect(onSelectNode.mock.calls).toEqual([['shame'], [null]])
   expect(screen.getByRole('button', { name: /dread/ })).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -232,7 +262,7 @@ test('a framework switched on shows its own names beside the plain ones, and off
   vi.unstubAllGlobals()
 })
 
-test('the map page lists filters, with the rarer types under More', async () => {
+test('the map page lists filters, with every type on the map in one row', async () => {
   const marks = [
     landmark('a'),
     landmark('b', { type: 'person' }),
@@ -253,18 +283,107 @@ test('the map page lists filters, with the rarer types under More', async () => 
   )
   fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
   const types = screen.getByRole('group', { name: 'Filter by type' })
+  // Nothing is folded away under "More types" (D-132).
   expect(within(types).getAllByRole('button').map((button) => button.textContent)).toEqual([
     'Person',
     'Feeling',
-    'More types',
+    'Need',
+    'Blind spot',
   ])
-  fireEvent.click(within(types).getByRole('button', { name: 'More types' }))
-  const more = screen.getByRole('group', { name: 'More types' })
-  fireEvent.click(within(more).getByRole('button', { name: 'Need' }))
-  expect(within(types).getByRole('button', { name: 'More types · 1' })).toBeInTheDocument()
+  fireEvent.click(within(types).getByRole('button', { name: 'Need' }))
   expect(screen.getByTestId('map-count')).toHaveTextContent('1 of 4 concepts')
   const noticed = screen.getByRole('group', { name: 'Filter by who noticed it' })
   expect(within(noticed).getByRole('button', { name: 'Anyone' })).toHaveAttribute('aria-pressed', 'true')
+  vi.unstubAllGlobals()
+})
+
+test('every row of filters says what it is when its name is pointed at', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const body = request.url.endsWith('/map') ? { ...MAP, landmarks: [landmark('a')] } : []
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  render(
+    <MemoryRouter>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  fireEvent.click(await screen.findByRole('button', { name: /^Filters/ }))
+  const filters = screen.getByRole('region', { name: 'Filters' })
+  const tips = within(filters).getAllByRole('tooltip', { hidden: true })
+  // Type, Connections, Noticed by and Source are always there.
+  expect(tips.length).toBeGreaterThanOrEqual(4)
+  for (const tip of tips) {
+    expect(tip.textContent?.length).toBeGreaterThan(20)
+    // The name it explains can be reached by keyboard and is described by it.
+    expect(tip.parentElement).toHaveAttribute('tabindex', '0')
+    expect(tip.parentElement).toHaveAttribute('aria-describedby', tip.id)
+  }
+  expect(screen.getByRole('searchbox', { name: 'Search the atlas' })).toBeInTheDocument()
+  vi.unstubAllGlobals()
+})
+
+test('what is chosen opens on the right, and Back and Escape return to the view before', async () => {
+  const evidence: Evidence = {
+    target_kind: 'node',
+    target_id: 'a',
+    title: 'a',
+    status: 'stated',
+    status_line: 'Stated: you have said this yourself.',
+    is_hypothesis: false,
+    items: [],
+  }
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname.replace('/api/v1', '')
+      const body =
+        path === '/map'
+          ? { ...MAP, landmarks: [landmark('a'), landmark('b', { x: 340, y: 380 })] }
+          : path === '/nodes/a'
+            ? { ...NODE, id: 'a', name: 'a', life_area: 'work', relationships: [] }
+            : path === '/nodes/a/evidence'
+              ? evidence
+              : []
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  const { container } = render(
+    <MemoryRouter>
+      <MapPage />
+    </MemoryRouter>,
+  )
+  const parts = await screen.findByRole('list', { name: 'Parts of your life' })
+  const crumbs = screen.getByRole('navigation', { name: 'Where you are' })
+  // Nothing has been pressed, so there is nowhere to go back to.
+  expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
+
+  fireEvent.click(within(parts).getByRole('button', { name: /Work/ }))
+  expect(within(crumbs).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-current', 'location')
+  fireEvent.click(screen.getByRole('button', { name: /^Feeling: a / }))
+  // The card is there with the click, so the sky makes room for it once (D-156).
+  expect(screen.getByRole('complementary', { name: 'Evidence' })).toHaveAttribute('aria-busy', 'true')
+  await waitFor(() => expect(screen.getByRole('complementary', { name: 'Evidence' })).not.toHaveAttribute('aria-busy'))
+  const card = screen.getByRole('complementary', { name: 'Evidence' })
+  // The card is in its own panel on the right. The list on the left stays as it was.
+  expect(container.querySelector('.map-detail')).toContainElement(card)
+  expect(container.querySelector('.map-side')).not.toContainElement(card)
+  expect(screen.getByRole('region', { name: 'On their own' })).toBeInTheDocument()
+
+  // One step back: the rune is put down and the part of life is still open.
+  fireEvent.click(screen.getByRole('button', { name: /^Back/ }))
+  await waitFor(() => expect(screen.queryByRole('complementary', { name: 'Evidence' })).toBeNull())
+  expect(within(crumbs).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-current', 'location')
+  // Escape is the same step, and the last one leaves nothing to go back to.
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(within(crumbs).getByRole('button', { name: 'Universe' })).toHaveAttribute('aria-current', 'location')
+  expect(screen.queryByRole('button', { name: /^Back/ })).toBeNull()
+  // Escape in the search box belongs to the box.
+  fireEvent.click(within(screen.getByRole('list', { name: 'Parts of your life' })).getByRole('button', { name: /Work/ }))
+  fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search the atlas' }), { key: 'Escape' })
+  expect(screen.getByRole('button', { name: /^Back/ })).toBeInTheDocument()
   vi.unstubAllGlobals()
 })
 
@@ -304,6 +423,7 @@ test('filters by type, by who noticed it and by source', () => {
     sourceId: '',
     times: new Set<string>(),
     categories: new Set<string>(),
+    everything: false,
   }
   expect(hiddenLandmarks(marks, none)).toEqual(new Set())
   expect(hiddenLandmarks(marks, { ...none, types: new Set(['belief']) })).toEqual(new Set(['a', 'c']))
@@ -437,7 +557,7 @@ test('every quote shows who said it, when, where, its stance and its basis', () 
   expect(within(first).getByRole('button', { name: 'Play from 1:35' })).toBeInTheDocument()
   expect(within(first).getByRole('link', { name: 'Open in transcript' })).toHaveAttribute(
     'href',
-    '/sources/src1#segment-seg1',
+    '/sources/src1?quote=st-1#segment-seg1',
   )
   expect(second).toHaveTextContent('Contradicts')
   expect(second).toHaveTextContent('My therapist')
@@ -599,5 +719,14 @@ test('arriving from a commit, the map waits for the worker and then loads again'
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   await waitFor(() => expect(maps).toBe(2))
   vi.useRealTimers()
+  vi.unstubAllGlobals()
+})
+
+test('under a page the atlas is not a second main part, even while it is still loading', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  const { rerender } = render(<MapPage away />, { wrapper: MemoryRouter })
+  expect(screen.queryByRole('main')).toBeNull()
+  rerender(<MapPage />)
+  expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true')
   vi.unstubAllGlobals()
 })

@@ -83,7 +83,7 @@ def test_a_conversation_runs_and_its_turns_are_stored(
         assert [t.input_mode for t in turns] == ["typed", None, "typed", None]
         # Ljós's turns never point at a segment; his carry the model and prompt version.
         assert all(t.segment_id is None for t in turns)
-        assert turns[1].prompt_version == "persona_v1+grounding_v4" and turns[1].model
+        assert turns[1].prompt_version == "persona_v1+grounding_v4+answering_v1" and turns[1].model
         assert turns[0].model is None and turns[0].prompt_version is None
         state = session.scalars(select(CompanionState)).one()
         assert str(state.last_conversation_id) == conversation["id"] and state.last_seen_at

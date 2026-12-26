@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import RecordingProvider from '../recording/RecordingProvider'
 import EntryPage from './EntryPage'
 import JournalPage from './JournalPage'
 import { RETRY_DELAY_MS, SAVE_DELAY_MS } from './useAutosave'
@@ -81,7 +82,9 @@ test('the list shows drafts apart from entries, each with where it stands', asyn
   }))
   render(
     <MemoryRouter>
-      <JournalPage />
+      <RecordingProvider>
+        <JournalPage />
+      </RecordingProvider>
     </MemoryRouter>,
   )
   const draft = await screen.findByRole('link', { name: /An invented beginning/ })
@@ -97,7 +100,9 @@ test('an empty journal says so and counts nothing', async () => {
   stubApi(() => ({ body: { entries: [], prompt: null } }))
   render(
     <MemoryRouter>
-      <JournalPage />
+      <RecordingProvider>
+        <JournalPage />
+      </RecordingProvider>
     </MemoryRouter>,
   )
   expect(await screen.findByText('Nothing written yet.')).toBeInTheDocument()
@@ -109,7 +114,7 @@ test('Write starts a draft and opens it', async () => {
   render(
     <MemoryRouter initialEntries={['/journal']}>
       <Routes>
-        <Route path="/journal" element={<JournalPage />} />
+        <Route path="/journal" element={<RecordingProvider><JournalPage /></RecordingProvider>} />
         <Route path="/journal/:entryId" element={<p>The editor</p>} />
       </Routes>
     </MemoryRouter>,
@@ -253,7 +258,7 @@ test('Ljós offers one prompt, and writing from it starts a guided entry', async
   render(
     <MemoryRouter initialEntries={['/journal']}>
       <Routes>
-        <Route path="/journal" element={<JournalPage />} />
+        <Route path="/journal" element={<RecordingProvider><JournalPage /></RecordingProvider>} />
         <Route path="/journal/:entryId" element={<p>The editor</p>} />
       </Routes>
     </MemoryRouter>,
@@ -270,7 +275,9 @@ test('with nothing offered there is no prompt card', async () => {
   stubApi(() => ({ body: { entries: [], prompt: null } }))
   render(
     <MemoryRouter>
-      <JournalPage />
+      <RecordingProvider>
+        <JournalPage />
+      </RecordingProvider>
     </MemoryRouter>,
   )
   await screen.findByText('Nothing written yet.')

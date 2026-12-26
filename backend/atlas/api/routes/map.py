@@ -1,6 +1,8 @@
 """Read API for the map: the map document, one concept, and the quotes behind it."""
 
 import datetime
+import re
+import textwrap
 import uuid
 from typing import Annotated, Literal
 
@@ -13,6 +15,7 @@ from atlas.analysis import derived, themes
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.companion.conversations import companion_state
+from atlas.constellations import store as constellations
 from atlas.db.models import (
     Evidence,
     MapPosition,
@@ -38,7 +41,7 @@ from atlas.domain.generated.vocabulary import (
     StatementKind,
     Status,
 )
-from atlas.domain.labels import labels_of
+from atlas.domain.labels import Over, labels_of, over_as
 from atlas.graph.chapters import ChapterMap, PlacedBy, Told, chapter_settings, load_chapters
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.light import region_light
@@ -93,7 +96,10 @@ class Landmark(BaseModel):
     last_seen_at: datetime.datetime | None
     is_self: bool
     source_ids: list[uuid.UUID]
+    # The first sentence of its description, for the box that names what is pointed at.
+    about: str | None = None
     labels: dict[str, str] = {}
+    over: Over | None = None
     echoes: list[Echo] = []
     # The chapters of the owner's life it is in, and what says so. None: no time yet.
     chapters: list[Chapter] = []
@@ -130,6 +136,31 @@ class Territory(BaseModel):
     polygon: list[list[float]]
     # Where its name is written: above the shape, in the middle.
     anchor: list[float]
+
+
+class ConstellationOut(BaseModel):
+    """One constellation: the concepts the map draws together, and what the owner calls
+    it. A way the map is gathered, not something anybody said."""
+
+    id: uuid.UUID
+    life_area: LifeArea
+    # What it is called: by the owner, else by its theme, else by the concept in its middle.
+    name: str
+    # What it is called while themes are switched off.
+    plain_name: str
+    # The owner's own name and note for it, when they gave one.
+    owner_name: str | None = None
+    note: str | None = None
+    # The most mentioned first.
+    member_ids: list[uuid.UUID]
+    # The theme it draws. None when it is a concept and what it is connected to.
+    theme_id: uuid.UUID | None = None
+
+
+class ConstellationIn(BaseModel):
+    # Empty takes the owner's name or note away.
+    name: str | None = Field(default=None, max_length=constellations.MAX_NAME_CHARS)
+    note: str | None = Field(default=None, max_length=constellations.MAX_NOTE_CHARS)
 
 
 class Route(BaseModel):
@@ -183,6 +214,7 @@ class MapDocument(BaseModel):
     regions: list[Region]
     landmarks: list[Landmark]
     territories: list[Territory] = []
+    constellations: list[ConstellationOut] = []
     routes: list[Route] = []
     markers: list[Marker] = []
     links: list[Link] = []
@@ -201,6 +233,8 @@ class NodeSummary(BaseModel):
     is_hypothesis: bool
     # Labels the owner set, and an event's past or tentative from its `occurrence`.
     labels: dict[str, str] = {}
+    # How it came to be over, when it is. The atlas draws such a rune faint (D-145).
+    over: Over | None = None
 
 
 class RelationshipOut(BaseModel):
@@ -311,6 +345,20 @@ def _home(node: GraphNode) -> LifeArea:
     return LifeArea(node.life_area) if node.life_area else LifeArea.SELF
 
 
+# A first sentence shorter than this is more likely "Dr." than a sentence.
+_FIRST_SENTENCE = re.compile(r"^.{25,}?[.!?](?=\s|$)")
+BRIEF_CHARS = 140
+
+
+def in_brief(description: str | None) -> str | None:
+    """The first sentence of a description, cut at a word when it is a long one."""
+    text = " ".join((description or "").split())
+    if not text:
+        return None
+    first = _FIRST_SENTENCE.match(text)
+    return textwrap.shorten(first[0] if first else text, BRIEF_CHARS, placeholder="…")
+
+
 def summary_of(node: GraphNode) -> NodeSummary:
     status = Status(node.status)
     return NodeSummary(
@@ -322,6 +370,7 @@ def summary_of(node: GraphNode) -> NodeSummary:
         status_line=rules.status_line(status),
         is_hypothesis=status is Status.HYPOTHESIS,
         labels=labels_of(node.type, node.attributes),
+        over=over_as(node.attributes),
     )
 
 
@@ -348,10 +397,12 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
     sources = sources_by_node(db)
     chapters = load_chapters(db, graph)
     landmarks = []
+    placed = []
     quotes: dict[LifeArea, int] = {}
     for node in graph.nodes():
         if node.id not in positions:
             continue
+        placed.append(node)
         summary = summary_of(node)
         if not summary.is_hypothesis:
             drawn_in = {_home(node), *(echo.area for echo in echoes.get(node.id, []))}
@@ -369,6 +420,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 last_seen_at=node.last_seen_at,
                 is_self=node.is_self,
                 source_ids=sorted(sources.get(node.id, set())),
+                about=in_brief(node.description),
                 echoes=echoes.get(node.id, []),
                 chapters=chapters.node(node.id).chapters,
                 placed_by=chapters.node(node.id).by,
@@ -390,6 +442,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
         regions=regions,
         landmarks=landmarks,
         territories=_territories(db, graph, positions),
+        constellations=[_constellation(one) for one in constellations.load(db, graph, placed)],
         routes=_routes(db, graph, positions),
         markers=_markers(db, graph, positions),
         links=_links(graph, {mark.id for mark in landmarks}, chapters),
@@ -481,6 +534,32 @@ def _territories(
             )
         )
     return found
+
+
+def _constellation(one: constellations.Constellation) -> ConstellationOut:
+    return ConstellationOut(
+        id=one.id,
+        life_area=LifeArea(one.life_area),
+        name=one.name,
+        plain_name=one.plain_name,
+        owner_name=one.owner_name,
+        note=one.note,
+        member_ids=list(one.member_ids),
+        theme_id=one.theme_id,
+    )
+
+
+@router.put("/map/constellations/{constellation_id}")
+def name_constellation(
+    constellation_id: uuid.UUID, body: ConstellationIn, auth: AuthDep, db: DbDep, graph: GraphDep
+) -> ConstellationOut:
+    """The owner's own name and note for a constellation. Which concepts are in it does
+    not change, and nothing else in the atlas does."""
+    try:
+        saved = constellations.save(db, graph, auth.user_id, constellation_id, body.name, body.note)
+    except constellations.ConstellationError as error:
+        raise ApiError(error.status, error.code, error.message) from error
+    return _constellation(saved)
 
 
 def _routes(

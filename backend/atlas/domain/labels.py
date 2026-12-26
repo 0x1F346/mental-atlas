@@ -5,12 +5,19 @@ already stored as its `occurrence`, so it is shown from that and never stored tw
 """
 
 from collections.abc import Mapping
-from typing import Any
+from typing import Any, Literal
 
 from atlas.domain.generated.vocabulary import OWNER_ONLY_FIELDS, NodeType
 
 TIME_STATUS = "time_status"
 _FROM_OCCURRENCE = {"happened": "past", "planned": "tentative"}
+
+# How something the owner no longer lives with came to be over.
+type Over = Literal["past", "resolved", "reached", "dropped"]
+_OVER: dict[str, dict[str, Over]] = {
+    TIME_STATUS: {"past": "past", "resolved": "resolved"},
+    "progress": {"reached": "reached", "dropped": "dropped"},
+}
 
 
 def labels_of(node_type: str, attributes: Mapping[str, Any]) -> dict[str, str]:
@@ -28,3 +35,16 @@ def labels_of(node_type: str, attributes: Mapping[str, Any]) -> dict[str, str]:
         if derived:
             labels[TIME_STATUS] = derived
     return labels
+
+
+def over_as(attributes: Mapping[str, Any]) -> Over | None:
+    """How this is over, by the owner's word or a goal's progress; None while it is not.
+
+    An event that has happened is not over in this sense: it is when something was, and
+    what came of it may be very much alive.
+    """
+    for name, values in _OVER.items():
+        found = values.get(str(attributes.get(name)))
+        if found is not None:
+            return found
+    return None

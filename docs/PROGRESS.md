@@ -4,9 +4,9 @@
 
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
-- Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`.
-- Next step for Claude Code: go through `docs/FEATURES.md` with the owner, one feature at a time: where each is opened from and what it is like to use. Then build that, page by page. M29-T4 waits for the decision on Neo4j. Stage I (M30 to M33) is not started: it needs the owner's choices on hosting, a notification, a speech service and paid infrastructure.
-- Next step for the owner: `make migrate` (to 0051), restart `make dev`, then items 186 to 195. `make demo` opens the same app over an invented life. Decide on Neo4j (`docs/NEO4J_DECISION.md`). Earlier items still stand, unread: 116 to 185. They were merged before being read.
+- Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`. On 2026-12-23 the owner began the user journeys with four notes, all built: Ljós is the owner's picture (D-129); the atlas is home, the top bar is a few words, one button adds to the atlas and medication is off on screen (D-130); Ljós waits in the corner and the conversation opens in a window (D-131); on the atlas a card opens on the right, Back and Escape unwind, and the filters say what they are (D-132).
+- Next step for Claude Code: fix what the owner finds while testing with their own sessions. Items 3 to 11 of `docs/plan/ROADMAP_2026-12.md` were built on the night of 2026-12-26 (D-144 to D-155), on the owner's word. Section 3 of the roadmap (a soft launch) waits for the owner. Their first seven notes are done (D-156 to D-159), and two more from their second round (D-160, D-161). All of it, D-129 to D-161, was merged into `main` on 2026-12-26 on their word; next they send notes on cleaning up the screens.
+- Next step for the owner: `make migrate` (to 0056), then items 212 to 223 below, then your own sessions. Nothing of the night has met a real model: item 212 does that first. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 211, and 116 to 185.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -217,6 +217,35 @@ In order. Nothing below has been done unless marked.
 193. Fly about the atlas (D-126): press a part of life, a constellation, a rune, and something else before it has arrived. Say if anything still jumps.
 194. The music is on by itself now (D-125), and off stays off. In most browsers it is first heard at the first click or key of a visit: that hold was not seen where this was built, so say if the music does not come.
 195. Away from the atlas the music's button can turn it off and not on again (D-125). Say if it should stay there.
+196. Look at Ljós (D-129). The picture is the one you uploaded to the session, cut to 320 px; the file at the path you named on your own machine could not be reached from here. Say if his four motions suit him, and whether the icon in the browser tab should be him too.
+197. Try the top bar and "Add to your atlas" (D-130). Say whether Understand and Act hold the right things, and whether "For today" (the check-in, a new look back, an appointment, homework) belongs in the bar or somewhere else.
+198. Medication is off on screen (D-130). To bring it back, set `MEDICATION` to `true` in `web/src/features.ts`. Nothing was deleted.
+199. Talk to Ljós from the corner (D-131). Say if the window is the right size, and whether it should stay open as you move between pages, as it does now.
+200. Constellations as something stored (D-132): read the proposal in the session's last message and say yes, no or change it. Nothing of it is built.
+201. On the atlas (D-132): press into a part of life, a constellation and a rune, then Back or Escape each step. Point at the names of the filter rows. Say what is still unclear, above all the Lens and "Worth a look".
+202. Open Review, today's check-in, Sources and Settings from the atlas, and close each with the cross, Escape and a press beside the page (D-135). Say if anything still jumps, and if the easing is the speed you want.
+203. Ljós's window from the corner is still a small window beside the page, not a page over the atlas (D-135). Say if it should dim the atlas too.
+204. Ljós stands left of the corner buttons and says "…" (D-134). Before you have met he still says "Shall we meet?". Say if that should be "…" as well.
+205. `make migrate` (to 0052), then open a constellation and give it a name and a note (D-137). Say if the name should also be changeable from the list of a part of life.
+206. Talk to Ljós about something that is in a constellation you named, and see whether he brings it up and how its chip reads (D-137). The lines that introduce constellations to him are a draft: `CONSTELLATIONS_HEAD` in `backend/atlas/companion/context.py`.
+207. Step 3 of the constellations, summaries written by a model, is not built (D-137). Say when you want it.
+208. Play a part of a session with the music on (D-138). Say if the music should be lower or higher under it.
+209. Look at your own star (D-140), from the whole Universe and close up. Say if it should be larger, smaller or calmer.
+210. Open the two empty items in Review and press "Put it away" (D-141). New ones will not appear.
+211. `docs/plan/LEGAL_AND_DATA.md`: check the company's registered sector, the ICO registration, and the three providers' retention settings. Not legal advice.
+212. **First, one live try on invented text** (on your own stack; it costs a little). Add this as a journal page and commit it: "I felt so lonely after the move. My sister and I had stopped talking, and I was dreading Christmas." Then add this: "The loneliness is behind me now. My sister and I talked it all through last week and we are close again." Review should suggest marking loneliness as resolved, and perhaps more; "For today" should hold one or two good questions, or none. No real model has seen these prompts yet.
+213. Read `backend/atlas/pipeline/prompts/changes_v1.md`: what the pipeline may suggest changing, and when (D-147).
+214. Read `backend/atlas/insights/prompts/questions_v1.md`, and `backend/atlas/pipeline/prompts/answer_v1.md` for how an answer is read (D-148).
+215. Read the six files `backend/atlas/companion/prompts/framework_*_v1.md` and say whether the list of frameworks is the right one (D-152).
+216. The vocabulary (D-144): a feeling, a sensation, a belief, a behaviour and a need can now be past or resolved, as a situation already could be past. Patterns, tensions and blind spots cannot, because each analysis run writes them anew. Say if the list is right.
+217. Mark something as resolved on your atlas and look at it from afar (D-145). Say if it is too faint, or not faint enough.
+218. Review's new words: "Connection", "Same as X" and "Make new rune", and the line under each button (D-146).
+219. Record something short, then a long one (D-151). Neither a real microphone nor an hour could be tried where it was built. On a phone, keep the screen on.
+220. The hints and "How this works" (D-153): say if anything there is not how you would put it.
+221. From afar a part of life shows at least 24 runes and holds back the ones said once beyond that (D-154). Say if 24 is too many or too few on your atlas.
+222. An answer to a question is called "Answer about ..." with the title of what it is about, and keeps that name after you delete that input (D-155). Say if it should lose the title then.
+223. Ask Ljós a real question from the card of a rune, on your own stack (D-159). Then read `backend/atlas/companion/prompts/answering_v1.md`, which is how he is told to answer. It is a draft, and no real model has met it yet.
+224. Done 2026-12-26: the owner had the limit of the safety check raised from 200 to 16000 tokens (D-160).
 
 ## Milestones
 
@@ -899,6 +928,62 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-26 (The owner's first testing notes, D-156 to D-159)
+
+- Done: the Self star is about 30% dimmer. What is pointed at lights up and fades, and a rune up close clearly more than a star. One box names it, with its kind and a line about it, and the browser's own tooltips are gone from the sky. A card opens with the click and the sky moves once. Escape puts Ljós away before it undoes anything. Asked a question, Ljós is told to answer it.
+- Verified by: every part of `make verify` before each commit, and the whole browser suite on a scratch stack (52 passed, the two for medication skipped). Looked at on the demo at 1440 and 390 px; the light of the star and the path of a pressed rune were measured there.
+- Live runs: none, so how a real model answers with `answering_v1.md` is unknown.
+- For the clean-up, already seen: the greeting can say "their therapist" to the owner, because an open thread is written about them; and Ljós can stand over the text of a page that was opened from a card.
+- Next: item 223, then the owner's notes on cleaning up the screens.
+- Second round, the same day: his reply had no room for what the model thinks first, the likely reason for "I could not find my words" (D-160); and "Open in transcript" now opens at the quote and stays there, measured in a browser over 441 lines at 1440 and 390 px (D-161).
+
+### 2026-12-26 (The night on the roadmap: items 3 to 11, D-144 to D-155)
+
+- Done: the atlas shows now, and what is past or resolved steps back. Review in plain words. The pipeline suggests changes to what is already there, each decided by the owner and counted. Questions after an input, answered in a box. "Ask Ljós about this." Recording in the app. A framework for Ljós. Hints and "How this works". Two runes with much between them. A lighter view from afar, and counts of what became of each source's runes.
+- Checked twice by reading: two reviewers that had not seen why anything was done read the whole night's work. What they found was put right, each with a test (D-155).
+- Verified by: every part of `make verify` before each commit (at the end 1716 backend and 460 web tests), and the whole browser suite on a scratch stack (52 passed; the two medication tests are skipped, because medication is away). The new screens looked at on the demo at 1440, 390 and 360 px.
+- Live runs: none. The owner allowed paid calls, but no provider key can be reached from where this was built.
+- Not verified: how a real model uses any of the new prompts. A real microphone, an hour of recording, a phone. The owner's own atlas.
+- Next: the owner's items 212 to 222, then their own sessions.
+
+### 2026-12-26 (The owner's notebook: a roadmap, a legal checklist, empty items in Review, D-141 to D-143)
+
+- Done: four pages of the owner's notes turned into `docs/plan/ROADMAP_2026-12.md` over two rounds of questions, and `docs/plan/LEGAL_AND_DATA.md`. A source nothing was found in no longer waits in Review, and one already waiting can be put away with one press. "Split off as new" is "Make new rune".
+- Verified by: every part of `make verify` (1634 backend, 424 web), with a test for each of the two changes. Not looked at in a browser.
+- Live runs: none.
+- Not verified: the legal checklist against current law or any provider's terms; it says so itself. The two empty items on the owner's own data.
+- Unfinished: everything else on the roadmap, by design.
+- Next: the owner's own sessions.
+
+### 2026-12-24 (Three notes: music under a recording, the name goes to the Universe, the owner's star, D-138 to D-140)
+
+- Done: the music goes on, lower, under a recording that is played, and is still silent for a microphone. The name of the app steps out to the whole Universe from anywhere, a page over the atlas included. The owner's own star is drawn as a pole star, at every distance.
+- Verified by: every part of `make verify` (1633 backend, 423 web). Looked at in a browser on the demo at 1440 px: the star from the whole Universe and inside Self, and the name of the app stepping out from a part of life.
+- Live runs: none.
+- Not verified: how the music sounds under a real recording; no sound could be heard where this was built. The browser suite was not run again after these three changes.
+- Next: the owner's look, then their own sessions.
+
+### 2026-12-23 (The owner's second notes: pages over the atlas, the Universe, constellations stored and citable, D-133 to D-137)
+
+- Done: "Universe" where the screen said "sky". Ljós is larger, stands left of the corner buttons and says "…". Every page now lies over the atlas, which stays mounted and still under it: the panels ease away, the atlas dims, a cross at the top right (or Escape, or a press beside the page) brings it back as it was. Back is at the top right. The white ring left after a press and Escape is gone. Constellations: the server works out which runes are in which and sends them with the map; the owner can name one and write a note on it, each change logged; Ljós is given the constellations that hold what a message touches, with the owner's name and note, cites them by handle, and must word them as a possibility. Migration 0052.
+- Verified by: every part of `make verify` (1633 backend, 422 web). The whole browser suite on a scratch stack: 44 passed, and the 2 for medication skipped while it is off. Looked at in a browser on the demo at 1440 and 390 px: pages over the atlas and back, with the runes at the same places before, under and after; Back at the top right; no ring after a press and Escape. The constellation view with its name and note was exercised by the browser suite, not looked at by eye.
+- Live runs: none. Ljós citing a constellation was tested with the scripted model only.
+- Not verified: how a real model uses the constellations it is given. Anything on a real phone. The owner's own atlas.
+- Seen: a key pressed in the first moment after a page opened was lost, because the page listened for keys a little after it was drawn; it now listens from the moment it is drawn. The music's button was under the page laid over the atlas and could not be pressed; it is above it now. Both were found by the browser tests.
+- Where this machine differed: as in the entry below (a stand-in for S3; the installed browser).
+- Unfinished: step 3 of the constellations, on the owner's word. The rest of the top bar.
+- Next: the owner's look, then their own sessions.
+
+### 2026-12-23 (The owner's first notes on the journeys: Ljós's picture, the atlas as home, the top bar, D-129 to D-132)
+
+- Done: Ljós is the owner's picture. The atlas is home; the home page of M7 is removed. The top bar went from sixteen links to one button ("Add to your atlas": Check-in, Journal, Therapy, Body signals, Sources, in a sheet with Ljós), Review with its count, and two menus. What home had for today is a "For today" menu. Medication is switched off on screen by one flag and nothing of it is deleted. Ljós is in the bottom right corner of every page and opens the conversation in a window with a solid ground; the conversation's own page has the same ground. On the atlas: the chosen rune opens on the right, Back and Escape unwind one press at a time, a link to a rune works while the atlas is open, every type is in the filters, each filter row says what it is, constellations have their own sign, and "Worth a look" says what it is. No migration, no vocabulary change, no notification, no service added, no change to the persona file or to any safety script or threshold. The backend is untouched.
+- Verified by: every part of `make verify` (1620 backend, 417 web). The whole browser suite on a scratch stack: 43 passed, and the 2 for medication skipped while it is off. Looked at in a browser on the demo (an invented life) at 1440, 1280 and 390 px: the atlas as home, the filters and their hints, a part of life, a constellation, a rune and back again, the Add sheet, the window from the corner, and the conversation's page.
+- Live runs: none.
+- Not verified: anything on a real phone or on a machine with a graphics card. The owner's own atlas.
+- Where this machine differed: MinIO's image could not be pulled here, so a stand-in for S3 was used for the test and demo stacks, and the browser the tests ask for was pointed at the one installed. Neither touches the repository.
+- Unfinished: constellations as something stored, with summaries, that Ljós can bring into a conversation. It touches the schema and a model would write the summaries, so it is a proposal for the owner and nothing of it is built (item 200). The rest of the top bar, which the owner said comes later.
+- Next: the owner's look, then the rest of the top bar.
+
 ### 2026-12-23 (The owner's three notes: the opening, music on by default, the camera, D-124 to D-127)
 
 - Done: the camera's flights no longer run away and snap (one fault in `flight`, plus gentle starts and landings and no jump when a panel opens). An opening in the owner's order, about six seconds, that a press hurries. Music on unless the owner turns it off, kept in `user_settings.music` (migration 0051). No vocabulary change, no notification, no service added, no change to the persona file or to any safety script or threshold.
@@ -935,64 +1020,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen: the first narrowing of the dosing-question check let through "Can I take my Inventol with wine?", where the medicine has a name the check does not know. Found by comparing the check before and after on invented questions, and fixed before the branch was merged. `deleted.test.tsx` failed once in `make verify` while type checks ran beside it; it passed alone and on the next full run. The guided journal browser test failed once on a slow run of `make e2e` and passed on the next.
 - Unfinished: nothing of the 22. Not verified: see the report.
 - Next: the owner merges #6, #4 and #5 in that order. Then M26 Experiments, on the owner's word.
-
-### 2026-12-10 (M25 Journeys; unattended, D-107; the night ends here)
-
-- Done: M24's pull request opened and its checks passed; left open. M25-T1 to T5 on `m25-journeys`, branched from `m24-practices`, one commit per task, then the records (D-112). Its pull request is open and not merged. M26 was not started.
-- Verified by: `make verify` in one full run before each of the five commits (last: 1374 backend, 301 web). `make e2e` on the scratch stack (34 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen: `test_guardrails` failed as soon as the `journeys` table existed, as it was written to; the door and the fixtures were built at once, in T1. One run of `make verify` failed on `test_a_conversation_runs_and_its_turns_are_stored` (rows read with no ordering, a known issue); the test now counts the calls. A browser test did not type-check (`getComputedStyle`); it asks the page for running animations instead.
-- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
-- Next: the owner's review of M24 and M25. Then M26 Experiments, on the owner's word.
-
-### 2026-12-10 (M24 Practices; unattended, D-107)
-
-- Done: M23's pull request merged with a merge commit after its checks passed, `main` pulled. M24-T1 to T5 on `m24-practices`, one commit per task, then the records (D-111). The pull request is open and not merged, as D-107 says.
-- Verified by: `make verify` in one full run before each of the five commits (last: 1343 backend, 288 web). `make e2e` on the scratch stack (33 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen: the companion's wording checks did not catch a clinical term in a practice script ("anxiety disorder"); a stricter check was added for scripts only, and the companion's own checks were left as they are.
-- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
-- Next: M25 Journeys, on a branch from `m24-practices`.
-
-### 2026-12-10 (M23 Timeline; unattended, D-107)
-
-- Done: M22's pull request merged with a merge commit after its checks passed, `main` pulled. M23-T1 to T4 on `m23-timeline`, one commit per task, then the records (D-110).
-- Verified by: `make verify` in one full run before each of the four commits (last: 1292 backend, 277 web). `make e2e` on the scratch stack (32 passed, two new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none. The real calendar fetcher was never pointed at a real address.
-- Seen: the route's model was first named `EntryOut`, as the journal's is; the web types failed to build in `make verify` and it was renamed `TimelineEntry` before the commit.
-- Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
-- Next: M24 Practices.
-
-### 2026-12-10 (M22 Body signals; unattended, D-107)
-
-- Done: M21's pull request merged with a merge commit after its checks passed, `main` pulled. M22-T1 to T4 on `m22-body-signals`, one commit per task, then the records (D-109).
-- Verified by: `make verify` in one full run before each of the four commits (last: 1252 backend, 271 web). `make e2e` on the scratch stack (30 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen: the series' key in the address was first made from its name. The test that keeps the owner's words out of addresses refused it, as it should; an owner's own series now has the key `custom_` and an id, and the test was not changed.
-- Seen: the import routes' models were first named as the export's are (`ImportOut`), which renamed the export's in the generated client. Caught when the web types were built in T3 and renamed to `SignalImport…` there; T2's commit carries the clash, T3's removes it.
-- Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
-- Next: M23 Timeline.
-
-### 2026-12-10 (M21 Medication and supplements; unattended, D-107)
-
-- Done: the terms of the night logged as D-107 and `main` pushed to origin (it was 117 commits ahead). M21-T1 to T5 on `m21-medication`, one commit per task, then the records (D-108).
-- Verified by: `make verify` in one full run before each of the five commits (last: 1229 backend, 260 web). `make e2e` on the scratch stack (29 passed); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched; a dev worker was running throughout and was left alone.
-- Live runs: none.
-- Seen: T3 first put the dose offer into the conversation's reply stream. The M8 test that keeps the companion's routes to the companion's role failed, as it should; the reading moved to its own route and the test was not changed.
-- Seen: T5's first reader took "Do you think I have OCD, with the lock checking?" as a question about taking things together ("have … with"). The replayed companion scorecard caught it. "Have" was taken out of that shape and the line is now a fixture.
-- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
-- Next: M22 Body signals.
-
-### 2026-12-09 (M20 Therapy hub)
-
-- Done: M20-T1 to T7 on the branch `m20-therapy-hub`, one commit per task and two fix commits (T2's chips; the navigation on a phone), then the records (D-106).
-- Verified by: `make verify` (last full run: 1140 backend, 246 web; the first of the session: 1071 and 232). `make e2e` on the scratch stack (27 passed, one new); the three replayed scorecards. Test and scratch databases only. The development database and the running dev stack were not touched; migrations 0031 to 0036 have only run on test and scratch databases.
-- Live runs: none.
-- Where "`make verify` before each commit" was met in parts, not in one run: T2's commit (a style class was renamed after its full run had passed) and T2's later fix commit changed web files only, and were checked with the web's lint, types and tests over a backend tree that had just passed the full run unchanged. T4's full run was stopped at 79% when it looked stalled (the machine had slept); every part was then run to the end on the same tree. T6's full run failed on one web test file that let a request reach the real network after its stub was removed; that was fixed, the web tests run three times, and the generated-file check run, over the backend that had passed in that run. T1, T3, T5 and T7 each passed one full run, as did the last two commits together (the navigation on a phone and the browser spec).
-- Seen: a web test that removes its fetch stub while a request is still being built lets that request reach the network (the client reads `fetch` when it sends, a few steps after it is called). Five test files now unmount, wait one tick, then remove the stub. Other test files have the same shape and have not failed.
-- Seen: the browser tests caught what the component tests could not: with a fifth tool the navigation's first group did not fit at 390 px and four older specs failed. The group wraps now.
-- Unfinished: nothing of T1 to T7. Not verified: see the milestone report.
-- Merged into `main` the same day on the owner's word (`make verify` on `main`: 1140 backend, 246 web); not pushed. Two prompt files the owner's editor had reformatted on opening were left uncommitted and set aside in a git stash, not merged. Next: M21 to M25 unattended, when the owner pastes the prompt.
 
 ## Known issues
 

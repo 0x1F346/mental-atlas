@@ -143,11 +143,14 @@ def test_the_context_gives_every_atlas_item_a_handle_inside_the_budget(
             conversation_id=uuid.uuid4(),
             found=found,
         )
-    text = "\n".join(block.text for block in context.system[2:])
-    assert "What the atlas holds" in text and "Found for this message" in text
-    assert context.system[0].cache and context.system[2].cache
+    # After the persona, the grounding rules and how he answers comes what the atlas holds.
+    text = "\n".join(block.text for block in context.system[3:])
+    assert context.system[3].text.startswith("What the atlas holds")
+    assert "Found for this message" in text
+    assert context.system[0].cache and context.system[3].cache
     # D: what analysis worked out about a found concept, when there is any (M18-T5).
-    used = set(re.findall(r"\[([NRSD]\d+)\]", text))
+    # K: a constellation that holds one, when there is any (D-137).
+    used = set(re.findall(r"\[([NRSDK]\d+)\]", text))
     assert used and used == set(context.handles.by_handle)
     assert {item.kind for item in context.handles.by_handle.values()} >= {NODE, STATEMENT}
     assert brief.estimate_tokens(text) <= 3200

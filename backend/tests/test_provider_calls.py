@@ -79,7 +79,8 @@ def test_a_processed_source_has_its_calls_recorded_by_run(
         calls = list(session.scalars(select(ProviderCall)))
         runs = {run.id: run.kind for run in session.scalars(select(Run))}
     assert calls, "the fake model and embedder report their calls"
-    assert all(str(call.source_id) == source_id for call in calls)
+    # The questions about it are a job of their own, after it is in the atlas (D-148).
+    assert all(str(call.source_id) == source_id for call in calls if call.purpose != "questions")
     seen = {(runs[call.run_id], call.purpose) for call in calls if call.run_id}
     assert any(kind == Stage.STATEMENTS.value for kind, _ in seen)
     assert any(purpose == "embed" for _, purpose in seen)

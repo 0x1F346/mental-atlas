@@ -1078,6 +1078,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/map/constellations/{constellation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Name Constellation
+         * @description The owner's own name and note for a constellation. Which concepts are in it does
+         *     not change, and nothing else in the atlas does.
+         */
+        put: operations["name_constellation_api_v1_map_constellations__constellation_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/media/{media_id}/link": {
         parameters: {
             query?: never;
@@ -1449,6 +1470,57 @@ export interface paths {
         head?: never;
         /** Edit Practice */
         patch: operations["edit_practice_api_v1_practices__practice_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Questions */
+        get: operations["list_questions_api_v1_questions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Answer Question */
+        post: operations["answer_question_api_v1_questions__question_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions/{question_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Question */
+        post: operations["dismiss_question_api_v1_questions__question_id__dismiss_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/recommendations": {
@@ -1966,7 +2038,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk Approve
-         * @description Approve every undecided item under one heading, or every one left.
+         * @description Approve every undecided item under one heading, or every new one left.
          */
         post: operations["bulk_approve_api_v1_sources__source_id__review_bulk_post"];
         delete?: never;
@@ -2501,11 +2573,37 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutIn */
+        AboutIn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "node" | "edge" | "constellation" | "derived";
+        };
         /**
          * Action
          * @enum {string}
          */
         Action: "edit" | "delete" | "restore" | "merge" | "split";
+        /** AnswerIn */
+        AnswerIn: {
+            /** Text */
+            text: string;
+        };
+        /** AnswerOut */
+        AnswerOut: {
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
         /** AppointmentCreate */
         AppointmentCreate: {
             /**
@@ -2654,6 +2752,11 @@ export interface components {
             text: string | null;
         };
         /**
+         * ChangeAction
+         * @enum {string}
+         */
+        ChangeAction: "rename" | "describe" | "move" | "retype" | "mark" | "end" | "merge" | "delete";
+        /**
          * Chapter
          * @description In the order they are lived.
          * @enum {string}
@@ -2777,8 +2880,8 @@ export interface components {
         /**
          * CitedOut
          * @description What a reply rests on: an atlas item, as a chip that opens its evidence, a
-         *     check-in the owner made, or something an analysis job worked out, which always
-         *     shows its label.
+         *     check-in the owner made, something an analysis job worked out, which always
+         *     shows its label, or a constellation of the map, which opens there.
          */
         CitedOut: {
             /** At */
@@ -2794,9 +2897,11 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "node" | "edge" | "statement" | "check_in" | "derived";
+            kind: "node" | "edge" | "statement" | "check_in" | "derived" | "constellation";
             /** Label */
             label: string;
+            /** Life Area */
+            life_area?: string | null;
             /** Node Id */
             node_id?: string | null;
             /** Status */
@@ -2882,6 +2987,38 @@ export interface components {
             second: components["schemas"]["NodeSummary"];
             /** Truncated */
             truncated: boolean;
+        };
+        /** ConstellationIn */
+        ConstellationIn: {
+            /** Name */
+            name?: string | null;
+            /** Note */
+            note?: string | null;
+        };
+        /**
+         * ConstellationOut
+         * @description One constellation: the concepts the map draws together, and what the owner calls
+         *     it. A way the map is gathered, not something anybody said.
+         */
+        ConstellationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            life_area: components["schemas"]["LifeArea"];
+            /** Member Ids */
+            member_ids: string[];
+            /** Name */
+            name: string;
+            /** Note */
+            note?: string | null;
+            /** Owner Name */
+            owner_name?: string | null;
+            /** Plain Name */
+            plain_name: string;
+            /** Theme Id */
+            theme_id?: string | null;
         };
         /** Contact */
         Contact: {
@@ -3035,6 +3172,11 @@ export interface components {
             title: string;
             /** Type */
             type: string | null;
+        };
+        /** DismissIn */
+        DismissIn: {
+            /** Reason */
+            reason?: string | null;
         };
         /**
          * DoseOffer
@@ -3615,6 +3757,11 @@ export interface components {
              */
             target_kind: "node" | "edge" | "statement" | "derived" | "insight";
         };
+        /**
+         * Framework
+         * @enum {string}
+         */
+        Framework: "none" | "psychodynamic" | "cbt" | "ifs" | "person_centred" | "act";
         /** FrameworkOut */
         FrameworkOut: {
             /** Key */
@@ -3688,6 +3835,12 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * Hint
+         * @description The short explanations shown once each over the atlas (D-153).
+         * @enum {string}
+         */
+        Hint: "review" | "rune" | "constellation" | "ljos";
         /** HomeCard */
         HomeCard: {
             /** At */
@@ -3700,7 +3853,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "check_in" | "due" | "surfaced";
+            kind: "check_in" | "due" | "surfaced" | "question";
             /** Title */
             title: string;
         };
@@ -3935,6 +4088,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Proposed */
+            proposed: boolean;
             /** Reapplied */
             reapplied: boolean;
             reason: components["schemas"]["Reason"] | null;
@@ -3943,7 +4098,7 @@ export interface components {
          * ItemKind
          * @enum {string}
          */
-        ItemKind: "statement" | "node" | "edge";
+        ItemKind: "statement" | "node" | "edge" | "change";
         /**
          * ItemPath
          * @description The kinds of item the owner can change, as they appear in a path.
@@ -4189,6 +4344,8 @@ export interface components {
         };
         /** Landmark */
         Landmark: {
+            /** About */
+            about?: string | null;
             /**
              * Chapters
              * @default []
@@ -4228,6 +4385,7 @@ export interface components {
             name: string;
             /** Noticed By */
             noticed_by: components["schemas"]["NoticedBy"][];
+            over?: components["schemas"]["Over"] | null;
             /**
              * Placed By
              * @default none
@@ -4399,6 +4557,11 @@ export interface components {
         /** MapDocument */
         MapDocument: {
             chapters: components["schemas"]["ChaptersOut"];
+            /**
+             * Constellations
+             * @default []
+             */
+            constellations: components["schemas"]["ConstellationOut"][];
             /** Landmarks */
             landmarks: components["schemas"]["Landmark"][];
             /** Layout Version */
@@ -4580,6 +4743,7 @@ export interface components {
             life_area: components["schemas"]["LifeArea"];
             /** Name */
             name: string;
+            over?: components["schemas"]["Over"] | null;
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
@@ -4643,6 +4807,7 @@ export interface components {
             name: string;
             /** Noticed By */
             noticed_by: components["schemas"]["NoticedBy"][];
+            over?: components["schemas"]["Over"] | null;
             /**
              * Placed By
              * @default none
@@ -4676,6 +4841,7 @@ export interface components {
             };
             /** Name */
             name: string;
+            over?: components["schemas"]["Over"] | null;
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
@@ -4839,6 +5005,8 @@ export interface components {
             /** Until */
             until?: string | null;
         };
+        /** @enum {string} */
+        Over: "past" | "resolved" | "reached" | "dropped";
         /** OverlayList */
         OverlayList: {
             /** Frameworks */
@@ -5100,6 +5268,25 @@ export interface components {
             /** Restored After */
             restored_after: number;
         };
+        /**
+         * QualityOutcome
+         * @description What became of the concepts found in one source.
+         */
+        QualityOutcome: {
+            /** Found */
+            found: number;
+            /** Joined */
+            joined: number;
+            /** New */
+            new: number;
+            /** Rejected */
+            rejected: number;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
         /** QualityReason */
         QualityReason: {
             /** Count */
@@ -5108,6 +5295,8 @@ export interface components {
         };
         /** QualityReport */
         QualityReport: {
+            /** By Change */
+            by_change: components["schemas"]["QualityGroup"][];
             /** By Concept Type */
             by_concept_type: components["schemas"]["QualityGroup"][];
             /** By Item Kind */
@@ -5118,6 +5307,8 @@ export interface components {
             by_source: components["schemas"]["QualitySource"][];
             /** By Week */
             by_week: components["schemas"]["QualityWeek"][];
+            /** Outcomes */
+            outcomes: components["schemas"]["QualityOutcome"][];
             total: components["schemas"]["QualityCounts"];
         };
         /** QualitySource */
@@ -5167,6 +5358,44 @@ export interface components {
              * Format: date
              */
             week_of: string;
+        };
+        /** QuestionConcept */
+        QuestionConcept: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
+            /** Name */
+            name: string;
+            type: components["schemas"]["NodeType"];
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            /** Concepts */
+            concepts: components["schemas"]["QuestionConcept"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+            source_kind: components["schemas"]["SourceKind"];
+            /** Source Title */
+            source_title: string;
+            /** Text */
+            text: string;
         };
         /**
          * QuoteSpan
@@ -5458,8 +5687,28 @@ export interface components {
              * @default all
              * @enum {string}
              */
-            group: "all" | "concepts" | "unsorted" | "relationships" | "statements";
+            group: "all" | "concepts" | "unsorted" | "relationships" | "statements" | "changes";
             node_type?: components["schemas"]["NodeType"] | null;
+        };
+        /**
+         * ReviewChangeOut
+         * @description A change to something already in the atlas. It is made only when approved.
+         */
+        ReviewChangeOut: {
+            action: components["schemas"]["ChangeAction"];
+            /** After */
+            after: string | null;
+            /** Before */
+            before: string | null;
+            concept: components["schemas"]["ReviewEndOut"] | null;
+            decision: components["schemas"]["ReviewDecisionOut"] | null;
+            /** Key */
+            key: string;
+            /** Quotes */
+            quotes: components["schemas"]["ReviewSaidOut"][];
+            relationship: components["schemas"]["ReviewRelationshipEndsOut"] | null;
+            /** Why */
+            why: string;
         };
         /** ReviewConceptOut */
         ReviewConceptOut: {
@@ -5586,6 +5835,14 @@ export interface components {
             /** Statement Key */
             statement_key: string;
         };
+        /** ReviewRelationshipEndsOut */
+        ReviewRelationshipEndsOut: {
+            /** From Name */
+            from_name: string;
+            /** To Name */
+            to_name: string;
+            type: components["schemas"]["RelationshipType"];
+        };
         /** ReviewRelationshipOut */
         ReviewRelationshipOut: {
             /** Attributes */
@@ -5610,6 +5867,17 @@ export interface components {
             valid_from: string | null;
             /** Valid To */
             valid_to: string | null;
+        };
+        /**
+         * ReviewSaidOut
+         * @description The words a proposed change rests on.
+         */
+        ReviewSaidOut: {
+            /** Quote */
+            quote: string;
+            speaker_role: components["schemas"]["SpeakerRole"];
+            /** Statement Key */
+            statement_key: string;
         };
         /** ReviewStatementOut */
         ReviewStatementOut: {
@@ -5648,6 +5916,8 @@ export interface components {
         ReviewWindow: {
             /** Can Commit */
             can_commit: boolean;
+            /** Changes */
+            changes: components["schemas"]["ReviewChangeOut"][];
             /** Concepts */
             concepts: components["schemas"]["ReviewConceptOut"][];
             /** Decided */
@@ -5770,6 +6040,7 @@ export interface components {
             matched: "name" | "alias" | "description";
             /** Name */
             name: string;
+            over?: components["schemas"]["Over"] | null;
             status: components["schemas"]["Status"];
             /** Status Line */
             status_line: string;
@@ -5956,6 +6227,9 @@ export interface components {
         };
         /** SettingsIn */
         SettingsIn: {
+            companion_framework?: components["schemas"]["Framework"] | null;
+            /** Hints Seen */
+            hints_seen?: components["schemas"]["Hint"][] | null;
             /** Music */
             music?: boolean | null;
             /**
@@ -5968,6 +6242,9 @@ export interface components {
         };
         /** SettingsOut */
         SettingsOut: {
+            companion_framework: components["schemas"]["Framework"];
+            /** Hints Seen */
+            hints_seen: components["schemas"]["Hint"][];
             /** Music */
             music: boolean;
             /** Review Modes */
@@ -6155,7 +6432,7 @@ export interface components {
          * @description What sort of input a source is.
          * @enum {string}
          */
-        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in" | "note" | "test_data";
+        SourceKind: "therapy_session" | "voice_note" | "journal" | "archive" | "chat" | "check_in" | "note" | "answer" | "test_data";
         /** SourceOut */
         SourceOut: {
             /** Audio Media Id */
@@ -6189,6 +6466,8 @@ export interface components {
              * Format: date-time
              */
             occurred_at: string;
+            /** Question */
+            question?: string | null;
             /** Stages */
             stages?: components["schemas"]["StageOut"][];
             status: components["schemas"]["SourceStatus"];
@@ -6738,6 +7017,7 @@ export interface components {
         };
         /** TurnIn */
         TurnIn: {
+            about?: components["schemas"]["AboutIn"] | null;
             /** Text */
             text: string;
         };
@@ -9359,6 +9639,41 @@ export interface operations {
             };
         };
     };
+    name_constellation_api_v1_map_constellations__constellation_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                constellation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConstellationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConstellationOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     media_link_api_v1_media__media_id__link_get: {
         parameters: {
             query?: never;
@@ -10102,6 +10417,103 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PracticeOut"];
                 };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    answer_question_api_v1_questions__question_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnswerOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    dismiss_question_api_v1_questions__question_id__dismiss_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DismissIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Client Error */
             "4XX": {

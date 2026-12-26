@@ -5,9 +5,8 @@ import {
   api,
   ApiFailure,
   unwrap,
-  type DecisionIn,
   type ReviewConcept,
-  type ReviewDecision,
+  type Schemas,
   type ReviewQuote,
   type ReviewRelationship,
   type ReviewStatement,
@@ -28,13 +27,12 @@ import { LABEL_NAMES, labelValue, ownerFields } from '../map/labels'
 import { namesToShow, relationshipOf } from '../map/people'
 import StatusLine from '../map/StatusLine'
 import { formatDate, KIND_LABELS } from '../sources/labels'
-import { REASON_LABELS, VERDICT_LABELS, relationshipLabel } from './labels'
+import AskedAs from '../questions/AskedAs'
+import ChangeCard from './ChangeCard'
+import { Actions, DecisionBadge, type Decide, type DecisionBody } from './decide'
+import { REASON_LABELS, SPEAKERS, VERDICT_LABELS, relationshipLabel } from './labels'
 
-type Reason = keyof typeof REASON_LABELS
-type DecisionBody = Partial<DecisionIn> & Pick<DecisionIn, 'verdict'>
-type Decide = (key: string, body: DecisionBody) => Promise<void>
-
-const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
+type BulkGroup = Schemas['ReviewBulkIn']['group']
 
 /** The review window: every item a source proposes, decided one by one, then committed. */
 export default function ReviewPage() {
@@ -74,14 +72,17 @@ export default function ReviewPage() {
     [sourceId],
   )
 
-  async function bulk(group: 'all' | 'concepts' | 'unsorted' | 'relationships' | 'statements', nodeType?: NodeType) {
+  async function bulk(group: BulkGroup, nodeType?: NodeType) {
     setBusy(true)
+    setError(null)
     try {
       const result = await api.POST('/api/v1/sources/{source_id}/review/bulk', {
         params: { path },
         body: { group, node_type: nodeType ?? null },
       })
       setDoc(unwrap(result))
+    } catch (failure) {
+      setError(failure instanceof ApiFailure ? failure.message : 'Could not save the decisions.')
     } finally {
       setBusy(false)
     }
@@ -116,6 +117,7 @@ export default function ReviewPage() {
     )
   }
 
+  const newLeft = [...doc.concepts, ...doc.unsorted, ...doc.relationships, ...doc.statements].some((item) => !item.decision)
   const byType = new Map<string, ReviewConcept[]>()
   for (const concept of doc.concepts) byType.set(concept.type, [...(byType.get(concept.type) ?? []), concept])
   const names = new Map<string, string>()
@@ -129,21 +131,36 @@ export default function ReviewPage() {
           Review · {KIND_LABELS[doc.source.kind]} · {formatDate(doc.source.occurred_at)}
         </p>
         <h1>{doc.source.title}</h1>
-        <p className="lede">
-          Nothing from this source is in your atlas yet. Approve, edit or reject each item, then commit.
-          Leaving keeps your decisions.
-        </p>
-        <div className="review-bar" role="status">
-          <span>
-            {doc.decided} of {doc.total} decided
-          </span>
-          <button type="button" className="quiet small" disabled={busy || doc.can_commit} onClick={() => bulk('all')}>
-            Approve all remaining
-          </button>
-          <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
-            Commit to the atlas
-          </button>
-        </div>
+        {doc.source.question && <AskedAs question={doc.source.question} />}
+        {doc.total === 0 ? (
+          <>
+            {/* Nothing to decide: one press puts it away (D-141). */}
+            <p className="lede">Nothing was found in this for your atlas. There is nothing to decide.</p>
+            <div className="review-bar" role="status">
+              <button type="button" disabled={busy} onClick={commit}>
+                Put it away
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="lede">
+              Nothing from this source is in your atlas yet. Approve, edit or reject each item, then commit.
+              Leaving keeps your decisions.
+            </p>
+            <div className="review-bar" role="status">
+              <span>
+                {doc.decided} of {doc.total} decided
+              </span>
+              <button type="button" className="quiet small" disabled={busy || !newLeft} onClick={() => bulk('all')}>
+                {doc.changes.length > 0 ? 'Approve all that is new' : 'Approve all remaining'}
+              </button>
+              <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
+                Commit to the atlas
+              </button>
+            </div>
+          </>
+        )}
         {error && (
           <p role="alert" className="error">
             {error}
@@ -164,6 +181,21 @@ export default function ReviewPage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {doc.changes.length > 0 && (
+        <Group
+          title="Suggested changes"
+          says="Something you said may mean that these, already in your atlas, are no longer right. Nothing changes unless you approve it."
+          count={doc.changes.length}
+          onApprove={() => bulk('changes')}
+          busy={busy}
+          undecided={doc.changes.some((c) => !c.decision)}
+        >
+          {doc.changes.map((c) => (
+            <ChangeCard key={c.key} change={c} decide={decide} />
+          ))}
+        </Group>
       )}
 
       <Group
@@ -191,7 +223,7 @@ export default function ReviewPage() {
       </Group>
 
       <Group
-        title="Relationships"
+        title="Connections"
         count={doc.relationships.length}
         onApprove={() => bulk('relationships')}
         busy={busy}
@@ -233,6 +265,8 @@ export default function ReviewPage() {
 
 function Group(props: {
   title: string
+  /** What the items under this heading are, when the heading does not say it. */
+  says?: string
   count: number
   sub?: boolean
   busy: boolean
@@ -253,20 +287,9 @@ function Group(props: {
           </button>
         )}
       </div>
+      {props.says && <p className="muted">{props.says}</p>}
       <div className="review-items">{props.children}</div>
     </section>
-  )
-}
-
-function DecisionBadge({ decision }: { decision: ReviewDecision | null }) {
-  if (!decision) return <span className="tag">Not decided</span>
-  return (
-    <span className={`tag verdict-${decision.verdict}`} data-testid="verdict">
-      {VERDICT_LABELS[decision.verdict]}
-      {decision.as_new ? ' as new' : ''}
-      {decision.reason ? ` · ${REASON_LABELS[decision.reason]}` : ''}
-      {decision.carried ? ' · from before' : ''}
-    </span>
   )
 }
 
@@ -282,96 +305,6 @@ function Quotes({ quotes }: { quotes: ReviewQuote[] }) {
         </li>
       ))}
     </ul>
-  )
-}
-
-/** Approve, edit and reject, shared by every kind of item. */
-function Actions(props: {
-  itemKey: string
-  decision: ReviewDecision | null
-  decide: Decide
-  label: string
-  canEdit: boolean
-  editing: boolean
-  setEditing: (value: boolean) => void
-  rejectWarning?: string
-  extra?: ReactNode
-}) {
-  const [rejecting, setRejecting] = useState(false)
-  const [reason, setReason] = useState<Reason | ''>('')
-  const [error, setError] = useState<string | null>(null)
-
-  async function run(body: DecisionBody) {
-    setError(null)
-    try {
-      await props.decide(props.itemKey, body)
-      setRejecting(false)
-    } catch (failure) {
-      setError(failure instanceof ApiFailure ? failure.message : 'Could not save the decision.')
-    }
-  }
-
-  return (
-    <div className="review-actions">
-      <div className="row">
-        <button
-          type="button"
-          className="quiet small"
-          aria-label={`Approve ${props.label}`}
-          onClick={() => run({ verdict: 'approved' })}
-        >
-          Approve
-        </button>
-        {props.canEdit && (
-          <button
-            type="button"
-            className="quiet small"
-            aria-label={`Edit ${props.label}`}
-            onClick={() => props.setEditing(!props.editing)}
-          >
-            Edit
-          </button>
-        )}
-        <button
-          type="button"
-          className="quiet small danger"
-          aria-label={`Reject ${props.label}`}
-          onClick={() => setRejecting(!rejecting)}
-        >
-          Reject
-        </button>
-        {props.extra}
-      </div>
-      {rejecting && (
-        <div className="row review-reject">
-          <label className="inline">
-            Why
-            <select value={reason} onChange={(e) => setReason(e.target.value as Reason | '')}>
-              <option value="">No reason given</option>
-              {Object.entries(REASON_LABELS).map(([value, text]) => (
-                <option key={value} value={value}>
-                  {text}
-                </option>
-              ))}
-            </select>
-          </label>
-          {props.rejectWarning && <p className="muted">{props.rejectWarning}</p>}
-          <button
-            type="button"
-            className="small danger"
-            aria-label={`Confirm rejecting ${props.label}`}
-            onClick={() => run({ verdict: 'rejected', reason: reason || null })}
-          >
-            Reject
-          </button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
-    </div>
   )
 }
 
@@ -394,12 +327,15 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       <h4>{c.name}</h4>
       {otherNames.length > 0 && <p className="muted">Also called {otherNames.join(', ')}</p>}
       {c.description && <p className="description">{c.description}</p>}
+      {!c.is_new && (
+        <p className="review-asks">
+          {c.joins?.name === c.name
+            ? `Is this the same as “${c.name}”, which is already in your atlas?`
+            : `Here it was called “${c.name}”. Is it the same as “${c.joins?.name}”, which is already in your atlas?`}
+        </p>
+      )}
       <p className="row review-match">
-        {c.is_new ? (
-          <span className="tag">New</span>
-        ) : (
-          <span className="tag">Joins “{c.joins?.name}” already in your atlas</span>
-        )}
+        {c.is_new && <span className="tag">New</span>}
         {c.removed_on && (
           <span className="tag hypothesis" role="note">
             You removed this on {formatDate(c.removed_on)}
@@ -412,26 +348,18 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       <Actions
         itemKey={c.key}
         label={c.name}
-        decision={c.decision}
         decide={decide}
-        canEdit={editable}
-        editing={editing}
-        setEditing={setEditing}
+        does={
+          c.is_new
+            ? 'Approve: it becomes a new rune, with these words behind it.'
+            : `Same as “${c.joins?.name}”: these words are added to that rune. Make new rune: it gets a rune of its own.`
+        }
+        approve={c.is_new ? undefined : `Same as “${c.joins?.name}”`}
+        onEdit={editable ? () => setEditing(!editing) : undefined}
         rejectWarning={
-          needed ? `This also rejects ${needed} relationship${needed === 1 ? '' : 's'}: ${c.needed_by.map((k) => names.get(k)).join('; ')}.` : undefined
+          needed ? `This also rejects ${needed} connection${needed === 1 ? '' : 's'}: ${c.needed_by.map((k) => names.get(k)).join('; ')}.` : undefined
         }
-        extra={
-          !c.is_new && (
-            <button
-              type="button"
-              className="quiet small"
-              aria-label={`Split ${c.name} off as new`}
-              onClick={() => decide(c.key, { verdict: 'approved', as_new: true })}
-            >
-              Split off as new
-            </button>
-          )
-        }
+        canBeNew={!c.is_new}
       />
       {editing && <ConceptEditor concept={c} decide={decide} close={() => setEditing(false)} />}
     </article>
@@ -629,7 +557,7 @@ function EditorFooter(props: { error: string | null; confirmKeys: string[]; onCo
       <div className="row">
         {props.confirmKeys.length > 0 ? (
           <button type="button" className="danger small" onClick={props.onConfirm}>
-            Remove {props.confirmKeys.length} relationship{props.confirmKeys.length === 1 ? '' : 's'} and save
+            Remove {props.confirmKeys.length} connection{props.confirmKeys.length === 1 ? '' : 's'} and save
           </button>
         ) : (
           <button type="submit" className="small">
@@ -650,7 +578,7 @@ function RelationshipCard({ relationship: r, decide }: { relationship: ReviewRel
   return (
     <article className={`review-item${r.decision ? ` decided-${r.decision.verdict}` : ''}`} aria-label={label}>
       <div className="review-item-head">
-        <span className="kind">Relationship</span>
+        <span className="kind">Connection</span>
         <DecisionBadge decision={r.decision} />
       </div>
       <h4>{label}</h4>
@@ -665,11 +593,9 @@ function RelationshipCard({ relationship: r, decide }: { relationship: ReviewRel
       <Actions
         itemKey={r.key}
         label={label}
-        decision={r.decision}
         decide={decide}
-        canEdit
-        editing={editing}
-        setEditing={setEditing}
+        does="Approve: a line joins the two runes, and these words are what it rests on."
+        onEdit={() => setEditing(!editing)}
       />
       {editing && <RelationshipEditor relationship={r} decide={decide} close={() => setEditing(false)} />}
     </article>
@@ -739,14 +665,12 @@ function StatementCard({ statement: s, decide, names }: { statement: ReviewState
       <Actions
         itemKey={s.key}
         label={`statement “${s.text}”`}
-        decision={s.decision}
         decide={decide}
-        canEdit
-        editing={editing}
-        setEditing={setEditing}
+        does="Approve: these words are kept, as what the runes and connections above rest on."
+        onEdit={() => setEditing(!editing)}
         rejectWarning={
           used
-            ? `This removes it as evidence for ${s.evidence_for.map((k) => names.get(k) ?? 'an item').join('; ')}. A new concept left with no evidence is rejected with it.`
+            ? `This removes it as evidence for ${s.evidence_for.map((k) => names.get(k) ?? 'an item').join('; ')}. A new rune left with no words behind it is rejected with it.`
             : undefined
         }
       />

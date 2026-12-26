@@ -243,7 +243,7 @@ test('away from the atlas the button is there only to turn it off', () => {
   expect(screen.getByTestId('bar').querySelector('button')).not.toBeNull()
 })
 
-test('a recording that plays is heard on its own, and the music comes back after it', () => {
+test('under a recording that plays the music goes on, lower, and comes back up after it', () => {
   render(
     <MusicProvider>
       <MusicButton />
@@ -251,10 +251,14 @@ test('a recording that plays is heard on its own, and the music comes back after
     </MusicProvider>,
   )
   fireEvent.click(button())
+  const full = context().loud ?? 0
+  expect(full).toBeGreaterThan(0)
   fireEvent.play(screen.getByTestId('quote'))
-  expect(context().loud).toBe(0)
-  fireEvent.pause(screen.getByTestId('quote'))
   expect(context().loud).toBeGreaterThan(0)
+  expect(context().loud).toBeLessThan(full / 2)
+  expect(screen.getByRole('button', { name: 'Quiet music' })).toHaveAttribute('aria-pressed', 'true')
+  fireEvent.pause(screen.getByTestId('quote'))
+  expect(context().loud).toBe(full)
 })
 
 test('a recording on a page that was left does not keep the music away', () => {

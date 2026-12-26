@@ -1,0 +1,96 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { api, unwrap } from '../api/client'
+import Legend from '../map/Legend'
+
+/** The whole of the app on one page, for whoever wants to read it (D-153). */
+export default function HowPage() {
+  const [again, setAgain] = useState<'asked' | 'failed' | null>(null)
+
+  async function hintsAgain() {
+    try {
+      unwrap(await api.PUT('/api/v1/settings', { body: { review_modes: {}, hints_seen: [] } }))
+      setAgain('asked')
+    } catch {
+      setAgain('failed')
+    }
+  }
+
+  return (
+    <main className="page how-page">
+      <h1>How this works</h1>
+      <p className="lede">
+        You talk, write or record. What you say is read, you check what was found, and it becomes a map of your inner
+        life that grows with you.
+      </p>
+
+      <section>
+        <h2>Put something in</h2>
+        <p>
+          “Add to your atlas” holds every way in: a check-in, the journal, a recording, a therapy session, body signals.
+          Start with whatever is easiest. One page is enough for a first few runes.
+        </p>
+      </section>
+
+      <section>
+        <h2>Check what was found</h2>
+        <p>
+          What was found waits in <Link to="/review">Review</Link>, each thing beside the words it came from. Approve
+          it, change it, or reject it. It may also suggest changes to what is already in your atlas, such as something
+          that is over now. Unless you switched Review off in Settings, nothing is added or changed until you say so.
+        </p>
+        <p>
+          Sometimes there are questions afterwards, under “For today”. Answer the ones you like. Putting one away is
+          fine.
+        </p>
+      </section>
+
+      <section>
+        <h2>Read the atlas</h2>
+        <p>
+          From far away you see the parts of your life. Go into one to see its constellations, and into a constellation
+          to see its runes. Press a rune for the words behind it and what it is connected to. The slider shows one
+          chapter of your life at a time.
+        </p>
+        <Legend />
+      </section>
+
+      <section>
+        <h2>Let it change</h2>
+        <p>
+          When something is over, press its rune and mark it as past or resolved under “Where it stands”. It stays,
+          faintly, so that you can see how far you have come. “Everything” in the filters brings it all back to full light. Anything can be
+          edited or deleted, and a deleted thing can be restored.
+        </p>
+      </section>
+
+      <section>
+        <h2>Talk about it</h2>
+        <p>
+          Ljós is in the corner of every page. He knows your atlas, shows where he has something from, and never changes
+          it. “Ask Ljós about this” on any card begins with that. In <Link to="/settings">Settings</Link> you can choose
+          what he leans on, and what he should leave alone.
+        </p>
+        <p>
+          He is not a therapist, and he is a program. For a hard day there is the <Link to="/plan">Bad-day plan</Link>.
+        </p>
+      </section>
+
+      <section>
+        <h2>The hints</h2>
+        <p>
+          <button type="button" className="quiet" onClick={hintsAgain}>
+            Show the hints again
+          </button>
+        </p>
+        {again === 'asked' && <p role="status">They are back on your atlas, one at a time.</p>}
+        {again === 'failed' && (
+          <p role="alert" className="error">
+            That did not save.
+          </p>
+        )}
+      </section>
+    </main>
+  )
+}

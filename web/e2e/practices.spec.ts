@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openPlace } from './helpers.ts'
 
 const NOTE = 'My shoulders came down. I felt calmer afterwards, and a bit tired.'
 // A journal entry of today, so the atlas has something from this week to write around.
@@ -62,7 +62,7 @@ test.afterEach(async ({ request }) => {
 test('a generated practice is read, kept and run, and its note reaches the atlas', async ({ page, request }) => {
   await somethingThisWeek(request)
   await signIn(page)
-  await page.getByRole('link', { name: 'Practices' }).click()
+  await openPlace(page, 'Act', 'Practices')
   await expect(page.getByRole('heading', { name: 'Practices', level: 1 })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Your practices' })).toContainText('Slow breathing')
 

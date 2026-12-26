@@ -46,6 +46,7 @@ from atlas.pipeline.sources import is_test_data
 from atlas.pipeline.stages import REMATCH, Next, Outcome, Stage
 from atlas.pipeline.statements import batch_of
 from atlas.providers.base import Embedder
+from atlas.review.changes import make_changes
 from atlas.review.edits import kept_drafts, reapply
 from atlas.review.items import apply_rulings
 
@@ -142,16 +143,6 @@ def _facts(
         )
         for e in evidence
     ]
-
-
-def _canonical(session: Session, node_id: uuid.UUID) -> uuid.UUID:
-    """Follow a soft merge to the node that now stands for this one."""
-    for _ in range(10):
-        merged_into = session.scalar(select(Node.merged_into_id).where(Node.id == node_id))
-        if merged_into is None:
-            return node_id
-        node_id = merged_into
-    return node_id
 
 
 def _same_name(session: Session, item: dict[str, Any]) -> uuid.UUID | None:
@@ -286,7 +277,7 @@ def write_proposal(
             )
             node_id = proposed_id
         else:
-            node_id = _canonical(session, proposed_id)
+            node_id = atlas_store.canonical(session, proposed_id)
         is_new = item["is_new"] and twin is None
         node_ids[item["node_id"]] = node_id
         session.flush()
@@ -367,6 +358,8 @@ def write_proposal(
     atlas_store.recompute(session, touched_nodes, touched_edges, strict=True)
     # 4. The owner's edits and deletes on this source's items survive a reprocess.
     reapplied = reapply(session, ctx.source.id, {statements_run.id, concepts_run.id})
+    # 5. The changes to the rest of the atlas that the owner approved in the review.
+    changed = make_changes(session, proposal.get("changes", []), concepts_run.id)
     return Next(
         Stage.EMBED,
         usage={
@@ -375,6 +368,7 @@ def write_proposal(
             "edges": len(touched_edges),
             **({"rejected": rejected} if rejected else {}),
             **({"reapplied": reapplied} if reapplied else {}),
+            **({"changed": changed} if changed else {}),
         },
     )
 

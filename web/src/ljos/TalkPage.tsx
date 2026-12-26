@@ -4,8 +4,11 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Conversation, type Greeting, type Turn } from '../api/client'
 import CheckInForm from '../checkin/CheckInForm'
+import { MEDICATION } from '../features'
+import { Icon } from '../icons'
 import DoseOffers from '../medication/DoseOffers'
 import PlanContacts from '../plan/PlanContacts'
+import type { Subject } from './ask'
 import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
 import { readEvents } from './stream'
@@ -15,6 +18,16 @@ const FAILED = 'That did not go through. What you wrote is still in the box.'
 // The message was taken and the reply did not arrive: the box is empty by then, and
 // writing the same words again would make a second turn. Draft wording.
 const NO_REPLY = 'Your message was kept, but the reply did not reach this page. Open the conversation again in a moment.'
+// Why his model gave no reply, under the fixed line he says instead. Draft wording.
+const WHY: Record<string, string> = {
+  model_output_truncated: 'His answer was cut off before it was finished.',
+  model_output_invalid: 'His answer came back in a form that could not be read.',
+  model_timeout: 'The model took too long to answer.',
+  model_unavailable: 'The model could not be reached, or was busy.',
+  model_auth_failed: 'The model did not accept your API key.',
+  model_rejected_request: 'The model did not accept the request.',
+  model_refused: 'The model declined to answer this.',
+}
 type Stance = NonNullable<Conversation['stance']>
 // How Ljós meets the owner in one conversation. He is a mirror unless they pick another.
 const STANCES: { key: Stance; label: string; says: string }[] = [
@@ -26,13 +39,41 @@ const DERIVED_NAMES = { pattern: 'Pattern', tension: 'Tension', blind_spot: 'Bli
 // When a cited check-in was made, in the owner's own time.
 const checkInTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
 
-/**
- * A conversation with Ljós, full screen (plan v2 section 10). `/talk` picks up the open
- * conversation or waits for a first message; `/talk/:id` shows one conversation.
- */
+interface TalkProps {
+  /** In the window that opens from Ljós in the corner, over whatever page is open (D-131). */
+  embedded?: boolean
+  /** Put that window away. */
+  onClose?: () => void
+  /** What the owner is asking about, from its card in the atlas. It goes with every
+   * message until it is taken off (D-149). */
+  subject?: Subject | null
+  onSubjectOff?: () => void
+}
+
+/** A conversation with Ljós on a page of its own (plan v2 section 10). */
 export default function TalkPage() {
-  const { conversationId } = useParams()
+  return <Talk />
+}
+
+/**
+ * A conversation with Ljós. On its page, `/talk` picks up the open conversation or waits
+ * for a first message and `/talk/:id` shows one conversation. In the corner window it
+ * does the same and keeps which conversation is open to itself, so the page under it
+ * stays where it is.
+ */
+export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }: TalkProps) {
+  const params = useParams()
   const navigate = useNavigate()
+  const [held, setHeld] = useState<string | null>(null)
+  const conversationId = embedded ? (held ?? undefined) : params.conversationId
+  /** Show this conversation, or none: by address on the page, in place in the window. */
+  const open = useCallback(
+    (id: string | null) => {
+      if (embedded) setHeld(id)
+      else navigate(id ? `/talk/${id}` : '/talk', { replace: true })
+    },
+    [embedded, navigate],
+  )
   const [conversation, setConversation] = useState<Conversation | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
   const [stance, setStance] = useState<Stance>('mirror')
@@ -45,6 +86,8 @@ export default function TalkPage() {
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Why his latest reply is the fixed line, when it is.
+  const [why, setWhy] = useState<{ turnId: string; says: string } | null>(null)
   // "Not now" for a part of life, just said by the button or in the owner's own words.
   const [notNow, setNotNow] = useState<string | null>(null)
   // The owner's latest message, read for a dose they said they took or skipped.
@@ -52,9 +95,12 @@ export default function TalkPage() {
   // The return greeting, shown before the owner has written anything.
   const [greeting, setGreeting] = useState<Greeting | null>(null)
   // `?opening=catch_up` or `pick_up`: the owner's answer to the choice after a long gap.
-  const chosen = useSearchParams()[0].get('opening')
+  const opening = useSearchParams()[0].get('opening')
+  const chosen = embedded ? null : opening
   const loaded = useRef<string | null>(null)
   const end = useRef<HTMLDivElement | null>(null)
+  const box = useRef<HTMLTextAreaElement | null>(null)
+  const ended = conversation?.ended_at != null
 
   useEffect(() => {
     let cancelled = false
@@ -74,9 +120,9 @@ export default function TalkPage() {
         } else {
           const all = unwrap(await api.GET('/api/v1/conversations'))
           if (cancelled) return
-          const open = all.find((row) => row.ended_at === null)
-          if (open) {
-            navigate(`/talk/${open.id}`, { replace: true })
+          const going = all.find((row) => row.ended_at === null)
+          if (going) {
+            open(going.id)
             return
           }
           // Someone who has not met Ljós is met by him: he speaks first, once.
@@ -96,7 +142,7 @@ export default function TalkPage() {
             loaded.current = begun.id
             setConversation(begun)
             setTurns(begun.turns)
-            navigate(`/talk/${begun.id}`, { replace: true })
+            open(begun.id)
             setError(null)
             return
           }
@@ -109,7 +155,7 @@ export default function TalkPage() {
             loaded.current = meeting.id
             setConversation(meeting)
             setTurns(meeting.turns)
-            navigate(`/talk/${meeting.id}`, { replace: true })
+            open(meeting.id)
             setError(null)
             return
           }
@@ -121,7 +167,7 @@ export default function TalkPage() {
       } catch (failure) {
         if (cancelled) return
         if (failure instanceof ApiFailure && failure.code === 'conversation_not_found') {
-          navigate('/talk', { replace: true })
+          open(null)
           return
         }
         setError('Could not load the conversation.')
@@ -133,7 +179,18 @@ export default function TalkPage() {
     return () => {
       cancelled = true
     }
-  }, [conversationId, navigate, chosen])
+  }, [conversationId, open, chosen])
+
+  // Asked about something new: a conversation that has ended makes room for the next one,
+  // and the box is ready to write in.
+  const [askedAbout, setAskedAbout] = useState(subject)
+  if (askedAbout !== subject) {
+    setAskedAbout(subject)
+    if (subject && ended) setHeld(null)
+  }
+  useEffect(() => {
+    if (subject) box.current?.focus()
+  }, [subject])
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' })
@@ -188,6 +245,7 @@ export default function TalkPage() {
       // The conversation the message was stored in, once the server has taken it.
       let kept: string | null = null
       let answered = false
+      let failure: string | undefined
       try {
         let current = conversation
         if (!current) {
@@ -199,11 +257,11 @@ export default function TalkPage() {
           loaded.current = current.id
           setConversation(current)
           setTurns(current.turns)
-          navigate(`/talk/${current.id}`, { replace: true })
+          open(current.id)
         }
         const result = await api.POST('/api/v1/conversations/{conversation_id}/turns', {
           params: { path: { conversation_id: current.id } },
-          body: { text },
+          body: { text, ...(subject ? { about: { kind: subject.kind, id: subject.id } } : {}) },
           parseAs: 'stream',
         })
         if (!result.response.ok || !result.data) {
@@ -223,6 +281,7 @@ export default function TalkPage() {
           } else if (event.type === 'failed') {
             // What was written so far is not kept; the stored turn that follows is.
             setWriting('')
+            failure = event.code ?? undefined
             // He gave way to something the owner said after this: that turn's reply answers both.
             if (event.code === 'superseded') answered = true
           } else if (event.type === 'ljos_turn' && event.turn) {
@@ -230,6 +289,8 @@ export default function TalkPage() {
             const state = event.state
             const declined = event.not_now
             answered = true
+            const says = failure && WHY[failure]
+            if (says) setWhy({ turnId: said.id, says })
             // He took the owner's words as "not now": the question says so, and so does the page.
             setTurns((before) => [
               ...before.map((turn) =>
@@ -253,7 +314,7 @@ export default function TalkPage() {
         if (kept && !answered) void reread(kept)
       }
     },
-    [conversation, navigate, reread, stance],
+    [conversation, open, reread, stance, subject],
   )
 
   function submit(event: FormEvent) {
@@ -325,15 +386,17 @@ export default function TalkPage() {
     }
   }
 
-  const ended = conversation?.ended_at != null
+  // The page is the document's main part. The window lies over another page, which has its own.
+  const Frame = embedded ? 'section' : 'main'
+  const inputId = embedded ? 'talk-window-input' : 'talk-input'
   const shownStance: Stance = conversation?.stance ?? stance
   // In the first meeting the way to the review window is under his own words.
   const handedOver = turns.some((turn) => turn.handover)
   return (
-    <main className="talk">
+    <Frame className={embedded ? 'talk talk-window' : 'talk'}>
       <header className="talk-head">
-        <Ljos state={conversation?.state ?? 'listening'} size={64} />
-        <h1>Ljós</h1>
+        <Ljos state={conversation?.state ?? 'listening'} size={embedded ? 46 : 64} />
+        {embedded ? <h2>Ljós</h2> : <h1>Ljós</h1>}
         <Link to="/atlas/noted" className="talk-noted">
           What Ljós noted
         </Link>
@@ -357,6 +420,28 @@ export default function TalkPage() {
           <button type="button" className="quiet small" onClick={endConversation} disabled={busy}>
             End conversation
           </button>
+        )}
+        {embedded && (
+          <>
+            <Link
+              to={conversation ? `/talk/${conversation.id}` : '/talk'}
+              className="icon-button talk-window-tool"
+              aria-label="Open the conversation on its own page"
+              title="Open on its own page"
+              onClick={onClose}
+            >
+              <Icon name="expand" size={16} />
+            </Link>
+            <button
+              type="button"
+              className="icon-button talk-window-tool"
+              aria-label="Put the conversation away"
+              title="Put away (Esc)"
+              onClick={onClose}
+            >
+              <Icon name="minus" size={18} />
+            </button>
+          </>
         )}
       </header>
 
@@ -383,6 +468,7 @@ export default function TalkPage() {
           <li key={turn.id} className={`turn turn-${turn.role}`}>
             <span className="turn-who">{turn.role === 'owner' ? 'You' : 'Ljós'}</span>
             <p>{turn.text}</p>
+            {why?.turnId === turn.id && <span className="muted turn-why">{why.says}</span>}
             {turn.cited && turn.cited.length > 0 && (
               <ul className="turn-cited" aria-label="What this rests on">
                 {turn.cited.map((item) => (
@@ -394,6 +480,12 @@ export default function TalkPage() {
                         <span className="cited-guess">
                           {item.status === 'observed' ? ' (an observation)' : ' (a guess)'}
                         </span>
+                      </Link>
+                    ) : item.kind === 'constellation' ? (
+                      // How the map is gathered, said by nobody: the chip says so, and opens it there.
+                      <Link to={`/atlas?constellation=${item.id}`} className="cited-chip">
+                        Constellation: {item.label}
+                        <span className="cited-guess"> (a grouping, not something said)</span>
                       </Link>
                     ) : item.node_id ? (
                       <Link to={`/atlas?node=${item.node_id}`} className="cited-chip">
@@ -488,7 +580,7 @@ export default function TalkPage() {
         </p>
       )}
 
-      {told && <DoseOffers key={told.id} said={told.text} />}
+      {MEDICATION && told && <DoseOffers key={told.id} said={told.text} />}
 
       {notNow && (
         <p className="talk-checked-in" role="status">
@@ -505,18 +597,42 @@ export default function TalkPage() {
 
       {ended ? (
         <p className="talk-ended">
-          This conversation has ended. <Link to="/talk">Start a new one</Link>
+          This conversation has ended.{' '}
+          {embedded ? (
+            <button type="button" className="linklike" onClick={() => open(null)}>
+              Start a new one
+            </button>
+          ) : (
+            <Link to="/talk">Start a new one</Link>
+          )}
         </p>
       ) : (
         <form className="talk-form" onSubmit={submit}>
-          <label htmlFor="talk-input" className="visually-hidden">
+          {subject && (
+            <p className="talk-subject">
+              <span className="muted">About</span> {subject.name}
+              {subject.sure && <span className="cited-guess">({subject.sure})</span>}
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Stop asking about ${subject.name}`}
+                title="Talk about something else"
+                onClick={onSubjectOff}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </p>
+          )}
+          <label htmlFor={inputId} className="visually-hidden">
             Write to Ljós
           </label>
           <textarea
-            id="talk-input"
+            ref={box}
+            id={inputId}
+            autoFocus={embedded}
             rows={2}
             value={draft}
-            placeholder="Write to Ljós"
+            placeholder={subject ? 'What would you like to ask?' : 'Write to Ljós'}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
           />
@@ -525,6 +641,6 @@ export default function TalkPage() {
           </button>
         </form>
       )}
-    </main>
+    </Frame>
   )
 }

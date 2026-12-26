@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openPlace } from './helpers.ts'
 
 const TITLE = 'E2E An Invented Book of Stillness'
 // The author's words, with a word found nowhere else.
@@ -70,7 +70,7 @@ test.afterEach(async ({ request }) => {
 
 test('a highlight is kept, and only the owner’s note on it reaches the atlas', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Library' }).click()
+  await openPlace(page, 'Act', 'Library')
   await expect(page.getByRole('heading', { name: 'Library', level: 1 })).toBeVisible()
   await page.getByLabel('Title').fill(TITLE)
   await page.getByLabel('By', { exact: true }).fill('A. N. Author')

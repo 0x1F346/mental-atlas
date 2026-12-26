@@ -8,6 +8,7 @@ import { TYPE_LABELS } from '../map/appearance'
 import StatusLine from '../map/StatusLine'
 import type { EvidenceItem } from '../map/types'
 import { formatDate } from '../sources/labels'
+import { transcriptLink } from '../sources/transcriptLink'
 
 const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
 
@@ -86,7 +87,7 @@ export function Quote({ item }: { item: EvidenceItem }) {
       </p>
       <blockquote>“{item.quote}”</blockquote>
       <div className="quote-actions">
-        <Link to={`/sources/${item.source_id}#segment-${item.segment_id}`} className="to-transcript">
+        <Link to={transcriptLink(item.source_id, item.segment_id, item.statement_id)} className="to-transcript">
           Open in transcript
           <Icon name="arrow" size={15} />
         </Link>

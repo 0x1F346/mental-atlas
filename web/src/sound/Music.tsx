@@ -12,10 +12,10 @@ export function MusicProvider({ children }: { children: ReactNode }) {
   const [drone] = useState(() => (Drone.possible ? new Drone() : null))
   useEffect(() => {
     if (!drone) return
-    // A recording that is played, on any page, is heard on its own.
+    // Under a recording that is played, on any page, the music goes on, lower (D-138).
     const ways = new Map<EventTarget, () => void>()
     const begin = (event: Event) => {
-      if (event.target && !ways.has(event.target)) ways.set(event.target, drone.makeWay())
+      if (event.target && !ways.has(event.target)) ways.set(event.target, drone.playUnder())
     }
     const end = (event: Event) => {
       if (!event.target) return

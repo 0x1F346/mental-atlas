@@ -100,7 +100,7 @@ test('misfits are grouped by the type suggested for them, each with its reason a
   fireEvent.click(within(allotment).getByRole('button', { name: 'Show the quotes' }))
   const quotes = await within(allotment).findByRole('list', { name: 'Quotes behind the allotment' })
   expect(within(quotes).getByText('“An invented line about the allotment.”')).toBeInTheDocument()
-  expect(within(quotes).getByRole('link', { name: /Open in transcript/ })).toHaveAttribute('href', '/sources/src1#segment-seg1')
+  expect(within(quotes).getByRole('link', { name: /Open in transcript/ })).toHaveAttribute('href', '/sources/src1?quote=st1#segment-seg1')
   expect(asked).toContain('/unsorted/the allotment/evidence'.replace(' ', '%20'))
 })
 

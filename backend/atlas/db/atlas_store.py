@@ -369,10 +369,11 @@ def retract_source(session: Session, source_id: uuid.UUID) -> Retraction:
             HomeworkItem.from_source_id == source_id, HomeworkItem.state == "proposed"
         )
     )
-    # ... with the runs that proposed it, which name the source they were for.
+    # ... with the runs that proposed it, and those that asked about it, which name the
+    # source they were for.
     session.execute(
         delete(Run).where(
-            Run.kind == "insight.homework_proposals",
+            Run.kind.in_(["insight.homework_proposals", "insight.questions"]),
             Run.raw_output["source_id"].astext == str(source_id),
         )
     )
@@ -384,6 +385,16 @@ def retract_source(session: Session, source_id: uuid.UUID) -> Retraction:
     session.flush()
     session.expire_all()
     return total
+
+
+def canonical(session: Session, node_id: uuid.UUID) -> uuid.UUID:
+    """Follow a soft merge to the node that now stands for this one."""
+    for _ in range(10):
+        merged_into = session.scalar(select(Node.merged_into_id).where(Node.id == node_id))
+        if merged_into is None:
+            return node_id
+        node_id = merged_into
+    return node_id
 
 
 def _rehome_edit_log(session: Session, source_id: uuid.UUID) -> None:

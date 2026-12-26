@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { api, unwrap, type Settings } from '../api/client'
-import { SOURCE_KINDS, type SourceKind } from '../api/generated/vocabulary'
+import { api, unwrap, type Schemas, type Settings } from '../api/client'
+import { SOURCE_KINDS } from '../api/generated/vocabulary'
 import { useItemChange } from '../map/useItemChange'
 import { KIND_LABELS } from '../sources/labels'
 import ChaptersSection from './ChaptersSection'
 import DeleteEverythingSection from './DeleteEverythingSection'
 import ExportSection from './ExportSection'
+import LjosSection from './LjosSection'
 import RestoreSection from './RestoreSection'
 import SchedulesSection from './SchedulesSection'
 import TopicsSection from './TopicsSection'
@@ -35,12 +36,10 @@ export default function SettingsPage() {
     }
   }, [])
 
-  async function setMode(kind: SourceKind, review: boolean) {
+  async function save(body: Schemas['SettingsIn']) {
+    setFailed(false)
     try {
-      const result = await api.PUT('/api/v1/settings', {
-        body: { review_modes: { [kind]: review ? 'always' : 'off' } },
-      })
-      setSettings(unwrap(result))
+      setSettings(unwrap(await api.PUT('/api/v1/settings', { body })))
     } catch {
       setFailed(true)
     }
@@ -83,7 +82,7 @@ export default function SettingsPage() {
                   type="checkbox"
                   checked={settings?.review_modes[kind] !== 'off'}
                   disabled={!settings}
-                  onChange={(event) => setMode(kind, event.target.checked)}
+                  onChange={(event) => save({ review_modes: { [kind]: event.target.checked ? 'always' : 'off' } })}
                 />
                 {KIND_LABELS[kind]}
               </label>
@@ -91,6 +90,11 @@ export default function SettingsPage() {
           ))}
         </ul>
       </section>
+
+      <LjosSection
+        chosen={settings?.companion_framework ?? null}
+        onChoose={(framework) => save({ review_modes: {}, companion_framework: framework })}
+      />
 
       <ChaptersSection />
 

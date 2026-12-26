@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
+import { MEDICATION } from '../src/features.ts'
 import { EMAIL, PASSWORD, meetLjos, signIn, waitForApi } from './helpers.ts'
 
 /** Take the medication list back to empty. Regimens and what was logged go with a substance. */
@@ -25,6 +26,8 @@ function daysAgo(days: number): string {
 }
 
 test.use({ viewport: { width: 390, height: 844 } })
+// Medication is away for now (D-130). These run again when the feature is switched back on.
+test.skip(!MEDICATION, 'Medication is switched off in web/src/features.ts.')
 
 test.beforeEach(async ({ request }) => {
   await waitForApi(request)

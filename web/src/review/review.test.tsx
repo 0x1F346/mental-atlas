@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import type { ReviewConcept, ReviewWindow } from '../api/client'
+import type { ReviewChange, ReviewConcept, ReviewWindow } from '../api/client'
+import { sentence } from './ChangeCard'
 import QualityPage from './QualityPage'
 import ReviewPage from './ReviewPage'
 
@@ -65,6 +66,7 @@ function windowDoc(more: Partial<ReviewWindow> = {}): ReviewWindow {
     unsorted: [],
     relationships: [],
     statements: [],
+    changes: [],
     unmatched: [],
     total: 2,
     decided: 0,
@@ -111,13 +113,15 @@ test('shows each concept with its status, whether it is new, and a past deletion
   stub(() => windowDoc())
   renderPage()
   const shame = await screen.findByRole('article', { name: 'shame' })
-  expect(within(shame).getByText(/Joins “shame”/)).toBeInTheDocument()
+  expect(within(shame).getByText('Is this the same as “shame”, which is already in your atlas?')).toBeInTheDocument()
+  expect(within(shame).getByRole('button', { name: 'Same as “shame”' })).toBeInTheDocument()
   expect(within(shame).getByTestId('status-line')).toHaveTextContent(HYPOTHESIS)
   expect(within(shame).getByRole('note')).toHaveTextContent(/You removed this on/)
-  expect(within(shame).getByRole('button', { name: 'Split shame off as new' })).toBeInTheDocument()
+  expect(within(shame).getByRole('button', { name: 'Make new rune of shame' })).toBeInTheDocument()
   expect(within(shame).queryByRole('button', { name: 'Edit shame' })).toBeNull()
   const dread = screen.getByRole('article', { name: 'dread' })
   expect(within(dread).getByText('New')).toBeInTheDocument()
+  expect(within(dread).getByText(/it becomes a new rune/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Commit to the atlas' })).toBeDisabled()
 })
 
@@ -126,7 +130,7 @@ test('rejecting a concept warns about its relationships, then sends the decision
   renderPage()
   const dread = await screen.findByRole('article', { name: 'dread' })
   fireEvent.click(within(dread).getByRole('button', { name: 'Reject dread' }))
-  expect(within(dread).getByText(/This also rejects 1 relationship/)).toBeInTheDocument()
+  expect(within(dread).getByText(/This also rejects 1 connection/)).toBeInTheDocument()
   fireEvent.change(within(dread).getByRole('combobox'), { target: { value: 'over_reach' } })
   fireEvent.click(within(dread).getByRole('button', { name: 'Confirm rejecting dread' }))
   await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
@@ -134,6 +138,81 @@ test('rejecting a concept warns about its relationships, then sends the decision
   if (!put) throw new Error('no PUT')
   expect(decodeURIComponent(put.url)).toContain('/review/items/node:dread')
   expect(await put.json()).toMatchObject({ verdict: 'rejected', reason: 'over_reach' })
+})
+
+test('a connection is said as a sentence, and what approving it does is said too', async () => {
+  const end = (name: string, type: ReviewConcept['type']) => ({ key: null, node_id: name, type, name })
+  const connection = { key: 'edge:1', context: null, valid_from: null, valid_to: null, attributes: {}, status: 'stated' as const, status_line: '', is_hypothesis: false, quotes: [], decision: null }
+  stub(() =>
+    windowDoc({
+      relationships: [
+        { ...connection, type: 'LED_TO', from_end: end('dread', 'feeling'), to_end: end('going quiet', 'behaviour') },
+        { ...connection, key: 'edge:2', type: 'HOLDS', from_end: end('Me', 'person'), to_end: end('I am too much', 'belief') },
+      ],
+    }),
+  )
+  renderPage()
+  const card = await screen.findByRole('article', { name: '“dread” led to “going quiet”' })
+  expect(within(card).getByText(/a line joins the two runes/)).toBeInTheDocument()
+  expect(screen.getByRole('article', { name: 'You hold “I am too much”' })).toBeInTheDocument()
+  expect(screen.queryByText('Relationship')).not.toBeInTheDocument()
+})
+
+const SAID = [{ statement_key: 'statement:s1', quote: 'An invented quote.', speaker_role: 'self' as const }]
+const DREAD = { key: null, node_id: 'dread', type: 'feeling' as const, name: 'dread' }
+
+function change(more: Partial<ReviewChange>): ReviewChange {
+  return {
+    key: 'change:mark|dread',
+    action: 'mark',
+    concept: DREAD,
+    relationship: null,
+    before: null,
+    after: 'resolved',
+    why: 'You said it is behind you.',
+    quotes: SAID,
+    decision: null,
+    ...more,
+  }
+}
+
+test('a suggested change says what a yes would do, and is approved on its own', async () => {
+  const calls = stub(() => windowDoc({ changes: [change({})] }))
+  renderPage()
+  const card = await screen.findByRole('article', { name: 'Mark “dread” as resolved' })
+  expect(within(card).getByText('nothing yet')).toBeInTheDocument()
+  expect(within(card).getByText('Suggestion')).toBeInTheDocument()
+  expect(within(card).getByText('An invented quote.')).toBeInTheDocument()
+  // It is approved or rejected as it stands.
+  expect(within(card).queryByRole('button', { name: /^Edit/ })).toBeNull()
+  // The button for the rest does not speak for it.
+  expect(screen.getByRole('button', { name: 'Approve all that is new' })).toBeInTheDocument()
+  fireEvent.click(within(card).getByRole('button', { name: /^Approve/ }))
+  await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+  expect(decodeURIComponent(calls.find((c) => c.method === 'PUT')?.url ?? '')).toContain('/items/change:mark|dread')
+})
+
+test('every kind of change reads as a sentence', () => {
+  const relationship = { type: 'HOLDS' as const, from_name: 'Me', to_name: 'I am too much' }
+  expect(
+    [
+      change({ action: 'rename', after: 'the old dread' }),
+      change({ action: 'describe', after: 'x' }),
+      change({ action: 'move', after: 'body_health' }),
+      change({ action: 'retype', after: 'belief' }),
+      change({ action: 'merge', after: 'fear' }),
+      change({ action: 'delete', after: null }),
+      change({ action: 'end', concept: null, relationship, after: '2026-03-09' }),
+    ].map(sentence),
+  ).toEqual([
+    'Call “dread” “the old dread” instead',
+    'Describe “dread” differently',
+    'Move “dread” to Body and health',
+    'Change the type of “dread” to belief',
+    'Fold “dread” into “fear”: they are one and the same',
+    'Delete “dread”',
+    'No longer so: You hold “I am too much”',
+  ])
 })
 
 test('two decisions made quickly are sent one after the other, and the later answer is the one shown', async () => {
@@ -177,12 +256,24 @@ test('commit is enabled once every item is decided', async () => {
   expect(screen.getAllByTestId('verdict')[0]).toHaveTextContent('Approved')
 })
 
+test('a source nothing was found in says so, and one press puts it away', async () => {
+  const calls = stub(() => windowDoc({ concepts: [], total: 0, decided: 0, can_commit: true }))
+  renderPage()
+  expect(await screen.findByText(/Nothing was found in this/)).toBeInTheDocument()
+  expect(screen.queryByText(/of 0 decided/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Commit to the atlas' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Put it away' }))
+  await vi.waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/review/commit'))).toBe(true))
+})
+
 test('the quality page shows counts by item, type, source and week, and no names', async () => {
   const counts = { approved: 8, edited: 1, rejected: 1, changed_after: 0, deleted_after: 1, restored_after: 0 }
   stub(() => ({
     total: counts,
     by_item_kind: [{ key: 'node', ...counts }],
     by_concept_type: [{ key: 'feeling', ...counts }],
+    by_change: [{ key: 'mark', ...counts }],
+    outcomes: [{ source_id: 'src', found: 10, joined: 6, new: 3, rejected: 1 }],
     by_source: [
       { source_id: 'src', title: 'Invented journal', kind: 'journal', occurred_at: '2026-01-05T09:00:00Z', ...counts },
     ],
@@ -195,10 +286,13 @@ test('the quality page shows counts by item, type, source and week, and no names
     </MemoryRouter>,
   )
   const byType = await screen.findByRole('table', { name: 'By concept type' })
+  expect(screen.getByRole('table', { name: /Suggested changes/ })).toHaveTextContent('Mark where it stands')
   const feeling = within(byType).getByRole('row', { name: /Feeling/ })
   expect(within(feeling).getAllByRole('cell').map((c) => c.textContent)).toEqual(['8', '1', '1', '0', '1', '20%'])
   expect(screen.getByRole('table', { name: 'Reasons given' })).toHaveTextContent('Reads too much into it1')
   expect(screen.getByRole('table', { name: 'By source' })).toHaveTextContent(/Invented journal · Journal entry/)
+  const became = within(screen.getByRole('table', { name: /What became of the runes/ })).getByRole('row', { name: /Invented/ })
+  expect(within(became).getAllByRole('cell').map((c) => c.textContent)).toEqual(['10', '6', '3', '1'])
 })
 
 test('a new person asks who they are, and the answer is saved as an edit', async () => {

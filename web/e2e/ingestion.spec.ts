@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 
-import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openWay } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const RECORDING = path.resolve(here, '../../evals/fixtures/synthetic/audio/two_voice_session.m4a')
@@ -24,10 +24,10 @@ test.afterEach(async ({ request }) => {
 
 test('an invented two-voice recording reaches a transcript with correct roles', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Sources' }).click()
+  await openWay(page, 'Sources')
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}two-voice session`)
   await page.getByLabel('Audio or video file').setInputFiles(RECORDING)
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
   const transcript = page.getByRole('region', { name: 'Transcript' })
@@ -41,13 +41,13 @@ test('an invented two-voice recording reaches a transcript with correct roles', 
 
 test('pasted text reaches segments', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Sources' }).click()
+  await openWay(page, 'Sources')
   await page.getByRole('radio', { name: 'Text' }).check()
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}journal entry`)
   await page
     .getByRole('textbox', { name: 'Text' })
     .fill('I felt dread before the review.\n\nThen I went for a walk and it eased.')
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
 
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
   const segments = page.getByRole('region', { name: 'Transcript' }).getByRole('listitem')

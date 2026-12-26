@@ -20,8 +20,10 @@ from atlas.api.errors import ApiError
 from atlas.companion import conversations, curiosity, greeting, journeys, topics
 from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
+from atlas.companion.retrieval import Subject
 from atlas.companion.scripts import script_of
 from atlas.companion.session import companion_session
+from atlas.constellations import store as constellations
 from atlas.db.models import (
     CheckIn,
     CompanionNote,
@@ -78,10 +80,10 @@ Door = Depends(door)
 
 class CitedOut(BaseModel):
     """What a reply rests on: an atlas item, as a chip that opens its evidence, a
-    check-in the owner made, or something an analysis job worked out, which always
-    shows its label."""
+    check-in the owner made, something an analysis job worked out, which always
+    shows its label, or a constellation of the map, which opens there."""
 
-    kind: Literal["node", "edge", "statement", "check_in", "derived"]
+    kind: Literal["node", "edge", "statement", "check_in", "derived", "constellation"]
     id: uuid.UUID
     label: str
     status: str | None = None
@@ -91,6 +93,8 @@ class CitedOut(BaseModel):
     at: datetime.datetime | None = None
     # For a derived item: whether it is a pattern, a tension or a blind spot.
     derived_type: Literal["pattern", "tension", "blind_spot"] | None = None
+    # For a constellation: the part of life it is in, to open it on the map.
+    life_area: str | None = None
 
 
 class NoteOut(BaseModel):
@@ -189,8 +193,16 @@ class CompanionOut(BaseModel):
     greeting: GreetingOut | None = None
 
 
+class AboutIn(BaseModel):
+    kind: Literal["node", "edge", "constellation", "derived"]
+    id: uuid.UUID
+
+
 class TurnIn(BaseModel):
     text: str = Field(max_length=MAX_TURN_CHARS * 2)
+    # What the owner asks about from its card in the atlas (D-149). It is put before
+    # Ljós for this one reply and is not stored. One no longer there is passed over.
+    about: AboutIn | None = None
 
 
 class TurnEvent(BaseModel):
@@ -256,6 +268,7 @@ def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
     owner has deleted since is simply not shown (rule 19)."""
     out: list[CitedOut] = []
     holding: dict[uuid.UUID, derived.Item] | None = None
+    gathered: dict[uuid.UUID, constellations.Constellation] | None = None
     for entry in cited:
         kind, item_id = entry.get("kind"), uuid.UUID(str(entry.get("id")))
         if kind == "node":
@@ -321,6 +334,18 @@ def cited_items(db: Session, cited: list[Any]) -> list[CitedOut]:
                     CitedOut(
                         kind="derived", id=item.id, label=item.name, status=item.status,
                         derived_type=item.type,
+                    )
+                )  # fmt: skip
+        elif kind == "constellation":
+            # Shown while the map still gathers it, under the name it has now.
+            if gathered is None:
+                gathered = {one.id: one for one in constellations.load(db, load_graph(db))}
+            group = gathered.get(item_id)
+            if group is not None:
+                out.append(
+                    CitedOut(
+                        kind="constellation", id=group.id, label=group.name,
+                        status="hypothesis", life_area=group.life_area,
                     )
                 )  # fmt: skip
     return out
@@ -470,13 +495,15 @@ def add_turn(
     # Batched once the conversation has been quiet for two minutes (plan v2 section 4).
     _batch(auth.user_id, conversation_id, chat.PAUSE_SECONDS)
 
+    about = Subject(body.about.kind, body.about.id) if body.about is not None else None
+
     def line(event: TurnEvent) -> str:
         return event.model_dump_json(exclude_none=True) + "\n"
 
     def lines() -> Iterator[str]:
         yield line(TurnEvent(type="owner_turn", turn=owner_turn))
         for event in reply_events(
-            auth.user_id, conversation_id, providers, settings, owner_turn.id
+            auth.user_id, conversation_id, providers, settings, owner_turn.id, about
         ):
             if event.natural_break:
                 # Ljós marked a resting point: what he heard goes to the pipeline now.

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { api, unwrap, type Source } from '../api/client'
 import { areaCss } from '../cosmos/areas'
@@ -18,34 +18,63 @@ import Here from './Here'
 import { lensOf, type Framework } from './lens'
 import MapSearch, { type SearchHit } from './MapSearch'
 import { type ConnectionGroup, typesIn } from './relationships'
+import PanelComing from './PanelComing'
 import type {
   Chapter,
   Connections,
   DerivedKind,
   Evidence,
   MapDocument,
+  MapHandle,
   MapRenderer,
   NodeDetail,
   Place,
   RelationshipLine,
+  Spot,
 } from './types'
 import { useClear } from './useClear'
+import { keepsEscape } from '../shell/escape'
 import { MusicButton } from '../sound/Music'
-import { PHONE } from './view'
+import { PHONE, samePlace } from './view'
 
 // The one place the renderer is chosen.
 const Renderer: MapRenderer = CosmosMapRenderer
 
+/** One view of the atlas that "Back" returns to: where it was, and what was open there. */
+interface Step {
+  spot: Spot | null
+  place: Place
+  nodeId: string | null
+  edgeId: string | null
+  derived: { kind: DerivedKind; id: string } | null
+}
+const LONGEST_TRAIL = 40
+
 const ARRIVING_POLL_MS = 2_000
 const ARRIVING_TRIES = 60
 
-export default function MapPage() {
+interface Props {
+  away?: boolean
+  /** Told what the atlas holds each time it is loaded. */
+  onLoaded?: (map: MapDocument) => void
+}
+
+/**
+ * The atlas. It is always there (D-135): while another page lies over it (`away`) it keeps
+ * its place, what is open and its address, and is out of reach of pointer and keyboard.
+ */
+export default function MapPage({ away = false, onLoaded }: Props) {
+  // The address the atlas was last at. A page laid over it has its own, which is not the atlas's.
+  const location = useLocation()
+  const [at, setAt] = useState(location)
+  if (!away && at !== location) setAt(location)
+  const params = useMemo(() => new URLSearchParams(at.search), [at.search])
   const [map, setMap] = useState<MapDocument | null>(null)
   const [sources, setSources] = useState<Source[]>([])
   const [failed, setFailed] = useState(false)
   const [filters, setFilters] = useState<Filters>(noFilters)
   // `?node=<id>` opens the map on that concept's evidence, as a chip under a reply does.
-  const [params, setParams] = useSearchParams()
+  const [, setParams] = useSearchParams()
   const [nodeId, setNodeId] = useState<string | null>(params.get('node'))
   // `&edge=<id>` opens one of that concept's relationships instead, as a tension card does.
   const [edgeId, setEdgeId] = useState<string | null>(params.get('node') ? params.get('edge') : null)
@@ -107,6 +136,12 @@ export default function MapPage() {
   // Where in the sky the view is, and where it has been sent. A new object sends it again.
   const [place, setPlace] = useState<Place>({ level: 'universe' })
   const [destination, setDestination] = useState<Place | null>(null)
+  // The views before each thing that was pressed, the newest last, and the one being gone back to.
+  const [trail, setTrail] = useState<Step[]>([])
+  const [returnTo, setReturnTo] = useState<Spot | null>(null)
+  const handle = useRef<MapHandle>(null)
+  // A constellation asked for by its address, as from under one of Ljós's replies (D-137).
+  const [wanted, setWanted] = useState<string | null>(params.get('constellation'))
   // On a phone the panel is a sheet over the lower part of the sky, which can be put away.
   const [folded, setFolded] = useState(() => window.innerWidth <= PHONE)
   const showFound = useCallback((hits: SearchHit[] | null) => {
@@ -115,7 +150,7 @@ export default function MapPage() {
     if (hits && hits.length > 0) setFolded(false)
   }, [])
   const body = useRef<HTMLElement>(null)
-  const clear = useClear(body)
+  const clear = useClear(body, away)
 
   useEffect(() => {
     let cancelled = false
@@ -134,14 +169,16 @@ export default function MapPage() {
     Promise.all([api.GET('/api/v1/map'), api.GET('/api/v1/sources')])
       .then(([mapResult, sourceResult]) => {
         if (cancelled) return
-        setMap(unwrap(mapResult))
+        const loaded = unwrap(mapResult)
+        setMap(loaded)
+        onLoaded?.(loaded)
         setSources(unwrap(sourceResult))
       })
       .catch(() => !cancelled && setFailed(true))
     return () => {
       cancelled = true
     }
-  }, [version])
+  }, [version, onLoaded])
 
   // The selected concept's neighbours, and the quotes behind whatever is selected.
   useEffect(() => {
@@ -278,6 +315,28 @@ export default function MapPage() {
     if (!chapters.includes(chapter)) slide(nearest(chapters, chapter))
   }
 
+  /** Keep the view as it is now, before something that was pressed changes it. */
+  function remember() {
+    const step: Step = { spot: handle.current?.where() ?? null, place, nodeId, edgeId, derived }
+    setTrail((before) => [...before, step].slice(-LONGEST_TRAIL))
+  }
+
+  /** The view before the last thing that was pressed, with what was open there. */
+  function back() {
+    const step = trail.at(-1)
+    if (!step) return
+    setTrail(trail.slice(0, -1))
+    setArranging(false)
+    setCompareId(null)
+    setPicking(false)
+    setNodeId(step.nodeId)
+    setEdgeId(step.edgeId)
+    setDerived(step.derived)
+    setPlace(step.place)
+    if (step.spot) setReturnTo({ ...step.spot })
+    else setDestination({ ...step.place })
+  }
+
   function arrange(open: boolean) {
     selectNode(null)
     setArranging(open)
@@ -285,6 +344,7 @@ export default function MapPage() {
   }
 
   function go(to: Place) {
+    if (!samePlace(to, place) || nodeId || derived) remember()
     selectNode(null)
     setPlace(to)
     setDestination({ ...to })
@@ -297,6 +357,7 @@ export default function MapPage() {
       setPicking(false)
       return
     }
+    if (id && id !== nodeId) remember()
     if (id) follow(id)
     setNodeId(id)
     if (id) setFolded(false)
@@ -308,6 +369,7 @@ export default function MapPage() {
   }
 
   function selectDerived(kind: DerivedKind, id: string) {
+    if (derived?.id !== id) remember()
     selectNode(null)
     setDerived({ kind, id })
     setFolded(false)
@@ -325,7 +387,50 @@ export default function MapPage() {
     setVersion((v) => v + 1)
   }
 
+  // A link to a concept that is pressed while the atlas is open, as under one of Ljós's
+  // replies in his window, opens that concept here.
+  const visit = at.key
+  const opened = useRef(visit)
+  const live = useRef({ openQuotes, back, escape, arrive, away, setWanted, go })
+  live.current = { openQuotes, back, escape, arrive, away, setWanted, go }
+  useEffect(() => {
+    if (opened.current === visit) return
+    opened.current = visit
+    const asked = params.get('node')
+    if (asked) live.current.openQuotes(asked, params.get('edge'))
+    live.current.arrive(params.get('arriving'))
+    live.current.setWanted(params.get('constellation'))
+    // The name of the app, pressed: out to the whole Universe, from wherever this was (D-139).
+    if ((at.state as { universe?: boolean } | null)?.universe) live.current.go({ level: 'universe' })
+    // Only a new visit is news.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visit])
+
+  /** Coming back to the atlas: what was added while a page lay over it is read again. */
+  function arrive(source: string | null) {
+    if (source) setArriving(source)
+    setVersion((v) => v + 1)
+  }
+
+  /** Escape undoes the last step: a choice being made, then the view, then whatever is open. */
+  function escape() {
+    if (picking) setPicking(false)
+    else if (trail.length > 0) back()
+    else if (arranging) setArranging(false)
+    else if (nodeId || derived) selectNode(null)
+    else handle.current?.up()
+  }
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Escape' || event.defaultPrevented || live.current.away || keepsEscape(event.target)) return
+      live.current.escape()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [])
+
   if (failed) {
+    if (away) return null
     return (
       <main className="page">
         <p role="alert" className="error">
@@ -337,11 +442,24 @@ export default function MapPage() {
     )
   }
   // The sky is already there. Nothing is laid over it while the map is on its way.
-  if (!map) return <main className="map-page" aria-busy="true" />
+  if (!map) return <main className="map-page" aria-busy="true" aria-hidden={away || undefined} />
+
+  if (wanted) {
+    // Gone to once the map is read. One the map no longer gathers is simply not opened.
+    const asked = gather(map).constellations.find((one) => one.id === wanted)
+    setWanted(null)
+    if (asked) {
+      const to: Place = { level: 'constellation', area: asked.area, id: asked.id }
+      setPlace(to)
+      setDestination({ ...to })
+    }
+  }
 
   const concepts = map.landmarks.filter((mark) => !mark.is_self).length
   const lens = lensOf(frameworks.find((framework) => framework.key === lensKey))
-  const card = arranging || comparing || derived !== null || (evidence !== null && nodeId !== null)
+  // The card is there from the moment something is chosen, and fills in when its words have
+  // come. The view then makes room for it at once, and moves only one time (D-156).
+  const card = arranging || comparing || derived !== null || nodeId !== null
   const undated = withoutTime(map).length
   const area = place.level === 'universe' ? null : map.regions.find((region) => region.key === place.area)
   const constellation =
@@ -352,7 +470,7 @@ export default function MapPage() {
       : undefined
 
   return (
-    <main className="map-page" ref={body}>
+    <main className={`map-page${away ? ' away' : ''}`} ref={body} inert={away} aria-hidden={away || undefined}>
       <h1 className="visually-hidden">Your atlas</h1>
       <div className={`map-side glass${folded ? ' folded' : ''}`} data-clear="side">
         <button
@@ -380,7 +498,7 @@ export default function MapPage() {
         </div>
         <nav className="crumbs" aria-label="Where you are">
           <button type="button" aria-current={place.level === 'universe' ? 'location' : undefined} onClick={() => go({ level: 'universe' })}>
-            Whole sky
+            Universe
           </button>
           {area && (
             <button
@@ -394,6 +512,7 @@ export default function MapPage() {
           )}
           {area && constellation && place.level === 'constellation' && (
             <button type="button" aria-current="location" onClick={() => go(place)}>
+              <Icon name="constellation" size={15} />
               {inferred.themes ? constellation.name : constellation.plainName}
             </button>
           )}
@@ -417,6 +536,33 @@ export default function MapPage() {
               total={concepts}
             />
           )}
+          <Here
+            map={map}
+            hiddenIds={hidden}
+            place={place}
+            chapter={chapter}
+            undated={undated}
+            onArrange={() => arrange(true)}
+            hideThemes={!inferred.themes}
+            hidePatterns={!inferred.patterns}
+            hideMarkers={!inferred.markers}
+            onGo={go}
+            onSelectNode={(id) => selectNode(id)}
+            onSelectDerived={selectDerived}
+            onNamed={() => setVersion((v) => v + 1)}
+          />
+          <nav className="map-more" aria-label="More of the atlas">
+            <Link to="/atlas/patterns">Patterns</Link>
+            <Link to="/atlas/unsorted">Unsorted{map.unsorted_count > 0 ? ` · ${map.unsorted_count}` : ''}</Link>
+            <Link to="/atlas/noted">What Ljós noted</Link>
+            <Link to="/atlas/deleted">Deleted</Link>
+          </nav>
+        </div>
+      </div>
+
+      {/* What is chosen opens on the right, so the list on the left keeps its room (D-132). */}
+      {card && (
+        <div className="map-detail glass" data-clear="detail">
           {arranging && (
             <ChapterCard
               map={map}
@@ -444,6 +590,9 @@ export default function MapPage() {
           {derived && (
             <DerivedPanel kind={derived.kind} id={derived.id} onOpen={openQuotes} onClose={() => setDerived(null)} />
           )}
+          {!comparing && !evidence && nodeId && (
+            <PanelComing mark={map.landmarks.find((mark) => mark.id === nodeId)} onClose={() => selectNode(null)} />
+          )}
           {!comparing && evidence && nodeId && (
             <EvidencePanel
               node={edgeId ? null : node}
@@ -466,32 +615,16 @@ export default function MapPage() {
               }}
             />
           )}
-          {!card && (
-            <>
-              <Here
-                map={map}
-                hiddenIds={hidden}
-                place={place}
-                chapter={chapter}
-                undated={undated}
-                onArrange={() => arrange(true)}
-                hideThemes={!inferred.themes}
-                hidePatterns={!inferred.patterns}
-                hideMarkers={!inferred.markers}
-                onGo={go}
-                onSelectNode={(id) => selectNode(id)}
-                onSelectDerived={selectDerived}
-              />
-              <nav className="map-more" aria-label="More of the atlas">
-                <Link to="/atlas/patterns">Patterns</Link>
-                <Link to="/atlas/unsorted">Unsorted{map.unsorted_count > 0 ? ` · ${map.unsorted_count}` : ''}</Link>
-                <Link to="/atlas/noted">What Ljós noted</Link>
-                <Link to="/atlas/deleted">Deleted</Link>
-              </nav>
-            </>
-          )}
         </div>
-      </div>
+      )}
+
+      {trail.length > 0 && (
+        <button type="button" className="map-back glass" title="Back to the view you were on (Esc)" onClick={back}>
+          <Icon name="back" size={16} />
+          Back
+          <kbd aria-hidden="true">Esc</kbd>
+        </button>
+      )}
 
       <ChapterSlider
         map={map}
@@ -505,6 +638,7 @@ export default function MapPage() {
         document={map}
         links={view?.links}
         faintIds={view?.faint}
+        everything={filters.everything}
         light={view?.light}
         era={chapter ? CHAPTERS.indexOf(chapter) : 1}
         onOpenAway={(id) => selectNode(id)}
@@ -520,6 +654,9 @@ export default function MapPage() {
         selectedEdgeId={edgeId}
         lines={lines}
         destination={destination}
+        returnTo={returnTo}
+        onLeave={remember}
+        handle={handle}
         onArrive={setPlace}
         clear={clear}
         controls={<MusicButton className="glass" />}

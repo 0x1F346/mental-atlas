@@ -18,7 +18,7 @@ function rune(id: string, area: LifeArea, away: number, constellation: string | 
 function group(id: string, area: LifeArea, size: number, away: number): { one: SkyConstellation; runes: SkyRune[] } {
   const runes = Array.from({ length: size }, (_, index) => rune(`${id}.${index}`, area, away + index * 10, id))
   const middle = middleOf(area)
-  const one = { id, area, name: id, plainName: id, memberIds: runes.map((each) => each.id), theme: null, x: middle.x + away, y: middle.y, r: 60 }
+  const one = { id, area, name: id, plainName: id, ownerName: null, note: null, memberIds: runes.map((each) => each.id), theme: null, x: middle.x + away, y: middle.y, r: 60 }
   return { one, runes }
 }
 

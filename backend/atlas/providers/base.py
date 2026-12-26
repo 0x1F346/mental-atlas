@@ -204,6 +204,11 @@ class ChatMessage:
     text: str
 
 
+# Room for a short structured answer from a model that thinks first. What it thinks counts
+# towards `max_tokens`, and is not returned; an answer cut off there is lost whole (D-160).
+ROOM_TO_THINK = 16000
+
+
 @dataclass(frozen=True)
 class ConversationRequest:
     """One call for the companion: a reply to stream, or a schema-constrained answer."""
@@ -211,7 +216,8 @@ class ConversationRequest:
     model: str
     system: list[TextBlock]
     messages: list[ChatMessage]
-    max_tokens: int = 1024
+    # Everything the model writes, its thinking included.
+    max_tokens: int = ROOM_TO_THINK
     # Names what the call is for, so the scripted fake can answer without parsing prompts.
     purpose: str = "reply"
     context: dict[str, Any] = field(default_factory=dict)

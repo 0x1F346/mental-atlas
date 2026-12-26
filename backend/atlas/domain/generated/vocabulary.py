@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-VOCABULARY_VERSION = 7
+VOCABULARY_VERSION = 8
 
 
 class NodeType(StrEnum):
@@ -125,6 +125,7 @@ class SourceKind(StrEnum):
     CHAT = "chat"
     CHECK_IN = "check_in"
     NOTE = "note"
+    ANSWER = "answer"
     TEST_DATA = "test_data"
 
 
@@ -311,6 +312,7 @@ class GroupAttributes(BaseModel):
 class SituationTimeStatus(StrEnum):
     CURRENT = "current"
     PAST = "past"
+    RESOLVED = "resolved"
     TENTATIVE = "tentative"
 
 
@@ -347,10 +349,26 @@ class EventAttributes(BaseModel):
     occurrence: EventOccurrence | None = None
 
 
+class FeelingTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    RESOLVED = "resolved"
+    TENTATIVE = "tentative"
+
+
 class FeelingAttributes(BaseModel):
     """Type-specific fields of a Feeling node."""
 
     model_config = ConfigDict(extra="forbid")
+
+    time_status: FeelingTimeStatus | None = None
+
+
+class SensationTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    RESOLVED = "resolved"
+    TENTATIVE = "tentative"
 
 
 class SensationAttributes(BaseModel):
@@ -359,6 +377,14 @@ class SensationAttributes(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     body_area: str | None = None
+    time_status: SensationTimeStatus | None = None
+
+
+class BeliefTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    RESOLVED = "resolved"
+    TENTATIVE = "tentative"
 
 
 class BeliefAttributes(BaseModel):
@@ -366,17 +392,37 @@ class BeliefAttributes(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    time_status: BeliefTimeStatus | None = None
+
+
+class BehaviourTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    RESOLVED = "resolved"
+    TENTATIVE = "tentative"
+
 
 class BehaviourAttributes(BaseModel):
     """Type-specific fields of a Behaviour node."""
 
     model_config = ConfigDict(extra="forbid")
 
+    time_status: BehaviourTimeStatus | None = None
+
+
+class NeedTimeStatus(StrEnum):
+    CURRENT = "current"
+    PAST = "past"
+    RESOLVED = "resolved"
+    TENTATIVE = "tentative"
+
 
 class NeedAttributes(BaseModel):
     """Type-specific fields of a Need node."""
 
     model_config = ConfigDict(extra="forbid")
+
+    time_status: NeedTimeStatus | None = None
 
 
 class ValueAttributes(BaseModel):
@@ -483,6 +529,11 @@ OWNER_ONLY_FIELDS: dict[NodeType, frozenset[str]] = {
     NodeType.PERSON: frozenset({"vital_status", "time_status"}),
     NodeType.GROUP: frozenset({"time_status"}),
     NodeType.SITUATION: frozenset({"time_status"}),
+    NodeType.FEELING: frozenset({"time_status"}),
+    NodeType.SENSATION: frozenset({"time_status"}),
+    NodeType.BELIEF: frozenset({"time_status"}),
+    NodeType.BEHAVIOUR: frozenset({"time_status"}),
+    NodeType.NEED: frozenset({"time_status"}),
     NodeType.GOAL: frozenset({"category"}),
     NodeType.ROLE: frozenset({"time_status"}),
 }

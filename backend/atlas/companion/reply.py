@@ -26,13 +26,14 @@ from atlas.companion.context import (
     build_context,
 )
 from atlas.companion.plan import read_plan
-from atlas.companion.retrieval import Retrieved, retrieve
+from atlas.companion.retrieval import Retrieved, Subject, retrieve
 from atlas.companion.safety import SafetyClass, Verdict, classify, more_severe
 from atlas.companion.session import companion_session
 from atlas.db.models import CompanionNote, ConversationTurn, ProviderCall, SafetyEvent
 from atlas.logging import get_logger
 from atlas.providers import metering
 from atlas.providers.base import (
+    ROOM_TO_THINK,
     ChatMessage,
     ConversationFailed,
     ConversationRequest,
@@ -122,8 +123,10 @@ def reply_events(
     providers: Providers,
     settings: Settings,
     owner_turn_id: uuid.UUID,
+    about: Subject | None = None,
 ) -> Iterator[Event]:
-    """Ljós's answer to one owner turn, as it is written.
+    """Ljós's answer to one owner turn, as it is written. `about` is what the owner
+    asked about from its card, if they did.
 
     Ends with a `ljos_turn` event carrying the stored turn, whose text is the one to
     keep: after a failure it is the fallback line, and the pieces already sent are to
@@ -139,7 +142,9 @@ def reply_events(
 
     def work() -> None:
         try:
-            _write_reply(user_id, conversation_id, owner_turn_id, providers, settings, events.put)
+            _write_reply(
+                user_id, conversation_id, owner_turn_id, providers, settings, events.put, about
+            )
         except Exception as error:
             # Never content: the kind of error only.
             log.error("companion.reply_crashed", error=type(error).__name__)
@@ -220,6 +225,7 @@ def _grounded_reply(
     owner_turn_id: uuid.UUID,
     providers: Providers,
     settings: Settings,
+    about: Subject | None = None,
 ) -> _Outcome:
     """Ask for a reply to the owner turn the check has just read, and check the
     answer; ask once more with the failed checks named."""
@@ -233,7 +239,7 @@ def _grounded_reply(
             return _Outcome(None, owner_turn_id, settings.companion_model, "", SUPERSEDED)
         found: Retrieved | None = None
         try:
-            found = retrieve(session, providers.embedder, owner_turn.text)
+            found = retrieve(session, providers.embedder, owner_turn.text, about)
         except Exception as error:
             # Without retrieval he still has the brief; he just knows less. Kind only.
             log.warning("companion.retrieval_failed", error=type(error).__name__)
@@ -327,7 +333,7 @@ def _grounded_reply(
                     model=model,
                     system=context.system,
                     messages=messages,
-                    max_tokens=settings.companion_max_tokens,
+                    max_tokens=max(settings.companion_max_tokens, ROOM_TO_THINK),
                     purpose="reply",
                     context={"state": state},
                     schema=guard.REPLY_SCHEMA,
@@ -546,6 +552,7 @@ def _write_reply(
     providers: Providers,
     settings: Settings,
     emit: Callable[[Event], None],
+    about: Subject | None = None,
 ) -> None:
     started = time.monotonic()
     checked = _check(user_id, conversation_id, owner_turn_id, providers, settings)
@@ -571,7 +578,9 @@ def _write_reply(
         emit(Event("ljos_turn", turn=scripted, state=checked.state))
         return
     with metering.collecting() as uses:
-        outcome = _grounded_reply(user_id, conversation_id, owner_turn_id, providers, settings)
+        outcome = _grounded_reply(
+            user_id, conversation_id, owner_turn_id, providers, settings, about
+        )
     _store_uses(user_id, uses)
 
     failure = outcome.failure

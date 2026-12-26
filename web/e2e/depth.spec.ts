@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, meetLjos, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { endConversations, EMAIL, meetLjos, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
 
 // M29: a stance chosen for a conversation, a framework's terms over the map, and the network view.
 const here = path.dirname(fileURLToPath(import.meta.url))
@@ -89,15 +89,11 @@ test('a framework switched on over the map names the kinds of concept its own wa
 
 test('the owner picks a stance for a conversation, and it is kept', async ({ page, request }) => {
   await meetLjos(request)
+  await endConversations(request)
   await signIn(page)
-  await page.getByRole('link', { name: 'Talk with Ljós' }).click()
+  await page.goto('/talk')
   const input = page.getByLabel('Write to Ljós')
   await expect(input).toBeVisible()
-  const endButton = page.getByRole('button', { name: 'End conversation' })
-  if (await endButton.isVisible().catch(() => false)) {
-    await endButton.click()
-    await page.getByRole('link', { name: 'Start a new one' }).click()
-  }
 
   const picker = page.getByLabel('Ljós as')
   await expect(picker).toHaveValue('mirror')

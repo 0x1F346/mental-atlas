@@ -85,6 +85,9 @@ MODELS: dict[Target, type[Node | Edge | Statement | Evidence]] = {
 }
 PURGE = "purge"  # The item job that removes every soft-deleted row for good.
 REAPPLIED = "_reapplied"  # Marks a log row written when an edit was re-applied after a reprocess.
+# Marks a log row for a change the pipeline proposed and the owner approved in review; its
+# value is the run that proposed it (D-147).
+PROPOSED = "_proposed_by"
 
 
 @dataclass
@@ -99,6 +102,7 @@ class Request:
     confirm: bool = False
     into: uuid.UUID | None = None  # Merge: the concept this one is folded into.
     statement_ids: list[uuid.UUID] = field(default_factory=list)  # Split: quotes that move.
+    proposed_by: uuid.UUID | None = None  # The run that proposed it, when the owner did not.
 
     @classmethod
     def from_payload(cls, payload: dict[str, Any]) -> "Request":
@@ -932,6 +936,8 @@ def perform(session: Session, request: Request, embedder: Embedder | None) -> No
             )
         else:
             raise EditRefused("action_not_allowed", "That cannot be done to this item.")
+        if request.proposed_by is not None:
+            after[PROPOSED] = str(request.proposed_by)
         log(
             session,
             kind,

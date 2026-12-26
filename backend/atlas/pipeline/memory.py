@@ -117,7 +117,6 @@ def summarise(
                 model=settings.summary_model or settings.small_model,
                 system=[TextBlock(load_prompt(SUMMARY, SUMMARY_VERSION))],
                 messages=[ChatMessage("owner", said)],
-                max_tokens=600,
                 purpose="summary",
                 context={"turns": len(turns)},
                 schema=SUMMARY_SCHEMA,

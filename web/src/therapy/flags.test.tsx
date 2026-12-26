@@ -131,7 +131,7 @@ test('the list shows what is flagged, with its label, its place and the owner’
   expect(within(concept).getByText('Why does this keep coming back')).toBeInTheDocument()
   expect(within(concept).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/atlas?node=n1')
   expect(within(said).getByText('“Dread again on Sunday night.”')).toBeInTheDocument()
-  expect(within(said).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/sources/s1#segment-g1')
+  expect(within(said).getByRole('link', { name: 'Open' })).toHaveAttribute('href', '/sources/s1?quote=t1#segment-g1')
   // A guess keeps its label here too.
   expect(within(guess).getByText('Hypothesis')).toBeInTheDocument()
 

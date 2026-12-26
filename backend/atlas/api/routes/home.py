@@ -6,7 +6,8 @@ and for medication (one card while a dose of today has nothing logged).
 His glow shows what he knows, as the share of the owner's life areas that hold at
 least one concept. It never measures how the owner is doing or how often they visit
 (rule 17), and a card never says that something is late. A review made since the owner
-last opened their reviews is offered by one card (M28-T3); it is not sent anywhere.
+last opened their reviews is offered by one card (M28-T3), and so are the questions
+about what they added (D-148); neither is sent anywhere.
 """
 
 import datetime
@@ -24,6 +25,7 @@ from atlas.db.models import CheckIn, CompanionState, LifeArea, Node
 from atlas.domain.generated.vocabulary import NodeType, RecordState
 from atlas.insights import review
 from atlas.medication import intake
+from atlas.questions.store import open_questions
 from atlas.schedule import scheduler
 from atlas.signals import check_ins
 from atlas.therapy import appointments, homework
@@ -44,7 +46,7 @@ class LjosOut(BaseModel):
 
 
 class HomeCard(BaseModel):
-    kind: Literal["check_in", "due", "surfaced"]
+    kind: Literal["check_in", "due", "surfaced", "question"]
     title: str
     detail: str | None = None
     # When the thing is, for the browser to word in the owner's own time zone.
@@ -57,7 +59,7 @@ class HomeOut(BaseModel):
     ljos: LjosOut
     # The return greeting; none until the owner has met him.
     greeting: GreetingOut | None = None
-    # At most three; the capture button is the fourth and is always there.
+    # Everything that is for today, in the order it is offered.
     cards: list[HomeCard]
 
 
@@ -130,6 +132,16 @@ def review_cards(db: DbDep) -> list[HomeCard]:
     return [HomeCard(kind="surfaced", title=title, href=f"/reviews/{row.id}")]
 
 
+def question_cards(db: DbDep) -> list[HomeCard]:
+    """One card while there are questions about what the owner added (D-148)."""
+    waiting = len(open_questions(db))
+    if not waiting:
+        return []
+    title = "A question for you" if waiting == 1 else f"{waiting} questions for you"
+    detail = "About what you added. Answer the ones you want to"
+    return [HomeCard(kind="question", title=title, detail=detail, href="/questions")]
+
+
 @router.get("/home")
 def get_home(
     auth: AuthDep,
@@ -155,10 +167,9 @@ def get_home(
         greeting=greeting_out(db) if stage == "met" and not journeys.in_session(db) else None,
         cards=[
             *([] if checked_in_since(db, day_start) else [CHECK_IN_CARD]),
-            # Before what is due: home shows three cards, and a new review is offered
-            # only until it is opened.
             *review_cards(db),
             *(due_cards(db, now, today) if now is not None else []),
             *medication_cards(db, day_start, today),
+            *question_cards(db),
         ],
     )

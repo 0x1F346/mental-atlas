@@ -1,6 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, PASSWORD, removeTestSources, setReviewModes, signIn, waitForApi } from './helpers.ts'
+import { EMAIL, PASSWORD, removeTestSources, setReviewModes, signIn, waitForApi, openPlace } from './helpers.ts'
 
 const TITLE = 'E2E phone in the kitchen'
 const NOTE = 'I slept a little longer most nights. I felt calmer in the mornings.'
@@ -71,7 +71,7 @@ test.afterEach(async ({ request }) => {
 test('a four-week experiment closes with a chart and a note', async ({ page, request }) => {
   await someCheckIns(request)
   await signIn(page)
-  await page.getByRole('link', { name: 'Experiments' }).click()
+  await openPlace(page, 'Act', 'Experiments')
   await expect(page.getByRole('heading', { name: 'Experiments', level: 1 })).toBeVisible()
   expect(await overflows(page)).toBe(false)
 

@@ -30,6 +30,7 @@ from atlas.pipeline.stages import STATUS_DURING, Stage
 from atlas.pipeline.test_data import BlobError, parse_test_data
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
+from atlas.questions.store import question_answered_by
 from atlas.settings import Settings, get_settings
 
 router = APIRouter(tags=["sources"])
@@ -145,6 +146,8 @@ class SourceOut(BaseModel):
     models: dict[str, str] = Field(default_factory=dict)
     # Extracted through the provider's batch interface: cheaper, and slower.
     bulk: bool = False
+    # For an answer: the question it was written to. A model's words, never evidence.
+    question: str | None = None
 
 
 class UploadTarget(BaseModel):
@@ -288,6 +291,7 @@ def _out(db: Session, source: Source, with_stages: bool = False) -> SourceOut:
         trial_spend=trial_spend,
         models=model_choice.for_source(get_settings(), source).as_choice(),
         bulk=bulk.wanted(source),
+        question=question_answered_by(db, source),
     )
 
 
@@ -327,6 +331,9 @@ def create_source(
     if body.kind is SourceKind.NOTE:
         # A note is written where it belongs: on a practice session, a journey.
         raise ApiError(422, "kind_not_uploadable", "A note is written on what it is about.")
+    if body.kind is SourceKind.ANSWER:
+        # An answer is typed under the question it answers.
+        raise ApiError(422, "kind_not_uploadable", "An answer is written under its question.")
     names = [name.strip() for name in body.expected_names if name.strip()]
     if body.test_data is not None:
         try:

@@ -11,9 +11,9 @@ async function choose(page: Page, area: string, value: string) {
   const saved = page.waitForResponse(
     (response) => response.url().endsWith('/api/v1/topics') && response.request().method() === 'PUT',
   )
-  await page.getByLabel(area, { exact: true }).selectOption(value)
+  await page.locator('.over').getByLabel(area, { exact: true }).selectOption(value)
   expect((await saved).ok()).toBeTruthy()
-  await expect(page.getByLabel(area, { exact: true })).toHaveValue(value)
+  await expect(page.locator('.over').getByLabel(area, { exact: true })).toHaveValue(value)
 }
 
 test('a part of life is put off limits in Settings, stays so, and is lifted again', async ({ page }) => {
@@ -28,7 +28,7 @@ test('a part of life is put off limits in Settings, stays so, and is lifted agai
   // It is stored, not only shown: it is there after a reload.
   await page.reload()
   await expect(page.getByLabel('Family', { exact: true })).toHaveValue('not_now')
-  await expect(page.getByLabel('Work', { exact: true })).toHaveValue('welcome')
+  await expect(page.locator('.over').getByLabel('Work', { exact: true })).toHaveValue('welcome')
   await expect(page.getByLabel('Love', { exact: true })).toHaveValue('')
 
   // Lifted, so later specs meet nothing off limits.
@@ -36,5 +36,5 @@ test('a part of life is put off limits in Settings, stays so, and is lifted agai
   await choose(page, 'Work', '')
   await page.reload()
   await expect(page.getByLabel('Family', { exact: true })).toHaveValue('')
-  await expect(page.getByLabel('Work', { exact: true })).toHaveValue('')
+  await expect(page.locator('.over').getByLabel('Work', { exact: true })).toHaveValue('')
 })

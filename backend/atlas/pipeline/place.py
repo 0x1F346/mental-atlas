@@ -206,4 +206,6 @@ def place_stage(ctx: StageContext) -> Outcome:
     insights.enqueue_summary(ctx.session, ctx.user_id, ctx.source, ctx.settings)
     # ... and what it gives the owner's homework list is proposed (M20).
     insights.enqueue_proposals(ctx.session, ctx.user_id, ctx.source, ctx.settings)
+    # ... and what is worth asking the owner about it (D-148).
+    insights.enqueue_questions(ctx.session, ctx.user_id, ctx.source, ctx.settings)
     return Next(None, usage={"placed": placed, "notes_linked": linked, "candidates": candidates})

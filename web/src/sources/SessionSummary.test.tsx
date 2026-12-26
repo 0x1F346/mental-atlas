@@ -105,7 +105,7 @@ test('a summary says an AI wrote it and shows what each paragraph rests on', asy
   expect(within(theirs).getByText('Therapist')).toBeInTheDocument()
   expect(within(theirs).getByRole('link', { name: 'Open in transcript' })).toHaveAttribute(
     'href',
-    '/sources/s1#segment-g-t2',
+    '/sources/s1?quote=t2#segment-g-t2',
   )
   expect(within(section).getByRole('button', { name: 'Write it again' })).toBeInTheDocument()
   expect(screen.queryByTestId('summary-held-back')).toBeNull()

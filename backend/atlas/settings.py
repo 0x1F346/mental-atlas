@@ -73,15 +73,18 @@ class Settings(BaseSettings):
     extraction_fallbacks: bool = True
     # The models the server-side fallback is asked for. Only confirmed for Sonnet 5.5.
     fallback_models: list[str] = ["claude-sonnet-5-5"]
-    # The model Ljós replies with, and the most tokens one reply may take.
+    # The model Ljós replies with, and the most tokens one reply may take. The model thinks
+    # before it writes, and its thinking counts here too: never less than
+    # `ROOM_TO_THINK` is asked for (D-160). How long a reply is, the prompt says.
     companion_model: str = "claude-sonnet-5-5"
-    companion_max_tokens: int = 1024
+    companion_max_tokens: int = 16000
     # The model that writes a conversation's summary at its end. Unset: `small_model`.
     summary_model: str | None = None
     # The safety check on every owner turn. Unset, it uses `small_model`. A check that
     # takes longer than the timeout counts as failed, and a failed check is `distress`.
+    # Its thinking counts towards the tokens too, so it has the same room as a reply (D-160).
     safety_model: str | None = None
-    safety_max_tokens: int = 200
+    safety_max_tokens: int = 16000
     safety_timeout_seconds: float = 6.0
     # The model that reads a photographed journal page. Unset: `extraction_model`.
     image_reader_model: str | None = None

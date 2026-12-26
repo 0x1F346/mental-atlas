@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi } from './helpers.ts'
+import { PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openAtlas, openWay } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -41,11 +41,11 @@ async function holding(page: Page) {
 test('an export restores into the space it was deleted from', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
   await signIn(page)
-  await page.getByRole('link', { name: 'Sources' }).click()
+  await openWay(page, 'Sources')
   await page.getByRole('radio', { name: 'Text' }).check()
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}journal to export`)
   await page.getByRole('textbox', { name: 'Text' }).fill(fixture.paragraphs.join('\n\n'))
-  await page.getByRole('button', { name: 'Add' }).click()
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
 
   const before = await holding(page)
@@ -90,7 +90,7 @@ test('an export restores into the space it was deleted from', async ({ page }, t
   expect(await holding(page)).toEqual(before)
 
   // And it can be read as before: a landmark opens to its quotes.
-  await page.getByRole('link', { name: 'Atlas', exact: true }).click()
+  await openAtlas(page)
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await expect(map).toBeVisible()
 })

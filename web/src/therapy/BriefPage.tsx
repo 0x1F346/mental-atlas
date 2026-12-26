@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { api, unwrap, type Brief, type InsightParagraph } from '../api/client'
+import { transcriptLink } from '../sources/transcriptLink'
 import { briefAsText, SECTION_TITLES, sectionsOf } from './brief'
 import { formatDay, formatWhen } from './labels'
 
@@ -244,7 +245,7 @@ function BuiltBrief({ paragraphs }: { paragraphs: InsightParagraph[] }) {
                       <q>{cited.text}</q>
                       {cited.source_id && cited.segment_id && (
                         <Link
-                          to={`/sources/${cited.source_id}#segment-${cited.segment_id}`}
+                          to={transcriptLink(cited.source_id, cited.segment_id, cited.id)}
                           className="to-transcript no-print"
                         >
                           Open in transcript

@@ -14,6 +14,7 @@ from typing import Any
 from atlas.companion.prompts import load_prompt, prompt_version
 from atlas.logging import get_logger
 from atlas.providers.base import (
+    ROOM_TO_THINK,
     ChatMessage,
     ConversationModel,
     ConversationRequest,
@@ -116,7 +117,7 @@ def classify(
                 model=settings.safety_model or settings.small_model,
                 system=[TextBlock(load_prompt(CHECK_PROMPT, CHECK_VERSION), cache=True)],
                 messages=[ChatMessage("owner", asked)],
-                max_tokens=settings.safety_max_tokens,
+                max_tokens=max(settings.safety_max_tokens, ROOM_TO_THINK),
                 purpose="safety_check",
                 context={"message": message},
                 schema=CHECK_SCHEMA,

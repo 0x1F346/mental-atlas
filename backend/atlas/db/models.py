@@ -334,6 +334,27 @@ class QuestionCandidate(Row):
     run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
 
 
+class FollowUpQuestion(Row):
+    """A question about one input, written by the worker once the input is in the atlas,
+    for the owner to answer or put away (D-148). An answer is a source of its own."""
+
+    __tablename__ = "follow_up_questions"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+    # Written by a model. Content: never logged, and never evidence.
+    text: Mapped[str]
+    # The concepts it is about. Read through the live filter: it is shown only while
+    # all of them are there.
+    node_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(PgUUID(as_uuid=True)))
+    # open, answered or dismissed.
+    state: Mapped[str] = mapped_column(default="open", server_default="open")
+    closed_at: Mapped[datetime.datetime | None]
+    # The owner's words on why they put it away, if they gave any.
+    dismiss_reason: Mapped[str | None]
+    answer_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+
+
 class TopicPreference(Row):
     """What the owner has said about being asked: "not now" or "never" for a life area,
     one concept or one topic of the curiosity queue, or that a subject is welcome.
@@ -1058,6 +1079,41 @@ class OverlayLabel(Row):
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
+class Constellation(Row):
+    """The owner's own words on one constellation of the map: a name and a note (D-137).
+    Which concepts are in a constellation is never stored as truth: it is worked out
+    from the live atlas on every read. `member_ids` is only what the words were written
+    about, so they can follow a constellation whose middle has moved."""
+
+    __tablename__ = "constellations"
+
+    # What held it together when the owner last wrote: a theme, or the concept in its
+    # middle. Not a foreign key: a theme is written again by every run of its job, and
+    # the owner's words must outlive that.
+    anchor_kind: Mapped[str]
+    anchor_id: Mapped[uuid.UUID]
+    life_area: Mapped[str]
+    # Content: never logged.
+    name: Mapped[str | None]
+    note: Mapped[str | None]
+    member_ids: Mapped[list[uuid.UUID]] = mapped_column(
+        ARRAY(PgUUID(as_uuid=True)), default=list, server_default="{}"
+    )
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
+class ConstellationEdit(Row):
+    """One change the owner made to a constellation's name or note. Append only."""
+
+    __tablename__ = "constellation_edits"
+
+    constellation_id: Mapped[uuid.UUID] = mapped_column(_fk("constellations.id"))
+    # Content: never logged.
+    before: Mapped[Json]
+    after: Mapped[Json]
+    edited_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
 class UserSettings(Row):
     __tablename__ = "user_settings"
 
@@ -1071,6 +1127,10 @@ class UserSettings(Row):
     adulthood_from: Mapped[int] = mapped_column(default=18, server_default="18")
     # The quiet music plays until the owner turns it off (D-125).
     music: Mapped[bool] = mapped_column(default=True, server_default="true")
+    # The way of understanding people that Ljós leans on (D-152): companion/frameworks.py.
+    companion_framework: Mapped[str] = mapped_column(default="none", server_default="none")
+    # The short explanations over the atlas that the owner has put away (D-153).
+    hints_seen: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
