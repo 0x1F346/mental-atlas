@@ -744,6 +744,16 @@ class QualitySource(QualityCounts):
     occurred_at: datetime.datetime
 
 
+class QualityOutcome(BaseModel):
+    """What became of the concepts found in one source."""
+
+    source_id: uuid.UUID
+    found: int
+    joined: int
+    new: int
+    rejected: int
+
+
 class QualityWeek(QualityCounts):
     week_of: datetime.date
 
@@ -760,6 +770,8 @@ class QualityReport(BaseModel):
     # Changes proposed to what was already in the atlas, by what they would do.
     by_change: list[QualityGroup]
     by_source: list[QualitySource]
+    # In the order of `by_source`. A source with no concept reviewed is left out.
+    outcomes: list[QualityOutcome]
     by_week: list[QualityWeek]
     by_reason: list[QualityReason]
 
@@ -793,6 +805,11 @@ def review_quality(db: DbDep) -> QualityReport:
                 **_counts(report.by_source[s.id]),
             )
             for s in sources
+        ],
+        outcomes=[
+            QualityOutcome(source_id=s.id, **vars(report.outcomes[s.id]))
+            for s in sources
+            if s.id in report.outcomes
         ],
         by_week=[
             QualityWeek(week_of=week, **_counts(t)) for week, t in sorted(report.by_week.items())

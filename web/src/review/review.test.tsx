@@ -273,6 +273,7 @@ test('the quality page shows counts by item, type, source and week, and no names
     by_item_kind: [{ key: 'node', ...counts }],
     by_concept_type: [{ key: 'feeling', ...counts }],
     by_change: [{ key: 'mark', ...counts }],
+    outcomes: [{ source_id: 'src', found: 10, joined: 6, new: 3, rejected: 1 }],
     by_source: [
       { source_id: 'src', title: 'Invented journal', kind: 'journal', occurred_at: '2026-01-05T09:00:00Z', ...counts },
     ],
@@ -290,6 +291,8 @@ test('the quality page shows counts by item, type, source and week, and no names
   expect(within(feeling).getAllByRole('cell').map((c) => c.textContent)).toEqual(['8', '1', '1', '0', '1', '20%'])
   expect(screen.getByRole('table', { name: 'Reasons given' })).toHaveTextContent('Reads too much into it1')
   expect(screen.getByRole('table', { name: 'By source' })).toHaveTextContent(/Invented journal · Journal entry/)
+  const became = within(screen.getByRole('table', { name: /What became of the runes/ })).getByRole('row', { name: /Invented/ })
+  expect(within(became).getAllByRole('cell').map((c) => c.textContent)).toEqual(['10', '6', '3', '1'])
 })
 
 test('a new person asks who they are, and the answer is saved as an edit', async () => {

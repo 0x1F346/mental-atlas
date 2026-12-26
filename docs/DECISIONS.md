@@ -2332,3 +2332,13 @@ more were not reached.
 - They are not notifications: they are only on the atlas, wait for nothing and count nothing.
 - The hints do not come one at a time per visit: the next is there as soon as one is put away.
 - Approved by owner: the need, in D-143. The wording, not yet.
+
+## D-154 (2026-12-26) Keeping the atlas light
+
+- Context: The owner's word for a mess is "too many runes" (D-143).
+- Decision:
+  - From far away a part of life always shows its 24 runes with the most mentions, the latest first among equals. Beyond those, a rune that was mentioned only once is drawn when the owner goes into that part. What they have chosen, compared or searched for is always drawn, and "Everything" draws all of it. Nothing is hidden from lists, search or counts.
+  - This is softer than the roadmap's "a single mention is never drawn from afar": that would leave a part of life empty after one long first session.
+  - The quality page shows for each source what became of its runes: found, joined one that was there, new, rejected. A source that joins more than it adds makes the atlas clearer and not larger.
+  - Near duplicates reach the owner as suggested merges (D-147). There is no new matcher.
+- Approved by owner: the need, in D-143. The number 24, not yet.

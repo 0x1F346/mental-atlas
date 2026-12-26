@@ -58,6 +58,8 @@ export interface Scene {
   faint: ReadonlySet<string>
   /** 0 to 1 for each rune: less than 1 for what is over. */
   strength: ReadonlyMap<string, number>
+  /** Runes drawn only once their part of life is gone into, so that a full one stays readable. */
+  held: ReadonlySet<string>
   /** 0 (just mentioned) to 1 (unmentioned for months), for each rune. */
   fade: ReadonlyMap<string, number>
   light: ReadonlyMap<LifeArea, number>
@@ -152,6 +154,7 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
 
   const newest = newestMention(map.landmarks)
   const lit = props.highlightIds ?? (selected ? new Set([selected.id, ...threads.map((thread) => thread.other.id)]) : null)
+  const compared = props.compareNodeId ? (byId.get(props.compareNodeId) ?? null) : null
   return {
     sky,
     runes,
@@ -165,10 +168,11 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
     lit,
     faint: props.faintIds ?? NOTHING,
     strength,
+    held: props.everything ? NOTHING : heldBack(runes, new Set([...(lit ?? []), ...(compared ? [compared.id] : [])])),
     fade: new Map(runes.map((rune) => [rune.id, fadeOf(rune.mark.last_seen_at, newest)])),
     light: new Map(sky.areas.map((area) => [area.key, props.light?.[area.key] ?? area.light])),
     selected,
-    compared: props.compareNodeId ? (byId.get(props.compareNodeId) ?? null) : null,
+    compared,
     selectedEdgeId: props.selectedEdgeId,
     derivedId: props.selectedDerivedId ?? null,
     route: routes.find((one) => one.route.id === props.selectedDerivedId) ?? null,
@@ -184,6 +188,30 @@ function strengthOf(mark: Landmark, everything = false): number {
   if (everything) return 1
   if (mark.over) return OVER
   return mark.labels?.time_status === 'past' ? HAPPENED : 1
+}
+
+/** From far away a part of life shows at least this many runes, if it has them. */
+const FROM_AFAR = 24
+
+/**
+ * In a full part of life, what was said only once waits until the owner goes there
+ * (D-154). The ones that came up most, and then most lately, are always drawn, so that
+ * one long first session does not leave it empty; so is what they are looking at (`wanted`).
+ */
+function heldBack(runes: readonly SkyRune[], wanted: ReadonlySet<string>): Set<string> {
+  const byArea = new Map<LifeArea, SkyRune[]>()
+  for (const rune of runes) byArea.set(rune.area, [...(byArea.get(rune.area) ?? []), rune])
+  const held = [...byArea.values()].flatMap((there) =>
+    there
+      .sort(
+        (a, b) =>
+          b.mark.evidence_count - a.mark.evidence_count ||
+          (b.mark.last_seen_at ?? '').localeCompare(a.mark.last_seen_at ?? ''),
+      )
+      .slice(FROM_AFAR)
+      .filter((rune) => rune.mark.evidence_count <= 1 && !rune.mark.is_self && !wanted.has(rune.id)),
+  )
+  return new Set(held.map((rune) => rune.id))
 }
 
 /** How large a rune is drawn, from how often it has come up. */

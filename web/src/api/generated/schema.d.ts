@@ -5266,6 +5266,25 @@ export interface components {
             /** Restored After */
             restored_after: number;
         };
+        /**
+         * QualityOutcome
+         * @description What became of the concepts found in one source.
+         */
+        QualityOutcome: {
+            /** Found */
+            found: number;
+            /** Joined */
+            joined: number;
+            /** New */
+            new: number;
+            /** Rejected */
+            rejected: number;
+            /**
+             * Source Id
+             * Format: uuid
+             */
+            source_id: string;
+        };
         /** QualityReason */
         QualityReason: {
             /** Count */
@@ -5286,6 +5305,8 @@ export interface components {
             by_source: components["schemas"]["QualitySource"][];
             /** By Week */
             by_week: components["schemas"]["QualityWeek"][];
+            /** Outcomes */
+            outcomes: components["schemas"]["QualityOutcome"][];
             total: components["schemas"]["QualityCounts"];
         };
         /** QualitySource */

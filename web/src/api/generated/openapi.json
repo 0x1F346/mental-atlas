@@ -7330,6 +7330,41 @@
         "title": "QualityGroup",
         "type": "object"
       },
+      "QualityOutcome": {
+        "description": "What became of the concepts found in one source.",
+        "properties": {
+          "found": {
+            "title": "Found",
+            "type": "integer"
+          },
+          "joined": {
+            "title": "Joined",
+            "type": "integer"
+          },
+          "new": {
+            "title": "New",
+            "type": "integer"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "integer"
+          },
+          "source_id": {
+            "format": "uuid",
+            "title": "Source Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source_id",
+          "found",
+          "joined",
+          "new",
+          "rejected"
+        ],
+        "title": "QualityOutcome",
+        "type": "object"
+      },
       "QualityReason": {
         "properties": {
           "count": {
@@ -7391,6 +7426,13 @@
             "title": "By Week",
             "type": "array"
           },
+          "outcomes": {
+            "items": {
+              "$ref": "#/components/schemas/QualityOutcome"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
           "total": {
             "$ref": "#/components/schemas/QualityCounts"
           }
@@ -7401,6 +7443,7 @@
           "by_concept_type",
           "by_change",
           "by_source",
+          "outcomes",
           "by_week",
           "by_reason"
         ],

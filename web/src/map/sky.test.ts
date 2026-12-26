@@ -3,6 +3,7 @@ import { expect, test } from 'vitest'
 import { AREA_RADIUS } from '../cosmos/areas'
 import { figure, gather } from './constellations'
 import { layoutSky } from './layout'
+import { arrival } from './paint'
 import { buildScene } from './scene'
 import { link, mapOf, mark, propsOf, ring } from './testMap'
 import type { Territory } from './types'
@@ -109,4 +110,27 @@ test('a line into another chapter is kept, and points at where its other end wou
   const away = lines.map((line) => ({ ...line, awayIn: 'Childhood', direction: 'in' as const }))
   const [thread] = buildScene(propsOf(map, { selectedNodeId: 'a', lines: away, hiddenIds }), false).threads
   expect(thread).toMatchObject({ away: 'Childhood', guess: true, from: { id: 'b' }, to: { id: 'a' }, other: { id: 'b' } })
+})
+
+test('a full part of life shows what came up most from afar, and the rest once it is gone into', () => {
+  const often = Array.from({ length: 10 }, (_, i) => mark(`often${i}`, { evidence_count: 3 }))
+  const once = Array.from({ length: 20 }, (_, i) =>
+    mark(`once${i}`, { last_seen_at: `2026-02-${String(i + 1).padStart(2, '0')}T10:00:00Z` }),
+  )
+  const elsewhere = mark('elsewhere', { life_area: 'family' })
+  const map = mapOf([...once, ...often, elsewhere])
+  const held = (more = {}) => buildScene(propsOf(map, more), false).held
+  // 24 of the 30 are left: all that came up often, and the latest of the others.
+  expect([...held()].sort()).toEqual(['once0', 'once1', 'once2', 'once3', 'once4', 'once5'])
+  // What the owner looks at is drawn, and so is everything when they ask for it.
+  expect(held({ selectedNodeId: 'once0' }).has('once0')).toBe(false)
+  expect(held({ compareNodeId: 'once1' }).has('once1')).toBe(false)
+  expect(held({ highlightIds: new Set(['once2']) }).has('once2')).toBe(false)
+  expect(held({ everything: true }).size).toBe(0)
+  expect([arrival(0), arrival(1)]).toEqual([0, 1])
+})
+
+test('a part of life with room for all its runes holds none back', () => {
+  const map = mapOf(Array.from({ length: 24 }, (_, i) => mark(`once${i}`)))
+  expect(buildScene(propsOf(map), false).held.size).toBe(0)
 })

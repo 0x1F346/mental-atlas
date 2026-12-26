@@ -57,6 +57,13 @@ def test_quality_counts_verdicts_reasons_types_sources_and_weeks(
     assert (feelings["rejected"], feelings["edited"], feelings["deleted_after"]) == (1, 1, 1)
     assert [s["source_id"] for s in report["by_source"]] == [source_id]
     assert report["by_source"][0]["deleted_after"] == 1
+    concepts = doc["concepts"]
+    [outcome] = report["outcomes"]
+    assert outcome["source_id"] == source_id
+    assert outcome["found"] == len(concepts)
+    assert outcome["joined"] == sum(not c["is_new"] for c in concepts)
+    assert outcome["rejected"] >= 1
+    assert outcome["found"] == outcome["joined"] + outcome["new"] + outcome["rejected"]
     assert sum(w["approved"] for w in report["by_week"]) == total["approved"]
     reasons = {r["reason"]: r["count"] for r in report["by_reason"]}
     assert reasons["duplicate"] == 1 and reasons["over_reach"] >= 1

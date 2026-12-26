@@ -103,6 +103,11 @@ export function nameOfConstellation(one: Pick<ShownConstellation, 'label' | 'gue
   return one.guess ? { text: one.label, tag: GUESS } : { text: one.label }
 }
 
+/** 0 to 1: how much is seen of what waits for its part of life to be gone into (D-154). */
+export function arrival(nearness: number): number {
+  return ease(clamp((nearness - 0.35) / 0.5))
+}
+
 /** Follows a value over time, at the same pace whatever the frame rate. */
 function follow(now: number, goal: number, gap: number, pace: number): number {
   return now + (goal - now) * (1 - Math.exp(-gap / pace))
@@ -171,6 +176,11 @@ export class SkyPainter {
     return clamp((dawn.runes - (this.births?.at.get(rune.id) ?? 0)) / OPENING.runes.each)
   }
 
+  /** 0 to 1: how much of a rune is there to be seen, for all but its light. */
+  private shown(view: MapView, scene: Scene, rune: SkyRune): number {
+    return (this.presence.get(rune.id) ?? 0) * ease(this.born(rune)) * (scene.held.has(rune.id) ? arrival(view.nearness) : 1)
+  }
+
   /** Moves what eases on by `gap` milliseconds and says what the background is to show. */
   prepare(view: MapView, gap: number, still: boolean, dawn: Dawn | null = null): SkyView {
     const scene = view.scene
@@ -228,7 +238,7 @@ export class SkyPainter {
 
   paint(g: CanvasRenderingContext2D, view: MapView, scene: Scene, seconds: number) {
     const { nearness } = view
-    const shown = (rune: SkyRune) => (this.presence.get(rune.id) ?? 0) * ease(this.born(rune))
+    const shown = (rune: SkyRune) => this.shown(view, scene, rune)
     const colours = new Map(scene.sky.areas.map((area) => [area.key, area.colour]))
     const colourOf = (area: LifeArea): Colour => colours.get(area) ?? INK
     const details = new Map(scene.sky.areas.map((area) => [area.key, view.detail(area.key)]))
@@ -353,7 +363,7 @@ export class SkyPainter {
     seconds: number,
   ) {
     const birth = this.born(rune)
-    const presence = (this.presence.get(rune.id) ?? 0) * ease(birth)
+    const presence = this.shown(view, scene, rune)
     if (presence < 0.02) return
     // Coming into being, it moves a little way out from the middle of its area.
     const middle = birth < 1 ? scene.sky.areas.find((area) => area.key === rune.area) : undefined
