@@ -87,6 +87,8 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
   const chosen = embedded ? null : opening
   const loaded = useRef<string | null>(null)
   const end = useRef<HTMLDivElement | null>(null)
+  const box = useRef<HTMLTextAreaElement | null>(null)
+  const ended = conversation?.ended_at != null
 
   useEffect(() => {
     let cancelled = false
@@ -166,6 +168,17 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
       cancelled = true
     }
   }, [conversationId, open, chosen])
+
+  // Asked about something new: a conversation that has ended makes room for the next one,
+  // and the box is ready to write in.
+  const [askedAbout, setAskedAbout] = useState(subject)
+  if (askedAbout !== subject) {
+    setAskedAbout(subject)
+    if (subject && ended) setHeld(null)
+  }
+  useEffect(() => {
+    if (subject) box.current?.focus()
+  }, [subject])
 
   useEffect(() => {
     end.current?.scrollIntoView?.({ block: 'end' })
@@ -357,7 +370,6 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
     }
   }
 
-  const ended = conversation?.ended_at != null
   // The page is the document's main part. The window lies over another page, which has its own.
   const Frame = embedded ? 'section' : 'main'
   const inputId = embedded ? 'talk-window-input' : 'talk-input'
@@ -582,6 +594,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
           {subject && (
             <p className="talk-subject">
               <span className="muted">About</span> {subject.name}
+              {subject.sure && <span className="cited-guess">({subject.sure})</span>}
               <button
                 type="button"
                 className="icon-button"
@@ -597,6 +610,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
             Write to Ljós
           </label>
           <textarea
+            ref={box}
             id={inputId}
             autoFocus={embedded}
             rows={2}

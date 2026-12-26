@@ -46,6 +46,8 @@
   --radius: 14px;
   --radius-sm: 10px;
   --topbar-h: 60px;
+  /* The panel on the left of the atlas. */
+  --side-w: clamp(21rem, 27vw, 25rem);
 
   color-scheme: dark;
   font-family: var(--sans);
@@ -933,7 +935,6 @@ a.button-link:hover {
 }
 
 .map-page {
-  --side-w: clamp(21rem, 27vw, 25rem);
   position: relative;
   /* Everything in it is fixed to the window; it holds the room below the top bar. */
   height: calc(100dvh - var(--topbar-h));
@@ -1299,8 +1300,11 @@ button.lm.echo {
 
 /* A card open on the right: the slider keeps to the sky that is left. */
 @media (min-width: 761px) {
-  body:has(.map-detail) .chapters {
+  body:has(.map-detail) :is(.chapters, .teach) {
     right: calc(var(--detail-w) + 1.5rem);
+  }
+
+  body:has(.map-detail) .chapters {
     max-width: calc(100vw - var(--side-w) - var(--detail-w) - 3rem);
   }
 }
@@ -2594,10 +2598,6 @@ button.play:hover:not(:disabled) {
     display: none;
   }
 
-  .topbar-end {
-    gap: 0.7rem;
-  }
-
   .topbar nav {
     position: relative;
     flex: 1 0 100%;
@@ -2629,7 +2629,7 @@ button.play:hover:not(:disabled) {
 
   .topbar button.add-button {
     min-height: 34px;
-    padding: 0 0.8rem 0 0.65rem;
+    padding: 0 0.6rem 0 0.5rem;
     font-size: 0.85rem;
   }
 
@@ -2646,6 +2646,24 @@ button.play:hover:not(:disabled) {
 
   .topbar-end {
     margin-left: auto;
+    gap: 0.2rem;
+  }
+
+  .topbar a.icon-link {
+    width: 32px;
+  }
+
+  .topbar-end > button.small {
+    padding: 0 0.5rem;
+  }
+
+  /* While something is being recorded, its light takes the room of what can wait. */
+  .topbar:has(.recording-light) :is(.add-button > span, a.icon-link[href='/how']) {
+    display: none;
+  }
+
+  .topbar:has(.recording-light) button.add-button {
+    padding: 0 0.65rem;
   }
 
   .nav-menu-list {
@@ -6179,6 +6197,22 @@ button.bring-button.flagged {
   font-variant-numeric: tabular-nums;
 }
 
+@media (max-width: 760px) {
+  /* The light and the time; the words are kept for screen readers. */
+  .recording-light-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .recording-light {
+    padding: 0.5rem 0.4rem;
+  }
+}
+
 .record-page {
   display: grid;
   gap: 1.2rem;
@@ -6200,7 +6234,7 @@ button.bring-button.flagged {
 }
 
 .record-kind {
-  display: flex;
+  flex-direction: row;
   align-items: center;
   gap: 0.8rem;
   padding: 0.9rem 1rem;
@@ -6226,12 +6260,25 @@ button.bring-button.flagged {
   position: fixed;
   z-index: 6;
   /* Under the slider, which is under the top bar. */
-  top: calc(var(--topbar-h) + 4.4rem);
-  left: 50%;
-  translate: -50% 0;
-  width: min(26rem, calc(100vw - 2rem));
+  top: calc(var(--topbar-h) + 5.2rem);
+  left: calc(var(--side-w) + 1.5rem);
+  right: 0.75rem;
+  width: fit-content;
+  max-width: 26rem;
+  margin-inline: auto;
   padding: 0.9rem 1.1rem;
+  border-radius: 18px;
   font-size: 0.92rem;
+}
+
+@media (max-width: 760px) {
+  /* The buttons that move the view stay free. */
+  .teach {
+    top: calc(var(--topbar-h) + 4.4rem);
+    left: 0.5rem;
+    right: 3.7rem;
+    margin-inline: 0;
+  }
 }
 
 .teach p {

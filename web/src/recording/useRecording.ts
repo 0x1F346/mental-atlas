@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useQuiet } from '../sound/context'
 
-export type Stage = 'idle' | 'asking' | 'recording' | 'recorded'
+export type Stage = 'idle' | 'asking' | 'recording' | 'recorded' | 'sending'
 
 export interface Take {
   blob: Blob
@@ -18,6 +18,8 @@ export interface Recording {
   error: string | null
   start: () => Promise<void>
   stop: () => void
+  /** Send the take on its way and let it go. When that fails, the take is still here. */
+  keep: (send: (take: Take) => Promise<void>) => Promise<void>
   /** Let the take go. */
   forget: () => void
 }
@@ -40,6 +42,7 @@ export function useRecording(): Recording {
   const recorder = useRef<MediaRecorder | null>(null)
   const stream = useRef<MediaStream | null>(null)
   const url = useRef<string | null>(null)
+  const gone = useRef(false)
   const recording = stage === 'recording'
   useQuiet(recording || stage === 'asking')
   useAwake(recording)
@@ -56,8 +59,10 @@ export function useRecording(): Recording {
   }, [])
 
   // Going away stops the microphone and drops a take that was not kept.
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    gone.current = false
+    return () => {
+      gone.current = true
       if (recorder.current && recorder.current.state !== 'inactive') {
         recorder.current.ondataavailable = null
         recorder.current.onstop = null
@@ -65,9 +70,8 @@ export function useRecording(): Recording {
       }
       release()
       drop()
-    },
-    [release, drop],
-  )
+    }
+  }, [release, drop])
 
   useEffect(() => {
     if (!recording) return
@@ -94,6 +98,11 @@ export function useRecording(): Recording {
     try {
       const heard = await navigator.mediaDevices.getUserMedia({ audio: true })
       stream.current = heard
+      // Allowed only after the owner went away: nobody is there to stop it.
+      if (gone.current) {
+        release()
+        return
+      }
       const mimeType = TYPES.find((type) => MediaRecorder.isTypeSupported(type))
       const made = new MediaRecorder(heard, mimeType ? { mimeType } : undefined)
       const chunks: Blob[] = []
@@ -131,9 +140,25 @@ export function useRecording(): Recording {
     setStage('idle')
   }, [drop])
 
+  const keep = useCallback(
+    async (send: (take: Take) => Promise<void>) => {
+      if (!take) return
+      setError(null)
+      setStage('sending')
+      try {
+        await send(take)
+        forget()
+      } catch {
+        setError('The recording could not be sent. It is still here; try again.')
+        setStage('recorded')
+      }
+    },
+    [take, forget],
+  )
+
   return useMemo(
-    () => ({ stage, seconds, take, error, start, stop, forget }),
-    [stage, seconds, take, error, start, stop, forget],
+    () => ({ stage, seconds, take, error, start, stop, keep, forget }),
+    [stage, seconds, take, error, start, stop, keep, forget],
   )
 }
 

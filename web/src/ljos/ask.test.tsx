@@ -11,8 +11,10 @@ const OPEN = { id: 'c7', started_at: '2026-03-02T18:00:00Z', ended_at: null, sta
 
 afterEach(() => vi.unstubAllGlobals())
 
-/** Answers the conversation routes, and keeps what each message was sent with. */
-function stub() {
+/** Answers the conversation routes, and keeps what each message was sent with. With
+ * `ended`, the conversation that was open turns out to have ended. */
+function stub(ended = false) {
+  let first = ended
   const sent: unknown[] = []
   vi.stubGlobal(
     'fetch',
@@ -22,7 +24,13 @@ function stub() {
         sent.push(await request.json())
         return new Response('', { status: 200, headers: { 'content-type': 'application/x-ndjson' } })
       }
-      if (path === '/conversations') return Response.json([OPEN])
+      if (request.method === 'GET' && path === '/conversations') {
+        return Response.json(first || !ended ? [OPEN] : [])
+      }
+      if (path === '/conversations/c7' && ended) {
+        first = false
+        return Response.json({ ...OPEN, ended_at: '2026-03-02T19:00:00Z', turns: [] })
+      }
       return Response.json(path === '/conversations/c7' ? { ...OPEN, turns: [] } : {})
     }),
   )
@@ -67,6 +75,16 @@ test('asking from a card opens the window on it, and every message carries it un
   await waitFor(() => expect(screen.getByLabelText('Write to Ljós')).toHaveValue(''))
   await write('And now?')
   await waitFor(() => expect(sent[1]).toEqual({ text: 'And now?' }))
+})
+
+test('asking after the conversation ended begins a new one, with the box ready', async () => {
+  stub(true)
+  render(<Page />)
+  fireEvent.click(screen.getByRole('button', { name: 'Talk with Ljós' }))
+  expect(await screen.findByText(/This conversation has ended/)).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Ljós about this' }))
+  expect(await screen.findByRole('button', { name: 'Stop asking about dread' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Write to Ljós')).toHaveFocus()
 })
 
 test('where he is not in the corner the button is not there', () => {

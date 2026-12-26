@@ -145,16 +145,6 @@ def _facts(
     ]
 
 
-def _canonical(session: Session, node_id: uuid.UUID) -> uuid.UUID:
-    """Follow a soft merge to the node that now stands for this one."""
-    for _ in range(10):
-        merged_into = session.scalar(select(Node.merged_into_id).where(Node.id == node_id))
-        if merged_into is None:
-            return node_id
-        node_id = merged_into
-    return node_id
-
-
 def _same_name(session: Session, item: dict[str, Any]) -> uuid.UUID | None:
     """An active node of the same type with exactly this name, created since matching.
 
@@ -287,7 +277,7 @@ def write_proposal(
             )
             node_id = proposed_id
         else:
-            node_id = _canonical(session, proposed_id)
+            node_id = atlas_store.canonical(session, proposed_id)
         is_new = item["is_new"] and twin is None
         node_ids[item["node_id"]] = node_id
         session.flush()

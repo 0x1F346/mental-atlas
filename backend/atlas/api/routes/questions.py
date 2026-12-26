@@ -16,7 +16,7 @@ from sqlalchemy import select
 from atlas.api.deps import AuthDep, DbDep
 from atlas.api.errors import ApiError
 from atlas.db.models import FollowUpQuestion, Source
-from atlas.domain.generated.vocabulary import NodeType, SourceKind
+from atlas.domain.generated.vocabulary import NodeType, SourceKind, Status
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
 from atlas.providers.registry import get_providers
@@ -32,6 +32,8 @@ class QuestionConcept(BaseModel):
     id: uuid.UUID
     name: str
     type: NodeType
+    # An inference is always shown as one (rule 11).
+    is_hypothesis: bool
 
 
 class QuestionOut(BaseModel):
@@ -84,7 +86,12 @@ def list_questions(db: DbDep) -> list[QuestionOut]:
             source_kind=SourceKind(sources[question.source_id].kind),
             occurred_at=sources[question.source_id].occurred_at,
             concepts=[
-                QuestionConcept(id=node_id, name=node.name, type=NodeType(node.type))
+                QuestionConcept(
+                    id=node_id,
+                    name=node.name,
+                    type=NodeType(node.type),
+                    is_hypothesis=node.status == Status.HYPOTHESIS.value,
+                )
                 for node_id in question.node_ids
                 if (node := concepts.get(node_id)) is not None
             ],

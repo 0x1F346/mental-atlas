@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Question } from '../api/client'
 import { Icon, typeIcon } from '../icons'
+import { drafts } from './drafts'
 
 export type Outcome = 'answered' | 'dismissed'
 
@@ -16,7 +17,7 @@ interface Props {
 /** One question: what it is about, a box to answer it in, and a way to put it away. */
 export default function QuestionCard({ question, outcome, onDone }: Props) {
   const id = useId()
-  const [answer, setAnswer] = useState('')
+  const [answer, setAnswer] = useState(() => drafts.get(question.id) ?? '')
   const [reason, setReason] = useState('')
   const [declining, setDeclining] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -28,12 +29,18 @@ export default function QuestionCard({ question, outcome, onDone }: Props) {
     setError(null)
     try {
       await request()
+      drafts.delete(question.id)
       onDone(question.id, result)
     } catch (failure) {
       setError(failure instanceof ApiFailure ? failure.message : 'That did not go through. Nothing was lost.')
     } finally {
       setBusy(false)
     }
+  }
+
+  function write(text: string) {
+    setAnswer(text)
+    drafts.set(question.id, text)
   }
 
   function submitAnswer(event: FormEvent) {
@@ -60,12 +67,13 @@ export default function QuestionCard({ question, outcome, onDone }: Props) {
         {question.concepts.map((concept) => (
           <Link key={concept.id} to={`/atlas?node=${concept.id}`} className="chip concept-chip">
             <Icon name={typeIcon(concept.type)} size={14} /> {concept.name}
+            {concept.is_hypothesis && <span className="cited-guess"> (a guess)</span>}
           </Link>
         ))}
       </p>
       {outcome ? (
         <p role="status" className="muted">
-          {outcome === 'answered' ? 'Thank you. Your answer is being read, and will wait for you in Review.' : 'Put away.'}
+          {outcome === 'answered' ? 'Thank you. Your answer is being read, like anything else you add.' : 'Put away.'}
         </p>
       ) : declining ? (
         <form onSubmit={submitDismissal}>
@@ -91,7 +99,7 @@ export default function QuestionCard({ question, outcome, onDone }: Props) {
             maxLength={20000}
             placeholder="In your own words"
             value={answer}
-            onChange={(event) => setAnswer(event.target.value)}
+            onChange={(event) => write(event.target.value)}
           />
           <div className="row">
             <button type="submit" disabled={busy || !answer.trim()}>

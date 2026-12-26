@@ -86,7 +86,7 @@ export default function JournalPage() {
         <button type="button" onClick={() => write()} disabled={busy}>
           Write
         </button>
-        <Recorder onKept={(entryId) => navigate(`/journal/${entryId}`)} />
+        <Recorder />
         <FilePicker
           label="Photograph a page"
           fieldLabel="A picture of a page"

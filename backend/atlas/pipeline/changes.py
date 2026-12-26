@@ -7,6 +7,7 @@ could not be done. Nothing is changed; the owner decides in the review.
 """
 
 from collections.abc import Iterable, Mapping
+from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import select
@@ -68,12 +69,23 @@ TOOL: dict[str, Any] = {
 }
 
 
+@dataclass(frozen=True)
+class Suggested:
+    """What came of asking: the changes that could be made, and the call as it was."""
+
+    changes: list[dict[str, Any]]
+    # What the model returned, for the run's record. None when it was not asked, or declined.
+    output: dict[str, Any] | None = None
+    # How many of its changes could not be made, or were said twice.
+    dropped: int = 0
+
+
 def propose_changes(
     ctx: StageContext,
     statements: Mapping[str, StatementDraft],
     touched: Iterable[Candidate],
     usage: dict[str, int],
-) -> list[dict[str, Any]]:
+) -> Suggested:
     """The changes this source suggests to `touched`, the concepts near what was said,
     nearest first. `statements` is keyed by handle.
 
@@ -82,7 +94,7 @@ def propose_changes(
     """
     concepts = {f"N{i}": node for i, node in enumerate(list(touched)[:MOST_CONCEPTS], start=1)}
     if not statements or not concepts:
-        return []
+        return Suggested([])
     edges = _between(ctx, concepts)
     chosen = ctx.models
     request = ToolCall(
@@ -96,6 +108,7 @@ def propose_changes(
         context={
             "concepts": {node.name: handle for handle, node in concepts.items()},
             "relationships": {edge.type: handle for handle, edge in edges.items()},
+            "statements": {handle: s.text for handle, s in statements.items()},
         },
     )
     try:
@@ -104,19 +117,20 @@ def propose_changes(
         if error.retryable:
             raise
         log.warning("changes.not_asked", code=error.code, source_id=ctx.source.id)
-        return []
+        return Suggested([])
     add_usage(usage, result.usage)
     ids = {handle: node.id for handle, node in concepts.items()}
     ids |= {handle: str(edge.id) for handle, edge in edges.items()}
     returned = result.data.get("changes")
+    items = returned if isinstance(returned, list) else []
     kept: dict[str, dict[str, Any]] = {}
-    for item in returned if isinstance(returned, list) else []:
+    for item in items:
         change = _read(ctx, item, ids, statements)
         if change is None or change_key(change) in kept:
             continue
         if is_possible(ctx.session, change, ctx.run.id):
             kept[change_key(change)] = change
-    return list(kept.values())
+    return Suggested(list(kept.values()), result.data, len(items) - len(kept))
 
 
 def _between(ctx: StageContext, concepts: Mapping[str, Candidate]) -> dict[str, Edge]:

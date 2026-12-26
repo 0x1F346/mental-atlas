@@ -62,6 +62,7 @@ export default function ConnectionPanel({ connections, hiddenTypes, onSelectNode
         <Icon name={typeIcon(node.type)} size={14} />
       </span>
       {node.name}
+      {node.is_hypothesis && <span className="cited-guess"> (a guess)</span>}
     </button>
   )
   const grouped = (nodes: Summary[]) =>

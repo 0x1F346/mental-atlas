@@ -177,7 +177,7 @@ export default function Here(props: Props) {
               </>
             )}
           </p>
-          <AskLjos kind="constellation" id={inside.id} name={nameOf(inside)} />
+          <AskLjos kind="constellation" id={inside.id} name={nameOf(inside)} sure="a grouping" />
           {props.onNamed && <ConstellationWords key={inside.id} constellation={inside} onSaved={props.onNamed} />}
         </header>
         <ul className="here-list" aria-label="Runes here">

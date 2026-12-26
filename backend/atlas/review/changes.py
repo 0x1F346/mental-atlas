@@ -15,6 +15,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
+from atlas.db.atlas_store import canonical
 from atlas.db.models import Edge, LifeArea, Node
 from atlas.domain.generated.vocabulary import OWNER_ONLY_FIELDS, NodeType, RecordState
 from atlas.domain.labels import TIME_STATUS
@@ -64,6 +65,8 @@ def request_for(session: Session, change: Mapping[str, Any], run_id: uuid.UUID) 
         return Request(Action.EDIT, kind, row.id, changes, proposed_by=run_id)
 
     if isinstance(row, Edge):
+        for end in (row.from_node_id, row.to_node_id):
+            _may_change(session.get_one(Node, end))
         ended = row.valid_to is not None and row.valid_to.isoformat() <= to
         return None if ended else edit({"valid_to": to})
     _may_change(row)
@@ -81,7 +84,8 @@ def request_for(session: Session, change: Mapping[str, Any], run_id: uuid.UUID) 
         case ChangeAction.MARK:
             return edit({"attributes": {**row.attributes, _standing_field(row): to}})
         case ChangeAction.MERGE:
-            into = get_live(session, Target.NODE, uuid.UUID(to))
+            # What it is folded into may itself have been folded away since.
+            into = get_live(session, Target.NODE, canonical(session, uuid.UUID(to)))
             _may_change(into)
             return Request(Action.MERGE, kind, row.id, into=into.id, proposed_by=run_id)
         case _:

@@ -231,10 +231,11 @@ test('a long name is broken at its spaces', () => {
   expect(rows.at(-1)).toMatch(/…$/)
 })
 
-/** A canvas that only remembers what was written on it, and where, and how many lights were put on it. */
+/** A canvas that only remembers what was written on it, and where, and which lights and rings were put on it. */
 function notebook() {
   const written: { text: string; box: Box; alpha: number }[] = []
   const lights: { x: number; alpha: number }[] = []
+  const rings: { x: number; alpha: number }[] = []
   let font = 16
   const state: Record<string, unknown> = {}
   const g = new Proxy(state, {
@@ -246,6 +247,7 @@ function notebook() {
       }
       if (key === 'createLinearGradient' || key === 'createRadialGradient') return () => ({ addColorStop: () => undefined })
       if (key === 'drawImage') return (_image: unknown, x: number) => lights.push({ x, alpha: Number(state.globalAlpha) })
+      if (key === 'arc') return (x: number) => rings.push({ x, alpha: Number(state.globalAlpha) })
       return key in target ? target[key as string] : () => undefined
     },
     set(target, key, value) {
@@ -254,7 +256,7 @@ function notebook() {
       return true
     },
   }) as unknown as CanvasRenderingContext2D
-  return { g, written, lights }
+  return { g, written, lights, rings }
 }
 
 beforeEach(() => vi.stubGlobal('Path2D', vi.fn()))
@@ -290,6 +292,21 @@ test('what is over is faint, until it is chosen or everything is asked for', () 
   expect(strength(past)).toBeLessThan(strength(some.marks))
   expect(strength(past, 'g2')).toBeCloseTo(strength(some.marks, 'g2'))
   expect(strength(past, null, true)).toBeCloseTo(strength(some.marks))
+})
+
+test('what is over is as faint in its second part of life', () => {
+  const second = (over: 'past' | null, everything = false) => {
+    const dana = mark('dana', { ...(over && { over }), echoes: [{ area: 'family', x: 700, y: 300 }] })
+    const { view, rest } = open({ document: mapOf([dana]), everything })
+    rest()
+    const { g, rings } = notebook()
+    view.paint(g, 0)
+    const echo = view.scene?.echoes[0]
+    return rings.find((one) => Math.abs(one.x - view.sx(echo?.x ?? 0)) < 1)?.alpha ?? 0
+  }
+  expect(second('past')).toBeGreaterThan(0)
+  expect(second('past')).toBeLessThan(second(null))
+  expect(second('past', true)).toBeCloseTo(second(null))
 })
 
 test('a constellation steps back once most of what it holds is over', () => {

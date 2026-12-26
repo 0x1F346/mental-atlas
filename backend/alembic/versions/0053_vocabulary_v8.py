@@ -38,6 +38,12 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # The version before knows no `resolved`. What was worked through is over, so it is past.
+    op.execute(
+        "UPDATE nodes SET attributes = jsonb_set(attributes, '{time_status}', '\"past\"') "
+        "WHERE attributes->>'time_status' = 'resolved'"
+    )
+    op.execute("UPDATE user_settings SET review_modes = review_modes - 'answer'")
     op.execute("DELETE FROM review_decisions WHERE item_kind = 'change'")
     op.execute("UPDATE sources SET kind = 'note' WHERE kind = 'answer'")
     _constrain("review_decisions", "ck_review_decisions_item_kind", "item_kind", ITEMS_BEFORE)

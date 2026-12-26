@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
@@ -13,7 +13,7 @@ function question(more: Partial<Question>): Question {
     source_title: 'Tuesday',
     source_kind: 'journal',
     occurred_at: '2026-03-02T18:00:00Z',
-    concepts: [{ id: 'n1', name: 'dread', type: 'feeling' }],
+    concepts: [{ id: 'n1', name: 'dread', type: 'feeling', is_hypothesis: false }],
     ...more,
   }
 }
@@ -50,7 +50,7 @@ test('a question says what it is about, and an answer is sent as written', async
   expect(answer).toBeDisabled()
   fireEvent.change(within(card).getByLabelText('Your answer'), { target: { value: 'At school.' } })
   fireEvent.click(answer)
-  expect(await within(card).findByRole('status')).toHaveTextContent('will wait for you in Review')
+  expect(await within(card).findByRole('status')).toHaveTextContent('Your answer is being read')
   expect(sent).toEqual([{ path: '/questions/q1/answer', body: { text: 'At school.' } }])
   // The other one is still there to answer.
   expect(within(screen.getByRole('article', { name: 'Who was there?' })).getByRole('button', { name: 'Answer' })).toBeInTheDocument()
@@ -76,4 +76,24 @@ test('an answer that did not go through stays in the box', async () => {
 test('with nothing to ask it says so', async () => {
   open([])
   await waitFor(() => expect(screen.getByText('There is nothing to ask right now.')).toBeInTheDocument())
+})
+
+test('an answer that was begun is there again after looking at something else', async () => {
+  open([question({ id: 'q7' })])
+  fireEvent.change(await screen.findByLabelText('Your answer'), { target: { value: 'It began when' } })
+  cleanup()
+  const sent = open([question({ id: 'q7' })])
+  expect(await screen.findByLabelText('Your answer')).toHaveValue('It began when')
+  fireEvent.click(screen.getByRole('button', { name: 'Answer' }))
+  await screen.findByRole('status')
+  expect(sent).toHaveLength(1)
+  // Once it is sent there is nothing left to come back to.
+  cleanup()
+  open([question({ id: 'q7' })])
+  expect(await screen.findByLabelText('Your answer')).toHaveValue('')
+})
+
+test('what is only a guess says so beside its name', async () => {
+  open([question({ concepts: [{ id: 'n1', name: 'fear of loss', type: 'feeling', is_hypothesis: true }] })])
+  expect(await screen.findByRole('link', { name: /^fear of loss\s*\(a guess\)$/ })).toBeInTheDocument()
 })

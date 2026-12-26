@@ -103,8 +103,10 @@ class Retrieved:
     names: dict[uuid.UUID, str] = field(default_factory=dict)
     derived: list[DerivedFound] = field(default_factory=list)
     constellations: list[ConstellationFound] = field(default_factory=list)
-    # The name of what the owner asked about from its card. It is the first of its kind.
+    # The name of what the owner asked about from its card, and which kind of thing it is.
+    # It is the first of its kind.
     subject: str | None = None
+    subject_kind: str | None = None
 
     @property
     def empty(self) -> bool:
@@ -140,7 +142,9 @@ def retrieve(
     ]
     graph = load_graph(session)
     opened = open_subject(session, graph, about) if about is not None else None
-    found = Retrieved(subject=opened.name if opened else None)
+    found = Retrieved()
+    if about is not None and opened is not None:
+        found.subject, found.subject_kind = opened.name, about.kind
 
     near_statements = _nearest(vector, statements, NEAREST_STATEMENTS)
     found.statements = [_quote(row) for row in near_statements]

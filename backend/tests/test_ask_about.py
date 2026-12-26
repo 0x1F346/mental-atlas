@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
-from atlas.companion import topics
+from atlas.companion import context, topics
 from atlas.db.models import Edge, Node
 from atlas.db.session import user_session
 from atlas.providers.base import ConversationRequest, Providers
@@ -86,6 +86,19 @@ def test_a_connection_a_pattern_and_a_constellation_can_be_asked_about(
         pattern_asked
     )
     assert f'[K1] "{group["name"]}"' in found_in(group_asked)
+
+
+def test_what_was_asked_about_is_written_before_the_room_runs_out(
+    signed_in: TestClient, providers: Providers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    build(signed_in, providers)
+    # Room for little more than one thing, as in a full atlas.
+    monkeypatch.setattr(context, "ATLAS_BUDGET", 300)
+    group = signed_in.get(f"{API}/map").json()["constellations"][0]
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    ask(signed_in, "constellation", group["id"])
+    [request] = replies(providers)
+    assert f'[K1] "{group["name"]}"' in found_in(request).splitlines()[2]
 
 
 @pytest.mark.parametrize("kind", ["node", "edge", "derived", "constellation"])

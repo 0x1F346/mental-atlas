@@ -38,7 +38,7 @@ from atlas.domain.generated.vocabulary import (
 )
 from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import collapse_whitespace, normalize_name
-from atlas.pipeline.changes import propose_changes
+from atlas.pipeline import changes as changing
 from atlas.pipeline.matching import Candidate, Decision, Proposed, cosine, resolve
 from atlas.pipeline.prompts import load_prompt, prompt_version
 from atlas.pipeline.review import pause_for_review, reviewing
@@ -818,9 +818,15 @@ def concepts_stage(ctx: StageContext) -> Outcome:
 
     decisions = match_pending(ctx, work, usage)
     proposal = build_proposal(work, decisions)
+    versions = prompt_version(PROMPT, PROMPT_VERSION)
+    changes = changing.Suggested([])
     if ctx.trial is None and reviewing(ctx.session, ctx.source):
         # Only the owner's yes makes a change, so none is proposed when nobody will be asked.
-        proposal["changes"] = propose_changes(ctx, work.statements, touched(work), usage)
+        changes = changing.propose_changes(ctx, work.statements, touched(work), usage)
+        proposal["changes"] = changes.changes
+    if changes.output is not None:
+        raw_calls.append({"changes": changes.output})
+        versions += f"+{prompt_version(changing.PROMPT, changing.PROMPT_VERSION)}"
     outcome = Next(
         Stage.COMMIT,
         usage=usage,
@@ -833,7 +839,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                 "unsorted": sum(
                     1 for n in proposal["nodes"] if n["type"] == NodeType.UNSORTED.value
                 ),
-                "changes": len(proposal.get("changes", [])),
+                "changes": len(changes.changes),
+                "changes_dropped": changes.dropped,
                 "sent_to_unsorted": work.to_unsorted,
                 "repaired": work.repaired,
                 "dropped": work.dropped,
@@ -841,7 +848,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         },
         model=model,
         effort=effort,
-        prompt_version=prompt_version(PROMPT, PROMPT_VERSION),
+        prompt_version=versions,
     )
     if ctx.trial is not None:
         # A trial ends here: nothing goes to review and nothing is committed.

@@ -74,12 +74,15 @@ export default function ReviewPage() {
 
   async function bulk(group: BulkGroup, nodeType?: NodeType) {
     setBusy(true)
+    setError(null)
     try {
       const result = await api.POST('/api/v1/sources/{source_id}/review/bulk', {
         params: { path },
         body: { group, node_type: nodeType ?? null },
       })
       setDoc(unwrap(result))
+    } catch (failure) {
+      setError(failure instanceof ApiFailure ? failure.message : 'Could not save the decisions.')
     } finally {
       setBusy(false)
     }
@@ -356,18 +359,7 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
         rejectWarning={
           needed ? `This also rejects ${needed} connection${needed === 1 ? '' : 's'}: ${c.needed_by.map((k) => names.get(k)).join('; ')}.` : undefined
         }
-        extra={
-          !c.is_new && (
-            <button
-              type="button"
-              className="quiet small"
-              aria-label={`Make a new rune of ${c.name}`}
-              onClick={() => decide(c.key, { verdict: 'approved', as_new: true })}
-            >
-              Make new rune
-            </button>
-          )
-        }
+        canBeNew={!c.is_new}
       />
       {editing && <ConceptEditor concept={c} decide={decide} close={() => setEditing(false)} />}
     </article>

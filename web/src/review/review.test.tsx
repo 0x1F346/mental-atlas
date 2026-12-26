@@ -117,7 +117,7 @@ test('shows each concept with its status, whether it is new, and a past deletion
   expect(within(shame).getByRole('button', { name: 'Same as “shame”' })).toBeInTheDocument()
   expect(within(shame).getByTestId('status-line')).toHaveTextContent(HYPOTHESIS)
   expect(within(shame).getByRole('note')).toHaveTextContent(/You removed this on/)
-  expect(within(shame).getByRole('button', { name: 'Make a new rune of shame' })).toBeInTheDocument()
+  expect(within(shame).getByRole('button', { name: 'Make new rune of shame' })).toBeInTheDocument()
   expect(within(shame).queryByRole('button', { name: 'Edit shame' })).toBeNull()
   const dread = screen.getByRole('article', { name: 'dread' })
   expect(within(dread).getByText('New')).toBeInTheDocument()

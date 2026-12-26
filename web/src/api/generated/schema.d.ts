@@ -5364,6 +5364,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Is Hypothesis */
+            is_hypothesis: boolean;
             /** Name */
             name: string;
             type: components["schemas"]["NodeType"];

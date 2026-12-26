@@ -17,7 +17,7 @@ Not built yet, because their tables are not: what is due and planned events in "
 """
 
 import datetime
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
@@ -151,9 +151,9 @@ CONSTELLATION_NAMED_BY = {
 # Asked from a card of the atlas (D-149). The wording is a draft the owner has not reviewed.
 SUBJECT_VERSION = "subject_v1"
 SUBJECT_LINE = (
-    'The owner is looking at "{name}" in their atlas and is asking about it. It is under '
-    '"Found for this message", first of its kind. Take their message to be about it '
-    "unless it plainly is not."
+    'The owner is looking at "{name}" in their atlas and is asking about it. It comes first '
+    'under "Found for this message". Take their message to be about it unless it plainly '
+    "is not."
 )
 OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
@@ -204,60 +204,80 @@ def _status(described: str) -> str | None:
     return None
 
 
-def retrieved_block(found: Retrieved, handles: Handles, budget: int) -> str:
-    if found.empty:
-        return "Found for this message: nothing in the atlas is close to it."
-    out = ["Found for this message:"]
-
-    def add(text: str) -> bool:
-        if estimate_tokens("\n".join([*out, text])) > budget:
-            return False
-        out.append(text)
-        return True
-
+def _node_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
     for node in found.nodes:
         kind = f", {node.kind}" if node.kind else ""
         head = (
             f"- [{handles.handle(NODE, node.id, node.status)}] {node.name} "
             f"({node.type}{kind}; {node.status})"
         )
-        quotes = "".join(
+        yield head + "".join(
             f"\n    [{handles.handle(STATEMENT, q.statement_id)}] {_said(q)}"
             + (" (implied, not said outright)" if q.basis == "implied" else "")
             for q in found.quotes.get(node.id, [])
         )
-        if not add(head + quotes):
-            break
+
+
+def _edge_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
     for edge in found.edges:
         ends = (found.names.get(edge.from_id), found.names.get(edge.to_id))
-        if None in ends:
-            continue
-        if not add(
-            f"- [{handles.handle(EDGE, edge.id, edge.status)}] {ends[0]} {edge.type} {ends[1]} "
-            f"({edge.status})"
-        ):
-            break
-    for quote in found.statements:
-        if not add(f"- [{handles.handle(STATEMENT, quote.statement_id)}] {_said(quote)}"):
-            break
-    if found.derived and add(DERIVED_HEAD):
-        for item in found.derived:
-            label = DERIVED_LABELS.get(item.status, DERIVED_LABELS["hypothesis"])
-            kind = item.type.replace("_", " ")
-            if not add(
-                f"- [{handles.handle(DERIVED, item.id, item.status)}] {kind} ({label}): {item.name}"
-            ):
-                break
-    if found.constellations and add(CONSTELLATIONS_HEAD):
-        for group in found.constellations:
-            line = (
-                f'- [{handles.handle(CONSTELLATION, group.id, "hypothesis")}] "{group.name}" '
-                f"({CONSTELLATION_NAMED_BY[group.named_by]}): {', '.join(group.members)}"
+        if None not in ends:
+            yield (
+                f"- [{handles.handle(EDGE, edge.id, edge.status)}] {ends[0]} {edge.type} {ends[1]} "
+                f"({edge.status})"
             )
-            if group.note:
-                line += f'\n    The owner\'s note on it: "{group.note}"'
-            if not add(line):
+
+
+def _statement_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
+    for quote in found.statements:
+        yield f"- [{handles.handle(STATEMENT, quote.statement_id)}] {_said(quote)}"
+
+
+def _derived_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
+    if found.derived:
+        yield DERIVED_HEAD
+    for item in found.derived:
+        label = DERIVED_LABELS.get(item.status, DERIVED_LABELS["hypothesis"])
+        kind = item.type.replace("_", " ")
+        yield f"- [{handles.handle(DERIVED, item.id, item.status)}] {kind} ({label}): {item.name}"
+
+
+def _constellation_lines(found: Retrieved, handles: Handles) -> Iterator[str]:
+    if found.constellations:
+        yield CONSTELLATIONS_HEAD
+    for group in found.constellations:
+        line = (
+            f'- [{handles.handle(CONSTELLATION, group.id, "hypothesis")}] "{group.name}" '
+            f"({CONSTELLATION_NAMED_BY[group.named_by]}): {', '.join(group.members)}"
+        )
+        if group.note:
+            line += f'\n    The owner\'s note on it: "{group.note}"'
+        yield line
+
+
+# What was found, in the order it is written, each kind until the budget is spent.
+SECTIONS: dict[str, Callable[[Retrieved, Handles], Iterator[str]]] = {
+    NODE: _node_lines,
+    EDGE: _edge_lines,
+    STATEMENT: _statement_lines,
+    DERIVED: _derived_lines,
+    CONSTELLATION: _constellation_lines,
+}
+
+
+def retrieved_block(found: Retrieved, handles: Handles, budget: int) -> str:
+    """What was found for a message. What the owner asked about from its card is the first
+    of its kind, and its kind is written first, so the budget is never spent before it."""
+    if found.empty:
+        return "Found for this message: nothing in the atlas is close to it."
+    out = ["Found for this message:"]
+    # What was said of a connection is with the loose quotes.
+    first = {EDGE, STATEMENT} if found.subject_kind == EDGE else {found.subject_kind}
+    for kind in sorted(SECTIONS, key=lambda kind: kind not in first):
+        for line in SECTIONS[kind](found, handles):
+            if estimate_tokens("\n".join([*out, line])) > budget:
                 break
+            out.append(line)
     return "\n".join(out)
 
 

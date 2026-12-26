@@ -29,6 +29,7 @@ import ReviewQueuePage from './review/ReviewQueuePage'
 import RecordingLight from './recording/RecordingLight'
 import RecordingProvider from './recording/RecordingProvider'
 import RecordPage from './recording/RecordPage'
+import SignOut from './recording/SignOut'
 import SettingsPage from './settings/SettingsPage'
 import AddMenu from './shell/AddMenu'
 import NavMenu, { type MenuLink } from './shell/NavMenu'
@@ -94,7 +95,7 @@ const IN_SESSION = /^\/journeys\/[^/]+\/session\/?$/
 const ONCE = ['node', 'edge', 'arriving', 'constellation']
 
 function Shell() {
-  const { me, loading, signOut } = useAuth()
+  const { me, loading } = useAuth()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   // The atlas is under every page (D-135). Any other page lies over it, and putting that
@@ -239,9 +240,7 @@ function Shell() {
             <Icon name="lock" size={15} />
             <span className="private-text">Private to you</span>
           </span>
-          <button type="button" className="quiet small" onClick={signOut}>
-            Sign out
-          </button>
+          <SignOut />
         </div>
       </header>
       <AskContext value={ask}>

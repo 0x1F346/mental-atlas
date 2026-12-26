@@ -105,11 +105,20 @@ def _proposed(session: Session, run_ids: set[uuid.UUID]) -> dict[tuple[uuid.UUID
 
 def quality(session: Session) -> Quality:
     report = Quality()
-    decisions = session.scalars(
-        select(ReviewDecision).where(ReviewDecision.carried_from.is_(None))
-    ).all()
-    proposed = _proposed(session, {d.run_id for d in decisions})
-    for decision in decisions:
+    everything = session.scalars(select(ReviewDecision)).all()
+    proposed = _proposed(session, {d.run_id for d in everything})
+    # What became of a source's runes is about its reading as it stands: every decision on
+    # it, the ones kept from an earlier reading included, and none on what was replaced.
+    replaced = set(session.scalars(select(Run.id).where(Run.status == "retracted")))
+    for decision in everything:
+        if decision.item_kind == "node" and decision.run_id not in replaced:
+            node = proposed.get((decision.run_id, decision.item_key), _Proposed())
+            report.outcomes[decision.source_id].add(
+                decision.verdict, node.is_new or decision.as_new
+            )
+    for decision in everything:
+        if decision.carried_from is not None:
+            continue
         tallies = [
             report.total,
             report.by_item_kind[decision.item_kind],
@@ -119,9 +128,6 @@ def quality(session: Session) -> Quality:
         if decision.item_kind == "node":
             node = proposed.get((decision.run_id, decision.item_key), _Proposed())
             tallies.append(report.by_concept_type[node.type])
-            report.outcomes[decision.source_id].add(
-                decision.verdict, node.is_new or decision.as_new
-            )
         elif decision.item_kind == "change":
             tallies.append(report.by_change[decision.item_key.partition("|")[0]])
         for tally in tallies:

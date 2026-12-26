@@ -284,7 +284,9 @@ export class SkyPainter {
       const x = view.sx(echo.x)
       const y = view.sy(echo.y)
       const chosen = scene.selected?.id === home.id || view.hovered === `echo:${echo.id}` || view.hovered === `rune:${home.id}`
-      const alpha = (lit && !lit.has(home.id) ? 0.2 : mix(0.4, 0.8, details.get(echo.area) ?? 0)) * shown(home)
+      // What is over is as faint here as at home (D-145).
+      const standing = chosen ? 1 : (scene.strength.get(home.id) ?? 1)
+      const alpha = (lit && !lit.has(home.id) ? 0.2 : mix(0.4, 0.8, details.get(echo.area) ?? 0)) * shown(home) * standing
       if (chosen) {
         g.globalAlpha = 0.4 * shown(home)
         g.strokeStyle = rgba(pale(colourOf(home.area), 0.4), 1)

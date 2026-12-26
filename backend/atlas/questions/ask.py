@@ -15,7 +15,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Any
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, or_, select
 from sqlalchemy.orm import Session
 
 from atlas.companion import curiosity, frameworks, guard, topics
@@ -26,7 +26,7 @@ from atlas.graph.store import GraphNode, InMemoryGraphStore, load_graph
 from atlas.insights import summary
 from atlas.insights.prompts import load_prompt, prompt_version
 from atlas.providers.base import ExtractionModel, TextBlock, ToolCall
-from atlas.questions.store import MAX_QUESTION_CHARS, OPEN
+from atlas.questions.store import MAX_QUESTION_CHARS, OPEN, may_be_shown
 from atlas.settings import Settings
 
 KIND = "questions"
@@ -123,22 +123,20 @@ def ask(
 ) -> Asked:
     """Write this source's questions in place of the ones still open. What the owner has
     answered or put away stays, and is not asked again."""
-    session.execute(
-        delete(FollowUpQuestion).where(
-            FollowUpQuestion.source_id == source.id, FollowUpQuestion.state == OPEN
-        )
-    )
     said = summary.shown_statements(session, source.id)
     concepts = _concepts(session, load_graph(session, with_evidence=True), source.id)
     if not said or not concepts:
+        _forget_open(session, source)
         return Asked(0, [])
+    # Everything asked before, but for what is about to be replaced.
     before = list(
         session.scalars(
-            select(FollowUpQuestion.text)
+            select(FollowUpQuestion)
+            .where(or_(FollowUpQuestion.source_id != source.id, FollowUpQuestion.state != OPEN))
             .order_by(FollowUpQuestion.created_at.desc())
-            .limit(MOST_ASKED)
         )
     )
+    shown_before = [question.text for question in may_be_shown(session, before)[:MOST_ASKED]]
     # The framework the owner has picked for Ljós shapes what is asked as well (D-152).
     lens = frameworks.chosen(session)
     lens_block = frameworks.block(lens)
@@ -149,7 +147,7 @@ def ask(
                 TextBlock(load_prompt(PROMPT, PROMPT_VERSION)),
                 *([TextBlock(lens_block)] if lens_block is not None else []),
             ],
-            [TextBlock(_render(source, said, concepts, before))],
+            [TextBlock(_render(source, said, concepts, shown_before))],
             TOOL,
             max_tokens=MAX_TOKENS,
             purpose=PURPOSE,
@@ -162,7 +160,9 @@ def ask(
             },
         )
     )
-    questions, dropped = check(session, result.data, concepts, before)
+    questions, dropped = check(session, result.data, concepts, [q.text for q in before])
+    # Only now, so that the owner can answer the old ones while the model is thinking.
+    _forget_open(session, source)
     session.add_all(
         FollowUpQuestion(
             user_id=user_id,
@@ -178,6 +178,14 @@ def ask(
     if lens_block is not None:
         used += f"+{frameworks.version(lens)}"
     return Asked(len(questions), dropped, result.model, used)
+
+
+def _forget_open(session: Session, source: Source) -> None:
+    session.execute(
+        delete(FollowUpQuestion).where(
+            FollowUpQuestion.source_id == source.id, FollowUpQuestion.state == OPEN
+        )
+    )
 
 
 def _concepts(

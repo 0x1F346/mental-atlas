@@ -94,7 +94,8 @@ export default function ChangeCard({ change, decide }: { change: ReviewChange; d
           </div>
         </dl>
       )}
-      {action === 'end' && after && <p className="muted">Until {formatDate(after)}</p>}
+      {/* A bare date, read as a day on the owner's own calendar. */}
+      {action === 'end' && after && <p className="muted">Until {formatDate(`${after}T00:00:00`)}</p>}
       {change.why && (
         <p className="muted">
           <span className="tag hypothesis">Suggestion</span> {change.why}

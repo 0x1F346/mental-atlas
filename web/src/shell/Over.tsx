@@ -37,7 +37,7 @@ export default function Over({ onClose, children }: { onClose: () => void; child
       if (event.key !== 'Escape' || event.defaultPrevented) return
       // Escape in a box of words, or in a window of its own, belongs to that.
       const target = event.target as Element | null
-      if (target?.closest?.('textarea, select, [role="dialog"], [contenteditable="true"]')) return
+      if (target?.closest?.('textarea, select, [role="dialog"], [role="alertdialog"], [contenteditable="true"]')) return
       if (target instanceof HTMLInputElement && !NOT_WORDS.has(target.type)) return
       // Words that are being written are not thrown away by one key.
       const writing = [...(body.current?.querySelectorAll('textarea') ?? [])].some((box) => box.value.trim() !== '')

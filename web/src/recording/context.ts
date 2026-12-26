@@ -4,7 +4,7 @@ import type { Recording } from './useRecording'
 
 export type RecordingKind = 'therapy' | 'journal' | 'other'
 
-/** The recording made from the Add sheet. It belongs to the app and not to its page, so
+/** The one recording there can be, wherever it was begun. It belongs to the app and not to its page, so
  * an hour with a therapist is not lost by looking at something else (D-151). */
 export interface AppRecording extends Recording {
   kind: RecordingKind | null

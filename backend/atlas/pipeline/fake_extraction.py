@@ -365,8 +365,22 @@ def fake_recommendations(request: ToolCall) -> dict[str, Any]:
 
 
 def fake_changes(request: ToolCall) -> dict[str, Any]:
-    """Nothing in the atlas needs to change, which is the usual answer. Tests script others."""
-    return {"changes": []}
+    """Marks what somebody says "is behind me" as resolved, and otherwise changes nothing,
+    which is the usual answer. Tests script others."""
+    return {
+        "changes": [
+            {
+                "action": "mark",
+                "target": target,
+                "to": "resolved",
+                "statements": [statement],
+                "why": f"You said {name} is behind you.",
+            }
+            for name, target in request.context["concepts"].items()
+            for statement, text in request.context["statements"].items()
+            if f"{name.lower()} is behind me" in text.lower()
+        ]
+    }
 
 
 def default_handlers() -> dict[str, Handler]:

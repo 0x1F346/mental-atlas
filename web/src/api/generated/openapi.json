@@ -7560,6 +7560,10 @@
             "title": "Id",
             "type": "string"
           },
+          "is_hypothesis": {
+            "title": "Is Hypothesis",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -7571,7 +7575,8 @@
         "required": [
           "id",
           "name",
-          "type"
+          "type",
+          "is_hypothesis"
         ],
         "title": "QuestionConcept",
         "type": "object"

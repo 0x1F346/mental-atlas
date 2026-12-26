@@ -13,7 +13,7 @@ from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.insights import runner as insights
 from atlas.providers.base import Providers, ToolCall
-from atlas.questions import ask
+from atlas.questions import answers, ask
 from atlas.review.modes import ReviewMode, set_review_modes
 from atlas.settings import get_settings
 from tests.conftest import run_pipeline
@@ -137,6 +137,71 @@ def test_a_question_goes_with_the_concept_it_is_about(
     assert waiting(signed_in) == []
 
 
+def test_a_question_about_what_is_gone_is_not_shown_to_a_model_again(
+    signed_in: TestClient, providers: Providers
+) -> None:
+    asks(providers, {"text": WHEN, "about": ["dread"]})
+    add(signed_in, providers, FIRST, 2)
+    [question] = waiting(signed_in)
+    answer_id = signed_in.post(
+        f"{API}/questions/{question['id']}/answer", json={"text": "I felt afraid at school."}
+    ).json()["source_id"]
+    run_pipeline(providers)
+    calls = asks(providers)
+    add(signed_in, providers, "I was so ashamed of it.", 9)
+    assert WHEN in calls[-1].user[0].text
+    dread = landmark(signed_in, "dread")
+    done(signed_in, providers, signed_in.delete(f"{API}/nodes/{dread['id']}"))
+
+    # Neither when the next source is asked about, nor when the answer is read again.
+    add(signed_in, providers, "I was so ashamed of it again.", 12)
+    assert len(calls) == 2 and WHEN not in calls[-1].user[0].text
+    seen: list[ToolCall] = []
+    usual = providers.extraction.handlers["statements"]  # type: ignore[attr-defined]
+
+    def statements(request: ToolCall) -> dict[str, Any]:
+        seen.append(request)
+        found: dict[str, Any] = usual(request)
+        return found
+
+    providers.extraction.handlers["statements"] = statements  # type: ignore[attr-defined]
+    signed_in.post(f"{API}/sources/{answer_id}/reprocess", json={"stage": "statements"})
+    run_pipeline(providers)
+    assert seen and all(WHEN not in block.text for block in seen[0].system)
+
+
+def test_a_question_replaced_while_the_owner_wrote_is_closed_and_nothing_is_lost_silently(
+    signed_in: TestClient, providers: Providers, account: Account
+) -> None:
+    asks(providers, {"text": WHEN, "about": ["dread"]})
+    add(signed_in, providers, FIRST, 2)
+    with user_session(account[0]) as session, user_session(account[0]) as other:
+        [question] = session.scalars(select(FollowUpQuestion)).all()
+        # Another reading of the source takes its place in between.
+        other.delete(other.get_one(FollowUpQuestion, question.id))
+        other.commit()
+        with pytest.raises(answers.QuestionClosed):
+            answers.dismiss(session, question, None)
+
+
+def test_what_was_put_away_long_ago_is_still_not_asked_again(
+    signed_in: TestClient,
+    providers: Providers,
+    account: Account,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    calls = asks(providers, {"text": WHEN, "about": ["dread"]})
+    source_id = add(signed_in, providers, FIRST, 2)
+    [question] = waiting(signed_in)
+    signed_in.post(f"{API}/questions/{question['id']}/dismiss", json={})
+    # More has been asked since than one call shows.
+    monkeypatch.setattr(ask, "MOST_ASKED", 0)
+    signed_in.post(f"{API}/sources/{source_id}/reprocess", json={"stage": "concepts"})
+    run_pipeline(providers)
+    assert len(calls) == 2 and WHEN not in calls[-1].user[0].text
+    assert waiting(signed_in) == []
+
+
 def test_an_answer_is_a_source_of_its_own_and_the_question_is_never_evidence(
     signed_in: TestClient, providers: Providers, account: Account
 ) -> None:
@@ -231,7 +296,7 @@ def test_reading_a_source_again_replaces_only_what_is_still_open(
 
 
 def test_deleting_the_source_takes_its_questions_and_leaves_the_answer(
-    signed_in: TestClient, providers: Providers
+    signed_in: TestClient, providers: Providers, account: Account
 ) -> None:
     asks(providers, {"text": WHEN, "about": ["dread"]})
     source_id = add(signed_in, providers, FIRST, 2)
@@ -244,6 +309,10 @@ def test_deleting_the_source_takes_its_questions_and_leaves_the_answer(
     run_pipeline(providers)
     left = signed_in.get(f"{API}/sources/{answer_id}").json()
     assert left["status"] == "ready" and left["question"] is None
+    # The run that asked names the source, so it goes too.
+    with user_session(account[0]) as session:
+        kept = select(func.count()).select_from(Run).where(Run.kind == insights.run_kind(ask.KIND))
+        assert session.scalar(kept) == 0
 
 
 @pytest.mark.parametrize("kind", ["chat", "check_in", "answer", "archive", "test_data"])

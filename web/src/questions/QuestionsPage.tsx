@@ -30,7 +30,7 @@ export default function QuestionsPage() {
       <h1>Questions for you</h1>
       <p className="lede">
         Things that would help to understand what you added. Answer the ones you want to, in your own words. What you
-        write is read like anything else you add, and waits for you in <Link to="/review">Review</Link>.
+        write is read like anything else you add.
       </p>
       {failed && (
         <p role="alert" className="error">

@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
 
-from atlas.db.models import Edge, ItemEdit, Node
+from atlas.db.models import Edge, ItemEdit, Node, Run
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.pipeline.stages import StageError
@@ -243,8 +243,8 @@ def test_a_change_to_what_is_gone_meanwhile_does_not_hold_up_the_rest(
         {"action": "mark", "target": "dread", "to": "resolved"},
     )
     source_id = add(begun, providers, "The dread is gone, I worked through it.", 9)
-    if len(window(begun, source_id)["changes"]) == 2:
-        done(begun, providers, begun.delete(f"{API}/nodes/{shame['id']}"))
+    assert len(window(begun, source_id)["changes"]) == 2
+    done(begun, providers, begun.delete(f"{API}/nodes/{shame['id']}"))
     commit(begun, providers, source_id, "approved")
     assert landmark(begun, "dread")["over"] == "resolved"
     assert "old shame" not in names(begun)
@@ -295,6 +295,60 @@ def test_a_change_already_made_is_not_made_twice(
         assert len(session.scalars(select(ItemEdit)).all()) == 1
 
 
+def test_an_old_yes_does_not_undo_what_the_owner_chose_since(
+    begun: TestClient, providers: Providers
+) -> None:
+    dread = landmark(begun, "dread")
+    propose(providers, {"action": "mark", "target": "dread", "to": "resolved"})
+    source_id = add(begun, providers, LATER, 9)
+    commit(begun, providers, source_id, "approved")
+    back = begun.patch(
+        f"{API}/nodes/{dread['id']}",
+        json={"changes": {"attributes": {"time_status": "current"}}},
+    )
+    done(begun, providers, back)
+    begun.post(f"{API}/sources/{source_id}/reprocess", json={"stage": "concepts"})
+    run_pipeline(providers)
+    # It may be suggested again, and then it is asked again.
+    [again] = window(begun, source_id)["changes"]
+    assert again["decision"] is None
+
+
+def test_two_merges_in_a_row_are_both_made(
+    begun: TestClient, providers: Providers, account: Account
+) -> None:
+    with user_session(account[0]) as session:
+        quiet = session.scalars(select(Node).where(Node.name == "going quiet")).one()
+        quiet.type = "feeling"  # Only what is of one type can be merged.
+    propose(
+        providers,
+        {"action": "merge", "target": "shame", "to": "going quiet"},
+        {"action": "merge", "target": "dread", "to": "shame"},
+    )
+    source_id = add(begun, providers, LATER, 9)
+    assert len(window(begun, source_id)["changes"]) == 2
+    commit(begun, providers, source_id, "approved")
+    assert {"dread", "shame"}.isdisjoint(names(begun))
+
+
+def test_the_run_says_that_it_was_asked_and_what_was_left_out(
+    begun: TestClient, providers: Providers, account: Account
+) -> None:
+    propose(
+        providers,
+        {"action": "mark", "target": "dread", "to": "resolved"},
+        {"action": "mark", "target": "dread", "to": "vanished"},
+    )
+    source_id = add(begun, providers, LATER, 9)
+    with user_session(account[0]) as session:
+        run = session.scalars(
+            select(Run).where(Run.source_id == source_id, Run.kind == "concepts")
+        ).one()
+        assert run.prompt_version is not None and run.prompt_version.endswith("+changes_v1")
+        counts = (run.raw_output or {})["counts"]
+        assert (counts["changes"], counts["changes_dropped"]) == (1, 1)
+
+
 def test_a_model_that_declines_costs_the_source_nothing_else(
     begun: TestClient, providers: Providers
 ) -> None:
@@ -315,6 +369,10 @@ def test_a_diagnosis_is_never_changed_by_a_proposal(
         dread.type, dread.kind = "trait", "diagnosis"
     propose(providers, {"action": "mark", "target": "dread", "to": "resolved"})
     source_id = add(begun, providers, LATER, 9)
+    assert window(begun, source_id)["changes"] == []
+    # Nor is what it is connected to.
+    propose(providers, {"action": "end", "target": "LED_TO"})
+    source_id = add(begun, providers, LATER + " It was hard.", 12)
     assert window(begun, source_id)["changes"] == []
 
 

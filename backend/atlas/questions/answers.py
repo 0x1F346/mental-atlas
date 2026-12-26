@@ -24,7 +24,7 @@ TITLE = "Answer about {about}"
 
 
 class QuestionClosed(Exception):
-    """The question has been answered or put away already."""
+    """The question has been answered or put away already, or others took its place."""
 
 
 def answer(
@@ -62,8 +62,10 @@ def dismiss(session: Session, question: FollowUpQuestion, reason: str | None) ->
 
 
 def _close(session: Session, question: FollowUpQuestion, state: str) -> None:
-    session.refresh(question, with_for_update=True)
-    if question.state != OPEN:
+    # Read again under a lock: it may have been closed, or replaced by a new reading of
+    # its source, since the owner was shown it.
+    now = session.get(FollowUpQuestion, question.id, with_for_update=True, populate_existing=True)
+    if now is None or now.state != OPEN:
         raise QuestionClosed
     question.state = state
     question.closed_at = func.now()

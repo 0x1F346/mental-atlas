@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 
 import { Icon, type IconName } from '../icons'
 import { formatDate } from '../sources/labels'
@@ -25,19 +24,15 @@ const CHOICES: Choice[] = [
 
 /** Record straight into the atlas (D-151): say what it is, record, name it, keep it or not. */
 export default function RecordPage() {
-  const navigate = useNavigate()
   const recording = useAppRecording()
   const [agreed, setAgreed] = useState(false)
   const chosen = CHOICES.find((choice) => choice.kind === recording.kind)
   const idle = recording.stage === 'idle'
 
-  async function keep(take: Take, name: string) {
-    if (recording.kind === 'journal') {
-      navigate(`/journal/${await keepAsJournal(take, name)}`)
-      return
-    }
+  async function send(take: Take, name: string) {
+    if (recording.kind === 'journal') return `/journal/${await keepAsJournal(take, name)}`
     const kind = recording.kind === 'therapy' ? 'therapy_session' : 'voice_note'
-    navigate(`/sources/${await keepAsSource(take, kind, name)}`)
+    return `/sources/${await keepAsSource(take, kind, name)}`
   }
 
   return (
@@ -84,7 +79,7 @@ export default function RecordPage() {
           startLabel="Start recording"
           notYet={chosen.kind === 'therapy' && !agreed ? 'You can start once your therapist has agreed.' : null}
           suggestedName={`${chosen.title}, ${formatDate((recording.take?.startedAt ?? new Date()).toISOString())}`}
-          onKeep={keep}
+          send={send}
         />
       )}
       {recording.stage === 'recording' && (

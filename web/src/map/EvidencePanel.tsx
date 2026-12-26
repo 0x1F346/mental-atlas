@@ -196,7 +196,12 @@ export default function EvidencePanel({
       />
       <p className="panel-bring">
         {(evidence.target_kind === 'node' || evidence.target_kind === 'edge') && !ownRune && (
-          <AskLjos kind={evidence.target_kind} id={evidence.target_id} name={evidence.title} />
+          <AskLjos
+            kind={evidence.target_kind}
+            id={evidence.target_id}
+            name={evidence.title}
+            sure={evidence.is_hypothesis ? 'a guess' : null}
+          />
         )}
         <BringToTherapy kind={evidence.target_kind} id={evidence.target_id} name={evidence.title} />
       </p>

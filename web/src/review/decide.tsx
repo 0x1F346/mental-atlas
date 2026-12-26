@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 
 import { ApiFailure, type DecisionIn, type ReviewDecision } from '../api/client'
 import { REASON_LABELS, VERDICT_LABELS } from './labels'
@@ -32,11 +32,12 @@ interface Props {
   /** Opens and closes the item's own form. Left out for what cannot be edited here. */
   onEdit?: () => void
   rejectWarning?: string
-  extra?: ReactNode
+  /** What would join a rune that is there can become one of its own instead. */
+  canBeNew?: boolean
 }
 
 /** Approve, edit and reject, shared by every kind of item. */
-export function Actions({ itemKey, label, decide, does, approve, reject, onEdit, rejectWarning, extra }: Props) {
+export function Actions({ itemKey, label, decide, does, approve, reject, onEdit, rejectWarning, canBeNew = false }: Props) {
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState<Reason | ''>('')
   const [error, setError] = useState<string | null>(null)
@@ -62,7 +63,16 @@ export function Actions({ itemKey, label, decide, does, approve, reject, onEdit,
         >
           {approve ?? 'Approve'}
         </button>
-        {extra}
+        {canBeNew && (
+          <button
+            type="button"
+            className="quiet small"
+            aria-label={`Make new rune of ${label}`}
+            onClick={() => run({ verdict: 'approved', as_new: true })}
+          >
+            Make new rune
+          </button>
+        )}
         {onEdit && (
           <button type="button" className="quiet small" aria-label={`Edit ${label}`} onClick={onEdit}>
             Edit

@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -25,16 +25,22 @@ afterEach(() => {
   Reflect.deleteProperty(navigator, 'mediaDevices')
 })
 
-/** Answers an upload, and keeps what each of the app's own routes was sent. */
-function stub() {
+/** Answers an upload, and keeps what each of the app's own routes was sent. `journalFails`
+ * is how often the entry is refused; `held` keeps the upload waiting. */
+function stub({ journalFails = 0, held = Promise.resolve() }: { journalFails?: number; held?: Promise<void> } = {}) {
+  let refusals = journalFails
   const sent: { path: string; body: unknown }[] = []
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: Request | string) => {
       // The signed link to object storage.
-      if (typeof input === 'string') return new Response(null, { status: 200 })
+      if (typeof input === 'string') {
+        await held
+        return new Response(null, { status: 200 })
+      }
       const path = new URL(input.url).pathname.replace('/api/v1', '')
       sent.push({ path, body: await input.json().catch(() => null) })
+      if (path === '/journal' && refusals-- > 0) return Response.json({ error: {} }, { status: 503 })
       if (path !== '/sources') return Response.json({ id: path === '/journal' ? 'e9' : 's1' })
       const upload = { url: 'https://storage.invalid/put', method: 'PUT', headers: {} }
       return Response.json({ source: { id: 's1' }, upload }, { status: 201 })
@@ -67,6 +73,13 @@ function app() {
       </RecordingProvider>
     </MemoryRouter>,
   )
+}
+
+async function recordSomething(kind = 'Something else') {
+  fireEvent.click(screen.getByRole('radio', { name: new RegExp(kind) }))
+  press('Start recording')
+  fireEvent.click(await screen.findByRole('button', { name: 'Stop' }))
+  await screen.findByRole('button', { name: 'Keep it' })
 }
 
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -140,4 +153,45 @@ test('closing the tab is asked about while there is something to lose, and not a
   press('Discard')
   press('Yes, let it go')
   expect(closing()).toBe(false)
+})
+
+test('it is sent once, whatever the owner looks at meanwhile, and does not call them back', async () => {
+  let arrive = () => {}
+  const sent = stub({ held: new Promise((resolve) => (arrive = resolve)) })
+  app()
+  await recordSomething()
+  press('Keep it')
+  fireEvent.click(screen.getByRole('link', { name: 'Elsewhere' }))
+  // Coming back finds it on its way, with nothing to press a second time.
+  fireEvent.click(screen.getByRole('link', { name: 'Sending a recording' }))
+  expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Record again' })).toBeDisabled()
+  fireEvent.click(screen.getByRole('link', { name: 'Elsewhere' }))
+  await act(async () => arrive())
+  await waitFor(() => expect(screen.queryByRole('link', { name: 'Sending a recording' })).toBeNull())
+  expect(screen.getByText('The atlas')).toBeInTheDocument()
+  expect(sent.filter((call) => call.path === '/sources')).toHaveLength(1)
+})
+
+test('trying again after the entry was refused does not send the recording a second time', async () => {
+  const sent = stub({ journalFails: 1 })
+  app()
+  await recordSomething('Voice journal')
+  press('Keep it')
+  expect(await screen.findByRole('alert')).toHaveTextContent('It is still here')
+  press('Keep it')
+  expect(await screen.findByText('entry e9')).toBeInTheDocument()
+  expect(sent.map((call) => call.path)).toEqual(['/sources', '/sources/s1/complete', '/journal', '/journal'])
+})
+
+test('a microphone allowed only after the owner went away is let go at once', async () => {
+  stub()
+  let allow: (stream: MediaStream) => void = () => {}
+  vi.mocked(navigator.mediaDevices.getUserMedia).mockReturnValue(new Promise((resolve) => (allow = resolve)))
+  app()
+  fireEvent.click(screen.getByRole('radio', { name: /Something else/ }))
+  press('Start recording')
+  cleanup()
+  await act(async () => allow({ getTracks: () => [{ stop: letGo }] } as unknown as MediaStream))
+  expect(letGo).toHaveBeenCalled()
 })

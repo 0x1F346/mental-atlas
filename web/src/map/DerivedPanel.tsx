@@ -73,7 +73,12 @@ export default function DerivedPanel({ kind, id, onOpen, onClose }: Props) {
       {shown?.kind === 'blind_spot' && <BlindSpotCard spot={shown.item} onOpen={onOpen} />}
       {shown && (
         <p className="panel-bring">
-          <AskLjos kind="derived" id={shown.id} name={shown.item.name} />
+          <AskLjos
+            kind="derived"
+            id={shown.id}
+            name={shown.item.name}
+            sure={shown.item.status === 'observed' ? 'an observation' : 'a guess'}
+          />
         </p>
       )}
     </aside>

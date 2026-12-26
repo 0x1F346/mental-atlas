@@ -2,13 +2,19 @@ import { api, unwrap } from '../api/client'
 import { uploadSource } from '../sources/upload'
 import type { Take } from './useRecording'
 
+/** The source each take became, so that trying again does not send it a second time. */
+const sent = new WeakMap<Take, string>()
+
 /** Sends a take to be transcribed and read. Returns the source it became. */
 export async function keepAsSource(
   take: Take,
   kind: 'therapy_session' | 'voice_note',
   title: string,
 ): Promise<string> {
+  const before = sent.get(take)
+  if (before) return before
   const source = await uploadSource(take.blob, { kind, title, occurredAt: take.startedAt.toISOString() })
+  sent.set(take, source.id)
   return source.id
 }
 

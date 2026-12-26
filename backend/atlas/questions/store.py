@@ -25,8 +25,7 @@ def concepts_of(session: Session, questions: list[FollowUpQuestion]) -> dict[uui
 
 
 def open_questions(session: Session) -> list[FollowUpQuestion]:
-    """The questions waiting for the owner, newest input first. One about a concept that
-    is no longer in the atlas, or that the owner has since put off limits, is not shown."""
+    """The questions waiting for the owner, newest input first."""
     waiting = list(
         session.scalars(
             select(FollowUpQuestion)
@@ -35,15 +34,22 @@ def open_questions(session: Session) -> list[FollowUpQuestion]:
             .order_by(Source.occurred_at.desc(), FollowUpQuestion.created_at, FollowUpQuestion.id)
         )
     )
-    shown = set(concepts_of(session, waiting))
+    return may_be_shown(session, waiting)
+
+
+def may_be_shown(session: Session, questions: list[FollowUpQuestion]) -> list[FollowUpQuestion]:
+    """Those about nothing that has left the atlas and nothing that is off limits: a
+    question names what it is about, to whoever reads it, a model included (rule 19)."""
+    shown = set(concepts_of(session, questions))
     shown -= topics.closed_nodes(session, shown)
-    return [question for question in waiting if shown.issuperset(question.node_ids)]
+    return [question for question in questions if shown.issuperset(question.node_ids)]
 
 
 def question_answered_by(session: Session, source: Source) -> str | None:
-    """The question a source of kind `answer` was written to, while it is still kept."""
+    """The question a source of kind `answer` was written to, while it may be shown."""
     if source.kind != SourceKind.ANSWER.value:
         return None
-    return session.scalar(
-        select(FollowUpQuestion.text).where(FollowUpQuestion.answer_source_id == source.id)
+    asked = session.scalars(
+        select(FollowUpQuestion).where(FollowUpQuestion.answer_source_id == source.id)
     )
+    return next((question.text for question in may_be_shown(session, list(asked))), None)

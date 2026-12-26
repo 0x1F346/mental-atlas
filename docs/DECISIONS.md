@@ -2342,3 +2342,21 @@ more were not reached.
   - The quality page shows for each source what became of its runes: found, joined one that was there, new, rejected. A source that joins more than it adds makes the atlas clearer and not larger.
   - Near duplicates reach the owner as suggested merges (D-147). There is no new matcher.
 - Approved by owner: the need, in D-143. The number 24, not yet.
+
+## D-155 (2026-12-27) What two readings of the night's code found
+
+- Context: The work of D-144 to D-154 was built unattended. Before the browser suite, the backend and the web part were each read through once by a reviewer that had not seen why anything was done. What held up was put right, each with a test.
+- Rules that were broken:
+  - An earlier question named a concept to the model after the owner had deleted it or put it off limits (rule 19). Such a question is no longer sent, with a new input or with its own answer.
+  - A connection of a diagnosis could be suggested for ending. Code now refuses it, as it does for the diagnosis itself.
+  - A guess was named without its label in three places: what Ljós is asked about, what a question is about, and what lies between two runes (rule 11).
+- Decision:
+  - There is one recording in the app, wherever it was begun: the journal's recorder is the same one. Leaving the journal no longer drops it, a recording on its way is sent once whatever is opened meanwhile, and signing out asks first. A microphone allowed after the owner went away is let go.
+  - A change that was approved and made is asked about anew if it is suggested again: the owner has undone it since, and an old yes must not undo that.
+  - Two suggested merges in a row are both made, in whichever order they come.
+  - Open questions are replaced when the new ones are written, and not while the model is thinking. An answer begun and not sent is kept while the app is open.
+  - What the owner asked Ljós about is written before everything else that was found, so a full atlas cannot crowd it out.
+  - What became of a source's runes is counted on its latest reading.
+  - The run says when it asked for changes and what the model returned, as every other step does.
+- Then looked at in a browser: on a phone the top bar had grown a third row, and now fits on two again, with room for the recording light. The hint stands under the middle of the slider and leaves the zoom buttons free.
+- Left for the owner: the title of an answer names the input it is about ("Answer about ..."), and keeps that name after the input is deleted.

@@ -156,3 +156,26 @@ def test_deleting_a_source_removes_its_deleted_and_edited_rows_and_their_log(
             select(func.count()).select_from(Statement).where(Statement.source_id == second)
         )
         assert statements
+
+
+def test_what_became_of_a_source_is_about_its_latest_reading(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    source_id = upload(signed_in, providers, account[0])
+    signed_in.post(f"{API}/sources/{source_id}/review/bulk", json={})
+    signed_in.post(f"{API}/sources/{source_id}/review/commit")
+    run_pipeline(providers)
+    [before] = signed_in.get(f"{API}/review/quality").json()["outcomes"]
+
+    def read_again() -> list[dict[str, Any]]:
+        signed_in.post(f"{API}/sources/{source_id}/reprocess", json={"stage": "concepts"})
+        run_pipeline(providers)
+        listed: list[dict[str, Any]] = signed_in.get(f"{API}/review/quality").json()["outcomes"]
+        return listed
+
+    # The same again: the decisions are carried over, and counted once.
+    assert read_again() == [before]
+    # Nothing found this time: what was decided on the first reading is not counted.
+    nothing: dict[str, Any] = {"concepts": [], "relationships": [], "unsorted": []}
+    providers.extraction.handlers["concepts"] = lambda _: nothing  # type: ignore[attr-defined]
+    assert read_again() == []
