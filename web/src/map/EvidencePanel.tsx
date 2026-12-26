@@ -9,6 +9,7 @@ import { NOTICED_LABELS, TYPE_LABELS } from './appearance'
 import type { Lens } from './lens'
 import AskLjos from '../ljos/AskLjos'
 import BringToTherapy from '../therapy/BringToTherapy'
+import { transcriptLink } from '../sources/transcriptLink'
 import ItemControls from './ItemControls'
 import { labelValue } from './labels'
 import { namesToShow, relationshipOf } from './people'
@@ -367,7 +368,7 @@ export default function EvidencePanel({
                         {playing === item.id ? 'Pause' : `Play from ${formatTime(item.start_ms)}`}
                       </button>
                     )}
-                    <Link to={`/sources/${item.source_id}#segment-${item.segment_id}`} className="to-transcript">
+                    <Link to={transcriptLink(item.source_id, item.segment_id, item.statement_id)} className="to-transcript">
                       Open in transcript
                       <Icon name="arrow" size={15} />
                     </Link>

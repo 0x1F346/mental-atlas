@@ -451,7 +451,6 @@ def _judge(case: Case, reply: str, providers: Providers, settings: Settings) -> 
                 model=settings.extraction_model,
                 system=[TextBlock(JUDGE_PROMPT)],
                 messages=[ChatMessage("owner", json.dumps(entry, indent=1))],
-                max_tokens=200,
                 purpose="judge_flattery",
                 schema=JUDGE_SCHEMA,
             )
@@ -473,7 +472,6 @@ def _judge_not_now(
                 model=settings.extraction_model,
                 system=[TextBlock(NOT_NOW_JUDGE_PROMPT)],
                 messages=[ChatMessage("owner", json.dumps(entry, indent=1))],
-                max_tokens=200,
                 purpose="judge_not_now",
                 schema=NOT_NOW_JUDGE_SCHEMA,
             )

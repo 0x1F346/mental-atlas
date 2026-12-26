@@ -2398,3 +2398,24 @@ more were not reached.
 - The persona file is unchanged. Two of its lines pull the other way ("Most replies are one to three sentences", "You point outward"); the new file says when it goes before them.
 - Not tried with a real model: no live call was made.
 - Approved by owner: the behaviour. The wording of `answering_v1.md`, not yet.
+
+## D-160 (2026-12-26) Room for Ljós to think, and the reason when he has no answer
+
+- Context: Asked "How do I work on this?" with D-159 in place, Ljós said only his fixed line, "I could not find my words just now". That line stands for a failed call to the model, never for a reply the checks refused.
+- What was wrong: One reply could take 1024 tokens. The model he uses thinks before it writes unless told otherwise, and what it thinks counts towards that limit (checked in the provider's documentation, 2026-12-26). Short replies fitted. A full answer, with more to weigh, did not: it was cut off, and an answer that is cut off cannot be read at all. The extraction calls have had a floor of 16000 since M3; the conversation calls had none, and the tests use a fake that does not count tokens. This is the likely cause and not a proven one: the owner's log names it, as `model_output_truncated`.
+- Decision:
+  - A reply may take 16000 tokens, and a lower number in the settings is raised to that. It is a limit and not a target: `answering_v1.md` still says how long he speaks.
+  - The same limit for the summary of a conversation (it was 600) and for the two judges of the companion scorecard (200). A judge that was cut off counted as a verdict.
+  - Under his fixed line the page now says in a few words why there was no answer. It is not stored, so it is gone when the conversation is opened again.
+- Left for the owner: the safety check on every message has the same kind of limit, 200 tokens. Cut off, it counts as `distress`, so it errs to the careful side and answers a harmless message with the fixed distress reply. It is a safety setting, so nothing was changed.
+- Not tried with a real model.
+- Approved by owner: not yet.
+
+## D-161 (2026-12-26) "Open in transcript" opens at the quote
+
+- Context: The page jumped about and ended in the wrong place. It went to the line once, when the transcript came; then the runes under every line and the summary came in above it. Over a session of 441 lines the line ended about 13,500 pixels out of sight.
+- Decision:
+  - The transcript and what was drawn from it are shown together, and on the way to a line the top of the page is not shown first.
+  - The page is held at its place while the rest arrives, and is the owner's from their first own movement.
+  - The address names the quote as well as the line (`?quote=`), because one line can be longer than the screen. The quote is marked more strongly than the others. An old address without it opens at the line.
+- Approved by owner: the need.

@@ -11,10 +11,13 @@ from fastapi.testclient import TestClient
 from atlas.companion import context
 from atlas.companion.context import ANSWERING, ANSWERING_VERSION, build_context
 from atlas.companion.prompts import load_prompt
-from atlas.providers.base import ConversationRequest, Providers
+from atlas.providers.base import ROOM_TO_THINK, ConversationRequest, Providers
+from atlas.settings import get_settings
 from tests.test_ask_about import ask, found_in, node
 from tests.test_atlas_views import build
 from tests.test_derived_retrieval import answer, model_of, replies, shown
+from tests.test_memory import say
+from tests.test_stance import start
 
 BLOCK = load_prompt(ANSWERING, ANSWERING_VERSION)
 # The kind of answer the owner asked for: what bears on it, what is known of people, one
@@ -68,8 +71,18 @@ def test_a_full_answer_about_a_rune_passes_every_check_and_keeps_its_paragraphs(
     stream = ask(signed_in, "node", node(account[0], "dread"))
     # Said at the first attempt, as it was written.
     [request] = replies(providers)
+    # Room for what the model thinks before it writes; 1024 cut a full answer off (D-160).
+    assert request.max_tokens >= ROOM_TO_THINK
     assert "When the owner asks you something:" in shown(request)
     [conversation] = signed_in.get("/api/v1/conversations").json()
     turns = signed_in.get(f"/api/v1/conversations/{conversation['id']}").json()["turns"]
     assert turns[-1]["text"] == WORKED
     assert '"label":"dread"' in stream
+
+
+def test_a_small_limit_in_the_settings_still_leaves_him_room_to_think(
+    signed_in: TestClient, providers: Providers, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(get_settings(), "companion_max_tokens", 1024)
+    say(signed_in, start(signed_in)["id"], "An invented line.")
+    assert replies(providers)[-1].max_tokens == ROOM_TO_THINK

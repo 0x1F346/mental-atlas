@@ -557,7 +557,7 @@ test('every quote shows who said it, when, where, its stance and its basis', () 
   expect(within(first).getByRole('button', { name: 'Play from 1:35' })).toBeInTheDocument()
   expect(within(first).getByRole('link', { name: 'Open in transcript' })).toHaveAttribute(
     'href',
-    '/sources/src1#segment-seg1',
+    '/sources/src1?quote=st-1#segment-seg1',
   )
   expect(second).toHaveTextContent('Contradicts')
   expect(second).toHaveTextContent('My therapist')

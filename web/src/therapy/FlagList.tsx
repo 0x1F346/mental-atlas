@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, type TherapyFlag } from '../api/client'
+import { transcriptLink } from '../sources/transcriptLink'
 import { refreshFlags, removeFlag, useFlags } from './flags'
 
 const KIND_LABELS: Record<TherapyFlag['target_kind'], string> = {
@@ -19,7 +20,9 @@ const ROLE_LABELS = { self: 'Me', therapist: 'My therapist', other: 'Someone els
 /** Where a flagged thing can be opened, when it has a place. */
 function placeOf(flag: TherapyFlag): string | null {
   if (inReview(flag)) return `/reviews/${flag.target_id}`
-  if (flag.source_id && flag.segment_id) return `/sources/${flag.source_id}#segment-${flag.segment_id}`
+  if (flag.source_id && flag.segment_id) {
+    return transcriptLink(flag.source_id, flag.segment_id, flag.target_kind === 'statement' ? flag.target_id : null)
+  }
   if (flag.node_id) return `/atlas?node=${flag.node_id}${flag.edge_id ? `&edge=${flag.edge_id}` : ''}`
   if (flag.source_id) return `/sources/${flag.source_id}`
   return null

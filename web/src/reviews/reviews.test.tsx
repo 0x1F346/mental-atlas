@@ -182,7 +182,7 @@ test('a review shows its parts, what each line rests on, a guess as a guess, and
   expect(within(came).getByText('Rests on 2 things')).toBeTruthy()
   expect(within(came).getByText('Dread again on Sunday night.')).toBeTruthy()
   expect(within(came).getByRole('link', { name: 'Open in transcript' }).getAttribute('href')).toBe(
-    '/sources/src1#segment-seg1',
+    '/sources/src1?quote=s1#segment-seg1',
   )
   expect(within(came).getByRole('link', { name: 'Open in atlas' }).getAttribute('href')).toBe('/atlas?node=n1')
   const consider = screen.getByRole('region', {

@@ -33,6 +33,7 @@ from atlas.db.models import CompanionNote, ConversationTurn, ProviderCall, Safet
 from atlas.logging import get_logger
 from atlas.providers import metering
 from atlas.providers.base import (
+    ROOM_TO_THINK,
     ChatMessage,
     ConversationFailed,
     ConversationRequest,
@@ -332,7 +333,7 @@ def _grounded_reply(
                     model=model,
                     system=context.system,
                     messages=messages,
-                    max_tokens=settings.companion_max_tokens,
+                    max_tokens=max(settings.companion_max_tokens, ROOM_TO_THINK),
                     purpose="reply",
                     context={"state": state},
                     schema=guard.REPLY_SCHEMA,

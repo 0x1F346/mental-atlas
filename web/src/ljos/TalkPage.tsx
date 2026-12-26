@@ -18,6 +18,16 @@ const FAILED = 'That did not go through. What you wrote is still in the box.'
 // The message was taken and the reply did not arrive: the box is empty by then, and
 // writing the same words again would make a second turn. Draft wording.
 const NO_REPLY = 'Your message was kept, but the reply did not reach this page. Open the conversation again in a moment.'
+// Why his model gave no reply, under the fixed line he says instead. Draft wording.
+const WHY: Record<string, string> = {
+  model_output_truncated: 'His answer was cut off before it was finished.',
+  model_output_invalid: 'His answer came back in a form that could not be read.',
+  model_timeout: 'The model took too long to answer.',
+  model_unavailable: 'The model could not be reached, or was busy.',
+  model_auth_failed: 'The model did not accept your API key.',
+  model_rejected_request: 'The model did not accept the request.',
+  model_refused: 'The model declined to answer this.',
+}
 type Stance = NonNullable<Conversation['stance']>
 // How Ljós meets the owner in one conversation. He is a mirror unless they pick another.
 const STANCES: { key: Stance; label: string; says: string }[] = [
@@ -76,6 +86,8 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  // Why his latest reply is the fixed line, when it is.
+  const [why, setWhy] = useState<{ turnId: string; says: string } | null>(null)
   // "Not now" for a part of life, just said by the button or in the owner's own words.
   const [notNow, setNotNow] = useState<string | null>(null)
   // The owner's latest message, read for a dose they said they took or skipped.
@@ -233,6 +245,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
       // The conversation the message was stored in, once the server has taken it.
       let kept: string | null = null
       let answered = false
+      let failure: string | undefined
       try {
         let current = conversation
         if (!current) {
@@ -268,6 +281,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
           } else if (event.type === 'failed') {
             // What was written so far is not kept; the stored turn that follows is.
             setWriting('')
+            failure = event.code ?? undefined
             // He gave way to something the owner said after this: that turn's reply answers both.
             if (event.code === 'superseded') answered = true
           } else if (event.type === 'ljos_turn' && event.turn) {
@@ -275,6 +289,8 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
             const state = event.state
             const declined = event.not_now
             answered = true
+            const says = failure && WHY[failure]
+            if (says) setWhy({ turnId: said.id, says })
             // He took the owner's words as "not now": the question says so, and so does the page.
             setTurns((before) => [
               ...before.map((turn) =>
@@ -452,6 +468,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
           <li key={turn.id} className={`turn turn-${turn.role}`}>
             <span className="turn-who">{turn.role === 'owner' ? 'You' : 'Ljós'}</span>
             <p>{turn.text}</p>
+            {why?.turnId === turn.id && <span className="muted turn-why">{why.says}</span>}
             {turn.cited && turn.cited.length > 0 && (
               <ul className="turn-cited" aria-label="What this rests on">
                 {turn.cited.map((item) => (

@@ -5414,6 +5414,12 @@ mark.quote-span {
   color: inherit;
 }
 
+/* The quote the owner came for. */
+mark.quote-span.asked {
+  border-bottom: 2px solid var(--accent);
+  background: rgba(203, 184, 255, 0.28);
+}
+
 .segment-concepts {
   display: flex;
   flex-wrap: wrap;

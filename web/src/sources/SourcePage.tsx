@@ -20,8 +20,9 @@ import SessionSummary from './SessionSummary'
 import SessionPlayer, { type PlayerHandle, type TimelineTurn } from './SessionPlayer'
 import AskedAs from '../questions/AskedAs'
 import SourceEdit from './SourceEdit'
-import { pieces } from './spans'
+import { pieceAt, pieces } from './spans'
 import SpeakerCheck from './SpeakerCheck'
+import { useOpenAt } from './useOpenAt'
 
 const ROLE_LABELS = { self: 'Me', therapist: 'Therapist', other: 'Other' } as const
 const STEP_STATUS: Record<string, string> = { succeeded: 'Done', running: 'Working', failed: 'Failed' }
@@ -40,6 +41,8 @@ export default function SourcePage() {
   const [drawn, setDrawn] = useState<Drawn | null>(null)
   const player = useRef<PlayerHandle>(null)
   const [missing, setMissing] = useState(false)
+  // The source whose transcript has been asked for and answered.
+  const [read, setRead] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
   const refresh = useCallback(() => setTick((value) => value + 1), [])
   // "Extract again" first asks which models to use; null while that is closed.
@@ -57,16 +60,16 @@ export default function SourcePage() {
         return
       }
       setSource(result.data)
-      const text = await api.GET('/api/v1/sources/{source_id}/transcript', { params: { path } })
+      // Together, so the lines are drawn once and at their full height.
+      const [text, found] = await Promise.all([
+        api.GET('/api/v1/sources/{source_id}/transcript', { params: { path } }),
+        // Nothing is in the atlas from a source until it is ready.
+        result.data.status === 'ready' ? api.GET('/api/v1/sources/{source_id}/drawn', { params: { path } }) : null,
+      ])
       if (cancelled) return
       if (text.data) setTranscript(text.data)
-      // Nothing is in the atlas from a source until it is ready.
-      const found =
-        result.data.status === 'ready'
-          ? (await api.GET('/api/v1/sources/{source_id}/drawn', { params: { path } })).data
-          : undefined
-      if (cancelled) return
-      setDrawn(found ?? null)
+      setDrawn(found?.data ?? null)
+      setRead(sourceId)
       if (!isSettled(result.data.status)) timer = setTimeout(load, 1500)
     }
     load()
@@ -76,11 +79,11 @@ export default function SourcePage() {
     }
   }, [sourceId, tick])
 
-  // A link from the evidence panel names a segment; bring it into view.
+  // A link to a quote names its line, and the quote in it: a line can be longer than the screen.
   const target = location.hash.replace('#', '')
-  useEffect(() => {
-    if (target && transcript) document.getElementById(target)?.scrollIntoView({ block: 'center' })
-  }, [target, transcript])
+  const quote = new URLSearchParams(location.search).get('quote')
+  const ready = read === sourceId
+  useOpenAt(target ? ['opened-quote', target] : [], ready, location.key)
 
   async function openAgain() {
     if (!source) return
@@ -113,7 +116,8 @@ export default function SourcePage() {
       </div>
     )
   }
-  if (!source) return <div className="source-detail" aria-busy="true" />
+  // On the way to a line, the top of the page is not shown first.
+  if (!source || (target && !ready)) return <div className="source-detail" aria-busy="true" />
 
   const speakers = transcript?.speakers ?? []
   const speakerById = new Map(speakers.map((speaker, index) => [speaker.id, { speaker, index }]))
@@ -306,6 +310,9 @@ export default function SourcePage() {
               const isTarget = target === `segment-${segment.id}`
               const line = drawnBySegment.get(segment.id)
               const startMs = segment.start_ms
+              const parts = pieces(segment.text, line?.quotes ?? [])
+              const asked = isTarget ? line?.quotes.find((one) => one.statement_id === quote) : undefined
+              const askedPart = asked ? pieceAt(parts, asked.start) : -1
               return (
                 <li key={segment.id} id={`segment-${segment.id}`} className={isTarget ? 'segment target' : 'segment'}>
                   {startMs != null &&
@@ -327,17 +334,19 @@ export default function SourcePage() {
                       {isTarget && <span className="opened">Opened from the atlas</span>}
                     </span>
                     <p>
-                      {line && line.quotes.length > 0
-                        ? pieces(segment.text, line.quotes).map((piece, index) =>
-                            piece.quoted ? (
-                              <mark key={index} className="quote-span">
-                                {piece.text}
-                              </mark>
-                            ) : (
-                              piece.text
-                            ),
-                          )
-                        : segment.text}
+                      {parts.map((piece, index) =>
+                        piece.quoted ? (
+                          <mark
+                            key={index}
+                            id={index === askedPart ? 'opened-quote' : undefined}
+                            className={index === askedPart ? 'quote-span asked' : 'quote-span'}
+                          >
+                            {piece.text}
+                          </mark>
+                        ) : (
+                          piece.text
+                        ),
+                      )}
                     </p>
                     {line && line.concepts.length > 0 && (
                       <div className="segment-concepts" role="group" aria-label="Concepts from this line">

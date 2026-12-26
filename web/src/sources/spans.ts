@@ -29,3 +29,9 @@ export function pieces(text: string, spans: { start: number; end: number }[]): P
   if (at < text.length) out.push({ text: text.slice(at), quoted: false })
   return out
 }
+
+/** Which piece the character at `offset` is in, or -1. */
+export function pieceAt(parts: readonly Piece[], offset: number): number {
+  let end = 0
+  return parts.findIndex((piece) => offset < (end += piece.text.length))
+}

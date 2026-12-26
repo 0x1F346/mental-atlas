@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { api, unwrap, type Insight, type InsightParagraph } from '../api/client'
+import { transcriptLink } from '../sources/transcriptLink'
 import BringToTherapy from '../therapy/BringToTherapy'
 import { addFlag, flagOn, useFlags } from '../therapy/flags'
 import { day, nameOf, SECTIONS } from './labels'
@@ -125,7 +126,7 @@ export default function PeriodReviewPage() {
 
 function place(cited: Cited): string | null {
   if (cited.kind === 'statement' && cited.source_id && cited.segment_id) {
-    return `/sources/${cited.source_id}#segment-${cited.segment_id}`
+    return transcriptLink(cited.source_id, cited.segment_id, cited.id)
   }
   if (cited.kind === 'node') return `/atlas?node=${cited.id}`
   return null

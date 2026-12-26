@@ -124,6 +124,8 @@ test('when the reply fails, what was written so far gives way to the stored line
   fireEvent.click(screen.getByRole('button', { name: 'Send' }))
   expect(await screen.findByText('A fixed line.')).toBeInTheDocument()
   expect(screen.queryByText(/Half a/)).toBeNull()
+  // The fixed line does not say what went wrong, so the page does (D-160).
+  expect(screen.getByText('The model could not be reached, or was busy.')).toBeInTheDocument()
 })
 
 /** A reply stream that gives `events` and then breaks, as a dropped connection does. */
