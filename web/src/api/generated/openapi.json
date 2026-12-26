@@ -429,6 +429,20 @@
         "title": "BriefText",
         "type": "object"
       },
+      "ChangeAction": {
+        "enum": [
+          "rename",
+          "describe",
+          "move",
+          "retype",
+          "mark",
+          "end",
+          "merge",
+          "delete"
+        ],
+        "title": "ChangeAction",
+        "type": "string"
+      },
       "Chapter": {
         "description": "In the order they are lived.",
         "enum": [
@@ -4151,6 +4165,10 @@
             "title": "Id",
             "type": "string"
           },
+          "proposed": {
+            "title": "Proposed",
+            "type": "boolean"
+          },
           "reapplied": {
             "title": "Reapplied",
             "type": "boolean"
@@ -4173,7 +4191,8 @@
           "edited_at",
           "before",
           "after",
-          "reapplied"
+          "reapplied",
+          "proposed"
         ],
         "title": "ItemEditOut",
         "type": "object"
@@ -4182,7 +4201,8 @@
         "enum": [
           "statement",
           "node",
-          "edge"
+          "edge",
+          "change"
         ],
         "title": "ItemKind",
         "type": "string"
@@ -7234,6 +7254,13 @@
       },
       "QualityReport": {
         "properties": {
+          "by_change": {
+            "items": {
+              "$ref": "#/components/schemas/QualityGroup"
+            },
+            "title": "By Change",
+            "type": "array"
+          },
           "by_concept_type": {
             "items": {
               "$ref": "#/components/schemas/QualityGroup"
@@ -7277,6 +7304,7 @@
           "total",
           "by_item_kind",
           "by_concept_type",
+          "by_change",
           "by_source",
           "by_week",
           "by_reason"
@@ -8098,7 +8126,8 @@
               "concepts",
               "unsorted",
               "relationships",
-              "statements"
+              "statements",
+              "changes"
             ],
             "title": "Group",
             "type": "string"
@@ -8115,6 +8144,94 @@
           }
         },
         "title": "ReviewBulkIn",
+        "type": "object"
+      },
+      "ReviewChangeOut": {
+        "description": "A change to something already in the atlas. It is made only when approved.",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/ChangeAction"
+          },
+          "after": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "concept": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewEndOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewDecisionOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewSaidOut"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewRelationshipEndsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "action",
+          "concept",
+          "relationship",
+          "before",
+          "after",
+          "why",
+          "quotes",
+          "decision"
+        ],
+        "title": "ReviewChangeOut",
         "type": "object"
       },
       "ReviewConceptOut": {
@@ -8477,6 +8594,28 @@
         "title": "ReviewQuoteOut",
         "type": "object"
       },
+      "ReviewRelationshipEndsOut": {
+        "properties": {
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "to_name": {
+            "title": "To Name",
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RelationshipType"
+          }
+        },
+        "required": [
+          "type",
+          "from_name",
+          "to_name"
+        ],
+        "title": "ReviewRelationshipEndsOut",
+        "type": "object"
+      },
       "ReviewRelationshipOut": {
         "properties": {
           "attributes": {
@@ -8574,6 +8713,29 @@
           "decision"
         ],
         "title": "ReviewRelationshipOut",
+        "type": "object"
+      },
+      "ReviewSaidOut": {
+        "description": "The words a proposed change rests on.",
+        "properties": {
+          "quote": {
+            "title": "Quote",
+            "type": "string"
+          },
+          "speaker_role": {
+            "$ref": "#/components/schemas/SpeakerRole"
+          },
+          "statement_key": {
+            "title": "Statement Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "statement_key",
+          "quote",
+          "speaker_role"
+        ],
+        "title": "ReviewSaidOut",
         "type": "object"
       },
       "ReviewStatementOut": {
@@ -8706,6 +8868,13 @@
             "title": "Can Commit",
             "type": "boolean"
           },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "concepts": {
             "items": {
               "$ref": "#/components/schemas/ReviewConceptOut"
@@ -8765,6 +8934,7 @@
           "unsorted",
           "relationships",
           "statements",
+          "changes",
           "unmatched",
           "total",
           "decided",
@@ -18192,7 +18362,7 @@
     },
     "/api/v1/sources/{source_id}/review/bulk": {
       "post": {
-        "description": "Approve every undecided item under one heading, or every one left.",
+        "description": "Approve every undecided item under one heading, or every new one left.",
         "operationId": "bulk_approve_api_v1_sources__source_id__review_bulk_post",
         "parameters": [
           {

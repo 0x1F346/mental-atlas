@@ -2,7 +2,7 @@
 
 Counts only: no names, quotes or text leave this module. A decision carried forward
 from before a reprocess, and an edit re-applied after one, repeat an earlier choice
-and are not counted again.
+and are not counted again. A change the pipeline proposed is counted once, as a verdict.
 """
 
 import datetime
@@ -14,7 +14,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.db.models import ItemEdit, ReviewDecision, Run, Source
-from atlas.review.edits import REAPPLIED
+from atlas.review.edits import PROPOSED, REAPPLIED
 
 UNKNOWN_TYPE = "unknown"
 
@@ -47,6 +47,8 @@ class Quality:
     total: Tally = field(default_factory=Tally)
     by_item_kind: dict[str, Tally] = field(default_factory=lambda: defaultdict(Tally))
     by_concept_type: dict[str, Tally] = field(default_factory=lambda: defaultdict(Tally))
+    # What a proposed change would have done: rename, merge, mark and the others.
+    by_change: dict[str, Tally] = field(default_factory=lambda: defaultdict(Tally))
     by_source: dict[uuid.UUID, Tally] = field(default_factory=lambda: defaultdict(Tally))
     # Keyed by the Monday of the week.
     by_week: dict[datetime.date, Tally] = field(default_factory=lambda: defaultdict(Tally))
@@ -86,13 +88,15 @@ def quality(session: Session) -> Quality:
         if decision.item_kind == "node":
             node_type = types.get((decision.run_id, decision.item_key), UNKNOWN_TYPE)
             tallies.append(report.by_concept_type[node_type])
+        elif decision.item_kind == "change":
+            tallies.append(report.by_change[decision.item_key.partition("|")[0]])
         for tally in tallies:
             tally.add_verdict(decision.verdict)
         if decision.reason and decision.verdict != "approved":
             report.reasons[decision.reason] += 1
 
     for entry in session.scalars(select(ItemEdit)):
-        if REAPPLIED in (entry.after or {}):
+        if {REAPPLIED, PROPOSED} & set(entry.after or {}):
             continue
         tallies = [
             report.total,

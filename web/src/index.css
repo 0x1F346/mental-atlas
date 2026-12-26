@@ -2909,6 +2909,22 @@ button.play:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+.review-change {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.6rem;
+  margin: 0;
+}
+
+.review-change dt {
+  color: var(--text-3);
+  font-size: 0.74rem;
+}
+
+.review-change dd {
+  margin: 0;
+}
+
 .review-does {
   font-size: 0.8rem;
 }

@@ -354,8 +354,14 @@ def fake_recommendations(request: ToolCall) -> dict[str, Any]:
     }
 
 
+def fake_changes(request: ToolCall) -> dict[str, Any]:
+    """Nothing in the atlas needs to change, which is the usual answer. Tests script others."""
+    return {"changes": []}
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
+        "changes": fake_changes,
         "recommendations": fake_recommendations,
         "practice_script": fake_practice_script,
         "homework_suggestions": fake_homework_suggestions,

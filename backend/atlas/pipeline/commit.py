@@ -46,6 +46,7 @@ from atlas.pipeline.sources import is_test_data
 from atlas.pipeline.stages import REMATCH, Next, Outcome, Stage
 from atlas.pipeline.statements import batch_of
 from atlas.providers.base import Embedder
+from atlas.review.changes import make_changes
 from atlas.review.edits import kept_drafts, reapply
 from atlas.review.items import apply_rulings
 
@@ -367,6 +368,8 @@ def write_proposal(
     atlas_store.recompute(session, touched_nodes, touched_edges, strict=True)
     # 4. The owner's edits and deletes on this source's items survive a reprocess.
     reapplied = reapply(session, ctx.source.id, {statements_run.id, concepts_run.id})
+    # 5. The changes to the rest of the atlas that the owner approved in the review.
+    changed = make_changes(session, proposal.get("changes", []), concepts_run.id)
     return Next(
         Stage.EMBED,
         usage={
@@ -375,6 +378,7 @@ def write_proposal(
             "edges": len(touched_edges),
             **({"rejected": rejected} if rejected else {}),
             **({"reapplied": reapplied} if reapplied else {}),
+            **({"changed": changed} if changed else {}),
         },
     )
 

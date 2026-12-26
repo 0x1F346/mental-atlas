@@ -6,6 +6,7 @@ import {
   ApiFailure,
   unwrap,
   type ReviewConcept,
+  type Schemas,
   type ReviewQuote,
   type ReviewRelationship,
   type ReviewStatement,
@@ -26,10 +27,11 @@ import { LABEL_NAMES, labelValue, ownerFields } from '../map/labels'
 import { namesToShow, relationshipOf } from '../map/people'
 import StatusLine from '../map/StatusLine'
 import { formatDate, KIND_LABELS } from '../sources/labels'
+import ChangeCard from './ChangeCard'
 import { Actions, DecisionBadge, type Decide, type DecisionBody } from './decide'
-import { REASON_LABELS, VERDICT_LABELS, relationshipLabel } from './labels'
+import { REASON_LABELS, SPEAKERS, VERDICT_LABELS, relationshipLabel } from './labels'
 
-const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
+type BulkGroup = Schemas['ReviewBulkIn']['group']
 
 /** The review window: every item a source proposes, decided one by one, then committed. */
 export default function ReviewPage() {
@@ -69,7 +71,7 @@ export default function ReviewPage() {
     [sourceId],
   )
 
-  async function bulk(group: 'all' | 'concepts' | 'unsorted' | 'relationships' | 'statements', nodeType?: NodeType) {
+  async function bulk(group: BulkGroup, nodeType?: NodeType) {
     setBusy(true)
     try {
       const result = await api.POST('/api/v1/sources/{source_id}/review/bulk', {
@@ -111,6 +113,7 @@ export default function ReviewPage() {
     )
   }
 
+  const newLeft = [...doc.concepts, ...doc.unsorted, ...doc.relationships, ...doc.statements].some((item) => !item.decision)
   const byType = new Map<string, ReviewConcept[]>()
   for (const concept of doc.concepts) byType.set(concept.type, [...(byType.get(concept.type) ?? []), concept])
   const names = new Map<string, string>()
@@ -144,8 +147,8 @@ export default function ReviewPage() {
               <span>
                 {doc.decided} of {doc.total} decided
               </span>
-              <button type="button" className="quiet small" disabled={busy || doc.can_commit} onClick={() => bulk('all')}>
-                Approve all remaining
+              <button type="button" className="quiet small" disabled={busy || !newLeft} onClick={() => bulk('all')}>
+                {doc.changes.length > 0 ? 'Approve all that is new' : 'Approve all remaining'}
               </button>
               <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
                 Commit to the atlas
@@ -173,6 +176,21 @@ export default function ReviewPage() {
             ))}
           </ul>
         </section>
+      )}
+
+      {doc.changes.length > 0 && (
+        <Group
+          title="Suggested changes"
+          says="Something you said may mean that these, already in your atlas, are no longer right. Nothing changes unless you approve it."
+          count={doc.changes.length}
+          onApprove={() => bulk('changes')}
+          busy={busy}
+          undecided={doc.changes.some((c) => !c.decision)}
+        >
+          {doc.changes.map((c) => (
+            <ChangeCard key={c.key} change={c} decide={decide} />
+          ))}
+        </Group>
       )}
 
       <Group
@@ -242,6 +260,8 @@ export default function ReviewPage() {
 
 function Group(props: {
   title: string
+  /** What the items under this heading are, when the heading does not say it. */
+  says?: string
   count: number
   sub?: boolean
   busy: boolean
@@ -262,6 +282,7 @@ function Group(props: {
           </button>
         )}
       </div>
+      {props.says && <p className="muted">{props.says}</p>}
       <div className="review-items">{props.children}</div>
     </section>
   )

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { api, unwrap, type QualityCounts, type QualityReport } from '../api/client'
+import { api, unwrap, type QualityCounts, type QualityReport, type ReviewChange } from '../api/client'
 import type { NodeType } from '../api/generated/vocabulary'
 import { TYPE_LABELS } from '../map/appearance'
 import { formatDate, KIND_LABELS } from '../sources/labels'
+import { CHANGE_LABELS } from './ChangeCard'
 import { REASON_LABELS } from './labels'
 
 const ITEM_LABELS: Record<string, string> = {
   node: 'Concepts',
+  change: 'Suggested changes',
   edge: 'Relationships',
   statement: 'Statements',
   evidence: 'Quote links',
@@ -100,6 +102,12 @@ export default function QualityPage() {
               (g) => [TYPE_LABELS[g.key as NodeType] ?? 'Unknown', g] as [string, QualityCounts],
             )}
           />
+          {report.by_change.length > 0 && (
+            <Table
+              caption="Suggested changes to what was already there"
+              rows={report.by_change.map((g) => [CHANGE_LABELS[g.key as ReviewChange['action']] ?? g.key, g] as [string, QualityCounts])}
+            />
+          )}
           <Table
             caption="By source"
             rows={report.by_source.map(

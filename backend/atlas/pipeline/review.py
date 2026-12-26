@@ -31,7 +31,7 @@ def pause_for_review(ctx: StageContext, outcome: Next, drafts: list[dict[str, An
     # Nothing was found, so there is nothing to decide: it does not wait in Review (D-141).
     if not drafts and not proposal["nodes"] and not proposal["edges"]:
         return outcome
-    carry_forward(ctx.session, ctx.source, ctx.run, drafts, outcome.raw_output["proposal"])
+    carry_forward(ctx.session, ctx.source, ctx.run, drafts, proposal)
     return Wait(
         SourceStatus.NEEDS_REVIEW,
         usage=outcome.usage,

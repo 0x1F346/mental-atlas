@@ -2251,3 +2251,18 @@ more were not reached.
   - Under the buttons of every card one line says what approving it does.
 - Only words and layout changed; decisions are stored as before.
 - Approved by owner: the need, in D-143. The wording, not yet.
+
+## D-147 (2026-12-26) The pipeline suggests changes to what is already in the atlas
+
+- Context: The pipeline could only add to the atlas and join things to it, so what the owner had come through stayed as it was first said. The owner wants the model to put forward every kind of change for them to decide on, and to see how well each kind does (D-143).
+- Decision:
+  - After a source is read, one more model call looks at what was said beside the part of the atlas it touches, and may suggest: a new name, a new description, another part of life, another type, where something stands (past, resolved, current; a goal reached or let go), the end of a connection, that two runes are one, or that one should go. Suggesting nothing is the usual answer, and the prompt says so (`changes_v1.md`).
+  - It is asked only while review is on for the kind of source. With review off nobody would decide, so nothing is asked and nothing is spent.
+  - Code keeps a suggestion only if it names something it was shown, rests on words of this source, and is an edit the owner could make: each is tried and undone before it is shown. So two types never merge, and one that would take connections with it, which needs the owner's own yes on the map, is not suggested. A diagnosis and the owner's own rune are never touched (rule 11).
+  - In Review they come first, under "Suggested changes": a sentence, what is there now and what is suggested, why, and the words it rests on. Each is approved or rejected. "Approve all that is new" does not include them.
+  - An approved one is made by the same code as an edit on the map and logged as the owner's, with a note that it was suggested in a review (rules 4 and 20). Unlike other items, one without a yes is never made. One whose words were rejected, whose rune has gone, or that is so already, is left out and holds nothing up.
+  - The quality page counts each kind: approved and rejected. The edit an approval makes is the same choice and is not counted again as a correction.
+  - A model that declines leaves the source without suggestions and nothing else is lost.
+- Cost: one more call to the concepts model for each source of a kind under review, once something in the atlas is near it.
+- Not checked: how a real model uses the prompt. No live call could be made from where this was built.
+- Approved by owner: the kinds of change and the extra call, in D-143. The prompt and the wording, not yet.

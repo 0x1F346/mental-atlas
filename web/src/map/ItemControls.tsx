@@ -418,6 +418,7 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
                 <span>
                   {ACTION_LABELS[entry.action]} on {formatDate(entry.edited_at)}
                   {entry.reason ? ` · ${REASON_LABELS[entry.reason]}` : ''}
+                  {entry.proposed ? ' · suggested in a review, and approved by you' : ''}
                   {entry.reapplied ? ' · applied again after a reprocess' : ''}
                 </span>
                 {changedFields(entry).map((line) => (

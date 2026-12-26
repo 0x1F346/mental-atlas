@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from atlas.api.deps import DbDep
 from atlas.api.errors import ApiError
 from atlas.api.routes.sources import SourceOut, _out
-from atlas.db.models import ItemEdit, Node, ReviewDecision, Run, Source
+from atlas.db.models import Edge, ItemEdit, Node, ReviewDecision, Run, Source
 from atlas.domain import rules
 from atlas.domain.generated.vocabulary import (
     ENDPOINTS,
@@ -43,11 +43,13 @@ from atlas.pipeline.review import (
     segment_starts,
     unmatched_decisions,
 )
+from atlas.review.changes import ChangeAction, value_now
 from atlas.review.items import (
     ItemKind,
     Reason,
     Verdict,
     apply_rulings,
+    change_key,
     edge_key,
     is_reviewed,
     proposed_items,
@@ -91,6 +93,20 @@ class ReviewEndOut(BaseModel):
     node_id: str
     type: NodeType
     name: str
+
+
+class ReviewRelationshipEndsOut(BaseModel):
+    type: RelationshipType
+    from_name: str
+    to_name: str
+
+
+class ReviewSaidOut(BaseModel):
+    """The words a proposed change rests on."""
+
+    statement_key: str
+    quote: str
+    speaker_role: SpeakerRole
 
 
 class ReviewConceptOut(BaseModel):
@@ -148,6 +164,23 @@ class ReviewStatementOut(BaseModel):
     decision: ReviewDecisionOut | None
 
 
+class ReviewChangeOut(BaseModel):
+    """A change to something already in the atlas. It is made only when approved."""
+
+    key: str
+    action: ChangeAction
+    # What would change: a concept, or a relationship and its two ends.
+    concept: ReviewEndOut | None
+    relationship: ReviewRelationshipEndsOut | None
+    # The value now and the value proposed. For a merge, `after` is the other concept's name.
+    before: str | None
+    after: str | None
+    # What in the source suggests it, in the model's words.
+    why: str
+    quotes: list[ReviewSaidOut]
+    decision: ReviewDecisionOut | None
+
+
 class ReviewUnmatchedOut(BaseModel):
     item_kind: ItemKind
     label: str
@@ -163,6 +196,7 @@ class ReviewWindow(BaseModel):
     unsorted: list[ReviewConceptOut]
     relationships: list[ReviewRelationshipOut]
     statements: list[ReviewStatementOut]
+    changes: list[ReviewChangeOut]
     unmatched: list[ReviewUnmatchedOut]
     total: int
     decided: int
@@ -189,7 +223,9 @@ class ReviewDecisionIn(BaseModel):
 
 
 class ReviewBulkIn(BaseModel):
-    group: Literal["all", "concepts", "unsorted", "relationships", "statements"] = "all"
+    # "all" is every new item. A change to what is already there is approved on its own
+    # or under its own heading, never by a button meant for the rest.
+    group: Literal["all", "concepts", "unsorted", "relationships", "statements", "changes"] = "all"
     # With group "concepts": only this type's heading.
     node_type: NodeType | None = None
 
@@ -439,11 +475,63 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
         unsorted=unsorted,
         relationships=relationships,
         statements=statements,
+        changes=[_change(db, loaded, change) for change in proposal.get("changes", [])],
         unmatched=[_unmatched(db, d) for d in unmatched_decisions(db, source, loaded.run)],
         total=total,
         decided=decided_count,
         can_commit=decided_count == total,
     )
+
+
+def _change(db: Session, loaded: Loaded, change: dict[str, Any]) -> ReviewChangeOut:
+    """A proposed change in the terms the owner sees: what it is, and what it would become.
+    What they have deleted since is not named (rule 19); such a change is left out later."""
+    action, target_id = ChangeAction(change["action"]), uuid.UUID(change["target_id"])
+    concept = relationship = before = None
+    after: str | None = change["to"] or None
+    if action is ChangeAction.END:
+        edge = db.scalars(select(Edge).where(Edge.id == target_id)).one_or_none()
+        if edge is not None:
+            relationship = ReviewRelationshipEndsOut(
+                type=RelationshipType(edge.type),
+                from_name=_name(db, edge.from_node_id),
+                to_name=_name(db, edge.to_node_id),
+            )
+    else:
+        node = db.scalars(select(Node).where(Node.id == target_id)).one_or_none()
+        if node is not None:
+            concept = ReviewEndOut(
+                key=None, node_id=str(node.id), type=NodeType(node.type), name=node.name
+            )
+            before = value_now(db, node, action)
+        if action is ChangeAction.MERGE:
+            after = _name(db, uuid.UUID(change["to"]))
+    drafts = {d["id"]: d for d in loaded.drafts}
+    key = change_key(change)
+    return ReviewChangeOut(
+        key=api_key(ItemKind.CHANGE, key),
+        action=action,
+        concept=concept,
+        relationship=relationship,
+        before=before,
+        after=after,
+        why=change["why"],
+        quotes=[
+            ReviewSaidOut(
+                statement_key=api_key(ItemKind.STATEMENT, statement_id),
+                quote=drafts[statement_id]["quote"],
+                speaker_role=SpeakerRole(drafts[statement_id]["speaker_role"]),
+            )
+            for statement_id in change["statement_ids"]
+            if statement_id in drafts
+        ],
+        decision=_decision(loaded.decisions.get((ItemKind.CHANGE, key))),
+    )
+
+
+def _name(db: Session, node_id: uuid.UUID) -> str:
+    name = db.scalar(select(Node.name).where(Node.id == node_id))
+    return name or "something no longer in your atlas"
 
 
 def _unmatched(db: Session, decision: ReviewDecision) -> ReviewUnmatchedOut:
@@ -457,6 +545,8 @@ def _unmatched(db: Session, decision: ReviewDecision) -> ReviewUnmatchedOut:
                 label = node["name"]
     elif decision.item_kind == ItemKind.EDGE.value:
         label = decision.item_key.split("|")[0].replace("_", " ").lower()
+    elif decision.item_kind == ItemKind.CHANGE.value:
+        label = "A suggested change"
     else:
         for draft in output.get("statements", []):
             if draft["id"] == decision.item_key:
@@ -624,7 +714,10 @@ def _decide_statement(db: Session, loaded: Loaded, key: str, body: ReviewDecisio
     _store(db, loaded, ItemKind.STATEMENT, key, body.verdict, reason=body.reason, edited=edited)
 
 
-# --- Routes -------------------------------------------------------------------------
+def _decide_change(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) -> None:
+    if body.as_new or body.verdict is Verdict.EDITED:
+        raise ApiError(422, "change_not_editable", "A proposed change is approved or rejected.")
+    _store(db, loaded, ItemKind.CHANGE, key, body.verdict, reason=body.reason)
 
 
 # --- Quality counts -------------------------------------------------------------
@@ -664,6 +757,8 @@ class QualityReport(BaseModel):
     total: QualityCounts
     by_item_kind: list[QualityGroup]
     by_concept_type: list[QualityGroup]
+    # Changes proposed to what was already in the atlas, by what they would do.
+    by_change: list[QualityGroup]
     by_source: list[QualitySource]
     by_week: list[QualityWeek]
     by_reason: list[QualityReason]
@@ -685,6 +780,9 @@ def review_quality(db: DbDep) -> QualityReport:
         ],
         by_concept_type=[
             QualityGroup(key=key, **_counts(t)) for key, t in sorted(report.by_concept_type.items())
+        ],
+        by_change=[
+            QualityGroup(key=key, **_counts(t)) for key, t in sorted(report.by_change.items())
         ],
         by_source=[
             QualitySource(
@@ -750,6 +848,8 @@ def decide_item(
         _decide_node(db, loaded, key, body)
     elif kind is ItemKind.EDGE:
         _decide_edge(db, loaded, key, body)
+    elif kind is ItemKind.CHANGE:
+        _decide_change(db, loaded, key, body)
     else:
         _decide_statement(db, loaded, key, body)
     db.flush()
@@ -759,12 +859,14 @@ def decide_item(
 
 @router.post("/sources/{source_id}/review/bulk")
 def bulk_approve(source_id: uuid.UUID, body: ReviewBulkIn, db: DbDep) -> ReviewWindow:
-    """Approve every undecided item under one heading, or every one left."""
+    """Approve every undecided item under one heading, or every new one left."""
     loaded = load(db, _source(db, source_id))
     nodes = {n["node_id"]: n for n in loaded.proposal["nodes"]}
     approved = 0
     for kind, key in loaded.fingerprints:
         if (kind, key) in loaded.decisions:
+            continue
+        if (kind is ItemKind.CHANGE) != (body.group == "changes"):
             continue
         if body.group in ("concepts", "unsorted"):
             if kind is not ItemKind.NODE:

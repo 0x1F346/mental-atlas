@@ -3,6 +3,8 @@ import { sentenceOf } from '../map/relationships'
 
 export const VERDICT_LABELS = { approved: 'Approved', edited: 'Edited', rejected: 'Rejected' } as const
 
+export const SPEAKERS = { self: 'Me', therapist: 'My therapist', other: 'Someone else' } as const
+
 export const REASON_LABELS = {
   wrong_quote: 'Wrong quote',
   wrong_speaker: 'Wrong speaker',

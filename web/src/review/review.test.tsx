@@ -2,7 +2,8 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
-import type { ReviewConcept, ReviewWindow } from '../api/client'
+import type { ReviewChange, ReviewConcept, ReviewWindow } from '../api/client'
+import { sentence } from './ChangeCard'
 import QualityPage from './QualityPage'
 import ReviewPage from './ReviewPage'
 
@@ -65,6 +66,7 @@ function windowDoc(more: Partial<ReviewWindow> = {}): ReviewWindow {
     unsorted: [],
     relationships: [],
     statements: [],
+    changes: [],
     unmatched: [],
     total: 2,
     decided: 0,
@@ -156,6 +158,63 @@ test('a connection is said as a sentence, and what approving it does is said too
   expect(screen.queryByText('Relationship')).not.toBeInTheDocument()
 })
 
+const SAID = [{ statement_key: 'statement:s1', quote: 'An invented quote.', speaker_role: 'self' as const }]
+const DREAD = { key: null, node_id: 'dread', type: 'feeling' as const, name: 'dread' }
+
+function change(more: Partial<ReviewChange>): ReviewChange {
+  return {
+    key: 'change:mark|dread',
+    action: 'mark',
+    concept: DREAD,
+    relationship: null,
+    before: null,
+    after: 'resolved',
+    why: 'You said it is behind you.',
+    quotes: SAID,
+    decision: null,
+    ...more,
+  }
+}
+
+test('a suggested change says what a yes would do, and is approved on its own', async () => {
+  const calls = stub(() => windowDoc({ changes: [change({})] }))
+  renderPage()
+  const card = await screen.findByRole('article', { name: 'Mark “dread” as resolved' })
+  expect(within(card).getByText('nothing yet')).toBeInTheDocument()
+  expect(within(card).getByText('Suggestion')).toBeInTheDocument()
+  expect(within(card).getByText('An invented quote.')).toBeInTheDocument()
+  // It is approved or rejected as it stands.
+  expect(within(card).queryByRole('button', { name: /^Edit/ })).toBeNull()
+  // The button for the rest does not speak for it.
+  expect(screen.getByRole('button', { name: 'Approve all that is new' })).toBeInTheDocument()
+  fireEvent.click(within(card).getByRole('button', { name: /^Approve/ }))
+  await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
+  expect(decodeURIComponent(calls.find((c) => c.method === 'PUT')?.url ?? '')).toContain('/items/change:mark|dread')
+})
+
+test('every kind of change reads as a sentence', () => {
+  const relationship = { type: 'HOLDS' as const, from_name: 'Me', to_name: 'I am too much' }
+  expect(
+    [
+      change({ action: 'rename', after: 'the old dread' }),
+      change({ action: 'describe', after: 'x' }),
+      change({ action: 'move', after: 'body_health' }),
+      change({ action: 'retype', after: 'belief' }),
+      change({ action: 'merge', after: 'fear' }),
+      change({ action: 'delete', after: null }),
+      change({ action: 'end', concept: null, relationship, after: '2026-03-09' }),
+    ].map(sentence),
+  ).toEqual([
+    'Call “dread” “the old dread” instead',
+    'Describe “dread” differently',
+    'Move “dread” to Body and health',
+    'Change the type of “dread” to belief',
+    'Fold “dread” into “fear”: they are one and the same',
+    'Delete “dread”',
+    'No longer so: You hold “I am too much”',
+  ])
+})
+
 test('two decisions made quickly are sent one after the other, and the later answer is the one shown', async () => {
   const approved = (name: string) => concept(name, { decision: { ...DECIDED } })
   // What the server holds after each decision, in the order it takes them.
@@ -213,6 +272,7 @@ test('the quality page shows counts by item, type, source and week, and no names
     total: counts,
     by_item_kind: [{ key: 'node', ...counts }],
     by_concept_type: [{ key: 'feeling', ...counts }],
+    by_change: [{ key: 'mark', ...counts }],
     by_source: [
       { source_id: 'src', title: 'Invented journal', kind: 'journal', occurred_at: '2026-01-05T09:00:00Z', ...counts },
     ],
@@ -225,6 +285,7 @@ test('the quality page shows counts by item, type, source and week, and no names
     </MemoryRouter>,
   )
   const byType = await screen.findByRole('table', { name: 'By concept type' })
+  expect(screen.getByRole('table', { name: /Suggested changes/ })).toHaveTextContent('Mark where it stands')
   const feeling = within(byType).getByRole('row', { name: /Feeling/ })
   expect(within(feeling).getAllByRole('cell').map((c) => c.textContent)).toEqual(['8', '1', '1', '0', '1', '20%'])
   expect(screen.getByRole('table', { name: 'Reasons given' })).toHaveTextContent('Reads too much into it1')

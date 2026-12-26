@@ -1987,7 +1987,7 @@ export interface paths {
         put?: never;
         /**
          * Bulk Approve
-         * @description Approve every undecided item under one heading, or every one left.
+         * @description Approve every undecided item under one heading, or every new one left.
          */
         post: operations["bulk_approve_api_v1_sources__source_id__review_bulk_post"];
         delete?: never;
@@ -2674,6 +2674,11 @@ export interface components {
             /** Text */
             text: string | null;
         };
+        /**
+         * ChangeAction
+         * @enum {string}
+         */
+        ChangeAction: "rename" | "describe" | "move" | "retype" | "mark" | "end" | "merge" | "delete";
         /**
          * Chapter
          * @description In the order they are lived.
@@ -3990,6 +3995,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Proposed */
+            proposed: boolean;
             /** Reapplied */
             reapplied: boolean;
             reason: components["schemas"]["Reason"] | null;
@@ -3998,7 +4005,7 @@ export interface components {
          * ItemKind
          * @enum {string}
          */
-        ItemKind: "statement" | "node" | "edge";
+        ItemKind: "statement" | "node" | "edge" | "change";
         /**
          * ItemPath
          * @description The kinds of item the owner can change, as they appear in a path.
@@ -5174,6 +5181,8 @@ export interface components {
         };
         /** QualityReport */
         QualityReport: {
+            /** By Change */
+            by_change: components["schemas"]["QualityGroup"][];
             /** By Concept Type */
             by_concept_type: components["schemas"]["QualityGroup"][];
             /** By Item Kind */
@@ -5524,8 +5533,28 @@ export interface components {
              * @default all
              * @enum {string}
              */
-            group: "all" | "concepts" | "unsorted" | "relationships" | "statements";
+            group: "all" | "concepts" | "unsorted" | "relationships" | "statements" | "changes";
             node_type?: components["schemas"]["NodeType"] | null;
+        };
+        /**
+         * ReviewChangeOut
+         * @description A change to something already in the atlas. It is made only when approved.
+         */
+        ReviewChangeOut: {
+            action: components["schemas"]["ChangeAction"];
+            /** After */
+            after: string | null;
+            /** Before */
+            before: string | null;
+            concept: components["schemas"]["ReviewEndOut"] | null;
+            decision: components["schemas"]["ReviewDecisionOut"] | null;
+            /** Key */
+            key: string;
+            /** Quotes */
+            quotes: components["schemas"]["ReviewSaidOut"][];
+            relationship: components["schemas"]["ReviewRelationshipEndsOut"] | null;
+            /** Why */
+            why: string;
         };
         /** ReviewConceptOut */
         ReviewConceptOut: {
@@ -5652,6 +5681,14 @@ export interface components {
             /** Statement Key */
             statement_key: string;
         };
+        /** ReviewRelationshipEndsOut */
+        ReviewRelationshipEndsOut: {
+            /** From Name */
+            from_name: string;
+            /** To Name */
+            to_name: string;
+            type: components["schemas"]["RelationshipType"];
+        };
         /** ReviewRelationshipOut */
         ReviewRelationshipOut: {
             /** Attributes */
@@ -5676,6 +5713,17 @@ export interface components {
             valid_from: string | null;
             /** Valid To */
             valid_to: string | null;
+        };
+        /**
+         * ReviewSaidOut
+         * @description The words a proposed change rests on.
+         */
+        ReviewSaidOut: {
+            /** Quote */
+            quote: string;
+            speaker_role: components["schemas"]["SpeakerRole"];
+            /** Statement Key */
+            statement_key: string;
         };
         /** ReviewStatementOut */
         ReviewStatementOut: {
@@ -5714,6 +5762,8 @@ export interface components {
         ReviewWindow: {
             /** Can Commit */
             can_commit: boolean;
+            /** Changes */
+            changes: components["schemas"]["ReviewChangeOut"][];
             /** Concepts */
             concepts: components["schemas"]["ReviewConceptOut"][];
             /** Decided */
