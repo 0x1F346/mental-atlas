@@ -7,6 +7,7 @@ import { Icon, typeIcon } from '../icons'
 import { formatDate, formatTime } from '../sources/labels'
 import { NOTICED_LABELS, TYPE_LABELS } from './appearance'
 import type { Lens } from './lens'
+import AskLjos from '../ljos/AskLjos'
 import BringToTherapy from '../therapy/BringToTherapy'
 import ItemControls from './ItemControls'
 import { labelValue } from './labels'
@@ -78,6 +79,8 @@ export default function EvidencePanel({
     for (const one of chapters) elsewhere.set(one, [...(elsewhere.get(one) ?? []), item])
     return false
   })
+  // The owner's own rune is not a subject: everything is about it.
+  const ownRune = landmarks.some((mark) => mark.is_self && mark.id === evidence.target_id)
   const audio = useRef<HTMLAudioElement>(null)
   const removal = useItemChange()
   const [removing, setRemoving] = useState<string | null>(null)
@@ -192,6 +195,9 @@ export default function EvidencePanel({
         onApplied={onApplied}
       />
       <p className="panel-bring">
+        {(evidence.target_kind === 'node' || evidence.target_kind === 'edge') && !ownRune && (
+          <AskLjos kind={evidence.target_kind} id={evidence.target_id} name={evidence.title} />
+        )}
         <BringToTherapy kind={evidence.target_kind} id={evidence.target_id} name={evidence.title} />
       </p>
 

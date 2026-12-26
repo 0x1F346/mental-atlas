@@ -1,0 +1,141 @@
+"""Asking Ljós about something from its card in the atlas (D-149). Invented data only."""
+
+import re
+import uuid
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import func, select
+
+from atlas.companion import topics
+from atlas.db.models import Edge, Node
+from atlas.db.session import user_session
+from atlas.providers.base import ConversationRequest, Providers
+from tests.test_atlas_views import build
+from tests.test_derived_retrieval import API, PATTERN, answer, model_of, replies, shown
+
+type Account = tuple[uuid.UUID, str]
+# Shares no word with the atlas, so only the subject can bring anything in.
+QUESTION = "zzz qqq?"
+
+
+def ask(client: TestClient, kind: str, item_id: object) -> str:
+    conversation = client.post(f"{API}/conversations", json={}).json()["id"]
+    sent = client.post(
+        f"{API}/conversations/{conversation}/turns",
+        json={"text": QUESTION, "about": {"kind": kind, "id": str(item_id)}},
+    )
+    assert sent.status_code == 200, sent.text
+    return sent.text
+
+
+def found_in(request: ConversationRequest) -> str:
+    """The part of the context that was found for this message."""
+    return next(
+        block.text for block in request.system if block.text.startswith("Found for this message")
+    )
+
+
+def node(user_id: uuid.UUID, name: str) -> uuid.UUID:
+    with user_session(user_id) as session:
+        return session.scalars(select(Node.id).where(Node.name == name)).one()
+
+
+def test_a_rune_asked_about_comes_first_and_can_be_cited(
+    signed_in: TestClient, account: Account, providers: Providers
+) -> None:
+    build(signed_in, providers)
+
+    def reply(request: ConversationRequest) -> dict[str, Any]:
+        handle = re.search(r"\[(N\d+)\] dread \(", found_in(request))
+        assert handle is not None
+        return answer("You said you felt dread before the review.", [handle.group(1)])
+
+    model_of(providers).handlers["reply"] = reply
+    stream = ask(signed_in, "node", node(account[0], "dread"))
+    [request] = replies(providers)
+    assert '"dread" in their atlas and is asking about it' in shown(request)
+    assert found_in(request).splitlines()[1].split("] ")[1].startswith("dread (feeling")
+    # What he said of it is a claim like any other, and it carries its citation.
+    assert '"label":"dread"' in stream
+
+
+def test_a_connection_a_pattern_and_a_constellation_can_be_asked_about(
+    signed_in: TestClient, account: Account, providers: Providers
+) -> None:
+    build(signed_in, providers)
+    with user_session(account[0]) as session:
+        edge = session.scalars(select(Edge).where(Edge.type == "LED_TO")).first()
+        assert edge is not None
+        edge_id = edge.id
+    doc = signed_in.get(f"{API}/map").json()
+    route = next(r for r in doc["routes"] if r["name"] == PATTERN)
+    group = doc["constellations"][0]
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    for kind, item_id in (
+        ("edge", edge_id),
+        ("derived", route["id"]),
+        ("constellation", group["id"]),
+    ):
+        ask(signed_in, kind, item_id)
+    edge_asked, pattern_asked, group_asked = replies(providers)
+    assert re.search(r"\[R\d+\] .+ LED_TO ", found_in(edge_asked))
+    assert re.search(r"\[S\d+\] you said", found_in(edge_asked))
+    assert f"[D1] pattern (hypothesis: nobody has said this directly): {PATTERN}" in found_in(
+        pattern_asked
+    )
+    assert f'[K1] "{group["name"]}"' in found_in(group_asked)
+
+
+@pytest.mark.parametrize("kind", ["node", "edge", "derived", "constellation"])
+def test_what_is_not_in_the_atlas_is_passed_over(
+    signed_in: TestClient, providers: Providers, kind: str
+) -> None:
+    build(signed_in, providers)
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    ask(signed_in, kind, uuid.uuid4())
+    [request] = replies(providers)
+    assert "is asking about it" not in shown(request)
+
+
+def test_a_deleted_rune_is_not_named(
+    signed_in: TestClient, account: Account, providers: Providers
+) -> None:
+    build(signed_in, providers)
+    dread = node(account[0], "dread")
+    with user_session(account[0]) as session:
+        session.get_one(Node, dread).deleted_at = func.now()
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    ask(signed_in, "node", dread)
+    [request] = replies(providers)
+    assert "is asking about it" not in shown(request)
+
+
+def test_the_owner_may_ask_about_what_he_may_not_raise(
+    signed_in: TestClient, account: Account, providers: Providers
+) -> None:
+    build(signed_in, providers)
+    dread = node(account[0], "dread")
+    with user_session(account[0]) as session:
+        topics.set_preference(session, account[0], topics.NODE, str(dread), topics.NOT_NOW)
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    ask(signed_in, "node", dread)
+    [request] = replies(providers)
+    assert "] dread (feeling" in found_in(request)
+
+
+def test_the_subject_is_for_one_reply_and_an_unknown_kind_is_refused(
+    signed_in: TestClient, account: Account, providers: Providers
+) -> None:
+    build(signed_in, providers)
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    conversation = signed_in.post(f"{API}/conversations", json={}).json()["id"]
+    path = f"{API}/conversations/{conversation}/turns"
+    about = {"kind": "node", "id": str(node(account[0], "dread"))}
+    signed_in.post(path, json={"text": QUESTION, "about": about})
+    signed_in.post(path, json={"text": QUESTION})
+    first, second = replies(providers)
+    assert "is asking about it" in shown(first) and "is asking about it" not in shown(second)
+    refused = signed_in.post(path, json={"text": QUESTION, "about": {**about, "kind": "source"}})
+    assert refused.status_code == 422

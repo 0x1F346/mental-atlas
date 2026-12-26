@@ -2282,3 +2282,15 @@ more were not reached.
 - Cost: one more call for each such input.
 - Not checked: how a real model uses the prompt.
 - Approved by owner: the feature, the source kind and the extra call, in D-143. The prompt and the wording, not yet.
+
+## D-149 (2026-12-26) "Ask Ljós about this"
+
+- Context: The owner wants to go from something in the atlas straight into talking about it (D-143).
+- Decision:
+  - The card of a rune, a connection, a pattern, a tension or a blind spot, and the view of a constellation, has "Ask Ljós about this". It opens the window in the corner, in the conversation that is going, with "About …" above the box. It goes with every message until the owner takes it off.
+  - What is asked about is found first and shown to him first, with its quotes and a handle, so what he says of it is cited and checked like any other claim (rule 14). It is for one reply and is not stored.
+  - A subject the owner has put off limits can be asked about: they raised it themselves. He still does not bring it up.
+  - Something deleted meanwhile is passed over without being named (rule 19).
+- The owner's own rune has no such button: everything is about it.
+- Nothing in the persona changed. One line of context is new (`subject_v1` in `companion/context.py`).
+- Approved by owner: the need, in D-143. The wording, not yet.

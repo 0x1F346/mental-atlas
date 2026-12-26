@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { api, unwrap, type BlindSpot, type PatternDetail, type Tension } from '../api/client'
 import { BlindSpotCard, PatternCard, TensionCard, type OpenQuotes } from '../atlas/DerivedCards'
 import { Icon } from '../icons'
+import AskLjos from '../ljos/AskLjos'
 import type { DerivedKind } from './types'
 
 const TITLES: Record<DerivedKind, string> = { pattern: 'Pattern', tension: 'Tension', blind_spot: 'Blind spot' }
@@ -70,6 +71,11 @@ export default function DerivedPanel({ kind, id, onOpen, onClose }: Props) {
       {shown?.kind === 'pattern' && <PatternCard pattern={shown.item} detail={shown.item} startOpen onOpen={onOpen} />}
       {shown?.kind === 'tension' && <TensionCard tension={shown.item} onOpen={onOpen} />}
       {shown?.kind === 'blind_spot' && <BlindSpotCard spot={shown.item} onOpen={onOpen} />}
+      {shown && (
+        <p className="panel-bring">
+          <AskLjos kind="derived" id={shown.id} name={shown.item.name} />
+        </p>
+      )}
     </aside>
   )
 }

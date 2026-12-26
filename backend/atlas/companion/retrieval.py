@@ -5,6 +5,7 @@ concept is widened one step through `GraphStore`; and every concept comes with q
 What the analysis jobs worked out about those concepts (a pattern, a tension, a blind
 spot) comes with them, each with its label (M18-T5), and so do the constellations the
 map gathers them into, with the owner's own name and note (D-137).
+When the owner asks about something from its card in the atlas, that comes first (D-149).
 Reads go through the ORM, so the shared live filter applies: a soft-deleted item can
 never be retrieved (rule 19). Nothing here writes.
 """
@@ -18,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from atlas.analysis import derived
 from atlas.companion import topics
-from atlas.companion.handles import NODE, Item
+from atlas.companion.handles import DERIVED, EDGE, NODE, Item
 from atlas.constellations import store as constellations
 from atlas.db.models import Evidence, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
@@ -72,6 +73,26 @@ class ConstellationFound:
     members: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class Subject:
+    """What the owner asked about from its card: a concept, a relationship, a
+    constellation or a derived item, by its id."""
+
+    kind: str
+    id: uuid.UUID
+
+
+@dataclass(frozen=True)
+class Opened:
+    """A subject as the live atlas holds it, with the concepts it rests on."""
+
+    name: str
+    node_ids: tuple[uuid.UUID, ...]
+    edge: GraphEdge | None = None
+    derived: DerivedFound | None = None
+    constellation: ConstellationFound | None = None
+
+
 @dataclass
 class Retrieved:
     nodes: list[GraphNode] = field(default_factory=list)
@@ -82,6 +103,8 @@ class Retrieved:
     names: dict[uuid.UUID, str] = field(default_factory=dict)
     derived: list[DerivedFound] = field(default_factory=list)
     constellations: list[ConstellationFound] = field(default_factory=list)
+    # The name of what the owner asked about from its card. It is the first of its kind.
+    subject: str | None = None
 
     @property
     def empty(self) -> bool:
@@ -93,7 +116,9 @@ def _nearest[T](vector: list[float], rows: list[tuple[T, list[float]]], limit: i
     return [rows[i][0] for score, i in scored[:limit] if score >= MIN_SIMILARITY]
 
 
-def retrieve(session: Session, embedder: Embedder, message: str) -> Retrieved:
+def retrieve(
+    session: Session, embedder: Embedder, message: str, about: Subject | None = None
+) -> Retrieved:
     vector = embedder.embed([message])[0]
     statements = [
         (row, list(row.embedding or []))
@@ -114,12 +139,19 @@ def retrieve(session: Session, embedder: Embedder, message: str) -> Retrieved:
         )
     ]
     graph = load_graph(session)
-    found = Retrieved()
+    opened = open_subject(session, graph, about) if about is not None else None
+    found = Retrieved(subject=opened.name if opened else None)
 
     near_statements = _nearest(vector, statements, NEAREST_STATEMENTS)
     found.statements = [_quote(row) for row in near_statements]
+    if opened and opened.edge:
+        said = quotes_for(session, opened.edge.id, EDGE)
+        found.statements = list(
+            {quote.statement_id: quote for quote in [*said, *found.statements]}.values()
+        )
     # A concept is near when its own text is, or when a near statement is evidence for it.
-    node_ids = list(_nearest(vector, node_vectors, NEAREST_NODES))
+    node_ids = list(opened.node_ids) if opened else []
+    node_ids += _nearest(vector, node_vectors, NEAREST_NODES)
     if near_statements:
         node_ids += session.scalars(
             select(Evidence.target_id).where(
@@ -138,6 +170,10 @@ def retrieve(session: Session, embedder: Embedder, message: str) -> Retrieved:
 
     # One step out from each: what it is tied to, and by what.
     edges: dict[uuid.UUID, GraphEdge] = {}
+    if opened and opened.edge:
+        edges[opened.edge.id] = opened.edge
+        for end in (opened.edge.from_id, opened.edge.to_id):
+            found.names[end] = _name(graph, end)
     for node in list(found.nodes):
         neighbours = sorted(graph.neighbours(node.id), key=lambda n: -n.edge.evidence_count)[
             :NEIGHBOURS_PER_NODE
@@ -145,16 +181,62 @@ def retrieve(session: Session, embedder: Embedder, message: str) -> Retrieved:
         for neighbour in neighbours:
             edges[neighbour.edge.id] = neighbour.edge
             for end in (neighbour.edge.from_id, neighbour.edge.to_id):
-                other = graph.node(end)
-                if other is not None:
-                    found.names[other.id] = "you" if other.is_self else other.name
+                found.names[end] = _name(graph, end)
     found.edges = list(edges.values())
     for node in found.nodes:
         found.names[node.id] = node.name
         found.quotes[node.id] = quotes_for(session, node.id)
-    found.derived = derived_about(session, graph, [node.id for node in found.nodes])
-    found.constellations = constellations_of(session, graph, [node.id for node in found.nodes])
+    near = [node.id for node in found.nodes]
+    found.derived = derived_about(session, graph, near)
+    found.constellations = constellations_of(session, graph, near)
+    if opened and opened.derived:
+        found.derived = _first(opened.derived, found.derived)
+    if opened and opened.constellation:
+        found.constellations = _first(opened.constellation, found.constellations)
     return found
+
+
+def _name(graph: GraphStore, node_id: uuid.UUID) -> str:
+    node = graph.node(node_id)
+    assert node is not None  # The ends of a live relationship are live.
+    return "you" if node.is_self else node.name
+
+
+def _first[T: (DerivedFound, ConstellationFound)](one: T, others: list[T]) -> list[T]:
+    rest = [other for other in others if other.id != one.id]
+    rest.insert(0, one)
+    return rest
+
+
+def open_subject(session: Session, graph: GraphStore, about: Subject) -> Opened | None:
+    """What the owner asked about, or None when it is not in the live atlas. A subject
+    they have put off limits is given all the same: they raised it themselves."""
+    if about.kind == NODE:
+        node = graph.node(about.id)
+        return Opened(node.name, (node.id,)) if node is not None and not node.is_self else None
+    if about.kind == EDGE:
+        edge = graph.edge(about.id)
+        if edge is None:
+            return None
+        ends = (edge.from_id, edge.to_id)
+        name = f"{_name(graph, edge.from_id)} {edge.type} {_name(graph, edge.to_id)}"
+        return Opened(name, ends, edge=edge)
+    if about.kind == DERIVED:
+        item = next((one for one in derived.load(session, graph) if one.id == about.id), None)
+        if item is None:
+            return None
+        rests_on = tuple(dict.fromkeys(link.to_id for link in item.links))
+        return Opened(item.name, rests_on[:NEAREST_NODES], derived=_derived(item))
+    group = next((one for one in constellations.load(session, graph) if one.id == about.id), None)
+    if group is None:
+        return None
+    members = [node for i in group.member_ids if (node := graph.node(i)) is not None]
+    members.sort(key=lambda node: -node.evidence_count)
+    return Opened(
+        group.name,
+        tuple(node.id for node in members[:NEAREST_NODES]),
+        constellation=_constellation(graph, group),
+    )
 
 
 def derived_about(
@@ -174,11 +256,9 @@ def derived_about(
     ranked.sort(key=lambda row: row[:3])
     everything = {node_id for *_, rests_on in ranked for node_id in rests_on}
     closed = topics.closed_items(session, [Item(NODE, node_id) for node_id in everything])
-    return [
-        DerivedFound(item.id, item.type, item.name, item.status)
-        for *_, item, rests_on in ranked
-        if not rests_on & closed
-    ][:DERIVED_ITEMS]
+    return [_derived(item) for *_, item, rests_on in ranked if not rests_on & closed][
+        :DERIVED_ITEMS
+    ]
 
 
 def constellations_of(
@@ -200,25 +280,32 @@ def constellations_of(
     )
     everything = {node_id for *_, one in ranked for node_id in one.member_ids}
     closed = topics.closed_items(session, [Item(NODE, node_id) for node_id in everything])
-    found = []
-    for *_, one in ranked:
-        if closed & set(one.member_ids):
-            continue
-        names = [node.name for i in one.member_ids if (node := graph.node(i)) is not None]
-        by = "owner" if one.owner_name else one.anchor_kind
-        found.append(ConstellationFound(one.id, one.name, by, one.note, tuple(names)))
-    return found[:CONSTELLATIONS]
+    return [_constellation(graph, one) for *_, one in ranked if not closed & set(one.member_ids)][
+        :CONSTELLATIONS
+    ]
+
+
+def _derived(item: derived.Item) -> DerivedFound:
+    return DerivedFound(item.id, item.type, item.name, item.status)
+
+
+def _constellation(graph: GraphStore, one: constellations.Constellation) -> ConstellationFound:
+    names = [node.name for i in one.member_ids if (node := graph.node(i)) is not None]
+    by = "owner" if one.owner_name else one.anchor_kind
+    return ConstellationFound(one.id, one.name, by, one.note, tuple(names))
 
 
 def _quote(row: Statement, basis: str | None = None, stance: str | None = None) -> Quote:
     return Quote(row.id, row.quote, row.text, row.speaker_role, row.said_at, basis, stance)
 
 
-def quotes_for(session: Session, node_id: uuid.UUID, limit: int = QUOTES_PER_NODE) -> list[Quote]:
+def quotes_for(
+    session: Session, target_id: uuid.UUID, kind: str = NODE, limit: int = QUOTES_PER_NODE
+) -> list[Quote]:
     rows = session.execute(
         select(Statement, Evidence.basis, Evidence.stance)
         .join(Evidence, Evidence.statement_id == Statement.id)
-        .where(Evidence.target_kind == "node", Evidence.target_id == node_id)
+        .where(Evidence.target_kind == kind, Evidence.target_id == target_id)
         .order_by(Statement.said_at.desc())
         .limit(limit)
     ).all()

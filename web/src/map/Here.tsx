@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { areaCss } from '../cosmos/areas'
 import { Icon, typeIcon } from '../icons'
+import AskLjos from '../ljos/AskLjos'
 import Hint from '../shell/Hint'
 import { TYPE_LABELS } from './appearance'
 import { gather } from './constellations'
@@ -176,6 +177,7 @@ export default function Here(props: Props) {
               </>
             )}
           </p>
+          <AskLjos kind="constellation" id={inside.id} name={nameOf(inside)} />
           {props.onNamed && <ConstellationWords key={inside.id} constellation={inside} onSaved={props.onNamed} />}
         </header>
         <ul className="here-list" aria-label="Runes here">

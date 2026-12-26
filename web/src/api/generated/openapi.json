@@ -1,6 +1,31 @@
 {
   "components": {
     "schemas": {
+      "AboutIn": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "node",
+              "edge",
+              "constellation",
+              "derived"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "AboutIn",
+        "type": "object"
+      },
       "Action": {
         "enum": [
           "edit",
@@ -12011,6 +12036,16 @@
       },
       "TurnIn": {
         "properties": {
+          "about": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AboutIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "text": {
             "maxLength": 16000,
             "title": "Text",

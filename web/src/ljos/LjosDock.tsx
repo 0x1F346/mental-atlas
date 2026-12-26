@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import type { Home } from '../api/client'
+import type { Subject } from './ask'
 import Ljos from './Ljos'
 import { Talk } from './TalkPage'
 
@@ -9,6 +10,9 @@ interface Props {
   home: Home | null
   open: boolean
   onOpen: (open: boolean) => void
+  /** What the owner asked about from its card in the atlas, if anything. */
+  subject?: Subject | null
+  onSubjectOff?: () => void
 }
 
 /**
@@ -16,7 +20,7 @@ interface Props {
  * talked to. Pressing him opens the conversation in a window of its own, over the page,
  * with a solid ground behind the words so the sky does not get in their way.
  */
-export default function LjosDock({ home, open, onOpen }: Props) {
+export default function LjosDock({ home, open, onOpen, subject = null, onSubjectOff }: Props) {
   const pane = useRef<HTMLDivElement>(null)
 
   // Escape puts the window away while the keyboard is in it.
@@ -35,7 +39,7 @@ export default function LjosDock({ home, open, onOpen }: Props) {
   if (open) {
     return (
       <div ref={pane} className="ljos-window no-print" role="dialog" aria-label="Conversation with Ljós">
-        <Talk embedded onClose={() => onOpen(false)} />
+        <Talk embedded onClose={() => onOpen(false)} subject={subject} onSubjectOff={onSubjectOff} />
       </div>
     )
   }

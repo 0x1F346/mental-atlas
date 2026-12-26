@@ -8,6 +8,7 @@ import { MEDICATION } from '../features'
 import { Icon } from '../icons'
 import DoseOffers from '../medication/DoseOffers'
 import PlanContacts from '../plan/PlanContacts'
+import type { Subject } from './ask'
 import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
 import { readEvents } from './stream'
@@ -33,6 +34,10 @@ interface TalkProps {
   embedded?: boolean
   /** Put that window away. */
   onClose?: () => void
+  /** What the owner is asking about, from its card in the atlas. It goes with every
+   * message until it is taken off (D-149). */
+  subject?: Subject | null
+  onSubjectOff?: () => void
 }
 
 /** A conversation with Ljós on a page of its own (plan v2 section 10). */
@@ -46,7 +51,7 @@ export default function TalkPage() {
  * does the same and keeps which conversation is open to itself, so the page under it
  * stays where it is.
  */
-export function Talk({ embedded = false, onClose }: TalkProps) {
+export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }: TalkProps) {
   const params = useParams()
   const navigate = useNavigate()
   const [held, setHeld] = useState<string | null>(null)
@@ -230,7 +235,7 @@ export function Talk({ embedded = false, onClose }: TalkProps) {
         }
         const result = await api.POST('/api/v1/conversations/{conversation_id}/turns', {
           params: { path: { conversation_id: current.id } },
-          body: { text },
+          body: { text, ...(subject ? { about: { kind: subject.kind, id: subject.id } } : {}) },
           parseAs: 'stream',
         })
         if (!result.response.ok || !result.data) {
@@ -280,7 +285,7 @@ export function Talk({ embedded = false, onClose }: TalkProps) {
         if (kept && !answered) void reread(kept)
       }
     },
-    [conversation, open, reread, stance],
+    [conversation, open, reread, stance, subject],
   )
 
   function submit(event: FormEvent) {
@@ -574,6 +579,20 @@ export function Talk({ embedded = false, onClose }: TalkProps) {
         </p>
       ) : (
         <form className="talk-form" onSubmit={submit}>
+          {subject && (
+            <p className="talk-subject">
+              <span className="muted">About</span> {subject.name}
+              <button
+                type="button"
+                className="icon-button"
+                aria-label={`Stop asking about ${subject.name}`}
+                title="Talk about something else"
+                onClick={onSubjectOff}
+              >
+                <Icon name="close" size={14} />
+              </button>
+            </p>
+          )}
           <label htmlFor={inputId} className="visually-hidden">
             Write to Ljós
           </label>
@@ -582,7 +601,7 @@ export function Talk({ embedded = false, onClose }: TalkProps) {
             autoFocus={embedded}
             rows={2}
             value={draft}
-            placeholder="Write to Ljós"
+            placeholder={subject ? 'What would you like to ask?' : 'Write to Ljós'}
             onChange={(event) => setDraft(event.target.value)}
             onKeyDown={onKeyDown}
           />

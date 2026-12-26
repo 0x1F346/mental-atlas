@@ -4011,6 +4011,7 @@ a.add-way:focus-visible {
 
 .talk-form {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 0.6rem;
 }
@@ -4018,6 +4019,21 @@ a.add-way:focus-visible {
 .talk-form textarea {
   flex: 1;
   resize: none;
+}
+
+.talk-subject {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.86rem;
+}
+
+.ask-ljos {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
 }
 
 .talk-ended {
@@ -5613,6 +5629,10 @@ button.bring-button.flagged {
 }
 
 .panel-bring {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
   margin: 0;
 }
 
@@ -5629,10 +5649,6 @@ button.bring-button.flagged {
 
 .flag-kind .tag {
   margin-left: 0.5rem;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
 }
 
 .flag-text {

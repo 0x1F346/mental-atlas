@@ -2573,6 +2573,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AboutIn */
+        AboutIn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "node" | "edge" | "constellation" | "derived";
+        };
         /**
          * Action
          * @enum {string}
@@ -6962,6 +6975,7 @@ export interface components {
         };
         /** TurnIn */
         TurnIn: {
+            about?: components["schemas"]["AboutIn"] | null;
             /** Text */
             text: string;
         };

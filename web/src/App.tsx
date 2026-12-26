@@ -15,6 +15,7 @@ import { MEDICATION } from './features'
 import { Icon } from './icons'
 import EntryPage from './journal/EntryPage'
 import JournalPage from './journal/JournalPage'
+import { AskContext, type Subject } from './ljos/ask'
 import LjosDock from './ljos/LjosDock'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
@@ -37,8 +38,8 @@ import LibraryPage from './library/LibraryPage'
 import NetworkPage from './network/NetworkPage'
 import PeriodReviewPage from './reviews/PeriodReviewPage'
 import ReviewsPage from './reviews/ReviewsPage'
-import PracticesPage from './practices/PracticesPage'
 import QuestionsPage from './questions/QuestionsPage'
+import PracticesPage from './practices/PracticesPage'
 import SignalsPage from './signals/SignalsPage'
 import { musicWanted } from './sound/choice'
 import { DroneContext } from './sound/context'
@@ -107,6 +108,12 @@ function Shell() {
   // The sheet that adds to the atlas, and the window Ljós talks in.
   const [adding, setAdding] = useState(false)
   const [talking, setTalking] = useState(false)
+  // What the owner asked him about from its card, until they take it off (D-149).
+  const [subject, setSubject] = useState<Subject | null>(null)
+  const ask = useCallback((about: Subject) => {
+    setSubject(about)
+    setTalking(true)
+  }, [])
   // He is on every page but his own, where the conversation already is, and never in session.
   const docked = me !== null && !inSession && !pathname.startsWith('/talk')
   const toggleTalk = useCallback(() => {
@@ -219,7 +226,9 @@ function Shell() {
           </button>
         </div>
       </header>
-      <MapPage away={!onAtlas} />
+      <AskContext value={ask}>
+        <MapPage away={!onAtlas} />
+      </AskContext>
       <div className={`over-veil${onAtlas ? '' : ' on'}`} aria-hidden="true" />
       {!onAtlas && (
         <Over onClose={toAtlas}>
@@ -228,7 +237,9 @@ function Shell() {
       )}
       {/* On the atlas it is with the zoom buttons. Over it, it is there while it plays, to turn it off. */}
       {!onAtlas && <MusicButton whilePlaying className="glass music-corner no-print" />}
-      {docked && <LjosDock home={home} open={talking} onOpen={setTalking} />}
+      {docked && (
+        <LjosDock home={home} open={talking} onOpen={setTalking} subject={subject} onSubjectOff={() => setSubject(null)} />
+      )}
       {adding && <AddMenu onClose={() => setAdding(false)} />}
     </>
   )
@@ -253,6 +264,7 @@ export default function App() {
                 <Route path="/check-in" element={<CheckInPage />} />
                 <Route path="/journal" element={<JournalPage />} />
                 <Route path="/journal/:entryId" element={<EntryPage />} />
+                <Route path="/questions" element={<QuestionsPage />} />
                 <Route path="/plan" element={<PlanPage />} />
                 <Route path="/therapy" element={<TherapyPage />} />
                 {MEDICATION && <Route path="/medication" element={<MedicationPage />} />}
@@ -264,7 +276,6 @@ export default function App() {
                 <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
                 <Route path="/experiments" element={<ExperimentsPage />} />
                 <Route path="/library" element={<LibraryPage />} />
-                <Route path="/questions" element={<QuestionsPage />} />
                 <Route path="/atlas/network" element={<NetworkPage />} />
                 <Route path="/reviews" element={<ReviewsPage />} />
                 <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />

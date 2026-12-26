@@ -139,6 +139,13 @@ CONSTELLATION_NAMED_BY = {
     "theme": "a theme found by analysis; hypothesis: nobody has said this directly",
     "hub": "not named; called after the concept in its middle",
 }
+# Asked from a card of the atlas (D-149). The wording is a draft the owner has not reviewed.
+SUBJECT_VERSION = "subject_v1"
+SUBJECT_LINE = (
+    'The owner is looking at "{name}" in their atlas and is asking about it. It is under '
+    '"Found for this message", first of its kind. Take their message to be about it '
+    "unless it plainly is not."
+)
 OPENED_LINE = "You opened this conversation by saying:"
 SPEAKERS = {"self": "you said", "therapist": "your therapist said", "other": "someone else said"}
 
@@ -332,6 +339,9 @@ def build_context(
             else NO_QUESTIONS_LINE
         )
     rules.extend(limits)
+    subject = found.subject if found is not None else None
+    if subject is not None:
+        rules.append(SUBJECT_LINE.format(name=subject))
     if opened:
         rules.append(f"{OPENED_LINE}\n" + "\n".join(opened))
     system = [TextBlock(load_prompt(STANDING, STANDING_VERSION), cache=True)]
@@ -396,6 +406,7 @@ def build_context(
             + (f"{prompt_version(*stance_used)}+" if stance_used is not None else "")
             + f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
+            + (f"+{SUBJECT_VERSION}" if subject is not None else "")
             + (f"+{NOW_VERSION}" if current else "")
             + (f"+{CONSTELLATIONS_VERSION}" if found and found.constellations else "")
             + (f"+{topics.VERSION}" if closed else "")

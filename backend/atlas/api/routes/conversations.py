@@ -20,6 +20,7 @@ from atlas.api.errors import ApiError
 from atlas.companion import conversations, curiosity, greeting, journeys, topics
 from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
 from atlas.companion.reply import Event, reply_events
+from atlas.companion.retrieval import Subject
 from atlas.companion.scripts import script_of
 from atlas.companion.session import companion_session
 from atlas.constellations import store as constellations
@@ -192,8 +193,16 @@ class CompanionOut(BaseModel):
     greeting: GreetingOut | None = None
 
 
+class AboutIn(BaseModel):
+    kind: Literal["node", "edge", "constellation", "derived"]
+    id: uuid.UUID
+
+
 class TurnIn(BaseModel):
     text: str = Field(max_length=MAX_TURN_CHARS * 2)
+    # What the owner asks about from its card in the atlas (D-149). It is put before
+    # Ljós for this one reply and is not stored. One no longer there is passed over.
+    about: AboutIn | None = None
 
 
 class TurnEvent(BaseModel):
@@ -486,13 +495,15 @@ def add_turn(
     # Batched once the conversation has been quiet for two minutes (plan v2 section 4).
     _batch(auth.user_id, conversation_id, chat.PAUSE_SECONDS)
 
+    about = Subject(body.about.kind, body.about.id) if body.about is not None else None
+
     def line(event: TurnEvent) -> str:
         return event.model_dump_json(exclude_none=True) + "\n"
 
     def lines() -> Iterator[str]:
         yield line(TurnEvent(type="owner_turn", turn=owner_turn))
         for event in reply_events(
-            auth.user_id, conversation_id, providers, settings, owner_turn.id
+            auth.user_id, conversation_id, providers, settings, owner_turn.id, about
         ):
             if event.natural_break:
                 # Ljós marked a resting point: what he heard goes to the pipeline now.
