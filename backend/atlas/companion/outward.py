@@ -32,8 +32,12 @@ LINE = (
     "for them. Do not bring the appointment up otherwise, do not ask whether they will "
     "go, and say nothing about earlier sessions being kept or missed."
 )
-# A session to come, in a reply's own words.
-_SESSION = r"(?:therapy\s+)?(?:session|appointment)"
+# A session to come, in a reply's own words. An hour the owner might give to writing is
+# called a session too, and is nobody's appointment.
+_OWN_TIME = "".join(
+    rf"(?<!\b{kind}\s)" for kind in ("journaling", "journalling", "journal", "writing", "breathing")
+)
+_SESSION = rf"(?:therapy\s+)?{_OWN_TIME}(?:session|appointment)"
 _AHEAD = (
     r"today|tonight|tomorrow|this\s+(?:week|morning|afternoon|evening)|next\s+week|"
     r"(?:on|this|next)\s+(?:mon|tues|wednes|thurs|fri|satur|sun)day|coming\s+up|in\s+\w+\s+days?"

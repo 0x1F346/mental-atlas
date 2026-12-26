@@ -40,7 +40,7 @@ starts from**, then **what it feels like**.
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
 | 5 | **Talk with Ljós** | You write, he answers and shows what his answer rests on | Ljós in the bottom right corner of every page, which opens a window over the page (D-131); Alt+L; after a check-in; `/talk` for the whole page | Text only. What you tell him goes to Review, then the map. |
-| 5a | **Ask Ljós about this** | Opens the conversation on one thing, which goes with each message until you take it off | The card of a rune, a connection or a pattern; the view of a constellation | He cites it like anything else (D-149). |
+| 5a | **Ask Ljós about this** | Opens the conversation on one thing, which goes with each message until you take it off | The card of a rune, a connection or a pattern; the view of a constellation | He cites it like anything else (D-149). Asked a question, he answers it: what bears on it, what is known of people, one thing to try (D-159). |
 | 6 | **First meeting** | He introduces himself and asks up to five questions | By itself, the first time | The closest thing to the intro session you described. |
 | 7 | **Return greeting** | He picks up something you left open; "Catch up" after two weeks away | Talk | Only works if the last conversation was ended with the button. If not, Talk opens the old one again. |
 | 8 | **Mirror, Coach, Challenger** | How he answers, for one conversation | A menu in Talk | Coach and Challenger are drafts you have not read. |

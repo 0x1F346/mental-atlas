@@ -2386,3 +2386,15 @@ more were not reached.
 - Decision: While the conversation is open in its window, Escape closes it, wherever on the page the keyboard is, and nothing under it is undone. The next Escape is the atlas's again. Another window, an open menu, or a box of words elsewhere keeps its own Escape. This replaces the rule of D-131 that the keyboard had to be in the window.
 - The chapter slider no longer swallows Escape: it holds no words.
 - Approved by owner: the need.
+
+## D-159 (2026-12-26) Asked something, Ljós answers
+
+- Context: The owner asked Ljós about a rune and was told that he could not hand them a method and that their therapist was better placed. They want a proper conversation: what in the atlas bears on it, an informed answer, and therapy at most as an addition. Their own example: what of them is relevant, what is common for people with such tendencies, one thing that helps, and a journaling session or a way of working in therapy that suits it.
+- Why he did it: everything he is told asks for one to three sentences, to reflect, and to point outward. Nothing said what to do with a real question.
+- Decision:
+  - A new file, `answering_v1.md`, is sent after the grounding rules. It applies when the owner asks something, and there it goes before the length and the reflecting. He begins with what bears on it, cited, and why he looks there; then what is widely known, worded as being about people and offered as a possibility; then one thing to try, or two at the most. Therapy never stands in for an answer.
+  - It is left out while he is quiet and in the first meeting. Diagnosis, medicines and guiding a journey are as closed as before, and so is the safety check in front of him. For an old hurt he does not lead the owner back into it alone.
+  - The checks on a reply are the same, with one correction: "a journaling session tonight" was refused as a therapy session nobody had told him of. Time the owner gives to writing or breathing is not an appointment.
+- The persona file is unchanged. Two of its lines pull the other way ("Most replies are one to three sentences", "You point outward"); the new file says when it goes before them.
+- Not tried with a real model: no live call was made.
+- Approved by owner: the behaviour. The wording of `answering_v1.md`, not yet.

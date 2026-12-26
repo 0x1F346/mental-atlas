@@ -1,11 +1,12 @@
 """What Ljós is given for one reply (plan v2 section 8.3).
 
 Blocks, in order: the standing prompt (cached); the stance and the framework, when the
-owner has picked one; his state and the grounding rules; what
-the atlas holds (the profile brief); last time; now (the latest check-ins, as numbers);
-what was found for this message. Every item in them carries a handle, and the handles
-are the only things a reply may cite. The atlas blocks share one token budget; when it
-is short, what was found for the message is kept and the brief is cut first.
+owner has picked one; his state and the grounding rules; how to answer when he is asked
+something; what the atlas holds (the profile brief); last time; now (the latest
+check-ins, as numbers); what was found for this message. Every item in them carries a
+handle, and the handles are the only things a reply may cite. The atlas blocks share one
+token budget; when it is short, what was found for the message is kept and the brief is
+cut first.
 
 Then what is off limits, when anything is: the subjects under "not now" or "never".
 In the curious state the curiosity block follows: at most two subjects he may ask
@@ -52,6 +53,9 @@ STANDING = "persona"
 STANDING_VERSION = 1
 GROUNDING = "grounding"
 GROUNDING_VERSION = 4
+# How he answers when he is asked something (D-159). A draft the owner has not reviewed.
+ANSWERING = "answering"
+ANSWERING_VERSION = 1
 # The stances the owner can pick for a conversation (M29-T1). A mirror is the persona
 # alone. Each other stance is one more file, sent after the persona; drafts the owner
 # has not reviewed (D-118).
@@ -387,6 +391,10 @@ def build_context(
     system.append(
         TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
     )
+    # On a hard day he says little, and on the first day he knows nothing to answer from.
+    answers = state != "quiet" and not first_meeting
+    if answers:
+        system.append(TextBlock(load_prompt(ANSWERING, ANSWERING_VERSION)))
     current: str | None = None
     curious: str | None = None
     closed: str | None = None
@@ -442,6 +450,7 @@ def build_context(
             + (f"{prompt_version(*stance_used)}+" if stance_used is not None else "")
             + (f"{frameworks.version(lens)}+" if lens_block is not None else "")
             + f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
+            + (f"+{prompt_version(ANSWERING, ANSWERING_VERSION)}" if answers else "")
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
             + (f"+{SUBJECT_VERSION}" if subject is not None else "")
             + (f"+{NOW_VERSION}" if current else "")
