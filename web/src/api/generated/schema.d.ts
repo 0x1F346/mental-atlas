@@ -3835,6 +3835,12 @@ export interface components {
             /** Text */
             text: string;
         };
+        /**
+         * Hint
+         * @description The short explanations shown once each over the atlas (D-153).
+         * @enum {string}
+         */
+        Hint: "review" | "rune" | "constellation" | "ljos";
         /** HomeCard */
         HomeCard: {
             /** At */
@@ -6197,6 +6203,8 @@ export interface components {
         /** SettingsIn */
         SettingsIn: {
             companion_framework?: components["schemas"]["Framework"] | null;
+            /** Hints Seen */
+            hints_seen?: components["schemas"]["Hint"][] | null;
             /** Music */
             music?: boolean | null;
             /**
@@ -6210,6 +6218,8 @@ export interface components {
         /** SettingsOut */
         SettingsOut: {
             companion_framework: components["schemas"]["Framework"];
+            /** Hints Seen */
+            hints_seen: components["schemas"]["Hint"][];
             /** Music */
             music: boolean;
             /** Review Modes */

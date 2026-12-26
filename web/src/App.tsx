@@ -19,6 +19,7 @@ import { AskContext, type Subject } from './ljos/ask'
 import LjosDock from './ljos/LjosDock'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
+import type { MapDocument } from './map/types'
 import MedicationExportPage from './medication/ExportPage'
 import MedicationPage from './medication/MedicationPage'
 import PlanPage from './plan/PlanPage'
@@ -53,6 +54,8 @@ import TrialsPage from './sources/TrialsPage'
 import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
 import BriefPage from './therapy/BriefPage'
 import { formatWhen, localToday } from './therapy/labels'
+import Hints from './teach/Hints'
+import HowPage from './teach/HowPage'
 import TherapyPage from './therapy/TherapyPage'
 import TimelinePage from './timeline/TimelinePage'
 
@@ -111,6 +114,8 @@ function Shell() {
   // The sheet that adds to the atlas, and the window Ljós talks in.
   const [adding, setAdding] = useState(false)
   const [talking, setTalking] = useState(false)
+  // What the atlas holds, for the hints that explain it.
+  const [atlas, setAtlas] = useState<MapDocument | null>(null)
   // What the owner asked him about from its card, until they take it off (D-149).
   const [subject, setSubject] = useState<Subject | null>(null)
   const ask = useCallback((about: Subject) => {
@@ -224,6 +229,9 @@ function Shell() {
           <Link to="/plan" className="plan-link">
             Bad-day plan
           </Link>
+          <NavLink to="/how" className="icon-link" aria-label="How this works" title="How this works">
+            <Icon name="help" size={18} />
+          </NavLink>
           <NavLink to="/settings" className="icon-link" aria-label="Settings" title="Settings">
             <Icon name="settings" size={18} />
           </NavLink>
@@ -237,8 +245,9 @@ function Shell() {
         </div>
       </header>
       <AskContext value={ask}>
-        <MapPage away={!onAtlas} />
+        <MapPage away={!onAtlas} onLoaded={setAtlas} />
       </AskContext>
+      {onAtlas && !talking && !adding && atlas && <Hints atlas={atlas} waiting={waiting} />}
       <div className={`over-veil${onAtlas ? '' : ' on'}`} aria-hidden="true" />
       {!onAtlas && (
         <Over onClose={toAtlas}>
@@ -307,6 +316,7 @@ export default function App() {
                 <Route path="/atlas/patterns" element={<PatternsPage />} />
                 <Route path="/atlas/timeline" element={<TimelinePage />} />
                 <Route path="/atlas/unsorted" element={<UnsortedPage />} />
+                <Route path="/how" element={<HowPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

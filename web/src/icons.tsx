@@ -49,6 +49,12 @@ const PATHS = {
   chevron: <path d="M6 9.5l6 6 6-6" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   expand: <path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7" />,
+  help: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M12 16.6v.1" />
+    </>
+  ),
   settings: (
     <>
       <circle cx="12" cy="12" r="3" />

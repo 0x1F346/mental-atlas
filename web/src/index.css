@@ -6220,3 +6220,34 @@ button.bring-button.flagged {
 .record-consent {
   max-width: 40rem;
 }
+
+/* Teaching the atlas as it fills (D-153). */
+.teach {
+  position: fixed;
+  z-index: 6;
+  /* Under the slider, which is under the top bar. */
+  top: calc(var(--topbar-h) + 4.4rem);
+  left: 50%;
+  translate: -50% 0;
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 0.9rem 1.1rem;
+  font-size: 0.92rem;
+}
+
+.teach p {
+  margin: 0 0 0.7rem;
+}
+
+.teach .row {
+  align-items: center;
+  font-size: 0.86rem;
+}
+
+.how-page section {
+  max-width: 40rem;
+  margin-top: 1.8rem;
+}
+
+.how-page h2 {
+  font-size: 1.15rem;
+}

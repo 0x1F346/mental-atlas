@@ -1129,6 +1129,8 @@ class UserSettings(Row):
     music: Mapped[bool] = mapped_column(default=True, server_default="true")
     # The way of understanding people that Ljós leans on (D-152): companion/frameworks.py.
     companion_framework: Mapped[str] = mapped_column(default="none", server_default="none")
+    # The short explanations over the atlas that the owner has put away (D-153).
+    hints_seen: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default="{}")
     updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 

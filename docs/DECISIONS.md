@@ -2322,3 +2322,13 @@ more were not reached.
   - The atlas does not change: extraction never sees it. This is separate from the overlays on the map (M29-T2), which only rename kinds of rune.
 - The persona file is unchanged.
 - Approved by owner: that there is such a setting. The list and the six prompt files are drafts the owner has not reviewed.
+
+## D-153 (2026-12-26) Teaching the app
+
+- Context: The owner asked for a quick tutorial (D-143).
+- Decision:
+  - No tour. Four short hints over the atlas, one at a time and once each, when the thing is first there: something in Review, a rune, a constellation, Ljós in the corner. "Got it" puts one away and "No more hints" all of them. Which are put away is kept with the owner's settings.
+  - "How this works" is one page over the atlas, from "?" in the top bar: how to put something in, check it, read the atlas, let it change, talk about it. The legend is on it. The hints can be asked for again there.
+- They are not notifications: they are only on the atlas, wait for nothing and count nothing.
+- The hints do not come one at a time per visit: the next is there as soon as one is put away.
+- Approved by owner: the need, in D-143. The wording, not yet.

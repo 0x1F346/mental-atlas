@@ -51,11 +51,17 @@ const LONGEST_TRAIL = 40
 const ARRIVING_POLL_MS = 2_000
 const ARRIVING_TRIES = 60
 
+interface Props {
+  away?: boolean
+  /** Told what the atlas holds each time it is loaded. */
+  onLoaded?: (map: MapDocument) => void
+}
+
 /**
  * The atlas. It is always there (D-135): while another page lies over it (`away`) it keeps
  * its place, what is open and its address, and is out of reach of pointer and keyboard.
  */
-export default function MapPage({ away = false }: { away?: boolean }) {
+export default function MapPage({ away = false, onLoaded }: Props) {
   // The address the atlas was last at. A page laid over it has its own, which is not the atlas's.
   const location = useLocation()
   const [at, setAt] = useState(location)
@@ -161,14 +167,16 @@ export default function MapPage({ away = false }: { away?: boolean }) {
     Promise.all([api.GET('/api/v1/map'), api.GET('/api/v1/sources')])
       .then(([mapResult, sourceResult]) => {
         if (cancelled) return
-        setMap(unwrap(mapResult))
+        const loaded = unwrap(mapResult)
+        setMap(loaded)
+        onLoaded?.(loaded)
         setSources(unwrap(sourceResult))
       })
       .catch(() => !cancelled && setFailed(true))
     return () => {
       cancelled = true
     }
-  }, [version])
+  }, [version, onLoaded])
 
   // The selected concept's neighbours, and the quotes behind whatever is selected.
   useEffect(() => {

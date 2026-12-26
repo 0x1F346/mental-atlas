@@ -1,5 +1,8 @@
 """The owner's settings: whether each source kind waits for review (plan v2 6A), whether
-the quiet music plays (D-125) and which framework Ljós leans on (D-152)."""
+the quiet music plays (D-125), which framework Ljós leans on (D-152) and which short
+explanations they have put away (D-153)."""
+
+from enum import StrEnum
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -17,12 +20,22 @@ router = APIRouter(tags=["settings"])
 log = get_logger("atlas.api.settings")
 
 
+class Hint(StrEnum):
+    """The short explanations shown once each over the atlas (D-153)."""
+
+    REVIEW = "review"
+    RUNE = "rune"
+    CONSTELLATION = "constellation"
+    LJOS = "ljos"
+
+
 class SettingsOut(BaseModel):
     # Every source kind. `always`: nothing reaches the atlas without the owner's commit.
     review_modes: dict[SourceKind, ReviewMode]
     # On until the owner turns it off.
     music: bool
     companion_framework: Framework
+    hints_seen: list[Hint]
 
 
 class SettingsIn(BaseModel):
@@ -31,6 +44,8 @@ class SettingsIn(BaseModel):
     # Left out, each of these stays as it is.
     music: bool | None = None
     companion_framework: Framework | None = None
+    # All of them, in place of what was there. Empty to be shown each once more.
+    hints_seen: set[Hint] | None = None
 
 
 def _settings(db: DbDep) -> SettingsOut:
@@ -39,6 +54,7 @@ def _settings(db: DbDep) -> SettingsOut:
         review_modes=review_modes(db),
         music=True if music is None else music,
         companion_framework=frameworks.chosen(db),
+        hints_seen=[Hint(name) for name in db.scalar(select(UserSettings.hints_seen)) or []],
     )
 
 
@@ -56,6 +72,8 @@ def put_settings(body: SettingsIn, db: DbDep, auth: AuthDep) -> SettingsOut:
         row.music = body.music
     if body.companion_framework is not None:
         row.companion_framework = body.companion_framework
+    if body.hints_seen is not None:
+        row.hints_seen = sorted(body.hints_seen)
     row.updated_at = func.now()
     db.flush()
     log.info(

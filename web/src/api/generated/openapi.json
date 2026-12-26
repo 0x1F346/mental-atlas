@@ -3531,6 +3531,17 @@
         "title": "HighlightOut",
         "type": "object"
       },
+      "Hint": {
+        "description": "The short explanations shown once each over the atlas (D-153).",
+        "enum": [
+          "review",
+          "rune",
+          "constellation",
+          "ljos"
+        ],
+        "title": "Hint",
+        "type": "string"
+      },
       "HomeCard": {
         "properties": {
           "at": {
@@ -9930,6 +9941,21 @@
               }
             ]
           },
+          "hints_seen": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Hint"
+                },
+                "type": "array",
+                "uniqueItems": true
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hints Seen"
+          },
           "music": {
             "anyOf": [
               {
@@ -9961,6 +9987,13 @@
           "companion_framework": {
             "$ref": "#/components/schemas/Framework"
           },
+          "hints_seen": {
+            "items": {
+              "$ref": "#/components/schemas/Hint"
+            },
+            "title": "Hints Seen",
+            "type": "array"
+          },
           "music": {
             "title": "Music",
             "type": "boolean"
@@ -9979,7 +10012,8 @@
         "required": [
           "review_modes",
           "music",
-          "companion_framework"
+          "companion_framework",
+          "hints_seen"
         ],
         "title": "SettingsOut",
         "type": "object"
