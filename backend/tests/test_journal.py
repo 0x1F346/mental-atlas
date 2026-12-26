@@ -121,6 +121,22 @@ def test_a_finished_entry_becomes_a_journal_source_and_reaches_the_atlas(
     assert listed[0]["source_status"] == "ready"
 
 
+def test_with_review_on_an_entry_nothing_was_found_in_does_not_wait(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    # Nothing to decide, so nothing to wait for (D-141).
+    with user_session(account[0]) as session:
+        set_review_modes(session, account[0], {SourceKind.JOURNAL: ReviewMode.ALWAYS})
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers = {**model.handlers, "statements": lambda request: {"statements": []}}
+    entry = start(signed_in, body="An invented line with nothing in it.")
+    signed_in.post(f"{API}/journal/{entry['id']}/finish")
+    run_pipeline(providers)
+    assert signed_in.get(f"{API}/journal/{entry['id']}").json()["source_status"] == "ready"
+    assert signed_in.get(f"{API}/review").json() == []
+
+
 def test_with_review_on_a_finished_entry_waits_for_the_owner(
     signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
 ) -> None:

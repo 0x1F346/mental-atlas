@@ -129,21 +129,35 @@ export default function ReviewPage() {
           Review · {KIND_LABELS[doc.source.kind]} · {formatDate(doc.source.occurred_at)}
         </p>
         <h1>{doc.source.title}</h1>
-        <p className="lede">
-          Nothing from this source is in your atlas yet. Approve, edit or reject each item, then commit.
-          Leaving keeps your decisions.
-        </p>
-        <div className="review-bar" role="status">
-          <span>
-            {doc.decided} of {doc.total} decided
-          </span>
-          <button type="button" className="quiet small" disabled={busy || doc.can_commit} onClick={() => bulk('all')}>
-            Approve all remaining
-          </button>
-          <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
-            Commit to the atlas
-          </button>
-        </div>
+        {doc.total === 0 ? (
+          <>
+            {/* Nothing to decide: one press puts it away (D-141). */}
+            <p className="lede">Nothing was found in this for your atlas. There is nothing to decide.</p>
+            <div className="review-bar" role="status">
+              <button type="button" disabled={busy} onClick={commit}>
+                Put it away
+              </button>
+            </div>
+          </>
+        ) : (
+          <>
+            <p className="lede">
+              Nothing from this source is in your atlas yet. Approve, edit or reject each item, then commit.
+              Leaving keeps your decisions.
+            </p>
+            <div className="review-bar" role="status">
+              <span>
+                {doc.decided} of {doc.total} decided
+              </span>
+              <button type="button" className="quiet small" disabled={busy || doc.can_commit} onClick={() => bulk('all')}>
+                Approve all remaining
+              </button>
+              <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
+                Commit to the atlas
+              </button>
+            </div>
+          </>
+        )}
         {error && (
           <p role="alert" className="error">
             {error}
@@ -425,10 +439,10 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
             <button
               type="button"
               className="quiet small"
-              aria-label={`Split ${c.name} off as new`}
+              aria-label={`Make a new rune of ${c.name}`}
               onClick={() => decide(c.key, { verdict: 'approved', as_new: true })}
             >
-              Split off as new
+              Make new rune
             </button>
           )
         }

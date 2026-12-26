@@ -114,7 +114,7 @@ test('shows each concept with its status, whether it is new, and a past deletion
   expect(within(shame).getByText(/Joins “shame”/)).toBeInTheDocument()
   expect(within(shame).getByTestId('status-line')).toHaveTextContent(HYPOTHESIS)
   expect(within(shame).getByRole('note')).toHaveTextContent(/You removed this on/)
-  expect(within(shame).getByRole('button', { name: 'Split shame off as new' })).toBeInTheDocument()
+  expect(within(shame).getByRole('button', { name: 'Make a new rune of shame' })).toBeInTheDocument()
   expect(within(shame).queryByRole('button', { name: 'Edit shame' })).toBeNull()
   const dread = screen.getByRole('article', { name: 'dread' })
   expect(within(dread).getByText('New')).toBeInTheDocument()
@@ -175,6 +175,16 @@ test('commit is enabled once every item is decided', async () => {
   renderPage()
   expect(await screen.findByRole('button', { name: 'Commit to the atlas' })).toBeEnabled()
   expect(screen.getAllByTestId('verdict')[0]).toHaveTextContent('Approved')
+})
+
+test('a source nothing was found in says so, and one press puts it away', async () => {
+  const calls = stub(() => windowDoc({ concepts: [], total: 0, decided: 0, can_commit: true }))
+  renderPage()
+  expect(await screen.findByText(/Nothing was found in this/)).toBeInTheDocument()
+  expect(screen.queryByText(/of 0 decided/)).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Commit to the atlas' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Put it away' }))
+  await vi.waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url.endsWith('/review/commit'))).toBe(true))
 })
 
 test('the quality page shows counts by item, type, source and week, and no names', async () => {
