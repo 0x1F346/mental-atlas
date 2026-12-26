@@ -442,7 +442,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
     )
   }
   // The sky is already there. Nothing is laid over it while the map is on its way.
-  if (!map) return <main className="map-page" aria-busy="true" />
+  if (!map) return <main className="map-page" aria-busy="true" aria-hidden={away || undefined} />
 
   if (wanted) {
     // Gone to once the map is read. One the map no longer gathers is simply not opened.

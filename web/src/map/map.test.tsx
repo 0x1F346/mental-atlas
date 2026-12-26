@@ -721,3 +721,12 @@ test('arriving from a commit, the map waits for the worker and then loads again'
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })
+
+test('under a page the atlas is not a second main part, even while it is still loading', async () => {
+  vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+  const { rerender } = render(<MapPage away />, { wrapper: MemoryRouter })
+  expect(screen.queryByRole('main')).toBeNull()
+  rerender(<MapPage />)
+  expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true')
+  vi.unstubAllGlobals()
+})
