@@ -355,7 +355,7 @@ def _ask(
     this = _open_for(session, user_id, ask.KIND, source_id)
     asked = ask.ask(session, user_id, source, this, providers.extraction, settings)
     this.model = asked.model
-    this.prompt_version = ask.version() if asked.model else None
+    this.prompt_version = asked.prompts
     return _close(session, this, {"questions": asked.kept, "dropped": len(asked.dropped)})
 
 

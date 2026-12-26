@@ -3359,6 +3359,18 @@
         "title": "FlagPut",
         "type": "object"
       },
+      "Framework": {
+        "enum": [
+          "none",
+          "psychodynamic",
+          "cbt",
+          "ifs",
+          "person_centred",
+          "act"
+        ],
+        "title": "Framework",
+        "type": "string"
+      },
       "FrameworkOut": {
         "properties": {
           "key": {
@@ -9908,6 +9920,16 @@
       },
       "SettingsIn": {
         "properties": {
+          "companion_framework": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Framework"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "music": {
             "anyOf": [
               {
@@ -9936,6 +9958,9 @@
       },
       "SettingsOut": {
         "properties": {
+          "companion_framework": {
+            "$ref": "#/components/schemas/Framework"
+          },
           "music": {
             "title": "Music",
             "type": "boolean"
@@ -9953,7 +9978,8 @@
         },
         "required": [
           "review_modes",
-          "music"
+          "music",
+          "companion_framework"
         ],
         "title": "SettingsOut",
         "type": "object"

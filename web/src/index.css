@@ -3074,6 +3074,15 @@ button.play:hover:not(:disabled) {
   font-size: 1.15rem;
 }
 
+.settings-choice {
+  align-items: flex-start;
+}
+
+.settings-choice .muted {
+  display: block;
+  font-size: 0.88rem;
+}
+
 /* Export (M19). */
 .export-row {
   display: flex;

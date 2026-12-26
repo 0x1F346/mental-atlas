@@ -2310,3 +2310,15 @@ more were not reached.
   - Nothing leaves the device before "Keep it". Letting a take go, or recording over it, is asked twice, in the journal as well.
 - Known limits: The take is held by the browser until it is kept, so a crash or a phone that puts the browser to sleep loses it. An hour long recording has not been tried.
 - Approved by owner: the need, in D-143.
+
+## D-152 (2026-12-26) A framework for Ljós, as a setting
+
+- Context: The owner asked for the core psychological frameworks as a setting that shapes conversations only (D-143).
+- Decision:
+  - Settings has "Ljós": none (the default), psychodynamic, CBT, inner parts (IFS), person-centred, ACT. One at a time.
+  - The chosen one is one more prompt file, sent after the persona and the stance, with a file of rules they share: a reading is one possibility, it is not evidence, plain words, not treatment. The version is recorded with each reply.
+  - Code sets it aside while he is quiet and in the first meeting, as it does the stance (D-118).
+  - The questions after an input (D-148) are given the same text.
+  - The atlas does not change: extraction never sees it. This is separate from the overlays on the map (M29-T2), which only rename kinds of rune.
+- The persona file is unchanged.
+- Approved by owner: that there is such a setting. The list and the six prompt files are drafts the owner has not reviewed.

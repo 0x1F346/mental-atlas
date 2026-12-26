@@ -1,6 +1,7 @@
 """What Ljós is given for one reply (plan v2 section 8.3).
 
-Blocks, in order: the standing prompt (cached); his state and the grounding rules; what
+Blocks, in order: the standing prompt (cached); the stance and the framework, when the
+owner has picked one; his state and the grounding rules; what
 the atlas holds (the profile brief); last time; now (the latest check-ins, as numbers);
 what was found for this message. Every item in them carries a handle, and the handles
 are the only things a reply may cite. The atlas blocks share one token budget; when it
@@ -22,7 +23,15 @@ from dataclasses import dataclass, field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, experiments, journeys, outward, practices, topics
+from atlas.companion import (
+    curiosity,
+    experiments,
+    frameworks,
+    journeys,
+    outward,
+    practices,
+    topics,
+)
 from atlas.companion.brief import AREA_NAMES, BriefLine, estimate_tokens, read_lines
 from atlas.companion.handles import (
     CHECK_IN,
@@ -348,6 +357,13 @@ def build_context(
     stance_used = stance_file(stance, state, first_meeting)
     if stance_used is not None:
         system.append(TextBlock(load_prompt(*stance_used), cache=True))
+    # Set aside with the stance, and for the same reasons (D-152).
+    lens = frameworks.Framework.NONE
+    if session is not None and state != "quiet" and not first_meeting:
+        lens = frameworks.chosen(session)
+    lens_block = frameworks.block(lens)
+    if lens_block is not None:
+        system.append(TextBlock(lens_block))
     system.append(
         TextBlock("\n\n".join([*rules, load_prompt(GROUNDING, GROUNDING_VERSION)])),
     )
@@ -404,6 +420,7 @@ def build_context(
         prompt_version=(
             f"{prompt_version(STANDING, STANDING_VERSION)}+"
             + (f"{prompt_version(*stance_used)}+" if stance_used is not None else "")
+            + (f"{frameworks.version(lens)}+" if lens_block is not None else "")
             + f"{prompt_version(GROUNDING, GROUNDING_VERSION)}"
             + (f"+{FIRST_MEETING_VERSION}" if first_meeting else "")
             + (f"+{SUBJECT_VERSION}" if subject is not None else "")

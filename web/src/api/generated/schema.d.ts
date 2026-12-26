@@ -3757,6 +3757,11 @@ export interface components {
              */
             target_kind: "node" | "edge" | "statement" | "derived" | "insight";
         };
+        /**
+         * Framework
+         * @enum {string}
+         */
+        Framework: "none" | "psychodynamic" | "cbt" | "ifs" | "person_centred" | "act";
         /** FrameworkOut */
         FrameworkOut: {
             /** Key */
@@ -6191,6 +6196,7 @@ export interface components {
         };
         /** SettingsIn */
         SettingsIn: {
+            companion_framework?: components["schemas"]["Framework"] | null;
             /** Music */
             music?: boolean | null;
             /**
@@ -6203,6 +6209,7 @@ export interface components {
         };
         /** SettingsOut */
         SettingsOut: {
+            companion_framework: components["schemas"]["Framework"];
             /** Music */
             music: boolean;
             /** Review Modes */

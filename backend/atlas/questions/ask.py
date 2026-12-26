@@ -18,7 +18,7 @@ from typing import Any
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from atlas.companion import curiosity, guard, topics
+from atlas.companion import curiosity, frameworks, guard, topics
 from atlas.db.models import CompanionState, FollowUpQuestion, Run, Source
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.domain.text import collapse_whitespace
@@ -105,6 +105,8 @@ class Asked:
     # Why each question that was not kept was dropped, as codes.
     dropped: list[str]
     model: str | None = None
+    # Which prompts were sent, when any were.
+    prompts: str | None = None
 
 
 def is_asked_about(source: Source) -> bool:
@@ -137,10 +139,16 @@ def ask(
             .limit(MOST_ASKED)
         )
     )
+    # The framework the owner has picked for Ljós shapes what is asked as well (D-152).
+    lens = frameworks.chosen(session)
+    lens_block = frameworks.block(lens)
     result = model.call(
         ToolCall(
             settings.insight_model or settings.extraction_model,
-            [TextBlock(load_prompt(PROMPT, PROMPT_VERSION))],
+            [
+                TextBlock(load_prompt(PROMPT, PROMPT_VERSION)),
+                *([TextBlock(lens_block)] if lens_block is not None else []),
+            ],
             [TextBlock(_render(source, said, concepts, before))],
             TOOL,
             max_tokens=MAX_TOKENS,
@@ -166,7 +174,10 @@ def ask(
         for question in questions
     )
     session.flush()
-    return Asked(len(questions), dropped, result.model)
+    used = prompt_version(PROMPT, PROMPT_VERSION)
+    if lens_block is not None:
+        used += f"+{frameworks.version(lens)}"
+    return Asked(len(questions), dropped, result.model, used)
 
 
 def _concepts(
@@ -249,7 +260,3 @@ def check(
             seen.add(_key(text))
             kept.append(Question(text, tuple(nodes)))
     return kept, dropped
-
-
-def version() -> str:
-    return prompt_version(PROMPT, PROMPT_VERSION)
