@@ -37,6 +37,19 @@ export async function removeTestSources(request: APIRequestContext) {
   })
 }
 
+/**
+ * End a conversation an earlier spec left open, so that `/talk` begins a new one. Asked of
+ * the server: the page shows the box to write in before it has found the open conversation.
+ */
+export async function endConversations(request: APIRequestContext) {
+  await asOwner(request, async (headers) => {
+    const all = (await (await request.get('/api/v1/conversations')).json()) as { id: string; ended_at: string | null }[]
+    for (const { id } of all.filter((row) => row.ended_at === null)) {
+      expect((await request.post(`/api/v1/conversations/${id}/end`, { headers })).ok()).toBeTruthy()
+    }
+  })
+}
+
 type ReviewModes = Record<string, 'always' | 'off'>
 
 export const REVIEW_OFF: ReviewModes = { therapy_session: 'off', voice_note: 'off', journal: 'off', archive: 'off', test_data: 'off' }

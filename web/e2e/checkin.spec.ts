@@ -63,7 +63,9 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   await expect(page).toHaveURL(/\/atlas$/)
   await expect(async () => {
     const today = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^For today/ })
-    if ((await today.count()) > 0 && (await today.getAttribute('aria-expanded')) !== 'true') await today.click()
+    // The button goes once nothing is left for today, perhaps between these two looks: then look again.
+    const soon = { timeout: 2_000 }
+    if ((await today.count()) > 0 && (await today.getAttribute('aria-expanded', soon)) !== 'true') await today.click(soon)
     await expect(page.getByRole('link', { name: /How are you today\?/ })).toHaveCount(0)
   }).toPass()
 
