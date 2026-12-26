@@ -3388,9 +3388,10 @@ a.quiet-link {
   --dock-right: 1rem;
 }
 
-/* A card open on the right of the atlas: what lives in that corner stands beside it. */
+/* A card open on the right of the atlas: what lives in that corner stands beside it.
+   Under a page the card is away, and he keeps his corner (D-163). */
 @media (min-width: 761px) {
-  body:has(.map-detail) {
+  body:has(.map-page:not(.away) .map-detail) {
     --dock-right: calc(var(--detail-w) + 1.5rem);
   }
 }
@@ -3456,6 +3457,27 @@ button.ljos-dock:hover:not(:disabled) {
   border-color: var(--accent-line);
   background: rgba(40, 30, 78, 0.96);
   transform: translateX(-2px);
+}
+
+/* Under a page he is small, in the strip beside it, so that he never stands on its words
+   (D-163). The button for the music is above him. */
+@media (min-width: 761px) {
+  body:has(.over) button.ljos-dock {
+    right: 0.6rem;
+  }
+
+  body:has(.over) .ljos-dock .ljos {
+    width: 56px !important;
+    height: 56px !important;
+  }
+
+  body:has(.over) .ljos-bubble {
+    display: none;
+  }
+
+  body:has(.over) button.icon-button.music-corner {
+    bottom: 5.2rem;
+  }
 }
 
 .ljos-window {

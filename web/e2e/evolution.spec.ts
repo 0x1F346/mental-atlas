@@ -119,3 +119,17 @@ test('a rune can be asked about from its card, in the window in the corner', asy
   await chip.click()
   await expect(chip).toHaveCount(0)
 })
+
+test('on a page opened from a card, Ljós keeps his corner and is not over the text', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  const card = await openRune(page, 'loneliness')
+  const ljos = page.getByRole('button', { name: 'Talk with Ljós' })
+  const left = async () => (await ljos.boundingBox())?.x ?? 0
+  const beside = await left()
+  await card.getByRole('link', { name: 'Open in transcript' }).first().click()
+  await expect(page).toHaveURL(/\/sources\//)
+  await expect.poll(left).toBeGreaterThan(beside + 200)
+  const text = await page.locator('.over .transcript').boundingBox()
+  expect(text).not.toBeNull()
+  await expect.poll(left).toBeGreaterThanOrEqual((text?.x ?? 0) + (text?.width ?? 0))
+})
