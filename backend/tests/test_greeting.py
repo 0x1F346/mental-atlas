@@ -192,6 +192,22 @@ def test_an_open_thread_from_last_time_comes_second(
     assert last
 
 
+@pytest.mark.parametrize(
+    "thread",
+    ["Telling their therapist about the dream", "What they would say", "What the person decided"],
+)
+def test_an_open_thread_written_about_the_owner_is_not_said_to_them(
+    signed_in: TestClient, owner: uuid.UUID, providers: Providers, thread: str
+) -> None:
+    talked(signed_in, providers, owner, threads=[thread, "Telling your therapist about the dream"])
+    assert greeted(signed_in)["text"] == (
+        "Good to see you. Last time we left something open: telling your therapist about "
+        "the dream. Want to pick it up?"
+    )
+    talked(signed_in, providers, owner, days_ago=0.5, threads=[thread])
+    assert greeted(signed_in)["kind"] == "hello"
+
+
 def test_something_new_on_the_map_since_they_last_looked_comes_third(
     signed_in: TestClient, owner: uuid.UUID, providers: Providers
 ) -> None:

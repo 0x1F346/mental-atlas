@@ -2419,3 +2419,18 @@ more were not reached.
   - The page is held at its place while the rest arrives, and is the owner's from their first own movement.
   - The address names the quote as well as the line (`?quote=`), because one line can be longer than the screen. The quote is marked more strongly than the others. An old address without it opens at the line.
 - Approved by owner: the need.
+
+## D-162 (2026-12-26) What was left open is said to the owner, not about them
+
+- Context: Ljós greeted the owner with "their therapist". A summary is written about the owner in the third person, and the greeting and the journal's prompt say its open threads to them word for word.
+- Decision:
+  - `summary_v2.md` words each open thread to the owner ("Telling your therapist about the dream"). The summary itself stays in the third person: only Ljós reads it.
+  - A thread that says "they", "their", "the person" or "the owner" is not said to the owner. That covers the summaries already stored. The next thread is used, or another greeting. A line in which "they" is somebody else is left out too.
+- Not tried with a real model.
+- Approved by owner: the need. The wording of the prompt, not yet.
+
+## D-163 (2026-12-26) Ljós stands beside a page, not on it
+
+- Context: A card open on the atlas moves Ljós to its left. Under a page the card is away, but he stayed there, over the text. Back in his corner he was still too wide for the strip beside a page.
+- Decision: Only a card that is on screen moves him. Under a page he is small (56 px, as on a phone), without his bubble, in the strip at the right, with the music button above him. On the atlas he is as he was, and so is a phone.
+- Approved by owner: the need.
