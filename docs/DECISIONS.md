@@ -2299,3 +2299,14 @@ more were not reached.
 
 - Decision: What lies between two runes is ordered by how often the connections running through it were said. The five with most behind them are shown, grouped by kind; the rest, and the connections through them, are under "and N more".
 - Approved by owner: the need, in D-143.
+
+## D-151 (2026-12-26) Record in the app
+
+- Context: The owner wants to record a session, a spoken entry or anything else without another program (D-143).
+- Decision:
+  - "Record" in the Add sheet: what it is, record, hear it back, name it, keep it or let it go. A therapy session becomes a session, a voice journal goes the journal's way with an entry of its own, and the rest become voice notes.
+  - Before a therapy session the owner says that their therapist has agreed. The button waits for it. What they said is not stored.
+  - The recording belongs to the app and not to its page: it goes on while other pages are open, with a light in the top bar that leads back. Closing the tab with something unkept makes the browser ask first. The screen is kept on where the browser allows it.
+  - Nothing leaves the device before "Keep it". Letting a take go, or recording over it, is asked twice, in the journal as well.
+- Known limits: The take is held by the browser until it is kept, so a crash or a phone that puts the browser to sleep loses it. An hour long recording has not been tried.
+- Approved by owner: the need, in D-143.

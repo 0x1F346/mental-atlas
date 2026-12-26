@@ -6153,3 +6153,61 @@ button.bring-button.flagged {
 .asked-as {
   margin: 0.4rem 0 0;
 }
+
+/* Recording in the app (D-151). */
+.recording-name {
+  display: grid;
+  gap: 0.3rem;
+  width: min(28rem, 100%);
+}
+
+.recording-light {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--text);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.record-page {
+  display: grid;
+  gap: 1.2rem;
+  justify-items: start;
+}
+
+.record-kinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: 0.8rem;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.record-kinds legend {
+  margin-bottom: 0.7rem;
+}
+
+.record-kind {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.record-kind:has(input:checked) {
+  border-color: var(--accent);
+}
+
+.record-kind > span {
+  display: grid;
+}
+
+.record-consent {
+  max-width: 40rem;
+}

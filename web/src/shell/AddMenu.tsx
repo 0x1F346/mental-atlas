@@ -31,6 +31,13 @@ export const WAYS: Way[] = [
     says: 'Write, speak, or photograph a page. I read it and put what I find on your atlas.',
   },
   {
+    to: '/record',
+    icon: 'mic',
+    name: 'Record',
+    short: 'A session, or a thought',
+    says: 'Record a therapy session, a voice journal, or anything you want to say out loud.',
+  },
+  {
     to: '/therapy',
     icon: 'therapy',
     name: 'Therapy',

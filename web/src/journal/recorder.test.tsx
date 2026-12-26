@@ -1,27 +1,8 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
+import { FakeRecorder } from '../recording/testRecorder'
 import Recorder, { SPOKEN_TITLE } from './Recorder'
-
-/** A stand-in for the browser's recorder: it "records" a few invented bytes. */
-class FakeRecorder {
-  static isTypeSupported = (type: string) => type === 'audio/webm;codecs=opus'
-  state = 'inactive'
-  mimeType: string
-  ondataavailable: ((event: { data: Blob }) => void) | null = null
-  onstop: (() => void) | null = null
-  constructor(_stream: unknown, options?: { mimeType?: string }) {
-    this.mimeType = options?.mimeType ?? ''
-  }
-  start() {
-    this.state = 'recording'
-  }
-  stop() {
-    this.state = 'inactive'
-    this.ondataavailable?.({ data: new Blob(['invented sound'], { type: this.mimeType }) })
-    this.onstop?.()
-  }
-}
 
 const stopTrack = vi.fn()
 let allow = true
@@ -132,6 +113,12 @@ test('a discarded recording is gone and nothing was sent', async () => {
   render(<Recorder onKept={() => {}} />)
   await recordOne()
   fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  // Asked twice, and the way back keeps it.
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('cannot be brought back')
+  fireEvent.click(screen.getByRole('button', { name: 'Go back' }))
+  expect(screen.getByLabelText('Your recording')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Yes, let it go' }))
   expect(screen.getByRole('button', { name: 'Speak' })).toBeInTheDocument()
   expect(screen.queryByLabelText('Your recording')).toBeNull()
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:invented')

@@ -19,12 +19,19 @@ function add() {
   return onClose
 }
 
-test('adding to the atlas offers five ways, each with a few words, and medication is not one', () => {
+test('adding to the atlas offers six ways, each with a few words, and medication is not one', () => {
   add()
   const sheet = screen.getByRole('dialog', { name: 'Add to your atlas' })
   expect(sheet).toHaveAttribute('aria-modal', 'true')
   const ways = within(sheet).getAllByRole('link')
-  expect(ways.map((way) => way.getAttribute('href'))).toEqual(['/check-in', '/journal', '/therapy', '/signals', '/sources'])
+  expect(ways.map((way) => way.getAttribute('href'))).toEqual([
+    '/check-in',
+    '/journal',
+    '/record',
+    '/therapy',
+    '/signals',
+    '/sources',
+  ])
   for (const way of WAYS) {
     const link = within(sheet).getByRole('link', { name: new RegExp(`^${way.name}`) })
     expect(link).toHaveTextContent(way.short)

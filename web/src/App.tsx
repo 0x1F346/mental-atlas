@@ -25,6 +25,9 @@ import PlanPage from './plan/PlanPage'
 import QualityPage from './review/QualityPage'
 import ReviewPage from './review/ReviewPage'
 import ReviewQueuePage from './review/ReviewQueuePage'
+import RecordingLight from './recording/RecordingLight'
+import RecordingProvider from './recording/RecordingProvider'
+import RecordPage from './recording/RecordPage'
 import SettingsPage from './settings/SettingsPage'
 import AddMenu from './shell/AddMenu'
 import NavMenu, { type MenuLink } from './shell/NavMenu'
@@ -170,9 +173,15 @@ function Shell() {
   }, [over, signedIn, drone])
   if (loading) return <main aria-busy="true" />
   if (!me) return <LoginPage />
-  if (inSession) return <Outlet />
+  // One provider for both, so that a journey does not end what is being recorded.
+  if (inSession)
+    return (
+      <RecordingProvider>
+        <Outlet />
+      </RecordingProvider>
+    )
   return (
-    <>
+    <RecordingProvider>
       <header className="topbar">
         {/* From anywhere, to the whole of the atlas: a page is put away and the view steps out (D-139). */}
         <Link to="/atlas" state={{ universe: true }} className="brand" aria-label="Mental Atlas: your atlas">
@@ -211,6 +220,7 @@ function Shell() {
           <NavMenu label="Act" links={ACT} />
         </nav>
         <div className="topbar-end">
+          <RecordingLight />
           <Link to="/plan" className="plan-link">
             Bad-day plan
           </Link>
@@ -241,7 +251,7 @@ function Shell() {
         <LjosDock home={home} open={talking} onOpen={setTalking} subject={subject} onSubjectOff={() => setSubject(null)} />
       )}
       {adding && <AddMenu onClose={() => setAdding(false)} />}
-    </>
+    </RecordingProvider>
   )
 }
 
@@ -264,6 +274,7 @@ export default function App() {
                 <Route path="/check-in" element={<CheckInPage />} />
                 <Route path="/journal" element={<JournalPage />} />
                 <Route path="/journal/:entryId" element={<EntryPage />} />
+                <Route path="/record" element={<RecordPage />} />
                 <Route path="/questions" element={<QuestionsPage />} />
                 <Route path="/plan" element={<PlanPage />} />
                 <Route path="/therapy" element={<TherapyPage />} />
