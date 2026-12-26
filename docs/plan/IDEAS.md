@@ -178,3 +178,17 @@ region of the universe.
   so the sky, stars and glyphs can all follow a choice.
 - Open: whether any colour is allowed or a set that stays readable and distinct; how it
   sits with the first meeting with Ljós (M12), which already introduces the space.
+
+## From the owner's notebook (2026-12-26)
+
+Kept for later; see section 9 of `ROADMAP_2026-12.md`.
+
+- Ljós's look changing with the framework he is using (reading glasses, a cigar). Very
+  low priority; needs pictures.
+- The reason given for dismissing a question teaching Ljós what not to ask again.
+- IFS parts as something in the atlas, with a profile each and connections to the self;
+  perhaps bodies in orbit around the owner's star; pictures made by a model later.
+- An interface for children, more conversational, with a softer Ljós.
+- The owner's own chapters, and how often check-ins ask.
+- A preview of a rune's connections on pointing at it.
+- Organisation accounts (businesses, schools).
