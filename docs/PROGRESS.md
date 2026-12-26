@@ -5,8 +5,8 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
 - Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`. On 2026-12-23 the owner began the user journeys with four notes, all built on the branch `claude/optimistic-keller-q2axn1` and not yet merged: Ljós is the owner's picture (D-129); the atlas is home, the top bar is a few words, one button adds to the atlas and medication is off on screen (D-130); Ljós waits in the corner and the conversation opens in a window (D-131); on the atlas a card opens on the right, Back and Escape unwind, and the filters say what they are (D-132).
-- Next step for Claude Code: wait for the owner's look at D-133 to D-140. Then step 3 of the constellations (summaries written by a model) once the owner has used steps 1 and 2 and says so; the rest of the top bar, which the owner said comes later; and on through `docs/FEATURES.md`.
-- Next step for the owner: `make migrate` (to 0052), then look at the branch (`make dev`, or `make demo` for an invented life) and items 202 to 209. After that, begin with your own sessions. Earlier items still stand: 186 to 201, and 116 to 185, which were merged before being read. Decide on Neo4j (`docs/NEO4J_DECISION.md`).
+- Next step for Claude Code: follow `docs/plan/ROADMAP_2026-12.md` (D-143). The owner tests with their own sessions; fix what they find. Then how the atlas changes over time (section 4), the Review redesign (section 5) and keeping the atlas light (section 6), each agreed with the owner before it is built.
+- Next step for the owner: `make migrate` (to 0052), then your own sessions and inputs on the branch. Items 202 to 211. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 201, and 116 to 185.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -231,6 +231,8 @@ In order. Nothing below has been done unless marked.
 207. Step 3 of the constellations, summaries written by a model, is not built (D-137). Say when you want it.
 208. Play a part of a session with the music on (D-138). Say if the music should be lower or higher under it.
 209. Look at your own star (D-140), from the whole Universe and close up. Say if it should be larger, smaller or calmer.
+210. Open the two empty items in Review and press "Put it away" (D-141). New ones will not appear.
+211. `docs/plan/LEGAL_AND_DATA.md`: check the company's registered sector, the ICO registration, and the three providers' retention settings. Not legal advice.
 
 ## Milestones
 
@@ -913,6 +915,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-26 (The owner's notebook: a roadmap, a legal checklist, empty items in Review, D-141 to D-143)
+
+- Done: four pages of the owner's notes turned into `docs/plan/ROADMAP_2026-12.md` over two rounds of questions, and `docs/plan/LEGAL_AND_DATA.md`. A source nothing was found in no longer waits in Review, and one already waiting can be put away with one press. "Split off as new" is "Make new rune".
+- Verified by: every part of `make verify` (1634 backend, 424 web), with a test for each of the two changes. Not looked at in a browser.
+- Live runs: none.
+- Not verified: the legal checklist against current law or any provider's terms; it says so itself. The two empty items on the owner's own data.
+- Unfinished: everything else on the roadmap, by design.
+- Next: the owner's own sessions.
+
 ### 2026-12-24 (Three notes: music under a recording, the name goes to the Universe, the owner's star, D-138 to D-140)
 
 - Done: the music goes on, lower, under a recording that is played, and is still silent for a microphone. The name of the app steps out to the whole Universe from anywhere, a page over the atlas included. The owner's own star is drawn as a pole star, at every distance.
@@ -996,15 +1007,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen: the companion's wording checks did not catch a clinical term in a practice script ("anxiety disorder"); a stricter check was added for scripts only, and the companion's own checks were left as they are.
 - Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
 - Next: M25 Journeys, on a branch from `m24-practices`.
-
-### 2026-12-10 (M23 Timeline; unattended, D-107)
-
-- Done: M22's pull request merged with a merge commit after its checks passed, `main` pulled. M23-T1 to T4 on `m23-timeline`, one commit per task, then the records (D-110).
-- Verified by: `make verify` in one full run before each of the four commits (last: 1292 backend, 277 web). `make e2e` on the scratch stack (32 passed, two new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none. The real calendar fetcher was never pointed at a real address.
-- Seen: the route's model was first named `EntryOut`, as the journal's is; the web types failed to build in `make verify` and it was renamed `TimelineEntry` before the commit.
-- Unfinished: nothing of T1 to T4. Not verified: see the milestone report.
-- Next: M24 Practices.
 
 ## Known issues
 

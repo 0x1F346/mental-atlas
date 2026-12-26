@@ -1,8 +1,9 @@
 # Roadmap from the owner's notes (2026-12-26)
 
-A draft, made from four pages of the owner's handwritten notes and their answers to
-fifty-one questions. Nothing here is built. Nothing here is a decision until the owner
-says so; what needs their word is listed at the end. The plans (`IMPLEMENTATION_PLAN_V2.md`)
+Made from four pages of the owner's handwritten notes and their answers to
+fifty-one questions. Nothing here is built except item 1 of section 1. The owner agreed to the order and
+to the points in section 10 on 2026-12-26 (D-143); the details of each item are settled
+when it is built. The plans (`IMPLEMENTATION_PLAN_V2.md`)
 still hold where this is silent.
 
 The owner's aim, in their words: help the user find clarity, with a companion on the
@@ -174,14 +175,18 @@ Also in `IDEAS.md`.
 - Summaries of a constellation or a person written by a model (D-137, step 3).
 - Organisation accounts.
 
-## 10. Needs the owner's word
+## 10. The owner's word (2026-12-26, D-143)
 
-1. Past things on the default view: faint, or not drawn?
-2. Is "worked through" a different thing from "over"? If so it needs its own word in
-   the vocabulary beside "past".
-3. The pipeline proposing changes and deletions to runes already in the atlas, for the
-   owner to decide in Review. Asked for in the owner's answers; it changes how rule 4
-   has been applied, so it is confirmed here once more.
-4. Questions after an input: a new kind of source for an answer (vocabulary), and one
-   more model call per source.
-5. What the two "0 of 0" items show when opened.
+1. Past things on the default view: faint for now; changed as the owner tests. New
+   runes must be able to become the new bright stars and constellations. Finer steps on
+   the slider than chapters will probably be wanted.
+2. What was worked through is "resolved", its own word beside "past". Vocabulary
+   change, approved, applied when it is built.
+3. The pipeline may propose changes and deletions to runes already in the atlas, for
+   the owner to decide in Review. Approved.
+4. Questions after an input: a new kind of source for an answer, and one more model
+   call per source. Approved.
+5. The two "0 of 0" items were a journey note and a conversation in which nothing was
+   found. Fixed (D-141).
+
+"Split off as new" is now "Make new rune" (D-142). Legal and data: `LEGAL_AND_DATA.md`.

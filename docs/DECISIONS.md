@@ -2188,3 +2188,32 @@ more were not reached.
 - Decision: The rune that is the owner is drawn as a bright heart with four long rays, up, down and to the sides, and four short ones between them, at every distance. Close up it stays that star and does not become a ring with a sign in it, as the other runes do. It breathes slowly and grows a little when pointed at or chosen. Its name, its card and how it is pressed are unchanged.
 - Approved by owner: asked for by the owner. Its size and brightness, not yet.
 
+## D-141 (2026-12-26) A source nothing was found in does not wait in Review
+
+- Context: The owner had two items in Review, a journey note and a conversation with Ljós, each "0 of 0 decided" with nothing to see. With review on, a source waited for the owner's commit even when the pipeline had found nothing in it.
+- Decision: When nothing is proposed (no statement, no concept, no connection) the source does not stop for review; it goes on and is ready, with nothing written. A source already waiting with nothing in it says "Nothing was found in this for your atlas" and has one button, "Put it away".
+- Rules kept: rule 18. Nothing reaches the atlas without the owner's commit, because there is nothing.
+- Approved by owner: the fix was agreed as the first step of the roadmap. The wording, not yet.
+
+## D-142 (2026-12-26) "Split off as new" is "Make new rune"
+
+- Context: The owner did not know what "Split off as new" did. It is shown when the pipeline decided that something said is a rune already in the atlas; pressing it says they are different and makes a new one.
+- Decision: The button says "Make new rune". The rest of Review's wording is to be redesigned with the owner (`docs/plan/ROADMAP_2026-12.md`, section 5).
+- Approved by owner: asked for by the owner.
+
+## D-143 (2026-12-26) The roadmap from the owner's notebook, and what the owner approved in it
+
+- Context: The owner brought four pages of notes. They were turned into `docs/plan/ROADMAP_2026-12.md` after two rounds of questions. Nothing in it is built except D-141 and D-142.
+- Decision, each in the owner's words or with their yes:
+  - The order: the owner's own testing first, then how the atlas changes over time, Review, and keeping the atlas light. Then questions after an input, "Ask Ljós about this", recording in the app, a framework for Ljós as a setting, and teaching the app. Then what a soft launch to friends needs.
+  - How the atlas changes over time: nothing is erased; what no longer holds is marked and leaves the bright default view; what is new becomes the bright stars and constellations. Past things are faint by default for now, to be changed as the owner tests. Finer steps on the slider than chapters will probably be wanted.
+  - Approved, vocabulary: a word for what was worked through, "resolved", beside "past". Not yet applied to `ontology/atlas.yaml`; it is applied in the task that builds it.
+  - Approved: the pipeline may propose every kind of change to what is already in the atlas (add, join, change, mark as past or resolved, merge, delete) for the owner to decide in Review. The owner's approval is the edit and is logged as theirs, so rules 4 and 20 hold: the pipeline still changes nothing by itself. Each kind of proposal is counted so the owner can judge it.
+  - Approved: questions after an input, written by a pipeline stage, listed in "For today", answered in a box or dismissed with an optional reason. An answer is a small source of its own that goes through Review. This needs a new kind of source (vocabulary, approved, not yet applied) and one more model call per source. Curiosity (M15) stays for conversations.
+  - A framework for Ljós changes only the conversation; the atlas stays as it is.
+  - A therapist seeing a patient's atlas is prepared for and not built: nothing new may assume that the person looking is the person the data belongs to.
+  - Later, in `docs/plan/IDEAS.md`: Ljós's look per framework, IFS parts, an interface for children, the owner's own chapters, organisation accounts.
+- Also written: `docs/plan/LEGAL_AND_DATA.md`, a checklist of what must be in place before other people use the app. Not legal advice.
+- Changes: how rule 4 has been applied (the pipeline proposed only additions and joins). The stage gates of plan v2 are not reopened by this; the owner's order above is what is followed.
+- Approved by owner: yes, in the session of 2026-12-26. The details of each item when it is built, not yet.
+
