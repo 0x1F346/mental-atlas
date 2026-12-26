@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 
 import type { Home } from '../api/client'
+import { keepsEscape } from '../shell/escape'
 import type { Subject } from './ask'
 import Ljos from './Ljos'
 import { Talk } from './TalkPage'
@@ -23,11 +24,17 @@ interface Props {
 export default function LjosDock({ home, open, onOpen, subject = null, onSubjectOff }: Props) {
   const pane = useRef<HTMLDivElement>(null)
 
-  // Escape puts the window away while the keyboard is in it.
+  // He is over the atlas and over any page, so Escape puts him away before anything under
+  // him is undone (D-158), wherever on the page the keyboard is. Another window, a menu
+  // that is open or a box of words somewhere else keeps its own Escape.
   useEffect(() => {
     if (!open) return
     function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || !pane.current?.contains(document.activeElement)) return
+      if (event.key !== 'Escape' || !pane.current) return
+      const at = event.target instanceof Element ? event.target : null
+      const menu = at?.closest('.nav-menu')?.querySelector('[aria-expanded="true"]')
+      if (!pane.current.contains(at) && (menu || keepsEscape(at))) return
+      event.preventDefault()
       event.stopPropagation()
       onOpen(false)
     }

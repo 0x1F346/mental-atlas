@@ -99,8 +99,38 @@ test('every landmark is a button at its saved position, outlined by its status',
   expect(dread).toHaveClass('status-stated')
   expect(shame).toHaveClass('status-hypothesis')
   expect(belief).toHaveClass('status-observed')
-  // The hypothesis label is on the landmark itself, not only in the panel.
-  expect(shame).toHaveAttribute('title', 'Feeling: shame (hypothesis)')
+  // The browser's own tooltip would come on top of the sky's box of words.
+  expect(map.querySelector('[data-at][title]')).toBeNull()
+})
+
+/** jsdom has no pointer events of its own, so this is a mouse event that says it is one. */
+const pointAt = (element: Element) =>
+  fireEvent(element, Object.assign(new MouseEvent('pointermove', { bubbles: true }), { pointerId: 1, pointerType: 'mouse' }))
+
+test('what is pointed at is named with its kind and a line about it, in one box', () => {
+  const about = 'Comes when a mistake is seen by others.'
+  const links: MapDocument['links'] = [
+    { id: 'l1', type: 'LED_TO', from_id: 'dread', to_id: 'found out', is_hypothesis: false, evidence_count: 1, chapters: [], crosses: false },
+    { id: 'l2', type: 'LED_TO', from_id: 'shame', to_id: 'dread', is_hypothesis: false, evidence_count: 3, chapters: [], crosses: false },
+  ]
+  const landmarks = MAP.landmarks.map((one) => (one.id === 'shame' ? { ...one, about } : one))
+  renderMap({ document: { ...MAP, landmarks, links }, selectedNodeId: 'found out' })
+  const map = mapGroup()
+  const box = map.querySelector('.sky-words')
+  expect(box).not.toHaveClass('shown')
+
+  pointAt(screen.getByRole('button', { name: /^Feeling: shame/ }))
+  expect(box).toHaveClass('shown')
+  // A hypothesis says so here too.
+  expect(box).toHaveTextContent(`Feeling: shame Hypothesis${about}`)
+  // One without a description is told by what it is most tied to.
+  pointAt(screen.getByRole('button', { name: /^Feeling: dread/ }))
+  expect(box).toHaveTextContent(/^Feeling: dread Connected to shame and found out$/)
+  // What is open has its card, and a part of life has its name in the sky.
+  for (const other of [screen.getByRole('button', { name: /^Belief: found out/ }), screen.getByRole('button', { name: 'Work' })]) {
+    pointAt(other)
+    expect(box).not.toHaveClass('shown')
+  }
 })
 
 test('the six parts of a life are always there, each by its name', () => {
@@ -333,7 +363,10 @@ test('what is chosen opens on the right, and Back and Escape return to the view 
   fireEvent.click(within(parts).getByRole('button', { name: /Work/ }))
   expect(within(crumbs).getByRole('button', { name: 'Work' })).toHaveAttribute('aria-current', 'location')
   fireEvent.click(screen.getByRole('button', { name: /^Feeling: a / }))
-  const card = await screen.findByRole('complementary', { name: 'Evidence' })
+  // The card is there with the click, so the sky makes room for it once (D-156).
+  expect(screen.getByRole('complementary', { name: 'Evidence' })).toHaveAttribute('aria-busy', 'true')
+  await waitFor(() => expect(screen.getByRole('complementary', { name: 'Evidence' })).not.toHaveAttribute('aria-busy'))
+  const card = screen.getByRole('complementary', { name: 'Evidence' })
   // The card is in its own panel on the right. The list on the left stays as it was.
   expect(container.querySelector('.map-detail')).toContainElement(card)
   expect(container.querySelector('.map-side')).not.toContainElement(card)

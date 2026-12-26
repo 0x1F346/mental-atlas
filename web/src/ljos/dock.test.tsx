@@ -76,6 +76,44 @@ test('pressing him opens the conversation in a window with its own ground, and E
   expect(screen.getByRole('button', { name: 'Talk with Ljós' })).toBeInTheDocument()
 })
 
+test('Escape puts the window away before anything under it, wherever the keyboard is', async () => {
+  stub()
+  const under = vi.fn()
+  const listen = (event: KeyboardEvent) => !event.defaultPrevented && under()
+  document.addEventListener('keydown', listen)
+  render(
+    <>
+      <Dock />
+      <div className="nav-menu">
+        <button type="button" aria-expanded="true">
+          A menu
+        </button>
+      </div>
+      <div role="dialog" aria-label="Another window">
+        <button type="button">In it</button>
+      </div>
+      <input type="search" aria-label="Elsewhere" />
+    </>,
+  )
+  const talk = () => screen.queryByRole('dialog', { name: 'Conversation with Ljós' })
+  fireEvent.click(screen.getByRole('button', { name: 'Talk with Ljós' }))
+  await screen.findByText('I heard you.')
+  // These have an Escape of their own.
+  for (const other of [screen.getByText('A menu'), screen.getByText('In it'), screen.getByLabelText('Elsewhere')]) {
+    fireEvent.keyDown(other, { key: 'Escape' })
+    expect(talk()).toBeInTheDocument()
+  }
+  under.mockClear()
+  // After a click on the sky the keyboard is nowhere in particular.
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(talk()).toBeNull()
+  expect(under).not.toHaveBeenCalled()
+  // The next one is the page's again.
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(under).toHaveBeenCalledOnce()
+  document.removeEventListener('keydown', listen)
+})
+
 test('the window can be put away with its own button', async () => {
   stub()
   render(<Dock />)

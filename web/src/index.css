@@ -1206,31 +1206,51 @@ button.lm.echo {
   box-shadow: 0 0 18px rgba(242, 195, 107, 0.35);
 }
 
-.derived-words {
+/* What is pointed at, in one box for the whole sky. The view puts it in its place. */
+.sky-words {
   position: absolute;
-  top: calc(100% + 6px);
-  left: 50%;
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
+  z-index: 8;
+  top: 0;
+  left: 0;
   width: max-content;
-  max-width: 18rem;
-  padding: 0.25rem 0.7rem;
+  max-width: min(19rem, calc(100vw - 20px));
+  padding: 0.35rem 0.75rem 0.4rem;
   border: 1px solid var(--line-2);
   border-radius: 12px;
-  background: rgba(9, 7, 22, 0.92);
+  background: #0b091a;
+  box-shadow: 0 6px 24px rgba(4, 3, 12, 0.5);
   color: var(--text);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   line-height: 1.35;
-  text-align: left;
-  transform: translateX(-50%);
-  visibility: hidden;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
 }
 
-.derived-sign:hover .derived-words,
-.derived-sign:focus-visible .derived-words,
-.derived-sign.selected .derived-words {
-  visibility: visible;
+.sky-words.shown {
+  opacity: 1;
+}
+
+.map-frame.dragging .sky-words {
+  opacity: 0;
+}
+
+.sky-words p {
+  margin: 0;
+}
+
+.sky-words-kind {
+  color: var(--text-3);
+}
+
+.sky-words-name .strand-tag {
+  display: inline-block;
+}
+
+.sky-words .sky-words-about {
+  margin-top: 0.15rem;
+  color: var(--text-2);
+  font-size: 0.76rem;
 }
 
 .map-hint,

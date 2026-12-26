@@ -8,6 +8,7 @@ import { Icon } from '../icons'
 import { derivedLabel, landmarkLabel, STATUS_LABELS } from './appearance'
 import type { SkyRune } from './layout'
 import { phrasesOf } from './relationships'
+import SkyWords from './SkyWords'
 import { buildScene, glyphRadius, type Thread } from './scene'
 import type { MapRendererProps, Place } from './types'
 import { FALLBACK_SIZE, MapView, NO_CLEAR, PHONE } from './view'
@@ -73,7 +74,6 @@ const RuneButton = memo(function RuneButton({ rune, phone, selected, dimmed, fai
       style={{ '--size': `${Math.max(38, Math.round(glyphRadius(rune, phone) * 3.2))}px` } as CSSProperties}
       aria-label={label}
       aria-pressed={selected}
-      title={label}
       tabIndex={reachable ? 0 : -1}
       data-at={`rune:${mark.id}`}
       data-x={mark.x}
@@ -143,7 +143,6 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
   })
 
   // Going where the page says, and to whatever has been chosen.
-  const { left, right, top, bottom } = clear
   useEffect(() => {
     if (destination) view.go(destination)
     settle()
@@ -180,7 +179,8 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
       if (rune) view.goToRune(rune)
     }
     settle()
-  }, [chosen, between, open, view, settle, left, right, top, bottom])
+    // Not when a panel moves: the view keeps what was chosen where the panels leave room.
+  }, [chosen, between, open, view, settle])
 
   const select = useCallback(
     (id: string, compare?: boolean) => (compare ? onSelectNode(id, true) : onSelectNode(id)),
@@ -203,13 +203,25 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
     else if (event.detail > 0 && pressed.matches('button[data-at]')) pressed.blur()
   }
 
+  // What the keyboard is on is pointed at like anything under a pointer.
+  const focused = useRef<string | null>(null)
   /** Tab can reach a rune the view has moved away from: bring it back. */
   function onFocus(event: { target: EventTarget }) {
     const target = event.target as HTMLElement
     const [kind, id] = (target.dataset.at ?? '').split(/:(.*)/s)
     const rune = kind === 'rune' && id ? scene.byId.get(id) : undefined
-    if (!rune || !matchesFocus(target)) return
+    if (!matchesFocus(target)) return
+    if (target.dataset.at) {
+      focused.current = target.dataset.at
+      view.point(target.dataset.at)
+    }
+    if (!rune) return
     if (depth < 2 || !view.inSight(view.sx(rune.x), view.sy(rune.y), 10)) view.goToRune(rune)
+  }
+
+  function onBlur() {
+    if (focused.current && focused.current === view.hovered) view.point(null)
+    focused.current = null
   }
 
   const reachable = (rune: SkyRune) =>
@@ -228,6 +240,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
       onClickCapture={onClickCapture}
       onClick={onBackground}
       onFocus={onFocus}
+      onBlur={onBlur}
     >
       {scene.sky.areas.map((area) => {
         const light = scene.light.get(area.key) ?? area.light
@@ -277,8 +290,6 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
           className={`route status-${route.status}`}
           label={derivedLabel('Pattern', route)}
           chosen={route.id === selectedDerivedId}
-          guess={route.is_hypothesis}
-          name={route.name}
           data={{ 'data-route': route.id }}
           onChoose={() => onSelectDerived?.('pattern', route.id)}
         >
@@ -317,7 +328,6 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
             className={`lm echo status-${echo.of.status}${on ? ' selected' : ''}`}
             aria-label={label}
             aria-pressed={on}
-            title={label}
             tabIndex={place.level === 'area' && place.area === echo.area ? 0 : -1}
             data-at={`echo:${echo.id}`}
             data-echo-of={echo.of.id}
@@ -348,8 +358,6 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
           className={`marker marker-${marker.kind} status-${marker.status}${runes.length === 1 ? ' beside' : ''}`}
           label={derivedLabel(marker.kind === 'tension' ? 'Tension' : 'Blind spot', marker)}
           chosen={marker.id === selectedDerivedId}
-          guess={marker.is_hypothesis}
-          name={marker.name}
           data={{ 'data-marker': marker.id }}
           onChoose={() => onSelectDerived?.(marker.kind, marker.id)}
         >
@@ -378,6 +386,13 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
             </button>
           )
         })}
+
+      <SkyWords
+        view={view}
+        scene={scene}
+        links={props.document.links}
+        open={selectedDerivedId ?? selectedNodeId}
+      />
 
       <div className="map-corner" data-still>
         {controls}
@@ -424,32 +439,25 @@ interface DerivedProps {
   at: string
   className: string
   label: string
-  name: string
   chosen: boolean
-  guess: boolean
   data: Record<`data-${string}`, string>
   onChoose: () => void
   children: ReactNode
 }
 
-/** A pattern, a tension or a blind spot: a small sign that says its name when it is chosen. */
-function DerivedButton({ at, className, label, name, chosen, guess, data, onChoose, children }: DerivedProps) {
+/** A pattern, a tension or a blind spot: a small sign. `SkyWords` says its name. */
+function DerivedButton({ at, className, label, chosen, data, onChoose, children }: DerivedProps) {
   return (
     <button
       type="button"
       className={`${className} derived-sign${chosen ? ' selected' : ''}`}
       aria-label={label}
       aria-pressed={chosen}
-      title={label}
       data-at={at}
       {...data}
       onClick={onChoose}
     >
       {children}
-      <span className="derived-words" aria-hidden="true">
-        {name}
-        {guess && <span className="strand-tag">Hypothesis</span>}
-      </span>
     </button>
   )
 }

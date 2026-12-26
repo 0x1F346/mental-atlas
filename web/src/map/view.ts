@@ -23,12 +23,12 @@ const LEAST_CLOSE = 380
 /** A press that moves less than this is a click and not a drag. */
 const DRAG_PX = 6
 const EDGE = 1900
+/** The key of the box of words, as it stands in its `data-at`. */
+export const WORDS = 'words'
 /** For how long a trip begun in mid-flight still carries the speed the camera had. */
 const CARRY_MS = 450
 /** How long the words over the runes take to come, once the sky is whole. Matches `.dawned` in the style sheet. */
 const WORDS_MS = 700
-/** How quickly the middle of the view follows a panel that opened or closed: a soft spring. */
-const SLIDE_MS = 95
 /** How far the line of a tension bends away from the straight one. */
 export const TENSION_BEND = 0.12
 
@@ -95,8 +95,11 @@ export class MapView implements Painter {
   readonly camera: Camera = { x: 0, y: 0, s: 0 }
   scene: Scene | null = null
   place: Place = { level: 'universe' }
-  /** What the pointer rests on: `rune:<id>`, `area:<key>` or `constellation:<id>`. */
+  /** What the pointer or the keyboard rests on: `rune:<id>`, `area:<key>` or `constellation:<id>`. */
   hovered: string | null = null
+  private readonly watchers = new Set<() => void>()
+  /** What the box of words in the sky is about, by the same kind of key. */
+  private told: string | null = null
   /** How far along a life the map is, eased, for the slide of the far stars. */
   era = 0
   /** Boxes taken by the buttons that carry words, so the drawn names keep clear of them. */
@@ -109,8 +112,6 @@ export class MapView implements Painter {
   private speed: Speed = AT_REST
   /** Where the trip under way leads, worked out again if the window changes on the way. */
   private aim: (() => Camera | null) | null = null
-  /** How far the middle of the view still is from where the panels now leave it. */
-  private readonly slide = { x: 0, y: 0, vx: 0, vy: 0 }
   private eraGoal = 0
   private last = 0
   /** Whether it has been drawn yet. */
@@ -141,11 +142,11 @@ export class MapView implements Painter {
   }
 
   get ox(): number {
-    return (this.clear.left + this.width - this.clear.right) / 2 + this.slide.x
+    return (this.clear.left + this.width - this.clear.right) / 2
   }
 
   get oy(): number {
-    return (this.clear.top + this.height - this.clear.bottom) / 2 + this.slide.y
+    return (this.clear.top + this.height - this.clear.bottom) / 2
   }
 
   private get room(): { w: number; h: number; least: number } {
@@ -223,29 +224,35 @@ export class MapView implements Painter {
     // A view of the whole stays a view of the whole; a closer one keeps what it is close to.
     const all = this.camera.s <= 0 || this.camera.s <= this.whole.s * 1.03
     const share = this.camera.s / this.areaScale
-    // When only a panel moved, the view glides to its new middle. A new window is taken as it is.
-    // Before it has once been drawn there is nothing to glide from.
+    // When only a panel moved, nothing jumps. A new window is taken as it is, and before it
+    // has once been drawn there is nothing to glide from.
     const glides = this.seen && width === this.width && height === this.height
+    const covers =
+      clear.left > this.clear.left ||
+      clear.right > this.clear.right ||
+      clear.top > this.clear.top ||
+      clear.bottom > this.clear.bottom
     const middle = { x: this.ox, y: this.oy }
+    const before = { ...this.camera }
     this.width = width
     this.height = height
     this.clear = clear
-    this.slide.x = this.slide.y = 0
     if (glides) {
-      // It stays where it was for now, and keeps whatever speed it was following with.
-      this.slide.x = middle.x - this.ox
-      this.slide.y = middle.y - this.oy
-    } else this.slide.vx = this.slide.vy = 0
+      // The middle of the view is elsewhere now, and what is on the screen stays where it is.
+      this.camera.x += (this.ox - middle.x) / this.camera.s
+      this.camera.y += (this.oy - middle.y) / this.camera.s
+    }
     if (this.trip) {
-      // On the way somewhere: the same place, as it now lies, and no jump to get there.
+      // On the way somewhere: the same place, as it now lies, in one movement.
       this.send(this.aim?.() ?? this.goal)
     } else if (all) {
       this.aim = () => this.whole
       this.send(this.whole, glides)
-    } else {
+    } else if (covers || !glides) {
       this.aim = null
-      this.send({ ...this.camera, s: this.areaScale * share }, glides)
+      this.send({ ...before, s: this.areaScale * share }, glides)
     }
+    // A panel that went away uncovers more sky, which is no reason to move it.
     this.stale = true
   }
 
@@ -420,23 +427,6 @@ export class MapView implements Painter {
     this.stale = true
   }
 
-  /** The middle of the view comes to rest where the panels leave it, without a start or a stop. */
-  private follow(gap: number, still: boolean) {
-    const slide = this.slide
-    const rate = 1 / SLIDE_MS
-    const fade = Math.exp(-gap * rate)
-    for (const [at, speed] of [
-      ['x', 'vx'],
-      ['y', 'vy'],
-    ] as const) {
-      const pull = slide[speed] + rate * slide[at]
-      slide[speed] = (slide[speed] - pull * rate * gap) * fade
-      slide[at] = (slide[at] + pull * gap) * fade
-    }
-    if (still || Math.abs(slide.x) + Math.abs(slide.y) < 0.3) slide.x = slide.y = slide.vx = slide.vy = 0
-    this.stale = true
-  }
-
   private fly(trip: Trip, gap: number, still: boolean) {
     const before = { ...this.camera }
     trip.share = still ? 1 : Math.min(1, trip.share + gap / trip.path.duration)
@@ -461,7 +451,6 @@ export class MapView implements Painter {
 
   /** With no sky to draw on, everything is put in its place at once. */
   settle() {
-    this.slide.x = this.slide.y = this.slide.vx = this.slide.vy = 0
     if (this.trip) this.send(this.goal, false)
     this.sense()
     this.placeElements()
@@ -473,7 +462,6 @@ export class MapView implements Painter {
     this.seen = true
     if (!sane(this.camera)) this.send(this.whole, false)
     if (this.trip) this.fly(this.trip, gap, still)
-    if (this.slide.x !== 0 || this.slide.y !== 0) this.follow(gap, still)
     this.era = still ? this.eraGoal : this.era + (this.eraGoal - this.era) * (1 - Math.exp(-gap / 420))
     this.sense()
     if (this.stale) {
@@ -605,6 +593,42 @@ export class MapView implements Painter {
       this.put(`route:${route.id}`, x, y)
     }
     this.placeThreads(scene)
+    this.placeWords()
+  }
+
+  /** Says what the pointer or the keyboard rests on now. */
+  point(key: string | null) {
+    if (key === this.hovered) return
+    this.hovered = key
+    for (const watcher of this.watchers) watcher()
+  }
+
+  /** Calls back each time something else is pointed at. */
+  watch(watcher: () => void): () => void {
+    this.watchers.add(watcher)
+    return () => this.watchers.delete(watcher)
+  }
+
+  /** Puts the box of words by what it is now about. Its words are new, so it is measured. */
+  tell(key: string) {
+    this.told = key
+    const words = this.elements.get(WORDS)?.element
+    if (words) this.sizes.delete(words)
+    this.placeWords()
+  }
+
+  /** The words go under what they are about, or over it, and never behind a panel. */
+  private placeWords() {
+    const words = this.elements.get(WORDS)?.element
+    const about = this.told === null ? undefined : this.elements.get(this.told)
+    if (!words || !about || Number.isNaN(about.x)) return
+    const { w, h } = this.sizeOf(words)
+    const away = this.sizeOf(about.element).h / 2 + 8
+    const left = this.clear.left + 10
+    const right = this.width - this.clear.right - 10
+    const under = about.y + away + h <= this.height - this.clear.bottom - 10
+    const x = clamp(about.x - w / 2, left, Math.max(left, right - w))
+    this.put(WORDS, x + w / 2, under ? about.y + away + h / 2 : about.y - away - h / 2)
   }
 
   /** A tension sits between what pulls apart; a blind spot sits beside the one rune it is about. */
@@ -729,7 +753,7 @@ export class MapView implements Painter {
     const lift = (event: PointerEvent) => {
       this.pointers.delete(String(event.pointerId))
       if (this.pointers.size === 0) frame.classList.remove('dragging')
-      if (event.pointerType !== 'mouse') this.hovered = null
+      if (event.pointerType !== 'mouse') this.point(null)
     }
     const move = (event: PointerEvent) => {
       const id = String(event.pointerId)
@@ -738,7 +762,7 @@ export class MapView implements Painter {
       const before = this.pointers.get(id)
       if (!before) {
         const target = (event.target as Element).closest<HTMLElement>('[data-at]')
-        this.hovered = event.pointerType === 'mouse' ? (target?.dataset.at ?? null) : null
+        this.point(event.pointerType === 'mouse' ? (target?.dataset.at ?? null) : null)
         return
       }
       const now = at(event)
@@ -760,9 +784,7 @@ export class MapView implements Painter {
       }
       this.pan(now.x - before.x, now.y - before.y)
     }
-    const leave = () => {
-      this.hovered = null
-    }
+    const leave = () => this.point(null)
     const wheel = (event: WheelEvent) => {
       if ((event.target as Element).closest('[data-still]')) return
       event.preventDefault()

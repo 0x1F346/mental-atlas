@@ -4998,6 +4998,17 @@
       },
       "Landmark": {
         "properties": {
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "About"
+          },
           "chapters": {
             "default": [],
             "items": {

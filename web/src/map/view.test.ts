@@ -165,12 +165,36 @@ test('a panel that opens in mid-flight moves the middle without a jump', () => {
   steps.slice(1).forEach((step, index) => expect(Math.abs(step - (steps[index] ?? 0))).toBeLessThan(6))
   expect(view.sx(work.x)).toBeCloseTo((700 + 1440) / 2, 0)
   expect(view.sy(work.y)).toBeCloseTo((140 + 900) / 2, 0)
-  // At rest, a panel that moves is followed in the same way.
+  // At rest, one that goes away uncovers more sky and does not move it (D-156).
   view.resize(1440, 900, CLEAR)
-  const first = view.sx(work.x)
-  expect(first).toBeCloseTo((700 + 1440) / 2, 0)
-  for (let i = 0; i < 400 && (view.flying || i < 80); i++) frame()
-  expect(view.sx(work.x)).toBeCloseTo((400 + 1440) / 2, 0)
+  for (let i = 0; i < 80; i++) frame()
+  expect(view.flying).toBe(false)
+  expect(view.sx(work.x)).toBeCloseTo((700 + 1440) / 2, 0)
+  // One that comes back over it is made room for.
+  view.resize(1440, 900, { ...CLEAR, right: 400 })
+  expect(view.sx(work.x)).toBeCloseTo((700 + 1440) / 2, 0)
+  for (let i = 0; i < 400 && (view.flying || i < 3); i++) frame()
+  expect(Math.max(...stepsOf(seen.slice(-200)))).toBeLessThan(40)
+})
+
+test('a rune whose card opens with the click comes to its place in one movement', () => {
+  const { view, rest } = open()
+  view.go({ level: 'constellation', area: 'work', id: 'around:r0' })
+  rest()
+  const rune = view.scene?.byId.get('r3')
+  if (!rune) throw new Error('no rune')
+  const goal = { x: (400 + 1440 - 420) / 2, y: (60 + 900) / 2 }
+  // As React does it: the rune is gone to, and the card takes its room before the next frame.
+  view.goToRune(rune)
+  view.resize(1440, 900, { ...CLEAR, right: 420 })
+  const { seen } = watch(view, rune, 20000)
+  let left = Infinity
+  for (const one of seen) {
+    const away = Math.hypot(one.x - goal.x, one.y - goal.y)
+    expect(away).toBeLessThanOrEqual(left + 0.5)
+    left = away
+  }
+  expect(left).toBeLessThan(0.5)
 })
 
 test('several runes are fitted into view together', () => {
@@ -292,6 +316,35 @@ test('what is over is faint, until it is chosen or everything is asked for', () 
   expect(strength(past)).toBeLessThan(strength(some.marks))
   expect(strength(past, 'g2')).toBeCloseTo(strength(some.marks, 'g2'))
   expect(strength(past, null, true)).toBeCloseTo(strength(some.marks))
+})
+
+test('what is pointed at lights up over some frames, and fades again when it is left', () => {
+  const { view, rest } = open()
+  view.go({ level: 'constellation', area: 'work', id: 'around:r0' })
+  rest()
+  let now = 50000
+  /** How strongly the name of the rune is written: the box of words takes its place. */
+  const name = (frames: number, still = false) => {
+    for (let i = 0; i < frames; i++) view.step((now += 16), still)
+    const { g, written } = notebook()
+    view.paint(g, 0)
+    return written.find((one) => one.text === 'r3')?.alpha ?? 0
+  }
+  const full = name(1)
+  expect(full).toBeGreaterThan(0.5)
+  view.point('rune:r3')
+  const begun = name(2)
+  expect(begun).toBeLessThan(full)
+  expect(begun).toBeGreaterThan(full * 0.4)
+  expect(name(60)).toBe(0)
+  view.point(null)
+  const leaving = name(4)
+  expect(leaving).toBeGreaterThan(0)
+  expect(leaving).toBeLessThan(full * 0.6)
+  expect(name(120)).toBeCloseTo(full, 1)
+  // With reduced motion there is no way in between.
+  view.point('rune:r3')
+  expect(name(1, true)).toBe(0)
 })
 
 test('what is over is as faint in its second part of life', () => {

@@ -1,6 +1,8 @@
 """Read API for the map: the map document, one concept, and the quotes behind it."""
 
 import datetime
+import re
+import textwrap
 import uuid
 from typing import Annotated, Literal
 
@@ -94,6 +96,8 @@ class Landmark(BaseModel):
     last_seen_at: datetime.datetime | None
     is_self: bool
     source_ids: list[uuid.UUID]
+    # The first sentence of its description, for the box that names what is pointed at.
+    about: str | None = None
     labels: dict[str, str] = {}
     over: Over | None = None
     echoes: list[Echo] = []
@@ -341,6 +345,20 @@ def _home(node: GraphNode) -> LifeArea:
     return LifeArea(node.life_area) if node.life_area else LifeArea.SELF
 
 
+# A first sentence shorter than this is more likely "Dr." than a sentence.
+_FIRST_SENTENCE = re.compile(r"^.{25,}?[.!?](?=\s|$)")
+BRIEF_CHARS = 140
+
+
+def in_brief(description: str | None) -> str | None:
+    """The first sentence of a description, cut at a word when it is a long one."""
+    text = " ".join((description or "").split())
+    if not text:
+        return None
+    first = _FIRST_SENTENCE.match(text)
+    return textwrap.shorten(first[0] if first else text, BRIEF_CHARS, placeholder="…")
+
+
 def summary_of(node: GraphNode) -> NodeSummary:
     status = Status(node.status)
     return NodeSummary(
@@ -402,6 +420,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 last_seen_at=node.last_seen_at,
                 is_self=node.is_self,
                 source_ids=sorted(sources.get(node.id, set())),
+                about=in_brief(node.description),
                 echoes=echoes.get(node.id, []),
                 chapters=chapters.node(node.id).chapters,
                 placed_by=chapters.node(node.id).by,

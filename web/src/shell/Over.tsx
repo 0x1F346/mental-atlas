@@ -1,9 +1,7 @@
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { Icon } from '../icons'
-
-/** Inputs that hold no words: Escape is not theirs to keep. */
-const NOT_WORDS = new Set(['radio', 'checkbox', 'button', 'submit', 'reset', 'range', 'file', 'color'])
+import { keepsEscape } from './escape'
 
 /** How long a page takes to leave, in step with `over-leave` in the stylesheet. */
 const LEAVE_MS = 180
@@ -34,11 +32,7 @@ export default function Over({ onClose, children }: { onClose: () => void; child
   // while the atlas under it is still being drawn is not lost.
   useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented) return
-      // Escape in a box of words, or in a window of its own, belongs to that.
-      const target = event.target as Element | null
-      if (target?.closest?.('textarea, select, [role="dialog"], [role="alertdialog"], [contenteditable="true"]')) return
-      if (target instanceof HTMLInputElement && !NOT_WORDS.has(target.type)) return
+      if (event.key !== 'Escape' || event.defaultPrevented || keepsEscape(event.target)) return
       // Words that are being written are not thrown away by one key.
       const writing = [...(body.current?.querySelectorAll('textarea') ?? [])].some((box) => box.value.trim() !== '')
       if (!writing) close()

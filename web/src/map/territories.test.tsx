@@ -120,7 +120,10 @@ test('a pattern is a sign on its way, named with its label', () => {
   const { container } = renderMap()
   const route = screen.getByRole('button', { name: 'Pattern: dread, then going quiet, then relief (hypothesis)' })
   expect(container.querySelector('.route')).toHaveAttribute('data-route', 'p1')
-  expect(within(route).getByText('Hypothesis')).toBeInTheDocument()
+  fireEvent(route, Object.assign(new MouseEvent('pointermove', { bubbles: true }), { pointerId: 1, pointerType: 'mouse' }))
+  const box = container.querySelector('.sky-words')
+  expect(box).toHaveClass('shown')
+  expect(box).toHaveTextContent('Pattern: dread, then going quiet, then relief HypothesisSeems to repeat')
 })
 
 test('a route with a hidden step is not drawn, and a theme goes when fewer than two members are left', () => {

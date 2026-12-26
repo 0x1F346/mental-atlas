@@ -4344,6 +4344,8 @@ export interface components {
         };
         /** Landmark */
         Landmark: {
+            /** About */
+            about?: string | null;
             /**
              * Chapters
              * @default []

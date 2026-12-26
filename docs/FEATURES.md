@@ -78,7 +78,7 @@ starts from**, then **what it feels like**.
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
-| 24 | **The Universe** | Fly from the whole of it to a part of life, a constellation, a rune | It is home: the logo, and every link to a rune | "Back" or Escape returns to the view before the last press (D-132). When the app opens it comes into being over about six seconds; a press hurries it (D-124). |
+| 24 | **The Universe** | Fly from the whole of it to a part of life, a constellation, a rune | It is home: the logo, and every link to a rune | "Back" or Escape returns to the view before the last press (D-132). When the app opens it comes into being over about six seconds; a press hurries it (D-124). Whatever is pointed at lights up and is named in a box, with its kind and a line about it (D-156, D-157). |
 | 24a | **Constellations** | The runes the atlas draws together: a theme, or a rune and what it is connected to. You can name one and write a note on it | Press one in the sky or in the list of a part of life; `/atlas?constellation=<id>`; the chip under a reply of Ljós's | Worked out by the server from what is live (D-137). Ljós is given the ones a message touches, with your name and note, and must word them as a possibility. Summaries written by a model are not built. |
 | 24b | **What is now** | What is past or resolved is faint; "Everything" draws it all alike. From far away a full part of life shows the runes that came up most | "Bright" in the filters; "In your life" on a card | D-145, D-154. |
 | 25 | **Chapters** | Childhood, Adolescence, Adulthood, or the whole life | The slider over the sky | New tonight. The years are also in Settings. |

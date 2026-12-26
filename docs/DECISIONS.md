@@ -2360,3 +2360,29 @@ more were not reached.
   - The run says when it asked for changes and what the model returned, as every other step does.
 - Then looked at in a browser: on a phone the top bar had grown a third row, and now fits on two again, with room for the recording light. The hint stands under the middle of the slider and leaves the zoom buttons free.
 - Left for the owner: the title of an answer names the input it is about ("Answer about ..."), and keeps that name after the input is deleted.
+
+## D-156 (2026-12-26) The sky answers the pointer gently, and moves once
+
+- Context: The owner tried the atlas with their own material and found the Self star too bright, the light under the pointer too sudden for stars and too weak for runes, and a jump when a card opens.
+- Decision:
+  - The owner's own star gives about 30% less light. It is measured on the screen and not only set: its rays burn out to white where they cross, so a third less paint had been almost no change.
+  - What is pointed at lights up over about a quarter of a second and fades over about half of one: stars, runes, constellations, second places, patterns and lines alike. With reduced motion it is immediate.
+  - A rune up close gets more than a star does: a wide glow in its colour, a brighter and thicker ring, a lighter sign, and it grows a little. What the keyboard is on lights up in the same way.
+  - The jump was two movements. The sky set off for the middle of the whole view, and turned back when the card came, which was only after its words had loaded. The card is now there with the click and fills in, and the sky makes one movement to where the rune will rest.
+  - Closing a card uncovers more sky and does not move it. Before, it slid back to the middle.
+- Approved by owner: the need. How much, they can judge on the screen.
+
+## D-157 (2026-12-26) One box says what is pointed at
+
+- Context: A hypothesis showed two boxes at once: the browser's own and the app's. The owner likes the app's and wants it for every rune, with its kind and a short summary.
+- Decision:
+  - One box for the whole sky: "Belief: ...", its Hypothesis label when it is one, and a line about it. That line is the first sentence of its description (`about` on a landmark, cut at 140 characters). A rune without one is told by the three it is most connected to. A tension, a blind spot or a pattern says what it is.
+  - The box takes the place of the name under the rune while it is there, keeps clear of the panels, and goes above when there is no room below. What is open has no box, because its card says more. A finger has no pointer, so on a phone a press opens the card as before.
+  - The browser's own tooltips are gone from the sky. A screen reader hears the same names as before.
+- Approved by owner: the need and the form.
+
+## D-158 (2026-12-26) Escape puts Ljós away first
+
+- Decision: While the conversation is open in its window, Escape closes it, wherever on the page the keyboard is, and nothing under it is undone. The next Escape is the atlas's again. Another window, an open menu, or a box of words elsewhere keeps its own Escape. This replaces the rule of D-131 that the keyboard had to be in the window.
+- The chapter slider no longer swallows Escape: it holds no words.
+- Approved by owner: the need.

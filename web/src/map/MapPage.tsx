@@ -18,6 +18,7 @@ import Here from './Here'
 import { lensOf, type Framework } from './lens'
 import MapSearch, { type SearchHit } from './MapSearch'
 import { type ConnectionGroup, typesIn } from './relationships'
+import PanelComing from './PanelComing'
 import type {
   Chapter,
   Connections,
@@ -32,6 +33,7 @@ import type {
   Spot,
 } from './types'
 import { useClear } from './useClear'
+import { keepsEscape } from '../shell/escape'
 import { MusicButton } from '../sound/Music'
 import { PHONE, samePlace } from './view'
 
@@ -420,9 +422,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   }
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented || live.current.away) return
-      // Escape in a box of words belongs to the box.
-      if ((event.target as Element | null)?.closest?.('input, textarea, select, [role="dialog"]')) return
+      if (event.key !== 'Escape' || event.defaultPrevented || live.current.away || keepsEscape(event.target)) return
       live.current.escape()
     }
     document.addEventListener('keydown', onKey)
@@ -457,7 +457,9 @@ export default function MapPage({ away = false, onLoaded }: Props) {
 
   const concepts = map.landmarks.filter((mark) => !mark.is_self).length
   const lens = lensOf(frameworks.find((framework) => framework.key === lensKey))
-  const card = arranging || comparing || derived !== null || (evidence !== null && nodeId !== null)
+  // The card is there from the moment something is chosen, and fills in when its words have
+  // come. The view then makes room for it at once, and moves only one time (D-156).
+  const card = arranging || comparing || derived !== null || nodeId !== null
   const undated = withoutTime(map).length
   const area = place.level === 'universe' ? null : map.regions.find((region) => region.key === place.area)
   const constellation =
@@ -587,6 +589,9 @@ export default function MapPage({ away = false, onLoaded }: Props) {
           )}
           {derived && (
             <DerivedPanel kind={derived.kind} id={derived.id} onOpen={openQuotes} onClose={() => setDerived(null)} />
+          )}
+          {!comparing && !evidence && nodeId && (
+            <PanelComing mark={map.landmarks.find((mark) => mark.id === nodeId)} onClose={() => selectNode(null)} />
           )}
           {!comparing && evidence && nodeId && (
             <EvidencePanel
