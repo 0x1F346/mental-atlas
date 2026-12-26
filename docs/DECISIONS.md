@@ -2241,3 +2241,13 @@ more were not reached.
   - A rune's card has "Where it stands": one press marks it current, past, resolved or tentative, and a goal open, reached or let go. It goes through the same logged edit as before (rule 20). The lists on the left say beside a rune how it is over.
 - Changes: D-080, where past was drawn at six tenths.
 - Approved by owner: the principle, in D-143. How faint, and that events are left out, not yet.
+
+## D-146 (2026-12-26) Review says what it asks and what a yes does
+
+- Context: The owner did not follow Review's words: "Split off as new", "Relationship", "Joins".
+- Decision:
+  - A connection is called that, and is read as a sentence: “dread” led to “going quiet”; You hold “I am too much”.
+  - When something said is taken for a rune already in the atlas, the card asks whether they are the same. The answers are "Same as X" and "Make new rune".
+  - Under the buttons of every card one line says what approving it does.
+- Only words and layout changed; decisions are stored as before.
+- Approved by owner: the need, in D-143. The wording, not yet.

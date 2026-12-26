@@ -1,4 +1,5 @@
 import type { ReviewRelationship } from '../api/client'
+import { sentenceOf } from '../map/relationships'
 
 export const VERDICT_LABELS = { approved: 'Approved', edited: 'Edited', rejected: 'Rejected' } as const
 
@@ -12,5 +13,5 @@ export const REASON_LABELS = {
 } as const
 
 export function relationshipLabel(r: Pick<ReviewRelationship, 'type' | 'from_end' | 'to_end'>): string {
-  return `${r.from_end.name} ${r.type.replace(/_/g, ' ').toLowerCase()} ${r.to_end.name}`
+  return sentenceOf(r.from_end.name, r.type, r.to_end.name)
 }

@@ -2909,6 +2909,14 @@ button.play:hover:not(:disabled) {
   gap: 0.5rem;
 }
 
+.review-does {
+  font-size: 0.8rem;
+}
+
+.review-asks {
+  color: var(--text-1);
+}
+
 .review-reject {
   gap: 0.6rem;
 }

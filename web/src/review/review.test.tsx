@@ -111,13 +111,15 @@ test('shows each concept with its status, whether it is new, and a past deletion
   stub(() => windowDoc())
   renderPage()
   const shame = await screen.findByRole('article', { name: 'shame' })
-  expect(within(shame).getByText(/Joins “shame”/)).toBeInTheDocument()
+  expect(within(shame).getByText('Is this the same as “shame”, which is already in your atlas?')).toBeInTheDocument()
+  expect(within(shame).getByRole('button', { name: 'Same as “shame”' })).toBeInTheDocument()
   expect(within(shame).getByTestId('status-line')).toHaveTextContent(HYPOTHESIS)
   expect(within(shame).getByRole('note')).toHaveTextContent(/You removed this on/)
   expect(within(shame).getByRole('button', { name: 'Make a new rune of shame' })).toBeInTheDocument()
   expect(within(shame).queryByRole('button', { name: 'Edit shame' })).toBeNull()
   const dread = screen.getByRole('article', { name: 'dread' })
   expect(within(dread).getByText('New')).toBeInTheDocument()
+  expect(within(dread).getByText(/it becomes a new rune/)).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Commit to the atlas' })).toBeDisabled()
 })
 
@@ -126,7 +128,7 @@ test('rejecting a concept warns about its relationships, then sends the decision
   renderPage()
   const dread = await screen.findByRole('article', { name: 'dread' })
   fireEvent.click(within(dread).getByRole('button', { name: 'Reject dread' }))
-  expect(within(dread).getByText(/This also rejects 1 relationship/)).toBeInTheDocument()
+  expect(within(dread).getByText(/This also rejects 1 connection/)).toBeInTheDocument()
   fireEvent.change(within(dread).getByRole('combobox'), { target: { value: 'over_reach' } })
   fireEvent.click(within(dread).getByRole('button', { name: 'Confirm rejecting dread' }))
   await vi.waitFor(() => expect(calls.some((c) => c.method === 'PUT')).toBe(true))
@@ -134,6 +136,24 @@ test('rejecting a concept warns about its relationships, then sends the decision
   if (!put) throw new Error('no PUT')
   expect(decodeURIComponent(put.url)).toContain('/review/items/node:dread')
   expect(await put.json()).toMatchObject({ verdict: 'rejected', reason: 'over_reach' })
+})
+
+test('a connection is said as a sentence, and what approving it does is said too', async () => {
+  const end = (name: string, type: ReviewConcept['type']) => ({ key: null, node_id: name, type, name })
+  const connection = { key: 'edge:1', context: null, valid_from: null, valid_to: null, attributes: {}, status: 'stated' as const, status_line: '', is_hypothesis: false, quotes: [], decision: null }
+  stub(() =>
+    windowDoc({
+      relationships: [
+        { ...connection, type: 'LED_TO', from_end: end('dread', 'feeling'), to_end: end('going quiet', 'behaviour') },
+        { ...connection, key: 'edge:2', type: 'HOLDS', from_end: end('Me', 'person'), to_end: end('I am too much', 'belief') },
+      ],
+    }),
+  )
+  renderPage()
+  const card = await screen.findByRole('article', { name: '“dread” led to “going quiet”' })
+  expect(within(card).getByText(/a line joins the two runes/)).toBeInTheDocument()
+  expect(screen.getByRole('article', { name: 'You hold “I am too much”' })).toBeInTheDocument()
+  expect(screen.queryByText('Relationship')).not.toBeInTheDocument()
 })
 
 test('two decisions made quickly are sent one after the other, and the later answer is the one shown', async () => {
