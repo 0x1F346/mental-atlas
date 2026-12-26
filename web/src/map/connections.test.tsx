@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 
-import ConnectionPanel, { byType } from './ConnectionPanel'
+import ConnectionPanel, { byType, byWeight } from './ConnectionPanel'
 import CosmosMapRenderer from './CosmosMapRenderer'
 import { withConstellations } from './testMap'
 import type { Connections, Landmark, MapDocument } from './types'
@@ -50,6 +50,31 @@ test('the panel names the pair, what lies between, and each relationship used', 
   expect(within(how).getByText('Hypothesis')).toBeInTheDocument()
   fireEvent.click(within(how).getByRole('button', { name: 'Ana · conflicts with · Bea' }))
   expect(handlers.onOpenEdge).toHaveBeenCalledWith('Ana', 'e3')
+})
+
+test('with a lot between them the five with most behind them are shown, and the rest are one press away', () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'g']
+  const edges = ids.map((id, index) => ({
+    edge_id: `to-${id}`,
+    type: 'ABOUT' as const,
+    from_id: id,
+    to_id: 'Ana',
+    status: 'stated' as const,
+    is_hypothesis: false,
+    // The later ones have more behind them.
+    evidence_count: index + 1,
+  }))
+  const crowded = { ...CONNECTIONS, between: ids.map((id) => summary(id, 'feeling')), edges }
+  expect(byWeight(crowded).map((node) => node.id)).toEqual([...ids].reverse())
+  renderPanel(crowded)
+  for (const name of ['In between', 'How']) {
+    const section = screen.getByRole('region', { name })
+    const more = within(section).getByText('and 2 more').closest('details') as HTMLElement
+    expect(within(section).getAllByRole('button')).toHaveLength(7)
+    expect(within(more).getAllByRole('button').map((button) => button.textContent?.[0])).toEqual(
+      name === 'How' ? ['a', 'b'] : ['b', 'a'],
+    )
+  }
 })
 
 test('connection kinds that are switched off are left out of How, and counted', () => {

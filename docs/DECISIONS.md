@@ -2294,3 +2294,8 @@ more were not reached.
 - The owner's own rune has no such button: everything is about it.
 - Nothing in the persona changed. One line of context is new (`subject_v1` in `companion/context.py`).
 - Approved by owner: the need, in D-143. The wording, not yet.
+
+## D-150 (2026-12-26) Two runes with a great deal between them
+
+- Decision: What lies between two runes is ordered by how often the connections running through it were said. The five with most behind them are shown, grouped by kind; the rest, and the connections through them, are under "and N more".
+- Approved by owner: the need, in D-143.
