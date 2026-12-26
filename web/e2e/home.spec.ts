@@ -28,7 +28,7 @@ for (const width of [1440, 390]) {
     // One button holds every way to add to it.
     await page.getByRole('button', { name: 'Add to your atlas' }).click()
     const sheet = page.getByRole('dialog', { name: 'Add to your atlas' })
-    await expect(sheet.getByRole('link')).toHaveCount(5)
+    await expect(sheet.getByRole('link')).toHaveCount(6)
     await expect(sheet.getByText('What would you like to add?')).toBeVisible()
     expect(await overflows(page)).toBe(false)
     // Escape puts it away and leaves the atlas as it was.

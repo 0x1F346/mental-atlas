@@ -5,8 +5,8 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
 - Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`. On 2026-12-23 the owner began the user journeys with four notes, all built on the branch `claude/optimistic-keller-q2axn1` and not yet merged: Ljós is the owner's picture (D-129); the atlas is home, the top bar is a few words, one button adds to the atlas and medication is off on screen (D-130); Ljós waits in the corner and the conversation opens in a window (D-131); on the atlas a card opens on the right, Back and Escape unwind, and the filters say what they are (D-132).
-- Next step for Claude Code: follow `docs/plan/ROADMAP_2026-12.md` (D-143). The owner tests with their own sessions; fix what they find. Then how the atlas changes over time (section 4), the Review redesign (section 5) and keeping the atlas light (section 6), each agreed with the owner before it is built.
-- Next step for the owner: `make migrate` (to 0052), then your own sessions and inputs on the branch. Items 202 to 211. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 201, and 116 to 185.
+- Next step for Claude Code: fix what the owner finds while testing with their own sessions. Items 3 to 11 of `docs/plan/ROADMAP_2026-12.md` were built on the night of 2026-12-26 (D-144 to D-155), on the owner's word. Section 3 of the roadmap (a soft launch) waits for the owner.
+- Next step for the owner: `make migrate` (to 0056), then items 212 to 222 below, then your own sessions. Nothing of the night has met a real model: item 212 does that first. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 211, and 116 to 185.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -233,6 +233,17 @@ In order. Nothing below has been done unless marked.
 209. Look at your own star (D-140), from the whole Universe and close up. Say if it should be larger, smaller or calmer.
 210. Open the two empty items in Review and press "Put it away" (D-141). New ones will not appear.
 211. `docs/plan/LEGAL_AND_DATA.md`: check the company's registered sector, the ICO registration, and the three providers' retention settings. Not legal advice.
+212. **First, one live try on invented text** (on your own stack; it costs a little). Add this as a journal page and commit it: "I felt so lonely after the move. My sister and I had stopped talking, and I was dreading Christmas." Then add this: "The loneliness is behind me now. My sister and I talked it all through last week and we are close again." Review should suggest marking loneliness as resolved, and perhaps more; "For today" should hold one or two good questions, or none. No real model has seen these prompts yet.
+213. Read `backend/atlas/pipeline/prompts/changes_v1.md`: what the pipeline may suggest changing, and when (D-147).
+214. Read `backend/atlas/insights/prompts/questions_v1.md`, and `backend/atlas/pipeline/prompts/answer_v1.md` for how an answer is read (D-148).
+215. Read the six files `backend/atlas/companion/prompts/framework_*_v1.md` and say whether the list of frameworks is the right one (D-152).
+216. The vocabulary (D-144): a feeling, a sensation, a belief, a behaviour and a need can now be past or resolved, as a situation already could be past. Patterns, tensions and blind spots cannot, because each analysis run writes them anew. Say if the list is right.
+217. Mark something as resolved on your atlas and look at it from afar (D-145). Say if it is too faint, or not faint enough.
+218. Review's new words: "Connection", "Same as X" and "Make new rune", and the line under each button (D-146).
+219. Record something short, then a long one (D-151). Neither a real microphone nor an hour could be tried where it was built. On a phone, keep the screen on.
+220. The hints and "How this works" (D-153): say if anything there is not how you would put it.
+221. From afar a part of life shows at least 24 runes and holds back the ones said once beyond that (D-154). Say if 24 is too many or too few on your atlas.
+222. An answer to a question is called "Answer about ..." with the title of what it is about, and keeps that name after you delete that input (D-155). Say if it should lose the title then.
 
 ## Milestones
 
@@ -915,6 +926,15 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-26 (The night on the roadmap: items 3 to 11, D-144 to D-155)
+
+- Done: the atlas shows now, and what is past or resolved steps back. Review in plain words. The pipeline suggests changes to what is already there, each decided by the owner and counted. Questions after an input, answered in a box. "Ask Ljós about this." Recording in the app. A framework for Ljós. Hints and "How this works". Two runes with much between them. A lighter view from afar, and counts of what became of each source's runes.
+- Checked twice by reading: two reviewers that had not seen why anything was done read the whole night's work. What they found was put right, each with a test (D-155).
+- Verified by: every part of `make verify` before each commit (at the end 1716 backend and 460 web tests), and the whole browser suite on a scratch stack (52 passed; the two medication tests are skipped, because medication is away). The new screens looked at on the demo at 1440, 390 and 360 px.
+- Live runs: none. The owner allowed paid calls, but no provider key can be reached from where this was built.
+- Not verified: how a real model uses any of the new prompts. A real microphone, an hour of recording, a phone. The owner's own atlas.
+- Next: the owner's items 212 to 222, then their own sessions.
+
 ### 2026-12-26 (The owner's notebook: a roadmap, a legal checklist, empty items in Review, D-141 to D-143)
 
 - Done: four pages of the owner's notes turned into `docs/plan/ROADMAP_2026-12.md` over two rounds of questions, and `docs/plan/LEGAL_AND_DATA.md`. A source nothing was found in no longer waits in Review, and one already waiting can be put away with one press. "Split off as new" is "Make new rune".
@@ -998,15 +1018,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Seen: `test_guardrails` failed as soon as the `journeys` table existed, as it was written to; the door and the fixtures were built at once, in T1. One run of `make verify` failed on `test_a_conversation_runs_and_its_turns_are_stored` (rows read with no ordering, a known issue); the test now counts the calls. A browser test did not type-check (`getComputedStyle`); it asks the page for running animations instead.
 - Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
 - Next: the owner's review of M24 and M25. Then M26 Experiments, on the owner's word.
-
-### 2026-12-10 (M24 Practices; unattended, D-107)
-
-- Done: M23's pull request merged with a merge commit after its checks passed, `main` pulled. M24-T1 to T5 on `m24-practices`, one commit per task, then the records (D-111). The pull request is open and not merged, as D-107 says.
-- Verified by: `make verify` in one full run before each of the five commits (last: 1343 backend, 288 web). `make e2e` on the scratch stack (33 passed, one new); the four replayed scorecards, every target met. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen: the companion's wording checks did not catch a clinical term in a practice script ("anxiety disorder"); a stricter check was added for scripts only, and the companion's own checks were left as they are.
-- Unfinished: nothing of T1 to T5. Not verified: see the milestone report.
-- Next: M25 Journeys, on a branch from `m24-practices`.
 
 ## Known issues
 

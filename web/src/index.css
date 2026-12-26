@@ -2808,7 +2808,8 @@ button.play:hover:not(:disabled) {
   top: 0;
   z-index: 2;
   padding: 1rem 0 0.75rem;
-  background: var(--ground);
+  /* The page's own surface, made solid for what is scrolled under it. */
+  background: rgb(10, 8, 24);
   border-bottom: 1px solid var(--line);
 }
 

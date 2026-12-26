@@ -8,7 +8,8 @@ Redesigned so far, on the owner's notes of 2026-12-23 (D-129 to D-132): the top 
 (now the atlas), adding to the atlas, Ljós in the corner, and the atlas panel. On the notes
 after those (D-133 to D-137): every page below now opens as a window over the atlas, with
 a cross at its top right, and constellations can be named, written on and cited by Ljós.
-The rows below say where each thing is opened from after that. Everything else is as it was.
+The rows below say where each thing is opened from after that. Built on the roadmap on
+2026-12-26 and 27 (D-144 to D-155): 5a, 8a, 13a, 16, 16a, 24b, 32 and 50. Everything else is as it was.
 
 How to use it: for each number, decide **keep, merge, move or drop**, then **where it
 starts from**, then **what it feels like**.
@@ -16,7 +17,7 @@ starts from**, then **what it feels like**.
 ## The three questions behind most of the others
 
 1. **Answered for now (D-130).** The top bar had 16 links. It now has one button, "Add to
-   your atlas" (Check-in, Journal, Therapy, Body signals, Sources), Review, and two menus:
+   your atlas" (Check-in, Journal, Record, Therapy, Body signals, Sources), Review, and two menus:
    Understand (Timeline, Looking back, Patterns, Network) and Act (Practices, Journeys,
    Experiments, Library). The grouping of the two menus is a first try.
 2. **There are four ways to add a voice note and two to write a journal entry**: the
@@ -29,7 +30,7 @@ starts from**, then **what it feels like**.
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
-| 1 | **Home** | The atlas (D-130). What was on home for today is a short "For today" menu in the top bar, there only while it holds something | The logo; the address of the app | In order: check-in, a new look back, an appointment this week, homework due. At most three. Ljós's greeting is no longer on home; it opens a conversation. |
+| 1 | **Home** | The atlas (D-130). What was on home for today is a short "For today" menu in the top bar, there only while it holds something | The logo; the address of the app | In order: check-in, a new look back, an appointment this week, homework due, questions waiting. Ljós's greeting is no longer on home; it opens a conversation. |
 | 2 | **Check-in** | Mood and energy; also sleep, tags, a few words | "Add to your atlas", "For today", inside Talk, before and after a practice | Cannot be changed or removed once saved. |
 | 3 | **Mood and energy chart** | 14, 30 or 90 days | Under the check-in | Shown again on the Timeline. |
 | 4 | **Bad-day plan** | What helps, what to avoid, people, professionals, crisis lines, shown exactly as you wrote them | Always in the top bar; Talk; the session screen | Phone numbers here are plain text. Only the session screen has a button that calls. |
@@ -39,9 +40,11 @@ starts from**, then **what it feels like**.
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
 | 5 | **Talk with Ljós** | You write, he answers and shows what his answer rests on | Ljós in the bottom right corner of every page, which opens a window over the page (D-131); Alt+L; after a check-in; `/talk` for the whole page | Text only. What you tell him goes to Review, then the map. |
+| 5a | **Ask Ljós about this** | Opens the conversation on one thing, which goes with each message until you take it off | The card of a rune, a connection or a pattern; the view of a constellation | He cites it like anything else (D-149). |
 | 6 | **First meeting** | He introduces himself and asks up to five questions | By itself, the first time | The closest thing to the intro session you described. |
 | 7 | **Return greeting** | He picks up something you left open; "Catch up" after two weeks away | Talk | Only works if the last conversation was ended with the button. If not, Talk opens the old one again. |
 | 8 | **Mirror, Coach, Challenger** | How he answers, for one conversation | A menu in Talk | Coach and Challenger are drafts you have not read. |
+| 8a | **A framework** | What he leans on: psychodynamic, CBT, inner parts, person-centred, ACT, or none | Settings | Conversations and questions only; the atlas does not change (D-152). The texts are drafts you have not read. |
 | 9 | **What he may ask about** | Welcome, not now or never, per part of life | "Not now" under a question; Settings | |
 | 10 | **What Ljós noted** | Confirm, correct or remove what came from talking to him | Talk; foot of the atlas panel | |
 | 11 | **Past conversations** | Read an old one | Only through a link inside 10 | There is no list of them anywhere. |
@@ -52,9 +55,11 @@ starts from**, then **what it feels like**.
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
 | 13 | **Journal** | Write, speak, photograph a page, add a file, or answer a prompt | "Add to your atlas" | An entry cannot be changed after "Done". |
+| 13a | **Record** | A therapy session, a voice journal or anything else, recorded here | "Add to your atlas" | Goes on while you look at other pages, with a light in the top bar (D-151). |
 | 14 | **Sources** | Everything the atlas is drawn from: transcript, player, whose voice is whose | "Add to your atlas", many links | |
 | 15 | **Add a source** | A recording or text, with a choice of model | On the Sources page | "Test data" sits beside the real choices. Text added here never shows in the journal. |
-| 16 | **Review** | Approve, edit or reject what was found before it reaches the map | Top bar, after an entry or a talk | The top bar shows how many are waiting (D-130). |
+| 16 | **Review** | Approve, edit or reject what was found before it reaches the map, and the changes suggested to what is already there | Top bar, after an entry or a talk | The top bar shows how many are waiting (D-130). A suggested change is never part of "Approve all" (D-147). |
+| 16a | **Questions for you** | What would make an input clearer. Answer in a box, or put it away | "For today" | An answer is read like anything else you add (D-148). |
 | 16b | **Review quality; Compare models; Extract again** | How often you changed what was found; try another model | One link each, deep in Review and Sources | Workshop tools more than everyday ones. |
 
 ## Therapy and health
@@ -75,6 +80,7 @@ starts from**, then **what it feels like**.
 |---|---|---|---|---|
 | 24 | **The Universe** | Fly from the whole of it to a part of life, a constellation, a rune | It is home: the logo, and every link to a rune | "Back" or Escape returns to the view before the last press (D-132). When the app opens it comes into being over about six seconds; a press hurries it (D-124). |
 | 24a | **Constellations** | The runes the atlas draws together: a theme, or a rune and what it is connected to. You can name one and write a note on it | Press one in the sky or in the list of a part of life; `/atlas?constellation=<id>`; the chip under a reply of Ljós's | Worked out by the server from what is live (D-137). Ljós is given the ones a message touches, with your name and note, and must word them as a possibility. Summaries written by a model are not built. |
+| 24b | **What is now** | What is past or resolved is faint; "Everything" draws it all alike. From far away a full part of life shows the runes that came up most | "Bright" in the filters; "In your life" on a card | D-145, D-154. |
 | 25 | **Chapters** | Childhood, Adolescence, Adulthood, or the whole life | The slider over the sky | New tonight. The years are also in Settings. |
 | 26 | **When things were** | Place everything that has no time yet | The clock on the slider | New tonight. |
 | 27 | **Search the atlas** | Search runes by name | The atlas panel | Does not search quotes. |
@@ -82,7 +88,7 @@ starts from**, then **what it feels like**.
 | 29 | **Lens** | The words of CBT, ACT or nonviolent communication beside each kind | Inside Filters | Pointing at its name says what it does. The terms are drafts. |
 | 30 | **A rune's card** | Every quote behind it, what it is related to, when it was | Press a rune. It opens in a panel on the right (D-132) | |
 | 31 | **Edit, merge, split, delete, history** | Put right what was read wrongly | On the card | Merging cannot be undone. A connection can only be deleted. Nothing can be added by hand. |
-| 32 | **What connects these two** | The path between two runes | On the card, or shift-click | |
+| 32 | **What connects these two** | The path between two runes: the five that matter most, the rest folded | On the card, or shift-click | D-150. |
 | 33 | **Patterns, tensions, blind spots** | What repeats, what pulls against itself, what others see | Signs in the sky, "Worth a look" (which now says what it is), Understand in the top bar | You cannot say one of them is wrong. |
 | 34 | **Unsorted; Deleted** | What fitted no kind; what you removed, to restore | Foot of the atlas panel | Unsorted can only be read. |
 | 35 | **Quiet music** | A slow drone | Above + and − | On unless you turn it off, and that is remembered (D-125). Away from the atlas the button can only turn it off. |
@@ -115,6 +121,7 @@ starts from**, then **what it feels like**.
 | 47 | **Set times** | Weekly and monthly look back, nightly backup | The backup is off until you turn it on. |
 | 48 | **Export and restore** | Everything, or a part to share | |
 | 49 | **Purge; delete everything** | For good | Deleting everything asks for your password. |
+| 50 | **How this works; hints** | One page that explains the whole, and four short hints over the atlas, once each | "?" in the top bar (D-153). |
 
 Not there at all: a running total of what the models cost, changing your password,
 searching your own words, a list of conversations.

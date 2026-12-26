@@ -4,12 +4,24 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
-import { EMAIL, meetLjos, PASSWORD, REVIEW_OFF, setReviewModes, signIn, waitForApi } from './helpers.ts'
+import {
+  EMAIL,
+  meetLjos,
+  PASSWORD,
+  removeTestSources,
+  REVIEW_OFF,
+  setReviewModes,
+  signIn,
+  TITLE_PREFIX,
+  waitForApi,
+} from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
   readFileSync(path.resolve(here, '../../evals/fixtures/synthetic/journal_one.transcript.json'), 'utf8'),
 ) as { paragraphs: string[] }
+/** Named so that `removeTestSources` finds it. */
+const RECORDED = `${TITLE_PREFIX}recorded session`
 const ENTRY = fixture.paragraphs.join('\n\n')
 // A one-pixel picture: the fake reader finds the same invented lines on any page.
 const PICTURE = Buffer.from(
@@ -54,6 +66,7 @@ test.beforeEach(async ({ request }) => {
 
 test.afterEach(async ({ request }) => {
   await emptyJournal(request)
+  await removeTestSources(request)
   if (reviewModes) await setReviewModes(request, reviewModes)
 })
 
@@ -137,6 +150,26 @@ test('spoken: recorded here, kept, and through the voice note path to the map', 
   await page.getByRole('link', { name: 'Open in Sources' }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready')
   await onTheMap(page, /^Feeling: dread/)
+})
+
+test('a therapy session recorded in the app goes on while other pages are open, and becomes a session', async ({ page }, testInfo) => {
+  await signIn(page)
+  await page.goto('/record')
+  await page.getByRole('radio', { name: /Therapy session/ }).check()
+  const start = page.getByRole('button', { name: 'Start recording' })
+  await expect(start).toBeDisabled()
+  await page.getByRole('checkbox', { name: 'My therapist has agreed' }).check()
+  await page.screenshot({ path: testInfo.outputPath('record.png') })
+  await start.click()
+  await expect(page.getByRole('status').filter({ hasText: 'Recording' })).toBeVisible()
+  await page.getByRole('button', { name: 'Return to your atlas' }).click()
+  await page.getByRole('link', { name: /^Recording \d/ }).click()
+  await page.waitForTimeout(1000)
+  await page.getByRole('button', { name: 'Stop' }).click()
+  await page.getByLabel('Name').fill(RECORDED)
+  await page.getByRole('button', { name: 'Keep it' }).click()
+  await expect(page).toHaveURL(/\/sources\/[0-9a-f-]{36}$/)
+  await expect(page.getByRole('heading', { name: RECORDED })).toBeVisible()
 })
 
 test('a photographed page: read, checked against the picture, then on the map', async ({ page }, testInfo) => {

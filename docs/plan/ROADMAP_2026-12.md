@@ -1,10 +1,16 @@
 # Roadmap from the owner's notes (2026-12-26)
 
 Made from four pages of the owner's handwritten notes and their answers to
-fifty-one questions. Nothing here is built except item 1 of section 1. The owner agreed to the order and
+fifty-one questions. The owner agreed to the order and
 to the points in section 10 on 2026-12-26 (D-143); the details of each item are settled
 when it is built. The plans (`IMPLEMENTATION_PLAN_V2.md`)
 still hold where this is silent.
+
+**Built on 2026-12-26 and 27** (D-141, D-144 to D-155): item 1, and items 3 to 11 of
+sections 1 and 2. Every prompt that came with them is a draft the owner has not read, and
+no real model has been given one yet. Sections 4 to 8 are kept as they were proposed;
+where what was built differs, the decision says so. Item 2 is the owner's. Section 3 has
+not been started.
 
 The owner's aim, in their words: help the user find clarity, with a companion on the
 way. An atlas that becomes "a big messy web of runes and lines" has failed.

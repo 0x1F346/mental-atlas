@@ -1,17 +1,17 @@
 import { expect, test } from '@playwright/test'
 
-import { EMAIL, PASSWORD, setMusic, signIn, waitForApi, openAtlas } from './helpers.ts'
+import { EMAIL, PASSWORD, setSettings, signIn, waitForApi, openAtlas } from './helpers.ts'
 
 const settingsRead = (url: string, method: string) => url.endsWith('/api/v1/settings') && method === 'GET'
 
 test.beforeAll(async ({ request }) => {
   await waitForApi(request)
   // As it is for an owner who never touched it.
-  await setMusic(request, true)
+  await setSettings(request, { music: true })
 })
 
 test.afterAll(async ({ request }) => {
-  await setMusic(request, false)
+  await setSettings(request, { music: false })
 })
 
 test('the quiet music is on without being asked for, and stays off once the owner turns it off', async ({ page, request }) => {

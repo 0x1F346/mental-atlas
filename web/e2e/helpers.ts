@@ -13,16 +13,28 @@ export async function waitForApi(request: APIRequestContext) {
     .toBe(200)
 }
 
-/** Retract sources left behind by an earlier run, so the duplicate check does not trip. */
-export async function removeTestSources(request: APIRequestContext) {
+/** Do something through the API as the seed user, signed in for as long as it takes. */
+export async function asOwner<T>(
+  request: APIRequestContext,
+  work: (headers: { 'x-csrf-token': string }) => Promise<T>,
+): Promise<T> {
   const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
   expect(login.ok()).toBeTruthy()
   const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
-  const sources = (await (await request.get('/api/v1/sources')).json()) as { id: string; title: string }[]
-  for (const source of sources.filter((row) => row.title.startsWith(TITLE_PREFIX))) {
-    await request.delete(`/api/v1/sources/${source.id}`, { headers })
-  }
+  const result = await work(headers)
   await request.post('/api/v1/auth/logout', { headers })
+  return result
+}
+
+/** Retract sources left behind by an earlier run, so the duplicate check does not trip. */
+export async function removeTestSources(request: APIRequestContext) {
+  await asOwner(request, async (headers) => {
+    const sources = (await (await request.get('/api/v1/sources')).json()) as { id: string; title: string }[]
+    // An answer to a question is named after the source it was asked about.
+    for (const source of sources.filter((row) => row.title.replace('Answer about ', '').startsWith(TITLE_PREFIX))) {
+      await request.delete(`/api/v1/sources/${source.id}`, { headers })
+    }
+  })
 }
 
 type ReviewModes = Record<string, 'always' | 'off'>
@@ -31,25 +43,48 @@ export const REVIEW_OFF: ReviewModes = { therapy_session: 'off', voice_note: 'of
 
 /** Set review per source kind for the seed user. Returns the modes it had, to put back. */
 export async function setReviewModes(request: APIRequestContext, modes: ReviewModes): Promise<ReviewModes> {
-  const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
-  expect(login.ok()).toBeTruthy()
-  const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
-  const before = ((await (await request.get('/api/v1/settings')).json()) as { review_modes: ReviewModes })
-    .review_modes
-  const put = await request.put('/api/v1/settings', { data: { review_modes: modes }, headers })
-  expect(put.ok()).toBeTruthy()
-  await request.post('/api/v1/auth/logout', { headers })
-  return before
+  return asOwner(request, async (headers) => {
+    const before = ((await (await request.get('/api/v1/settings')).json()) as { review_modes: ReviewModes })
+      .review_modes
+    const put = await request.put('/api/v1/settings', { data: { review_modes: modes }, headers })
+    expect(put.ok()).toBeTruthy()
+    return before
+  })
 }
 
-/** Say whether the seed user has the quiet music on, as their own press on its button would. */
-export async function setMusic(request: APIRequestContext, on: boolean) {
-  const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })
-  expect(login.ok()).toBeTruthy()
-  const headers = { 'x-csrf-token': (await login.json()).csrf_token as string }
-  const put = await request.put('/api/v1/settings', { data: { music: on }, headers })
-  expect(put.ok()).toBeTruthy()
-  await request.post('/api/v1/auth/logout', { headers })
+/** Change the seed user's settings, as their own presses would. */
+export async function setSettings(
+  request: APIRequestContext,
+  settings: { music?: boolean; hints_seen?: string[]; companion_framework?: string },
+) {
+  await asOwner(request, async (headers) => {
+    expect((await request.put('/api/v1/settings', { data: settings, headers })).ok()).toBeTruthy()
+  })
+}
+
+export const ALL_HINTS = ['review', 'rune', 'constellation', 'ljos']
+
+/** Write a journal page through the API and wait until it has come as far as it can. */
+export async function addPage(
+  request: APIRequestContext,
+  title: string,
+  text: string,
+  until: 'ready' | 'needs_review' = 'ready',
+): Promise<string> {
+  return asOwner(request, async (headers) => {
+    const created = await request.post('/api/v1/sources', {
+      data: { kind: 'journal', title, occurred_at: new Date().toISOString(), text },
+      headers,
+    })
+    expect(created.ok()).toBeTruthy()
+    const { id } = ((await created.json()) as { source: { id: string } }).source
+    await expect
+      .poll(async () => ((await (await request.get(`/api/v1/sources/${id}`)).json()) as { status: string }).status, {
+        timeout: 60_000,
+      })
+      .toBe(until)
+    return id
+  })
 }
 
 export async function signIn(page: Page) {
