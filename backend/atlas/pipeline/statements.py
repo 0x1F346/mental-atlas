@@ -25,12 +25,16 @@ from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import Next, Outcome, Stage, StageError
 from atlas.pipeline.windows import Window, windows
 from atlas.providers.base import TextBlock, ToolCall
+from atlas.questions.store import question_answered_by
 
 PROMPT = "statements"
 PROMPT_VERSION = 2
 # A conversation with Ljós has its own prompt: his turns are context, never evidence.
 CHAT_PROMPT = "statements_chat"
 CHAT_PROMPT_VERSION = 1
+# Added for an answer: the question it was written to, which is never evidence.
+ANSWER_PROMPT = "answer"
+ANSWER_PROMPT_VERSION = 1
 DUPLICATE_OVERLAP = 0.5
 ROLE_LABELS = {"self": "ME", "therapist": "THERAPIST", "other": "OTHER"}
 
@@ -214,10 +218,16 @@ def statements_stage(ctx: StageContext) -> Outcome:
             chat.conversation_lines(ctx.session, ctx.source.id, segments[-1].idx),
             ctx.source.occurred_at,
         )
-    system = [
-        TextBlock(load_prompt(prompt, version)),
-        TextBlock(transcript, cache=True),
-    ]
+    system = [TextBlock(load_prompt(prompt, version))]
+    versions = prompt_version(prompt, version)
+    question = question_answered_by(ctx.session, ctx.source)
+    if question is not None:
+        # Context only: it has no segment, so no quote of it can pass the check.
+        system.append(
+            TextBlock(f"{load_prompt(ANSWER_PROMPT, ANSWER_PROMPT_VERSION)}\n\n{question}")
+        )
+        versions += f"+{prompt_version(ANSWER_PROMPT, ANSWER_PROMPT_VERSION)}"
+    system.append(TextBlock(transcript, cache=True))
     usage: dict[str, int] = {}
     raw_calls: list[dict[str, Any]] = []
     drafts: list[StatementDraft] = []
@@ -329,5 +339,5 @@ def statements_stage(ctx: StageContext) -> Outcome:
         },
         model=model,
         effort=effort,
-        prompt_version=prompt_version(prompt, version),
+        prompt_version=versions,
     )

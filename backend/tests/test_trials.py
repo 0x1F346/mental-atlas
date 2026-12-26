@@ -222,13 +222,14 @@ def test_a_trial_becomes_the_sources_result_without_extracting_again(
     stages = {s["stage"]: s for s in source["stages"]}
     assert stages["statements"]["model"] == stages["concepts"]["model"] == "claude-opus-5-5"
     with user_session(account[0]) as session:
-        # No model was asked again: commit, embed and place only.
+        # Nothing was extracted again: commit, embed and place only. What the source now
+        # says is new to the atlas, so it is asked about afresh (D-148).
         purposes = set(
             session.scalars(
                 select(ProviderCall.purpose).order_by(ProviderCall.created_at).offset(calls_before)
             )
         )
-        assert purposes <= {"embed"}
+        assert purposes <= {"embed", "questions"}
         # The atlas now holds the trial's statements, not the earlier run's.
         now = set(session.scalars(select(Statement.id)))
         assert now and not now & statements_before

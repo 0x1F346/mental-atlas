@@ -18,6 +18,7 @@ import ModelPicker from './ModelPicker'
 import { modelName, overrides, type ModelChoice } from './models'
 import SessionSummary from './SessionSummary'
 import SessionPlayer, { type PlayerHandle, type TimelineTurn } from './SessionPlayer'
+import AskedAs from '../questions/AskedAs'
 import SourceEdit from './SourceEdit'
 import { pieces } from './spans'
 import SpeakerCheck from './SpeakerCheck'
@@ -170,6 +171,7 @@ export default function SourcePage() {
           {KIND_LABELS[source.kind]} · {source.audio_media_id ? 'Audio' : 'Text'}
         </p>
         <h1>{source.title}</h1>
+        {source.question && <AskedAs question={source.question} />}
         <p className="source-meta">
           {formatLongDate(source.occurred_at)}
           {source.duration_ms ? ` · ${formatTime(source.duration_ms)}` : ''}

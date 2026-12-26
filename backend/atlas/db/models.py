@@ -334,6 +334,27 @@ class QuestionCandidate(Row):
     run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
 
 
+class FollowUpQuestion(Row):
+    """A question about one input, written by the worker once the input is in the atlas,
+    for the owner to answer or put away (D-148). An answer is a source of its own."""
+
+    __tablename__ = "follow_up_questions"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    run_id: Mapped[uuid.UUID | None] = mapped_column(_fk("runs.id", "SET NULL"))
+    # Written by a model. Content: never logged, and never evidence.
+    text: Mapped[str]
+    # The concepts it is about. Read through the live filter: it is shown only while
+    # all of them are there.
+    node_ids: Mapped[list[uuid.UUID]] = mapped_column(ARRAY(PgUUID(as_uuid=True)))
+    # open, answered or dismissed.
+    state: Mapped[str] = mapped_column(default="open", server_default="open")
+    closed_at: Mapped[datetime.datetime | None]
+    # The owner's words on why they put it away, if they gave any.
+    dismiss_reason: Mapped[str | None]
+    answer_source_id: Mapped[uuid.UUID | None] = mapped_column(_fk("sources.id", "SET NULL"))
+
+
 class TopicPreference(Row):
     """What the owner has said about being asked: "not now" or "never" for a life area,
     one concept or one topic of the curiosity queue, or that a subject is welcome.

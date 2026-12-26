@@ -5629,6 +5629,10 @@ button.bring-button.flagged {
 
 .flag-kind .tag {
   margin-left: 0.5rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .flag-text {
@@ -6094,4 +6098,42 @@ button.bring-button.flagged {
   margin: 0;
   color: var(--text-2);
   user-select: all;
+}
+
+/* Questions about what was added (D-148). */
+.question-group {
+  margin-top: 2rem;
+}
+
+.question-group h2 {
+  margin-bottom: 0.1rem;
+}
+
+.question-card {
+  display: grid;
+  gap: 0.7rem;
+  margin-top: 1rem;
+  padding: 1.1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+
+.question-card h3,
+.question-card p {
+  margin: 0;
+}
+
+.question-card form {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.question-about {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.asked-as {
+  margin: 0.4rem 0 0;
 }

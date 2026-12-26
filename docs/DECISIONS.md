@@ -2266,3 +2266,19 @@ more were not reached.
 - Cost: one more call to the concepts model for each source of a kind under review, once something in the atlas is near it.
 - Not checked: how a real model uses the prompt. No live call could be made from where this was built.
 - Approved by owner: the kinds of change and the extra call, in D-143. The prompt and the wording, not yet.
+
+## D-148 (2026-12-26) Questions about what was just added
+
+- Context: The owner wants to be asked, after adding something, what would make it clearer: few questions or none, found when they look, answered in writing or put away (D-143). Curiosity (M15) asks about parts of life the whole atlas knows little of, inside a conversation. This is about one input.
+- Decision:
+  - Once an input is in the atlas, a job shows the model what was said and the runes it touches, and it may ask, or not. The prompt (`questions_v1.md`) says that asking nothing is a good answer and gives no number. Code stops at ten, only against a runaway answer.
+  - Asked about therapy sessions, voice notes, journal entries and notes. Not about an answer, or it would never end; not about a conversation, where Ljós asks himself; not about old diaries, which come many at once.
+  - Code keeps a question only if it is about a rune it was shown, names nothing the owner has put off limits, is not in the sensitive tier while that is closed (D-100), passes the language rules, and was not asked before.
+  - They wait in "For today" as one line and open as a page of their own. Nothing is sent anywhere. One whose rune was deleted or has since been put off limits is no longer shown.
+  - An answer is the owner's own words, so it becomes a small source of its own and goes through the pipeline and Review. Extraction is shown the question to understand the answer by; it has no segment, so no quote from it can pass (rule 13). The question stands above the answer in Review and in Sources.
+  - A reason for putting one away is only recorded. What was answered or put away is not asked again when the input is read again.
+  - "For today" is no longer cut at three: it is a menu now, and what is fourth would never be seen.
+- Table `follow_up_questions` (migration 0054). It goes with its input; the answer stays.
+- Cost: one more call for each such input.
+- Not checked: how a real model uses the prompt.
+- Approved by owner: the feature, the source kind and the extra call, in D-143. The prompt and the wording, not yet.

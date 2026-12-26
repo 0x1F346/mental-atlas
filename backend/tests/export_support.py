@@ -20,6 +20,7 @@ from atlas.db.models import (
     ConversationTurn,
     Experiment,
     Export,
+    FollowUpQuestion,
     Highlight,
     HomeworkItem,
     IntakeEvent,
@@ -314,6 +315,18 @@ def _add_the_rest(
         )
     )
 
+    session.add(
+        FollowUpQuestion(
+            user_id=user_id,
+            source_id=source_id,
+            run_id=run.id,
+            text="An invented question?",
+            node_ids=[concepts[0].id],
+            state="dismissed",
+            closed_at=NOW,
+            dismiss_reason="An invented reason.",
+        )
+    )
     session.add(
         OverlayLabel(user_id=user_id, framework="cbt", node_type="feeling", term="Invented")
     )

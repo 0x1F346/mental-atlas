@@ -290,6 +290,16 @@ def fake_homework_suggestions(request: ToolCall) -> dict[str, Any]:
     return {"suggestions": found}
 
 
+def fake_questions(request: ToolCall) -> dict[str, Any]:
+    """One question, about the first feeling shown, or none. Says nothing about what
+    is worth asking."""
+    for handle, concept in request.context["concepts"].items():
+        if concept["type"] == "feeling":
+            text = f"What was going on around you when {concept['name']} came up?"
+            return {"questions": [{"text": text, "about": [handle], "tier": "feelings"}]}
+    return {"questions": []}
+
+
 def fake_practice_script(request: ToolCall) -> dict[str, Any]:
     """A fixed, plain script that cites the first thing shown, never its words. Says
     nothing about how well a model writes one."""
@@ -365,6 +375,7 @@ def default_handlers() -> dict[str, Handler]:
         "recommendations": fake_recommendations,
         "practice_script": fake_practice_script,
         "homework_suggestions": fake_homework_suggestions,
+        "questions": fake_questions,
         "session_summary": fake_session_summary,
         "name_themes": fake_theme_names,
         "speaker_roles": fake_speaker_roles,

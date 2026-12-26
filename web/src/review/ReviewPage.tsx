@@ -27,6 +27,7 @@ import { LABEL_NAMES, labelValue, ownerFields } from '../map/labels'
 import { namesToShow, relationshipOf } from '../map/people'
 import StatusLine from '../map/StatusLine'
 import { formatDate, KIND_LABELS } from '../sources/labels'
+import AskedAs from '../questions/AskedAs'
 import ChangeCard from './ChangeCard'
 import { Actions, DecisionBadge, type Decide, type DecisionBody } from './decide'
 import { REASON_LABELS, SPEAKERS, VERDICT_LABELS, relationshipLabel } from './labels'
@@ -127,6 +128,7 @@ export default function ReviewPage() {
           Review · {KIND_LABELS[doc.source.kind]} · {formatDate(doc.source.occurred_at)}
         </p>
         <h1>{doc.source.title}</h1>
+        {doc.source.question && <AskedAs question={doc.source.question} />}
         {doc.total === 0 ? (
           <>
             {/* Nothing to decide: one press puts it away (D-141). */}

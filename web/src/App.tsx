@@ -38,6 +38,7 @@ import NetworkPage from './network/NetworkPage'
 import PeriodReviewPage from './reviews/PeriodReviewPage'
 import ReviewsPage from './reviews/ReviewsPage'
 import PracticesPage from './practices/PracticesPage'
+import QuestionsPage from './questions/QuestionsPage'
 import SignalsPage from './signals/SignalsPage'
 import { musicWanted } from './sound/choice'
 import { DroneContext } from './sound/context'
@@ -136,10 +137,9 @@ function Shell() {
       cancelled = true
     }
   }, [signedIn, inSession, pathname])
-  // At most three, as home had (plan v2 section 9.1). Medication is away for now.
+  // Medication is away for now.
   const today: MenuLink[] = (home?.cards ?? [])
     .filter((card) => MEDICATION || !card.href.startsWith('/medication'))
-    .slice(0, 3)
     .map((card) => ({ to: card.href, label: card.title, says: card.detail ?? (card.at ? formatWhen(card.at) : null) }))
   useEffect(() => (inSession ? sky?.sleep() : undefined), [inSession, sky])
   // The music plays unless the owner turned it off (D-125). It ends with a sign-out and
@@ -264,6 +264,7 @@ export default function App() {
                 <Route path="/journeys/:journeyId/session" element={<SessionScreen />} />
                 <Route path="/experiments" element={<ExperimentsPage />} />
                 <Route path="/library" element={<LibraryPage />} />
+                <Route path="/questions" element={<QuestionsPage />} />
                 <Route path="/atlas/network" element={<NetworkPage />} />
                 <Route path="/reviews" element={<ReviewsPage />} />
                 <Route path="/reviews/:reviewId" element={<PeriodReviewPage />} />

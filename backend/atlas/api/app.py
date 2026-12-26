@@ -23,6 +23,7 @@ from atlas.api.routes import (
     noted,
     overlays,
     practices,
+    questions,
     review,
     reviews,
     safety_plan,
@@ -89,6 +90,7 @@ def create_app() -> FastAPI:
     app.include_router(settings.router, prefix=API_PREFIX)
     app.include_router(topics.router, prefix=API_PREFIX)
     app.include_router(home.router, prefix=API_PREFIX)
+    app.include_router(questions.router, prefix=API_PREFIX)
     app.include_router(conversations.router, prefix=API_PREFIX)
     app.include_router(safety_plan.router, prefix=API_PREFIX)
     app.include_router(check_ins.router, prefix=API_PREFIX)

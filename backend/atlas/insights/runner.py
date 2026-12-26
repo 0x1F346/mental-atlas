@@ -24,6 +24,7 @@ from atlas.graph.store import load_graph
 from atlas.insights import body, brief, review, summary
 from atlas.pipeline import queue
 from atlas.providers.base import Providers
+from atlas.questions import ask
 from atlas.settings import Settings
 from atlas.therapy import proposals
 
@@ -96,6 +97,22 @@ def enqueue_proposals(
     return True
 
 
+def enqueue_questions(
+    session: Session, user_id: uuid.UUID, source: Source, settings: Settings
+) -> bool:
+    """Queue the questions about a source (D-148), unless that is already waiting or
+    insight jobs are switched off. Returns whether a job was queued."""
+    if not ask.is_asked_about(source) or not settings.insight_jobs:
+        return False
+    subject = (SOURCE_KEY, source.id)
+    if session.scalar(_jobs(ask.KIND, subject, ("queued",)).limit(1)) is not None:
+        return False
+    queue.enqueue_item(
+        session, user_id, {"action": ACTION, KIND_KEY: ask.KIND, SOURCE_KEY: str(source.id)}
+    )
+    return True
+
+
 def enqueue_brief(session: Session, user_id: uuid.UUID, appointment_id: uuid.UUID) -> bool:
     """Queue the brief for one appointment, unless one is already waiting. Returns
     whether a job was queued."""
@@ -160,6 +177,20 @@ def _open(session: Session, user_id: uuid.UUID, kind: str) -> Run:
     return run
 
 
+def _open_for(session: Session, user_id: uuid.UUID, kind: str, source_id: uuid.UUID) -> Run:
+    """Open the one run of this kind that is kept for a source: the latest. For kinds
+    that write no insight, so the run itself says which source it was for."""
+    _lock(session, user_id, f"{run_kind(kind)}:{source_id}")
+    session.execute(
+        delete(Run).where(
+            Run.kind == run_kind(kind), Run.raw_output[SOURCE_KEY].astext == str(source_id)
+        )
+    )
+    this = _open(session, user_id, kind)
+    this.raw_output = {SOURCE_KEY: str(source_id)}
+    return this
+
+
 def _close(session: Session, run: Run, counts: dict[str, int]) -> Run:
     run.status = "succeeded"
     run.finished_at = session.scalar(select(func.now())) or datetime.datetime.now(datetime.UTC)
@@ -192,6 +223,8 @@ def run(
         return _summarise(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
     if kind == proposals.KIND:
         return _propose(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
+    if kind == ask.KIND:
+        return _ask(session, user_id, uuid.UUID(payload[SOURCE_KEY]), providers, settings)
     if kind == brief.KIND:
         return _brief(session, user_id, uuid.UUID(payload[APPOINTMENT_KEY]))
     if kind in review.KINDS:
@@ -291,17 +324,7 @@ def _propose(
     source = session.get(Source, source_id)
     if source is None or not summary.is_session(source):
         return None
-    _lock(session, user_id, f"{run_kind(proposals.KIND)}:{source_id}")
-    # One run of this kind is kept for a session: the latest.
-    session.execute(
-        delete(Run).where(
-            Run.kind == run_kind(proposals.KIND),
-            Run.raw_output[SOURCE_KEY].astext == str(source_id),
-        )
-    )
-    this = _open(session, user_id, proposals.KIND)
-    # No row hangs from this run, so the run itself says which session it was for.
-    this.raw_output = {SOURCE_KEY: str(source_id)}
+    this = _open_for(session, user_id, proposals.KIND, source_id)
     made = proposals.propose(session, user_id, source, providers.extraction, settings)
     this.model = made.model
     this.prompt_version = proposals.version() if made.model else None
@@ -315,6 +338,25 @@ def _propose(
             "removed": made.removed,
         },
     )
+
+
+def _ask(
+    session: Session,
+    user_id: uuid.UUID,
+    source_id: uuid.UUID,
+    providers: Providers,
+    settings: Settings,
+) -> Run | None:
+    """Write the questions about one source (D-148). They are no insight: they are rows
+    of their own, waiting for the owner."""
+    source = session.get(Source, source_id)
+    if source is None or not ask.is_asked_about(source):
+        return None
+    this = _open_for(session, user_id, ask.KIND, source_id)
+    asked = ask.ask(session, user_id, source, this, providers.extraction, settings)
+    this.model = asked.model
+    this.prompt_version = ask.version() if asked.model else None
+    return _close(session, this, {"questions": asked.kept, "dropped": len(asked.dropped)})
 
 
 def _review(session: Session, user_id: uuid.UUID, kind: str) -> Run:
