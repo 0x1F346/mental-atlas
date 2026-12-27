@@ -4691,7 +4691,7 @@ export interface components {
         };
         /**
          * LifeArea
-         * @description The six fixed regions of the map, clockwise from the top, with Self at the centre.
+         * @description The six fixed regions of the atlas, clockwise from the top, with Self at the centre.
          * @enum {string}
          */
         LifeArea: "love" | "family" | "friendships" | "work" | "body_health" | "self";

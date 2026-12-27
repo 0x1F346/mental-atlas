@@ -2627,3 +2627,13 @@ more were not reached.
   - A number the owner wrote in their plan is one press from a call, there and under a crisis reply. Only what is surely a number becomes one. No safety text changed.
   - A tablet keeps the desk layout, with a shorter top bar.
 - Approved by owner: full control given; to be gone over on their notes.
+
+## D-183 (2026-12-27) "Atlas" for "map" in the persona and the vocabulary's notes
+
+- Context: D-180 left two places that need the owner's word.
+- Decision:
+  - The persona has a version 2 (`persona_v2.md`): "fills in their atlas, a map of their inner life built from their own words" is now "fills in the atlas of their inner life, built from their own words". Nothing else in it is changed, and version 1 is kept.
+  - Four notes in `ontology/atlas.yaml` say "atlas". The owner was told of three; the fourth is of the same kind, beside one of them.
+  - The vocabulary stays at version 8. No value changed and no prompt holds these notes, and an export is only restored at the version it was written at, so a new number would shut out the owner's export for nothing.
+- Not run: the live companion scorecard, which costs money. The change is one sentence.
+- Approved by owner: yes, 2026-12-27.

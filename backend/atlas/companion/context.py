@@ -50,7 +50,7 @@ from atlas.providers.base import ChatMessage, TextBlock
 
 # The standing prompt: the persona. A placeholder the owner has not reviewed (D-096).
 STANDING = "persona"
-STANDING_VERSION = 1
+STANDING_VERSION = 2
 GROUNDING = "grounding"
 GROUNDING_VERSION = 4
 # How he answers when he is asked something (D-159). A draft the owner has not reviewed.

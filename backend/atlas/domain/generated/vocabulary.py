@@ -105,7 +105,7 @@ class RecordState(StrEnum):
 
 
 class LifeArea(StrEnum):
-    """The six fixed regions of the map, clockwise from the top, with Self at the centre."""
+    """The six fixed regions of the atlas, clockwise from the top, with Self at the centre."""
 
     LOVE = "love"
     FAMILY = "family"
