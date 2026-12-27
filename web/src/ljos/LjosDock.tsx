@@ -62,8 +62,8 @@ export default function LjosDock({ home, open, onOpen, subject = null, onSubject
       title={`${met ? 'Talk with Ljós' : 'Meet Ljós'} (Alt+L)`}
       onClick={() => onOpen(true)}
     >
-      <span className="ljos-bubble" aria-hidden="true">
-        {met ? '…' : 'Shall we meet?'}
+      <span className={`ljos-bubble${met ? '' : ' says'}`} aria-hidden="true">
+        {met ? '…' : 'Hello there'}
       </span>
       <Ljos state={home?.ljos?.state ?? 'listening'} glow={home?.ljos?.glow ?? 0.3} size={104} decorative />
     </button>

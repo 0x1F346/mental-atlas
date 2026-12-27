@@ -126,7 +126,7 @@ export default function ExportSection() {
         <div className="item-form export-curated" role="group" aria-labelledby="curated-heading">
           <h3 id="curated-heading">A part of it, to share</h3>
           <p className="muted">
-            A curated export holds one part of your map and nothing else in this space. It leaves out quotes and other
+            A curated export holds one part of your atlas and nothing else in this space. It leaves out quotes and other
             people unless you choose them here, and it says of every item whether you stated it, your therapist named
             it, or it is a guess. It cannot be restored from.
           </p>

@@ -17,10 +17,14 @@ LJOS = "ljos"
 # what he heard on the map.
 NEW, MEETING, MET = "new", "meeting", "met"
 FIRST_MEETING = "first_meeting"
-SCRIPT_VERSION = 1
+SCRIPT_VERSION = 2
 OPENING_VERSION = prompt_version(FIRST_MEETING, SCRIPT_VERSION)
 HANDOVER = "handover"
 HANDOVER_VERSION = prompt_version(HANDOVER, SCRIPT_VERSION)
+# A conversation from before still holds the line as it was worded then.
+HANDOVER_VERSIONS = frozenset(
+    prompt_version(HANDOVER, version) for version in range(1, SCRIPT_VERSION + 1)
+)
 # He asks no more than this many questions in the first sitting.
 FIRST_MEETING_QUESTIONS = 5
 STATES = ("listening", "curious", "playful", "quiet")

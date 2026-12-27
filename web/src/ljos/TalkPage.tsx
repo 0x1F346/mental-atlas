@@ -496,7 +496,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
                 </Link>
               ) : conversation?.on_map ? (
                 <Link to="/atlas" className="turn-plan">
-                  Open your map
+                  Open your atlas
                 </Link>
               ) : (
                 <span className="turn-wait">It will be ready in a moment.</span>

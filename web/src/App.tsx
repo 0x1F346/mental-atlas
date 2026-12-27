@@ -143,6 +143,8 @@ function Shell() {
     if (docked) setTalking((open) => !open)
   }, [docked])
   useLjosShortcut(toggleTalk)
+  const openTalk = useCallback(() => setTalking(true), [])
+  const openAdd = useCallback(() => setAdding(true), [])
   // How many sources wait for the owner's eye before they reach the atlas, and what today
   // holds: how Ljós is, and the few things that are for today. Both are looked at again on
   // every page, so that what was just done is no longer offered.
@@ -248,7 +250,7 @@ function Shell() {
         </div>
       </header>
       <AskContext value={ask}>
-        <MapPage away={!onAtlas} onLoaded={setAtlas} />
+        <MapPage away={!onAtlas} onLoaded={setAtlas} onTalk={openTalk} onAdd={openAdd} />
       </AskContext>
       {onAtlas && !talking && !adding && atlas && <Hints atlas={atlas} waiting={waiting} />}
       <div className={`over-veil${onAtlas ? '' : ' on'}`} aria-hidden="true" />

@@ -135,6 +135,36 @@ const SKY_MS = Math.max(
 )
 const RUNES_MS = OPENING.runes.spread + OPENING.runes.each
 
+/** How long the runes take to go out once everything has been deleted (D-180). */
+export const DUSK_MS = 3600
+
+/**
+ * The runes going out again, in the reverse of the order they came in: the last to come is
+ * the first to go, and the owner's own star is the last. The universe behind them stays.
+ * It is over when they are gone, and holds them so until the atlas has none to draw.
+ */
+export class Dusk {
+  private gone = 0
+
+  step(gap: number) {
+    this.gone = Math.min(DUSK_MS, this.gone + clamp(gap, 0, LONGEST_FRAME))
+  }
+
+  get over(): boolean {
+    return this.gone >= DUSK_MS
+  }
+
+  dawn(areas: number): Dawn {
+    return {
+      haze: 1,
+      far: () => 1,
+      star: () => 1,
+      areas: Array.from({ length: areas }, () => 1),
+      runes: RUNES_MS * (1 - this.gone / DUSK_MS),
+    }
+  }
+}
+
 /** The whole of it, when the atlas is what is opened. */
 export const OPENING_MS = OPENING.runes.at + RUNES_MS
 

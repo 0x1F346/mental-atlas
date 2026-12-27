@@ -37,7 +37,7 @@ test('from uploaded text to a quote on the map', async ({ page }, testInfo) => {
 
   await page.getByRole('link', { name: 'Open the atlas' }).click()
   // Every landmark is a real button over the drawn sky (D-120).
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await expect(map.locator('.region')).toHaveCount(6)
   const landmark = map.getByRole('button', { name: /^Sensation: stomach in knots/ })
   await landmark.focus()

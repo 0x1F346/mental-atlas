@@ -58,7 +58,7 @@ test.afterAll(async ({ request }) => {
 test('the slider moves through the chapters of a life, and the owner can say when things were', async ({ page }) => {
   await signIn(page)
   await page.goto('/atlas')
-  const sky = page.getByRole('group', { name: 'Map of your atlas' })
+  const sky = page.getByRole('group', { name: 'Your universe' })
   const rune = (name: string) => sky.getByRole('button', { name: new RegExp(`: ${name} \\(`) })
   const slider = page.getByRole('slider', { name: 'Chapter' })
   await expect(rune('the exam hall')).toBeAttached()

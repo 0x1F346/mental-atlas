@@ -84,7 +84,7 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   await page.getByRole('link', { name: /Check-in note/ }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
   await openAtlas(page)
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: 'Check-in note' })
   await expect(map.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(1)

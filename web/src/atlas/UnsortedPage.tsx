@@ -76,7 +76,7 @@ export default function UnsortedPage() {
     <main className="page unsorted-page">
       <h1>Unsorted</h1>
       <p className="lede">
-        Things that were said and fitted none of the atlas's types. They are kept off your <Link to="/atlas">map</Link>
+        Things that were said and fitted no type of rune. They are kept out of your <Link to="/atlas">atlas</Link>
         . They are grouped by the type that was suggested for them, so a large group shows what the atlas has no word
         for yet.
       </p>

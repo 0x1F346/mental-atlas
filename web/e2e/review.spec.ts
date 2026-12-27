@@ -28,7 +28,7 @@ test.afterEach(async ({ request }) => {
 /** The map, filtered to this test's source so concepts from other sources do not count. */
 async function openMapForThisSource(page: Page) {
   await openAtlas(page)
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await expect(map.locator('.region')).toHaveCount(6)
   // The atlas is as it was left (D-135): the filters may already be open.
   const filters = page.getByRole('button', { name: /^Filters/ })

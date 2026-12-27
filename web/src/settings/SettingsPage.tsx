@@ -71,7 +71,7 @@ export default function SettingsPage() {
       <section aria-labelledby="review-heading" className="settings-section">
         <h2 id="review-heading">Review before it reaches your atlas</h2>
         <p className="muted">
-          When this is on, what is drawn from a source waits for you in Review, and nothing reaches your map until you
+          When this is on, what is drawn from a source waits for you in Review, and nothing reaches your atlas until you
           commit it. When it is off, it goes straight in, and you can still edit or delete anything afterwards.
         </p>
         <ul className="settings-list">

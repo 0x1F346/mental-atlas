@@ -1486,24 +1486,124 @@ button.lm.echo {
   font-size: 0.76rem;
 }
 
-.map-hint,
-.map-empty {
+.map-hint {
   position: fixed;
   z-index: 6;
   left: 50%;
+  bottom: 1.5rem;
   margin: 0;
   padding: 0.6rem 1.1rem;
   border-radius: 999px;
   transform: translateX(-50%);
 }
 
-.map-hint {
-  bottom: 1.5rem;
+/* What was just told is on its way into the atlas. */
+.map-arriving {
+  left: calc(50% + var(--side-w) / 2);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 2rem);
 }
 
-.map-empty {
-  top: 50%;
-  border-radius: var(--radius-sm);
+.arriving-star {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    0 0 10px 3px var(--accent),
+    0 0 22px 6px var(--accent-soft);
+  animation: star-breathe 2.4s ease-in-out infinite;
+}
+
+/* The first words in a universe with nothing in it (D-180). No box: they are part of it. */
+.map-frame .welcome {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  left: 0;
+  width: min(27rem, calc(100vw - 2.5rem));
+  display: grid;
+  justify-items: center;
+  gap: 0.7rem;
+  padding: 2.2rem 1.5rem;
+  background: radial-gradient(closest-side, rgba(6, 5, 16, 0.82), rgba(6, 5, 16, 0.5) 60%, transparent);
+  text-align: center;
+  pointer-events: none;
+  animation: page-come 1.6s ease-out both;
+  transition: opacity 0.4s ease;
+}
+
+.map-frame:not([data-depth='0']) .welcome {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.welcome-star {
+  width: 58px;
+  height: 58px;
+  fill: #fff;
+  filter: drop-shadow(0 0 8px var(--accent)) drop-shadow(0 0 22px var(--accent));
+  animation: star-breathe 4.8s ease-in-out infinite;
+}
+
+.welcome :is(h2, p) {
+  margin: 0;
+  text-wrap: balance;
+}
+
+.welcome h2 {
+  font-size: clamp(1.7rem, 1.2rem + 1.6vw, 2.3rem);
+  line-height: 1.15;
+}
+
+.welcome p {
+  max-width: 21rem;
+  color: var(--text-2);
+}
+
+.welcome .welcome-gone {
+  color: var(--text-3);
+  font-size: 0.86rem;
+}
+
+.welcome-ways {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+}
+
+.welcome-ways button {
+  margin: 0;
+  pointer-events: auto;
+}
+
+@keyframes star-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.92);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+/* The stars are going out: what the panel says of them goes with them, and nothing is explained. */
+body:has(.map-page.emptying) :is(.teach, .teach-ring) {
+  display: none;
+}
+
+.map-page.emptying .map-side > .map-scroll,
+.map-page.emptying .map-frame > button {
+  opacity: 0;
+  transition: opacity 3s ease;
+  pointer-events: none;
 }
 
 /* The sound, and coming closer or going farther. */
@@ -1562,7 +1662,7 @@ button.lm.echo {
 
 /* A card open on the right: the slider keeps to the sky that is left. */
 @media (min-width: 761px) {
-  body:has(.map-detail) :is(.chapters, .teach) {
+  body:has(.map-detail) .chapters {
     right: calc(var(--detail-w) + 1.5rem);
   }
 
@@ -4052,6 +4152,14 @@ button.ljos-dock:hover:not(:disabled) {
     border-color 0.2s ease,
     background 0.2s ease,
     transform 0.25s ease;
+}
+
+/* Three dots sit low on their line and are lifted to the middle. Words are there already. */
+.ljos-bubble.says {
+  padding: 0.55rem 0.95rem;
+  font-size: 1rem;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
 }
 
 .ljos-dock:hover .ljos-bubble,
@@ -6885,29 +6993,80 @@ button.bring-button.flagged {
   max-width: 40rem;
 }
 
-/* Teaching the atlas as it fills (D-153). */
+/* Teaching the atlas as it fills (D-153). A hint stands beside what it explains and points
+   to it (D-180). While that is out of sight it waits at the foot of the atlas. */
 .teach {
   position: fixed;
-  z-index: 6;
-  /* Under the slider, which is under the top bar. */
-  top: calc(var(--topbar-h) + 5.2rem);
-  left: calc(var(--side-w) + 1.5rem);
-  right: 0.75rem;
-  width: fit-content;
-  max-width: 26rem;
-  margin-inline: auto;
-  padding: 0.9rem 1.1rem;
+  z-index: 13;
+  left: calc(50% + var(--side-w) / 2);
+  bottom: 1.5rem;
+  width: max-content;
+  max-width: min(23rem, calc(100vw - 1.5rem));
+  padding: 0.95rem 1.1rem;
   border-radius: 18px;
   font-size: 0.92rem;
+  translate: -50% 0;
+  animation: page-come 0.4s ease-out both;
 }
 
-@media (max-width: 760px) {
-  /* The buttons that move the view stay free. */
-  .teach {
-    top: calc(var(--topbar-h) + 4.4rem);
-    left: 0.5rem;
-    right: 3.7rem;
-    margin-inline: 0;
+.teach.beside {
+  bottom: auto;
+  translate: none;
+}
+
+.teach.beside::after {
+  content: '';
+  position: absolute;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--line-2);
+  border-width: 1px 0 0 1px;
+  border-radius: 4px 0 0 0;
+  background: #15112b;
+}
+
+.teach.below::after {
+  top: -7px;
+  left: var(--point);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+.teach.above::after {
+  bottom: -7px;
+  left: var(--point);
+  transform: translateX(-50%) rotate(225deg);
+}
+
+.teach.right::after {
+  left: -7px;
+  top: var(--point);
+  transform: translateY(-50%) rotate(-45deg);
+}
+
+.teach.left::after {
+  right: -7px;
+  top: var(--point);
+  transform: translateY(-50%) rotate(135deg);
+}
+
+/* The light around the rune or the constellation that is meant. */
+.teach-ring {
+  position: fixed;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 50%;
+  box-shadow:
+    0 0 18px 1px var(--accent),
+    inset 0 0 18px var(--accent-soft);
+  pointer-events: none;
+  animation: ring-breathe 2.6s ease-in-out infinite;
+}
+
+@keyframes ring-breathe {
+  50% {
+    opacity: 0.45;
   }
 }
 

@@ -670,7 +670,7 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
                 409,
                 "joined_concept_not_editable",
                 "This joins a concept already in the atlas. Accept it, split it off as new, "
-                "or edit the concept on the map after commit.",
+                "or edit the concept in the atlas after commit.",
             )
         base = {**node, **existing_node(db, key)} if body.as_new else node
         earlier = _earlier_edit(loaded, ItemKind.NODE, key)

@@ -348,6 +348,7 @@ export class SkyPainter {
     // Names of places, by how far away they are.
     const calm = mix(1, 0.28, apart)
     for (const [index, area] of scene.sky.areas.entries()) {
+      if (scene.welcoming && area.x === 0 && area.y === 0) continue
       // A place has its name once it is there.
       const far = (1 - ease(clamp((nearness - 0.45) / 0.4))) * ease(this.dawn ? (this.dawn.areas[index] ?? 0) : 1)
       this.say({

@@ -69,7 +69,7 @@ export default function SourceEdit({ source, onDone }: Props) {
         </button>
         {redated && (
           <p className="muted" role="status">
-            The date is changed, and first and last seen on the map follow in a moment. Dates worked
+            The date is changed, and first and last seen in your atlas follow in a moment. Dates worked
             out from the old one, such as "last week", stay as they were until you extract again.
           </p>
         )}

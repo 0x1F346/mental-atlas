@@ -67,6 +67,8 @@ export interface Scene {
   compared: SkyRune | null
   selectedEdgeId: string | null
   derivedId: string | null
+  /** Words stand in the middle of it, where the name of that part of life would be. */
+  welcoming: boolean
   /** The route that is open, if one is. */
   route: ShownRoute | null
 }
@@ -173,6 +175,7 @@ export function buildScene(props: MapRendererProps, tall: boolean): Scene {
     light: new Map(sky.areas.map((area) => [area.key, props.light?.[area.key] ?? area.light])),
     selected,
     compared,
+    welcoming: Boolean(props.welcome),
     selectedEdgeId: props.selectedEdgeId,
     derivedId: props.selectedDerivedId ?? null,
     route: routes.find((one) => one.route.id === props.selectedDerivedId) ?? null,

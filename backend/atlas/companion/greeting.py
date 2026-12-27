@@ -41,9 +41,11 @@ HELLO_LINE = "Good to see you."
 CHOICE_LINE = "Good to see you. Want to catch up, or pick up where we left off?"
 EVENT_LINE = "Good to see you. You told me about {name}. How did it go?"
 THREAD_LINE = "Good to see you. Last time we left something open: {thread}. Want to pick it up?"
-NEW_ONE_LINE = "Good to see you. There is something new on your map since you last looked: {name}."
+NEW_ONE_LINE = (
+    "Good to see you. There is something new in your atlas since you last looked: {name}."
+)
 NEW_MANY_LINE = (
-    "Good to see you. There is more on your map since you last looked: {name} and {more} more."
+    "Good to see you. There is more in your atlas since you last looked: {name} and {more} more."
 )
 CATCH_UP_LINE = "I would like to hear what has been happening. Start wherever you like."
 # The greetings that ask the owner something. Only these open a conversation as his

@@ -259,7 +259,7 @@ def _turn(
         script=script_of(turn.prompt_version) if turn.role == conversations.LJOS else None,
         offers_plan=turn.offers_plan,
         handover=turn.role == conversations.LJOS
-        and turn.prompt_version == conversations.HANDOVER_VERSION,
+        and turn.prompt_version in conversations.HANDOVER_VERSIONS,
     )
 
 

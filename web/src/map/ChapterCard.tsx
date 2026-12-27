@@ -73,7 +73,7 @@ export default function ChapterCard({
       <section className="panel-section" aria-label="Without a time">
         <h3>Without a time{waiting.length > 0 ? ` · ${waiting.length}` : ''}</h3>
         {waiting.length === 0 ? (
-          <p className="muted">Everything on the map has its time.</p>
+          <p className="muted">Everything in your atlas has its time.</p>
         ) : (
           <p className="muted">These show quietly under Adulthood. Choose as many chapters as each was part of.</p>
         )}

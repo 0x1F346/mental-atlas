@@ -11,7 +11,7 @@ const json = (body: unknown, status = 200) =>
 
 const PROFILES: ExportProfile[] = [
   { key: 'values_needs_traits', name: 'Values, needs and traits', about: 'What matters to you.' },
-  { key: 'whole_map', name: 'The whole map', about: 'Every kind of thing on your map.' },
+  { key: 'whole_map', name: 'The whole atlas', about: 'Every kind of thing in your atlas.' },
 ]
 
 const READY: ExportRecord = {
@@ -117,7 +117,7 @@ test('a curated export leaves out quotes and people unless they are chosen', asy
     id: 'c1',
     kind: 'curated',
     profile: 'whole_map',
-    profile_name: 'The whole map',
+    profile_name: 'The whole atlas',
     include_people: true,
   }
   stub([[], [curated]], (request) => {
@@ -141,11 +141,11 @@ test('a curated export leaves out quotes and people unless they are chosen', asy
   })
 
   fireEvent.change(part, { target: { value: 'whole_map' } })
-  expect(screen.getByText('Every kind of thing on your map.')).toBeInTheDocument()
+  expect(screen.getByText('Every kind of thing in your atlas.')).toBeInTheDocument()
   fireEvent.click(screen.getByLabelText('Include other people'))
   fireEvent.click(screen.getByRole('button', { name: 'Export this part' }))
   await vi.waitFor(() => expect(bodies).toHaveLength(2))
   expect(bodies[1]).toEqual({ kind: 'curated', profile: 'whole_map', include_quotes: false, include_people: true })
   // The log says what each export held and what was chosen for it.
-  expect(await screen.findByText('The whole map, no quotes, with other people.')).toBeInTheDocument()
+  expect(await screen.findByText('The whole atlas, no quotes, with other people.')).toBeInTheDocument()
 })

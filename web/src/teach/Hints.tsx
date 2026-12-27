@@ -1,8 +1,9 @@
-import { type ReactNode, useEffect, useState } from 'react'
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap, type Settings } from '../api/client'
 import type { MapDocument } from '../map/types'
+import { type Anchor, useBeside } from './useBeside'
 
 type Name = Settings['hints_seen'][number]
 
@@ -11,6 +12,8 @@ interface Hint {
   says: ReactNode
   /** Whether what it explains is there to be seen. */
   when: (atlas: MapDocument, waiting: number) => boolean
+  /** What it explains, on the screen: it stands beside that and points to it (D-180). */
+  beside: Anchor
 }
 
 const HINTS: Hint[] = [
@@ -23,21 +26,25 @@ const HINTS: Hint[] = [
       </>
     ),
     when: (_, waiting) => waiting > 0,
+    beside: { at: ['.nav-review'], order: ['below', 'above'] },
   },
   {
     name: 'rune',
     says: 'Each light is a rune: something you have said, felt or done. Press one to read your own words behind it.',
     when: (atlas) => atlas.landmarks.some((mark) => !mark.is_self),
+    beside: { at: ['.lm:not(.self):not(.echo)'], order: ['right', 'left', 'below', 'above'], ringed: true },
   },
   {
     name: 'constellation',
     says: 'Runes that belong together form a constellation. Go into a part of your life to see them, and give one a name of your own if you like.',
     when: (atlas) => atlas.constellations.length > 0,
+    beside: { at: ['.constellation'], order: ['right', 'left', 'below', 'above'], ringed: true },
   },
   {
     name: 'ljos',
-    says: 'This is Ljós, in the corner. He knows what is in your atlas, and you can talk with him about any of it, or about today.',
+    says: 'This is Ljós. He knows what is in your atlas, and you can talk with him about any of it, or about today.',
     when: () => true,
+    beside: { at: ['.ljos-dock .ljos', '.ljos-dock'], order: ['above', 'left'] },
   },
 ]
 
@@ -65,13 +72,35 @@ export default function Hints({ atlas, waiting }: { atlas: MapDocument; waiting:
   }, [])
 
   const hint = seen && HINTS.find(({ name, when }) => !seen.includes(name) && when(atlas, waiting))
+  const card = useRef<HTMLElement>(null)
+  const beside = useBeside(card, hint ? hint.beside : null)
   if (!seen || !hint) return null
   const putAway = (names: Name[]) => {
     setSeen(names)
     keepSeen(names)
   }
   return (
-    <aside className="teach glass no-print" aria-label="A hint" aria-live="polite">
+    <>
+      {beside && hint.beside.ringed && (
+        <span
+          className="teach-ring no-print"
+          aria-hidden="true"
+          style={{
+            width: beside.target.width,
+            height: beside.target.height,
+            transform: `translate(${beside.target.left}px, ${beside.target.top}px)`,
+          }}
+        />
+      )}
+      <aside
+        // Each hint comes in where it belongs. One does not glide over from the last.
+        key={hint.name}
+        ref={card}
+        className={`teach glass no-print${beside ? ` beside ${beside.spot.side}` : ''}`}
+        style={beside ? ({ left: beside.spot.x, top: beside.spot.y, '--point': `${beside.spot.point}px` } as CSSProperties) : undefined}
+        aria-label="A hint"
+        aria-live="polite"
+      >
       <p>{hint.says}</p>
       <div className="row">
         <button type="button" className="small" onClick={() => putAway([...seen, hint.name])}>
@@ -82,6 +111,7 @@ export default function Hints({ atlas, waiting }: { atlas: MapDocument; waiting:
         </button>
         <Link to="/how">How this works</Link>
       </div>
-    </aside>
+      </aside>
+    </>
   )
 }

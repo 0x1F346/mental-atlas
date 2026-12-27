@@ -334,7 +334,7 @@ test('a reply that cites nothing shows no list', async () => {
 // --- The first meeting (M12-T2) ----------------------------------------------
 
 const OPENING = 'Hello, I am Ljós. Hey, tell me about yourself!'
-const HANDOVER = 'I am putting what you told me on your map now.'
+const HANDOVER = 'I am putting what you told me into your atlas now.'
 const MEETING = { ...OPEN, id: 'm1', first_meeting: true }
 
 test('someone who has not met Ljós is met by him: he speaks first', async () => {
@@ -391,14 +391,14 @@ test('the handover leads to the review window, and from there on to the map', as
 test('once what he heard is in the atlas, the handover leads to the map', async () => {
   stub({ 'GET /conversations/m1': () => json(handedOver({ source_id: 's1', on_map: true })) })
   show('/talk/m1')
-  expect(await screen.findByRole('link', { name: 'Open your map' })).toHaveAttribute('href', '/atlas')
+  expect(await screen.findByRole('link', { name: 'Open your atlas' })).toHaveAttribute('href', '/atlas')
 })
 
 test('until the worker has read what was said, the handover says to wait', async () => {
   stub({ 'GET /conversations/m1': () => json(handedOver({ source_id: 's1' })) })
   show('/talk/m1')
   expect(await screen.findByText('It will be ready in a moment.')).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Open your map' })).toBeNull()
+  expect(screen.queryByRole('link', { name: 'Open your atlas' })).toBeNull()
 })
 
 test('ending the first meeting shows the line he says at its end', async () => {

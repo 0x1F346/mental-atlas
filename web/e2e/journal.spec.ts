@@ -76,7 +76,7 @@ async function inTheAtlas(page: Page) {
 
 async function onTheMap(page: Page, landmark: RegExp) {
   await page.goto('/atlas')
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await expect(map.getByRole('button', { name: landmark })).toBeVisible()
 }
 

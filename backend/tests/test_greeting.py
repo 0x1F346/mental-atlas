@@ -223,7 +223,7 @@ def test_something_new_on_the_map_since_they_last_looked_comes_third(
     found = greeted(signed_in)
     assert found["kind"] == "new_on_map"
     assert found["text"] == (
-        "Good to see you. There is more on your map since you last looked: dread and 1 more."
+        "Good to see you. There is more in your atlas since you last looked: dread and 1 more."
     )
     assert [c["id"] for c in found["cited"]] == [str(dread)]
     # Having looked, it is no longer new.

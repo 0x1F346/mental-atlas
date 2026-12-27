@@ -32,7 +32,7 @@ export default function PatternsPage() {
     <main className="page patterns-page">
       <h1>Patterns</h1>
       <p className="lede">
-        Worked out from what is on your <Link to="/atlas">map</Link>. Nobody said these as they stand here: each one is
+        Worked out from what is in your <Link to="/atlas">atlas</Link>. Nobody said these as they stand here: each one is
         a reading of things you or your therapist did say, and each opens to those quotes.
       </p>
       {failed && (

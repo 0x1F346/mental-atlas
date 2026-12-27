@@ -69,7 +69,7 @@ test('an export restores into the space it was deleted from', async ({ page }, t
   await page.getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(page.getByRole('alert')).toContainText('This space already holds something.')
 
-  // Delete everything: only with the password, and then the space is empty.
+  // Delete everything: only with the password. The atlas is there again, with nothing in it.
   await page.getByRole('button', { name: 'Delete everything…' }).click()
   await page.getByLabel('Password').fill('not-the-password')
   await page.getByRole('button', { name: 'Delete everything for good' }).click()
@@ -83,7 +83,7 @@ test('an export restores into the space it was deleted from', async ({ page }, t
   expect(await holding(page)).toEqual({ sources: [], landmarks: [], checkIns: 0 })
 
   // Restore from the file: it is all back.
-  await page.reload()
+  await page.goto('/settings')
   await page.getByLabel('Export file').setInputFiles(file)
   await page.getByRole('button', { name: 'Restore', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: 'Restored.' })).toBeVisible({ timeout: 90_000 })
@@ -91,6 +91,6 @@ test('an export restores into the space it was deleted from', async ({ page }, t
 
   // And it can be read as before: a landmark opens to its quotes.
   await openAtlas(page)
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await expect(map).toBeVisible()
 })

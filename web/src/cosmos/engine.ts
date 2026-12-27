@@ -2,7 +2,7 @@
 // every other page sits over the same sky, dimmed and left where it was.
 import { AREA_RADIUS, areasFor } from './areas'
 import { clamp } from './maths'
-import { OPENING, Opening, type Dawn } from './opening'
+import { Dusk, OPENING, Opening, type Dawn } from './opening'
 import { grainOver } from './texture'
 import { Void, type SkyView } from './void'
 
@@ -42,6 +42,8 @@ export class SkyEngine {
   private asleep = false
   /** The first moments (D-124). Null once all of it has come, and where nothing is to move. */
   private opening: Opening | null = null
+  /** The runes going out, once everything has been deleted (D-180). */
+  private dusk: { of: Dusk; told: () => void } | null = null
   private page: { state: PageState; since: number; quick: boolean } | null = null
   /** How long the frames in the dark took, to settle how finely to draw before anything shows. */
   private readonly probe = { total: 0, frames: 0 }
@@ -72,6 +74,7 @@ export class SkyEngine {
       for (const press of PRESSES) window.removeEventListener(press, hurry, { capture: true })
       cancelAnimationFrame(this.request)
       delete document.documentElement.dataset.opening
+      this.wake()
       this.canvas = null
       this.g = null
     }
@@ -126,12 +129,32 @@ export class SkyEngine {
   /** Nothing is drawn until the sky is woken again: for a screen that is meant to be still. */
   sleep(): () => void {
     this.asleep = true
+    this.wake()
     this.endOpening()
     if (this.canvas) this.canvas.style.visibility = 'hidden'
     return () => {
       this.asleep = false
       if (this.canvas) this.canvas.style.visibility = ''
     }
+  }
+
+  /**
+   * Lets the runes go out, and says when they are gone. They stay out until `wake`, so that
+   * the atlas can be read again in between without any of them coming back for a moment.
+   * Where nothing is drawn or nothing is to move, there is nothing to wait for.
+   */
+  fade(): Promise<void> {
+    if (!this.g || this.asleep || prefersStill() || !this.painter) return Promise.resolve()
+    this.endOpening()
+    this.dusk?.told()
+    return new Promise((told) => {
+      this.dusk = { of: new Dusk(), told }
+    })
+  }
+
+  wake() {
+    this.dusk?.told()
+    this.dusk = null
   }
 
   /** Bring the next shooting star forward. */
@@ -182,7 +205,11 @@ export class SkyEngine {
     opening?.step(gap, this.painter !== null)
     // Which part of the life comes when is read from the sky as it was a frame ago.
     const dawn = opening?.dawn(this.view?.areas ?? []) ?? null
-    const view = this.painter ? this.painter.step(now, still, dawn) : this.resting(width, height)
+    this.dusk?.of.step(gap)
+    if (this.dusk?.of.over || (this.dusk && still)) this.dusk.told()
+    // The background is all there while the runes go out, so only the atlas is told of it.
+    const shown = dawn ?? this.dusk?.of.dawn(this.view?.areas.length ?? 0) ?? null
+    const view = this.painter ? this.painter.step(now, still, shown) : this.resting(width, height)
     const goal = this.painter ? view.dim : RESTING
     // In the dark there is nothing to ease from: the light is where it will be.
     this.dim = still || opening?.dark ? goal : this.dim + (goal - this.dim) * clamp(gap / 260, 0.02, 0.4)

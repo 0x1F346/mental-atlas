@@ -21,7 +21,7 @@ export default function HowPage() {
     <main className="page how-page">
       <h1>How this works</h1>
       <p className="lede">
-        You talk, write or record. What you say is read, you check what was found, and it becomes a map of your inner
+        You talk, write or record. What you say is read, you check what was found, and it becomes an atlas of your inner
         life that grows with you.
       </p>
 

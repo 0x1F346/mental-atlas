@@ -2586,3 +2586,15 @@ more were not reached.
   - Notes live in `review_notes` (migration 0059), go with their source, and are in the full export. They are about the pipeline, never evidence; no model reads them and the companion's role has no access.
   - A mistake in a shared report becomes an invented fixture, never a copy of what was said.
 - Approved by owner: yes.
+
+## D-180 (2026-12-27) The stars go out, hints point at what they mean, and "atlas" and "universe" are the words
+
+- Context: The owner deleted everything to begin with real sessions, and wrote down what they saw.
+- Decision:
+  - When "Delete everything" is done, the owner is taken to the atlas. Its runes go out over 3.6 seconds, in the reverse of the order they come in when the app opens, the owner's own star last. Only then is the atlas read again and found empty. With reduced motion it is empty at once.
+  - A hint stands beside what it explains and points to it: the Review link, a rune, a constellation, Ljós. What is meant in the sky has a ring of light around it. A hint never lies over a panel while there is room elsewhere.
+  - An atlas with nothing in it says "Your universe begins here", without a box, where the owner's own star will be, with two ways to begin: Ljós, and the sheet that adds.
+  - Ljós's bubble says "Hello there" until they have met.
+  - On screen and in what Ljós says, "map" is "atlas" and "sky" is "universe". His two fixed lines have a version 2 for it (`first_meeting_v2.md`, `handover_v2.md`); a conversation from before keeps the words it had. In code, addresses and stored keys nothing is renamed.
+  - Not changed: the persona file, which calls the atlas "a map of their inner life" to the model, and the vocabulary's internal notes. Both need the owner's word.
+- Approved by owner: yes, their own words; the words of the first message are ours.
