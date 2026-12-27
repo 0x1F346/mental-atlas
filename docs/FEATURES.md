@@ -133,4 +133,12 @@ Older than tonight's work, and left as they were:
 - **While a session is open**, Talk says "Could not load the conversation" where it should
   say that Ljós is away. (Alt+L no longer leaves the session screen, and Ljós is not in
   the corner during one: D-131.)
-- **The phone numbers under a crisis reply** are not buttons that call.
+- Done (D-182): the phone numbers under a crisis reply and in the Bad Day Plan call when pressed.
+
+## On a phone (D-181, D-182)
+
+Everything above is in the iPhone and Android app too. What is opened from somewhere else
+there: the five tabs at the foot are Atlas, Today (Review and what is for today), Ljós, Add
+(the six ways to add) and More (all of Understand and Act, Profile, Settings, Language,
+About, the music, logging out). Only in the app: finding the atlas by its address, the lock,
+the cover, and "Your phones" in Settings with its two choices. How to run it: `PHONE.md`.

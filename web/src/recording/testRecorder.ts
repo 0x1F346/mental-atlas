@@ -17,3 +17,9 @@ export class FakeRecorder {
     this.onstop?.()
   }
 }
+
+/** The one microphone of a stream. `end` takes it away, as a phone call does. */
+export function fakeTrack(stop: () => void) {
+  const track = Object.assign(new EventTarget(), { stop })
+  return { track, end: () => track.dispatchEvent(new Event('ended')) }
+}

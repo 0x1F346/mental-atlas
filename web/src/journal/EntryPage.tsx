@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
-import { api, unwrap, type JournalEntry } from '../api/client'
+import { api, fileUrl, unwrap, type JournalEntry } from '../api/client'
 import Dialog from '../shell/Dialog'
 import { useLeaveGuard } from '../shell/leaving'
 import { formatLongDate } from '../sources/labels'
@@ -372,7 +372,7 @@ function PageImage({ url }: { url: string }) {
   const [kept] = useState(url)
   return (
     <figure className="journal-page-image">
-      <img src={kept} alt="The page you photographed" />
+      <img src={fileUrl(kept)} alt="The page you photographed" />
     </figure>
   )
 }

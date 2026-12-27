@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import { ApiFailure, api, unwrap, type ExportProfile, type ExportRecord, type Schemas } from '../api/client'
+import { api, ApiFailure, fileUrl, unwrap, type ExportProfile, type ExportRecord, type Schemas } from '../api/client'
+import { saveFrom } from '../native/save'
 
 const POLL_MS = 1500
 const when = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
@@ -98,7 +99,7 @@ export default function ExportSection() {
     try {
       // The link works for a few minutes, so it is asked for when it is wanted.
       const row = unwrap(await api.GET('/api/v1/exports/{export_id}', { params: { path: { export_id: id } } }))
-      if (row.download_url) window.open(row.download_url, '_self')
+      if (row.download_url) await saveFrom('mental-atlas-export.zip', fileUrl(row.download_url))
       else await load()
     } catch {
       setError('Could not fetch the file.')

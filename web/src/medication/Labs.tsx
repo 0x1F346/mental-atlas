@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
-import { api, unwrap, type LabResult } from '../api/client'
+import { api, fileUrl, unwrap, type LabResult } from '../api/client'
 import { formatDay, localToday } from '../therapy/labels'
 import { dayStart, toDay } from './labels'
 
@@ -48,7 +48,7 @@ export default function Labs({ results, onChange }: Props) {
       )
       if (file && created.upload) {
         // The signed link belongs to object storage, not to the API, so it is not in the client.
-        const put = await fetch(created.upload.url, { method: created.upload.method, headers: created.upload.headers, body: file })
+        const put = await fetch(fileUrl(created.upload.url), { method: created.upload.method, headers: created.upload.headers, body: file })
         if (!put.ok) throw new Error('The result was saved, but its file did not arrive.')
       }
     })
@@ -93,7 +93,7 @@ export default function Labs({ results, onChange }: Props) {
             </p>
             <div className="row therapy-actions">
               {result.file_url && (
-                <a href={result.file_url} target="_blank" rel="noreferrer">
+                <a href={fileUrl(result.file_url)} target="_blank" rel="noreferrer">
                   Open the file
                 </a>
               )}

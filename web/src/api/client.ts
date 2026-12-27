@@ -1,6 +1,8 @@
 // The only way the web app talks to the API. Types come from the generated schema.
 import createClient, { type Middleware } from 'openapi-fetch'
 
+import { inApp } from '../native/app'
+import { keeping } from '../native/keep'
 import type { components, paths } from './generated/schema'
 
 export type Schemas = components['schemas']
@@ -107,12 +109,34 @@ const csrf: Middleware = {
   },
 }
 
+/**
+ * Where the API is. A browser is at the same address as the API. The phone app is told the
+ * address once, reads it before anything else of the app is loaded, and starts again when it
+ * is changed (D-181).
+ */
+const base = (inApp && keeping().address) || window.location.origin
+
+/** The phone app sends its sign-in itself. No cookie goes with it. */
+const appToken: Middleware = {
+  onRequest({ request }) {
+    const { token } = keeping()
+    if (token) request.headers.set('authorization', `Bearer ${token}`)
+    return request
+  },
+}
+
+/** The whole address of a file. The phone app is given one that leads through the API. */
+export function fileUrl(url: string): string {
+  return new URL(url, base).href
+}
+
 export const api = createClient<paths>({
-  baseUrl: window.location.origin,
-  credentials: 'same-origin',
+  baseUrl: base,
+  credentials: inApp ? 'omit' : 'same-origin',
   fetch: (request) => globalThis.fetch(request),
 })
 api.use(csrf)
+if (inApp) api.use(appToken)
 
 export class ApiFailure extends Error {
   readonly code: string
@@ -137,4 +161,15 @@ export function unwrap<T>(result: { data?: T; error?: unknown; response: Respons
     body?.source_id ?? null,
     body?.keys ?? [],
   )
+}
+
+/** Whether an atlas answers at this address, asked before the phone app keeps it (D-181). */
+export async function answersAt(address: string): Promise<boolean> {
+  try {
+    const there = createClient<paths>({ baseUrl: address, credentials: 'omit' })
+    const { data } = await there.GET('/api/v1/health', { cache: 'no-store', signal: AbortSignal.timeout(8000) })
+    return data?.status === 'ok'
+  } catch {
+    return false
+  }
 }

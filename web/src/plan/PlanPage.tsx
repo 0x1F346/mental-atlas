@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 
 import { api, unwrap, type Contact } from '../api/client'
 import { CONTACT_SECTIONS, fill, isEmpty, readPlan, type FullPlan } from './plan'
+import Reach from './Reach'
 
 const LINE_SECTIONS = [
   { key: 'what_helps', title: 'What helps', hint: 'One thing to a line.' },
@@ -117,7 +118,11 @@ export default function PlanPage() {
                 {plan[section.key].map((row, index) => (
                   <li key={index}>
                     <span className="plan-contact-name">{row.name}</span>
-                    {row.how_to_reach && <span className="plan-contact-reach">{row.how_to_reach}</span>}
+                    {row.how_to_reach && (
+                      <span className="plan-contact-reach">
+                        <Reach text={row.how_to_reach} name={row.name} />
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

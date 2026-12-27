@@ -2598,3 +2598,32 @@ more were not reached.
   - On screen and in what Ljós says, "map" is "atlas" and "sky" is "universe". His two fixed lines have a version 2 for it (`first_meeting_v2.md`, `handover_v2.md`); a conversation from before keeps the words it had. In code, addresses and stored keys nothing is renamed.
   - Not changed: the persona file, which calls the atlas "a map of their inner life" to the model, and the vocabulary's internal notes. Both need the owner's word.
 - Approved by owner: yes, their own words; the words of the first message are ours.
+
+## D-181 (2026-12-27) One app for iPhone and Android, made of the app there is
+
+- Context: The owner asked for an iPhone and an Android app and gave Claude Code full control of how, asking only that it keep the essence of what they have made.
+- Decision:
+  - The phone app is the web app itself, wrapped with Capacitor (`web/ios`, `web/android`). A second app written anew would have drifted from the first with every note the owner gives. The universe, Ljós and the words are the same code.
+  - It holds nothing of the atlas. It shows the one on the owner's computer (rule 1), and says so when it cannot reach it.
+  - Signing in: `POST /auth/app/login` gives a token, which the phone keeps in its own safe (Keychain, Keystore), never in a backup. It lasts 90 days. The server keeps only its hash, in the same `sessions` table, with the phone's name (migration 0060). A request with the token needs no CSRF token, because no browser adds it by itself; a wrong token never falls back on a cookie. Two origins may call the API from outside, the app's own, and cookies are never allowed across.
+  - Files go through the API by short-lived signed links (`/api/v1/files/`), because a phone cannot and should not reach the object storage. The browser still goes straight to storage.
+  - The app opens with the face, the finger or the phone's code, and asks again after a minute away. It is covered where the phone shows all open apps. Both can be turned off in Settings, "Your phones", where a lost phone is also signed out.
+  - It only speaks to an `https` address, or to `localhost` over a cable. How the phone reaches the computer is the owner's choice (`docs/PHONE.md`); Tailscale is a service, so nothing sets it up. `make phone-serve` answers on the home network and refuses to start with the password from the instructions.
+  - A new password signs out every browser and phone.
+  - A recording ends when the microphone is taken away, and in the app when it leaves the screen, and says so. What it has is kept. Before, it would have gone on recording silence.
+  - No notifications: adding one needs the owner.
+- Not tested: on a real iPhone or Android phone, or in Xcode. There is none here.
+- Approved by owner: the app and full control over it, yes; the details are ours.
+
+## D-182 (2026-12-27) The layout for a phone
+
+- Context: The same. Below 760 px the app was the desk layout made narrow: a top bar of two rows, pages in a box, Ljós in a corner over the text.
+- Decision, below 760 px, in the browser too:
+  - Five tabs at the foot: Atlas, Today, Ljós, Add, More. Ljós is raised in the middle, as he is of the app. A dot says that something waits; no tab shows a number (rule 17).
+  - The atlas fills the screen. Its panel and a rune's card are sheets that follow the finger: pulled up to read, flicked down to put away.
+  - Pages fill the screen, with a way back at the top left that also works by a swipe from the edge and by Android's own button. The title moves up beside it once it is scrolled past. Ljós fills the screen too.
+  - The Bad Day Plan is at the top of every screen.
+  - Whatever is pressed is as large as a finger (44 px), and what shows only under a mouse has another way.
+  - A number the owner wrote in their plan is one press from a call, there and under a crisis reply. Only what is surely a number becomes one. No safety text changed.
+  - A tablet keeps the desk layout, with a shorter top bar.
+- Approved by owner: full control given; to be gone over on their notes.

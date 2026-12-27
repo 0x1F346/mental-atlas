@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { CONTACT_SECTIONS, fill, readPlan, type FullPlan } from './plan'
+import Reach from './Reach'
 
 /**
  * The owner's own contacts, read from the bad-day plan as it is now and shown under a
@@ -37,7 +38,11 @@ export default function PlanContacts() {
             {section.rows.map((row, index) => (
               <li key={index}>
                 <span className="plan-contact-name">{row.name}</span>
-                {row.how_to_reach && <span className="plan-contact-reach">{row.how_to_reach}</span>}
+                {row.how_to_reach && (
+                  <span className="plan-contact-reach">
+                    <Reach text={row.how_to_reach} name={row.name} />
+                  </span>
+                )}
               </li>
             ))}
           </ul>

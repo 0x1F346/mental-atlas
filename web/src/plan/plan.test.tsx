@@ -4,6 +4,8 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import PlanContacts from './PlanContacts'
 import PlanPage from './PlanPage'
+import { phoneLink } from './number'
+import Reach from './Reach'
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -93,7 +95,8 @@ test('the contacts card shows the people and lines the owner wrote', async () =>
   show(<PlanContacts />)
   const card = screen.getByRole('complementary', { name: 'People and lines you wrote down' })
   await waitFor(() => expect(within(card).getByText('Invented Line')).toBeTruthy())
-  expect(within(card).getByText('555 0100')).toBeTruthy()
+  // Each number is one press from a call.
+  expect(within(card).getByRole('link', { name: 'Call Invented Friend, 555 0100' })).toHaveAttribute('href', 'tel:5550100')
   expect(within(card).queryByText('A walk by the river')).toBeNull()
   expect(within(card).getByRole('link', { name: 'Open your bad-day plan' })).toBeTruthy()
 })
@@ -103,4 +106,19 @@ test('with no contacts written the card says so and supplies no number', async (
   show(<PlanContacts />)
   expect(await screen.findByText(/You have not written down any people or lines yet/)).toBeTruthy()
   expect(screen.getByText(/local emergency number/).textContent).not.toMatch(/\d/)
+})
+
+test.each([
+  ['988', 'tel:988'],
+  ['+354 555 0100, after six', 'tel:+3545550100'],
+  ['weekdays 9-17; 555-0100', 'tel:5550100'],
+  ['9-17', null],
+  ['08.00-16.00', null],
+  ['Text 555 0100', null],
+  ['friend@example.com', null],
+])('in "%s" only what is surely a number can be called', (text, href) => {
+  expect(phoneLink(text)).toBe(href)
+  const { container } = render(<Reach text={text} name="Invented Line" />)
+  expect(container).toHaveTextContent(text)
+  expect(container.querySelector('a')?.getAttribute('href') ?? null).toBe(href)
 })

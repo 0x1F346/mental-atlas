@@ -26,7 +26,7 @@ const HINTS: Hint[] = [
       </>
     ),
     when: (_, waiting) => waiting > 0,
-    beside: { at: ['.nav-review'], order: ['below', 'above'] },
+    beside: { at: ['.nav-review', '.tab-today'], order: ['below', 'above'] },
   },
   {
     name: 'rune',
@@ -44,7 +44,7 @@ const HINTS: Hint[] = [
     name: 'ljos',
     says: 'This is Ljós. He knows what is in your atlas, and you can talk with him about any of it, or about today.',
     when: () => true,
-    beside: { at: ['.ljos-dock .ljos', '.ljos-dock'], order: ['above', 'left'] },
+    beside: { at: ['.ljos-dock .ljos', '.ljos-dock', '.tab-ljos'], order: ['above', 'left'] },
   },
 ]
 

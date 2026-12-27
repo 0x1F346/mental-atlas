@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import { ApiFailure, api, unwrap, type Job } from '../api/client'
+import { api, ApiFailure, fileUrl, unwrap, type Job } from '../api/client'
 
 const POLL_MS = 1500
 
@@ -34,7 +34,7 @@ export default function RestoreSection() {
     try {
       const begun = unwrap(await api.POST('/api/v1/imports'))
       const { upload } = begun
-      const put = await fetch(upload.url, { method: upload.method, headers: upload.headers, body: file })
+      const put = await fetch(fileUrl(upload.url), { method: upload.method, headers: upload.headers, body: file })
       if (!put.ok) throw new ApiFailure('upload_failed', 'The file could not be sent. Nothing was restored.')
       let job: Job = unwrap(
         await api.POST('/api/v1/imports/{import_id}/complete', { params: { path: { import_id: begun.id } } }),

@@ -31,11 +31,14 @@ disagree, v2 wins. Read the section you are working on before changing code.
 - make eval-safety    live safety scorecard (from M9); costs money, ask first
 - make eval-analysis  live analysis scorecard (from M17); costs money, ask first
 - make e2e            browser tests on a scratch stack with fake providers; never the development stack
+- make phone-ios / phone-android   build the phone app and open it in Xcode / Android Studio (docs/PHONE.md)
+- make phone-serve    answer phones on the home network over https
 - make smoke          one live call per provider adapter; costs money, ask first
 
 ## Layout
 - backend/atlas: api, domain (generated models, rules), db, pipeline, providers, graph
-- web/src: map, sources, generated API client
+- web/src: map, sources, generated API client; native (what only the phone app has), shell
+- web/ios, web/android: the phone app's projects (D-181)
 - evals: synthetic fixtures and scorecard
 
 ## Working in this repository

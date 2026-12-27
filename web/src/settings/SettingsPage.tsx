@@ -8,6 +8,7 @@ import { KIND_LABELS } from '../sources/labels'
 import ChaptersSection from './ChaptersSection'
 import DeleteEverythingSection from './DeleteEverythingSection'
 import ExportSection from './ExportSection'
+import PhonesSection from './PhonesSection'
 import LjosSection from './LjosSection'
 import RestoreSection from './RestoreSection'
 import SchedulesSection from './SchedulesSection'
@@ -101,6 +102,8 @@ export default function SettingsPage() {
       <TopicsSection />
 
       <SchedulesSection />
+
+      <PhonesSection />
 
       <ExportSection />
 

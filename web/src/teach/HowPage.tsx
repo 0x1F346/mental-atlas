@@ -73,12 +73,20 @@ export default function HowPage() {
       <section>
         <h2>Talk about it</h2>
         <p>
-          Ljós is in the corner of every page. He knows your atlas, says nothing about you that it does not hold, and never
+          Ljós is on every page. He knows your atlas, says nothing about you that it does not hold, and never
           changes it. “Ask Ljós” on any card begins with that. In <Link to="/settings">Settings</Link> you can choose
           what he leans on, and what he should leave alone.
         </p>
         <p>
           He is not a therapist, and he is a program. For a hard day there is the <Link to="/plan">Bad Day Plan</Link>.
+        </p>
+      </section>
+
+      <section>
+        <h2>On your phone</h2>
+        <p>
+          The app on a phone shows this same atlas and keeps nothing of it, so your computer has to be on. A phone that is
+          lost is signed out in <Link to="/settings">Settings</Link>, under “Your phones”.
         </p>
       </section>
 

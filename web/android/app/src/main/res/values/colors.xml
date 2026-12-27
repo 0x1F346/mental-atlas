@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The void behind the stars (--void in web/src/index.css). -->
+    <color name="void">#05040D</color>
+    <color name="accent">#CBB8FF</color>
+    <color name="colorPrimary">@color/void</color>
+    <color name="colorPrimaryDark">@color/void</color>
+    <color name="colorAccent">@color/accent</color>
+</resources>

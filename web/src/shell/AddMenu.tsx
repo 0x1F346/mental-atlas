@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { Icon, type IconName } from '../icons'
 import Ljos from '../ljos/Ljos'
 import { FROM_ADD } from './trail'
+import { usePhone } from './usePhone'
+import { useModal, usePull } from './useSheet'
 
 interface Way {
   to: string
@@ -65,42 +67,16 @@ const ASKS = 'What would you like to add?'
 
 /**
  * The one way in for everything that feeds the atlas: a sheet over it, with the sky dimmed
- * behind. Ljós asks, and says what each choice is while it is pointed at.
+ * behind. Ljós asks, and says what each choice is while it is pointed at. On a phone it comes
+ * from the foot of the screen (D-182).
  */
 export default function AddMenu({ onClose }: { onClose: () => void }) {
   const [says, setSays] = useState<string | null>(null)
   const sheet = useRef<HTMLElement>(null)
 
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    // The sheet itself takes the keyboard, so Ljós's question is read before any answer to it.
-    sheet.current?.focus()
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        event.stopPropagation()
-        onClose()
-        return
-      }
-      if (event.key !== 'Tab' || !sheet.current) return
-      // Tab stays in the sheet while it is open.
-      const stops = [...sheet.current.querySelectorAll<HTMLElement>('a, button')]
-      const first = stops[0]
-      const last = stops.at(-1)
-      if (!first || !last) return
-      if (event.shiftKey && (document.activeElement === first || document.activeElement === sheet.current)) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKey, true)
-    return () => {
-      document.removeEventListener('keydown', onKey, true)
-      before?.focus?.()
-    }
-  }, [onClose])
+  const phone = usePhone()
+  useModal(sheet, onClose)
+  usePull(sheet, phone, { down: onClose, leaves: true })
 
   return (
     <div
@@ -117,6 +93,7 @@ export default function AddMenu({ onClose }: { onClose: () => void }) {
         aria-labelledby="add-title"
         tabIndex={-1}
       >
+        {phone && <button type="button" className="sheet-grip" aria-label="Close" onClick={onClose} />}
         <h2 id="add-title" className="visually-hidden">
           Add to your atlas
         </h2>
@@ -134,8 +111,9 @@ export default function AddMenu({ onClose }: { onClose: () => void }) {
                 state={FROM_ADD}
                 className="add-way"
                 onClick={onClose}
-                onMouseEnter={() => setSays(way.says)}
-                onMouseLeave={() => setSays(null)}
+                // A finger does not rest on anything before it presses.
+                onPointerEnter={(event) => event.pointerType === 'mouse' && setSays(way.says)}
+                onPointerLeave={() => setSays(null)}
                 onFocus={() => setSays(way.says)}
                 onBlur={() => setSays(null)}
               >
@@ -148,9 +126,11 @@ export default function AddMenu({ onClose }: { onClose: () => void }) {
             </li>
           ))}
         </ul>
-        <button type="button" className="icon-button add-close" aria-label="Close" onClick={onClose}>
-          <Icon name="close" size={18} />
-        </button>
+        {!phone && (
+          <button type="button" className="icon-button add-close" aria-label="Close" onClick={onClose}>
+            <Icon name="close" size={18} />
+          </button>
+        )}
       </section>
     </div>
   )

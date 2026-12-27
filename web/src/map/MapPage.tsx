@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { api, unwrap, type Source } from '../api/client'
@@ -36,7 +36,9 @@ import type {
 import { useClear } from './useClear'
 import { keepsEscape } from '../shell/escape'
 import { MusicButton } from '../sound/Music'
-import { PHONE, samePlace } from './view'
+import { samePlace } from './view'
+import { usePhone } from '../shell/usePhone'
+import { usePull } from '../shell/useSheet'
 import Welcome from './Welcome'
 
 // The one place the renderer is chosen.
@@ -153,7 +155,11 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
   // A constellation asked for by its address, as from under one of Ljós's replies (D-137).
   const [wanted, setWanted] = useState<string | null>(params.get('constellation'))
   // On a phone the panel is a sheet over the lower part of the sky, which can be put away.
-  const [folded, setFolded] = useState(() => window.innerWidth <= PHONE)
+  const phone = usePhone()
+  const [folded, setFolded] = useState(phone)
+  // The card of what is chosen can be pushed up there, over most of the sky.
+  const [tall, setTall] = useState(false)
+  const sidePane = useRef<HTMLDivElement>(null)
   const showFound = useCallback((hits: SearchHit[] | null) => {
     setFound(hits)
     // What was found is listed in the panel, so a search brings it up.
@@ -161,6 +167,7 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
   }, [])
   const body = useRef<HTMLElement>(null)
   const clear = useClear(body, away)
+  usePull(sidePane, phone && map !== null, { down: () => setFolded(true), up: () => setFolded(false) })
 
   useEffect(() => {
     let cancelled = false
@@ -449,6 +456,14 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
   // The stars may come again once the atlas that has none of the old ones is there.
   useEffect(() => sky?.wake(), [map, failed, sky])
 
+  /** The card, pulled down on a phone: whatever was open in it is put away. */
+  function closeCard() {
+    setArranging(false)
+    setCompareId(null)
+    setDerived(null)
+    selectNode(null)
+  }
+
   /** Escape undoes the last step: a choice being made, then the view, then whatever is open. */
   function escape() {
     if (picking) setPicking(false)
@@ -509,7 +524,7 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
   return (
     <main className={`map-page${away ? ' away' : ''}${emptying ? ' emptying' : ''}`} ref={body} inert={away} aria-hidden={away || undefined}>
       <h1 className="visually-hidden">Your atlas</h1>
-      <div className={`map-side glass${folded ? ' folded' : ''}`} data-clear="side">
+      <div ref={sidePane} className={`map-side glass${folded ? ' folded' : ''}`} data-clear="side">
         <button
           type="button"
           className="sheet-handle"
@@ -517,6 +532,19 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
           aria-label={folded ? 'Show the panel' : 'Put the panel away'}
           onClick={() => setFolded(!folded)}
         />
+        {phone && folded && (
+          <button
+            type="button"
+            className="icon-button peek-search"
+            aria-label="Search the atlas"
+            onClick={() => {
+              setFolded(false)
+              sidePane.current?.querySelector('input')?.focus({ preventScroll: true })
+            }}
+          >
+            <Icon name="search" size={20} />
+          </button>
+        )}
         <div className="map-tools">
           <MapSearch onResults={showFound} onSelect={(id) => selectNode(id)} colourOf={colourOf} />
           <button
@@ -599,7 +627,7 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
 
       {/* What is chosen opens on the right, so the list on the left keeps its room (D-132). */}
       {card && (
-        <div className="map-detail glass" data-clear="detail">
+        <Detail tall={tall} onTall={setTall} onClose={closeCard}>
           {arranging && (
             <ChapterCard
               map={map}
@@ -652,7 +680,7 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
               }}
             />
           )}
-        </div>
+        </Detail>
       )}
 
       {trail.length > 0 && (
@@ -724,5 +752,21 @@ export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props
         </p>
       )}
     </main>
+  )
+}
+
+/** The card of what is chosen. On a phone it is a sheet that is pulled down, or pushed up to read. */
+function Detail({ tall, onTall, onClose, children }: { tall: boolean; onTall: (tall: boolean) => void; onClose: () => void; children: ReactNode }) {
+  const pane = useRef<HTMLDivElement>(null)
+  const phone = usePhone()
+  useEffect(() => () => onTall(false), [onTall])
+  usePull(pane, phone, { down: onClose, leaves: true, up: tall ? undefined : () => onTall(true) })
+  return (
+    <div ref={pane} className={`map-detail glass${phone && tall ? ' tall' : ''}`} data-clear="detail">
+      {phone && (
+        <button type="button" className="sheet-grip" aria-expanded={tall} aria-label={tall ? 'Make the card smaller' : 'Make the card larger'} onClick={() => onTall(!tall)} />
+      )}
+      {children}
+    </div>
   )
 }

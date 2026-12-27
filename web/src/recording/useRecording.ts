@@ -1,6 +1,8 @@
+import { KeepAwake } from '@capacitor-community/keep-awake'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useQuiet } from '../sound/context'
+import { inApp } from '../native/app'
 
 export type Stage = 'idle' | 'asking' | 'recording' | 'recorded' | 'sending'
 
@@ -28,6 +30,7 @@ export interface Recording {
 const TYPES = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm']
 // How often what was heard so far is handed over, so that an hour is never held in one piece.
 const SLICE_MS = 10_000
+const TAKEN = 'The microphone was taken away, so the recording ended there. What was recorded until then is here.'
 
 export function canRecord(): boolean {
   return typeof MediaRecorder !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia)
@@ -121,6 +124,22 @@ export function useRecording(): Recording {
         url.current = URL.createObjectURL(blob)
         setTake({ blob, url: url.current, startedAt })
         setStage('recorded')
+        if (taken) setError(TAKEN)
+      }
+      // The microphone can be taken away: by a call, by pulling out a headset, or by a phone
+      // from an app that is not on screen, which it does without a word. Going on would
+      // record silence, so it ends there and says so.
+      let taken = false
+      const lost = () => {
+        if (made.state === 'inactive') return
+        taken = true
+        made.stop()
+      }
+      for (const track of heard.getTracks()) track.addEventListener('ended', lost)
+      if (inApp) {
+        const hidden = () => document.visibilityState === 'hidden' && lost()
+        document.addEventListener('visibilitychange', hidden)
+        made.addEventListener('stop', () => document.removeEventListener('visibilitychange', hidden))
       }
       recorder.current = made
       made.start(SLICE_MS)
@@ -166,7 +185,12 @@ export function useRecording(): Recording {
  * stops the microphone with it. */
 function useAwake(on: boolean) {
   useEffect(() => {
-    if (!on || !navigator.wakeLock) return
+    if (!on) return
+    if (inApp) {
+      void KeepAwake.keepAwake().catch(() => undefined)
+      return () => void KeepAwake.allowSleep().catch(() => undefined)
+    }
+    if (!navigator.wakeLock) return
     let lock: WakeLockSentinel | null = null
     let over = false
     // The browser lets the lock go when the page is hidden, so it is asked for again.

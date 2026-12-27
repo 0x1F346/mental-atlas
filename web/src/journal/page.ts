@@ -1,4 +1,4 @@
-import { api, unwrap } from '../api/client'
+import { api, fileUrl, unwrap } from '../api/client'
 
 /** The longest edge worth sending: beyond it the reader sees no more detail. */
 export const MAX_EDGE = 2576
@@ -50,7 +50,7 @@ export async function sendPage(file: Blob): Promise<string> {
     const upload = entry.upload
     if (!upload) throw new Error('The server did not return an upload link.')
     // The signed link belongs to object storage, not to the API, so it is not in the client.
-    const put = await fetch(upload.url, { method: upload.method, headers: upload.headers, body: image })
+    const put = await fetch(fileUrl(upload.url), { method: upload.method, headers: upload.headers, body: image })
     if (!put.ok) throw new Error('The upload failed.')
     unwrap(await api.POST('/api/v1/journal/{entry_id}/read', { params: { path: { entry_id: entry.id } } }))
   } catch (error) {

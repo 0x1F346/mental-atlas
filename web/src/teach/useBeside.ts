@@ -22,7 +22,7 @@ const EDGE = 12
 const LOOK_MS = 120
 
 /** What a hint must not lie on. */
-const TAKEN = '.topbar, .chapters, .map-side, .map-detail, .map-back, .map-corner, .ljos-dock, .tabbar'
+const TAKEN = '.topbar, .phone-top, .chapters, .map-side, .map-detail, .map-back, .map-corner, .ljos-dock, .tabbar'
 
 const seen = (rect: DOMRect) =>
   rect.width > 0 && rect.right > EDGE && rect.left < window.innerWidth - EDGE && rect.bottom > EDGE && rect.top < window.innerHeight - EDGE

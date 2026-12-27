@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
-import { api, unwrap } from '../api/client'
+import { api, fileUrl, unwrap } from '../api/client'
 import { Icon } from '../icons'
 import Pager from '../shell/Pager'
 import { formatDate, formatTime, KIND_SHORT } from '../sources/labels'
@@ -94,7 +94,7 @@ export default function Quotes({ items, chapter, onRemoved }: Props) {
             params: { path: { media_id: item.audio_media_id } },
           }),
         )
-        element.src = link.url
+        element.src = fileUrl(link.url)
         element.dataset.mediaId = item.audio_media_id
       }
       stopAt.current = item.end_ms != null ? item.end_ms / 1000 + 0.4 : null

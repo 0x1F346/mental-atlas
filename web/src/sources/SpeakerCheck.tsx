@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 
-import { api, unwrap, type Source, type Speaker } from '../api/client'
+import { api, fileUrl, unwrap, type Source, type Speaker } from '../api/client'
 
 const CLIP_SECONDS = 8
 
@@ -45,7 +45,7 @@ export default function SpeakerCheck({ source, speakers, required, onDone }: Pro
     const start = (speaker.first_start_ms ?? 0) / 1000
     const element = audio.current
     if (!element.src || element.dataset.mediaId !== source.audio_media_id) {
-      element.src = link.url
+      element.src = fileUrl(link.url)
       element.dataset.mediaId = source.audio_media_id
     }
     stopAt.current = start + CLIP_SECONDS

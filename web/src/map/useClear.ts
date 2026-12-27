@@ -3,6 +3,9 @@ import { type RefObject, useLayoutEffect, useState } from 'react'
 import type { Clear } from './types'
 import { NO_CLEAR, PHONE } from './view'
 
+/** How much of the folded panel shows above the tabs on a phone. The same number is `--peek` in phone.css. */
+const PEEK = 58
+
 /**
  * Which part of the window no panel covers, so that what is chosen comes to rest where it
  * can be seen. Panels say they are in the way with `data-clear`: `side` stands on the left
@@ -32,8 +35,10 @@ export function useClear(ref: RefObject<HTMLElement | null>, still = false): Cle
       const detail = resting(page.querySelector<HTMLElement>('[data-clear="detail"]'))
       const top = resting(page.querySelector<HTMLElement>('[data-clear="top"]'))
       // On a phone both are sheets at the foot of the screen; the taller one is what covers.
-      const sheetTop = Math.min(side?.top ?? height, detail?.top ?? height)
       const phone = width <= PHONE
+      const tabs = document.querySelector<HTMLElement>('.tabbar')?.offsetHeight ?? 0
+      const folded = page.querySelector('.map-side.folded') !== null
+      const sheetTop = Math.min(side ? (folded ? height - tabs - PEEK : side.top) : height, detail?.top ?? height)
       const next: Clear = {
         left: side && !phone ? Math.round(side.right) : 0,
         right: detail && !phone ? Math.round(width - detail.left) : 0,

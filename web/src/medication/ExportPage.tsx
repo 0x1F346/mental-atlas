@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { api, unwrap, type MedicationHistory } from '../api/client'
+import { inApp } from '../native/app'
+import { printPage } from '../native/print'
 import { formatDay, formatWhen, localToday } from '../therapy/labels'
 import { KIND_LABELS, periodLine, scheduleLine, shiftDay } from './labels'
 
@@ -53,8 +55,8 @@ export default function ExportPage() {
           To
           <input type="date" value={to} min={from} onChange={(event) => setTo(event.target.value)} required />
         </label>
-        <button type="button" onClick={() => window.print()} disabled={!history}>
-          Print or save as PDF
+        <button type="button" onClick={() => void printPage('medication').catch(() => setError('Could not hand over the page.'))} disabled={!history}>
+          {inApp ? 'Print or share' : 'Print or save as PDF'}
         </button>
       </div>
       {error && (

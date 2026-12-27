@@ -6,7 +6,8 @@ import type { Journey } from '../api/client'
 import ForTherapy from './ForTherapy'
 import JourneyPage from './JourneyPage'
 import JourneysPage from './JourneysPage'
-import { localInput, phoneLink } from './labels'
+import { phoneLink } from '../plan/number'
+import { localInput } from './labels'
 
 afterEach(async () => {
   cleanup()

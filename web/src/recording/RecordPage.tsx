@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { Icon, type IconName } from '../icons'
 import { formatDate } from '../sources/labels'
+import { inApp } from '../native/app'
 import { type RecordingKind, useAppRecording } from './context'
 import { keepAsJournal, keepAsSource } from './keep'
 import RecordingControls from './RecordingControls'
@@ -83,7 +84,9 @@ export default function RecordPage() {
       )}
       {recording.stage === 'recording' && (
         <p className="muted">
-          You can look at other pages while it records. Keep this tab open, and on a phone keep the screen on.
+          {inApp
+            ? 'You can look at other pages of the app while it records.'
+            : 'You can look at other pages while it records. Keep this tab open, and on a phone keep the screen on.'}
         </p>
       )}
     </main>
