@@ -1,5 +1,5 @@
 import type { RelationshipType } from '../api/generated/vocabulary'
-import type { Relationship } from './types'
+import type { NodeDetail, Relationship } from './types'
 
 /** How a relationship reads from its start, and from its end. */
 export const RELATIONSHIP_PHRASES: Record<RelationshipType, [string, string]> = {
@@ -46,13 +46,17 @@ const VERBS: Record<RelationshipType, [string, string]> = {
   BETWEEN: ['is between', 'are between'],
   CONCERNS: ['concerns', 'concern'],
 }
-/** What the owner's own rune is called when the atlas is made. */
-const OWNER_NAME = 'Me'
+/** What the owner's own rune is called when the atlas is made, and once they have said their name. */
+let ownerNames = new Set(['Me'])
+
+export function setOwnerName(name: string | null) {
+  ownerNames = new Set(name ? ['Me', name] : ['Me'])
+}
 
 /** A connection as a sentence: “dread” led to “going quiet”; You hold “I am too much”. */
 export function sentenceOf(from: string, type: RelationshipType, to: string): string {
-  const mine = from === OWNER_NAME
-  return `${mine ? 'You' : `“${from}”`} ${VERBS[type][mine ? 1 : 0]} ${to === OWNER_NAME ? 'you' : `“${to}”`}`
+  const mine = ownerNames.has(from)
+  return `${mine ? 'You' : `“${from}”`} ${VERBS[type][mine ? 1 : 0]} ${ownerNames.has(to) ? 'you' : `“${to}”`}`
 }
 
 /** The connection kinds the map can show or hide, each covering related relationship types. */
@@ -76,12 +80,55 @@ export function typesIn(groups: ReadonlySet<ConnectionGroup>): Set<string> {
   return types
 }
 
-/** Related items under the phrase that reads right from this side, in the order given. */
-export function groupRelationships(relationships: Relationship[]): [string, Relationship[]][] {
+/** Who a heading speaks of: the owner, somebody else, or a thing. */
+type Whom = 'you' | 'they' | 'it'
+
+function whomOf(node: Pick<NodeDetail, 'type' | 'is_self'>): Whom {
+  if (node.is_self) return 'you'
+  return node.type === 'person' || node.type === 'group' ? 'they' : 'it'
+}
+
+const OBJECT: Record<Whom, string> = { you: 'you', they: 'them', it: 'it' }
+/** "you help", "they help", "it helps". */
+const verb = (whom: Whom, plain: string, it: string) => `${whom} ${whom === 'it' ? it : plain}`
+
+/**
+ * The headings of the list of related runes, from the side of the rune whose card it is
+ * (D-167). They are questions a person would ask of it, not the names of the connections.
+ */
+const HEADINGS: Record<RelationshipType, [(whom: Whom) => string, (whom: Whom) => string]> = {
+  LED_TO: [(w) => `What ${w} led to`, (w) => `What led to ${OBJECT[w]}`],
+  OCCURRED_IN: [() => 'When it showed up', () => 'What came up in the moment'],
+  ABOUT: [
+    () => 'Who or what it is about',
+    (w) => `Thoughts and feelings about ${w === 'you' ? 'yourself' : OBJECT[w]}`,
+  ],
+  CAME_FROM: [() => 'Where it comes from', (w) => (w === 'it' ? 'What grew out of it' : `What began with ${OBJECT[w]}`)],
+  HOLDS: [(w) => `What ${verb(w, 'believe and care about', 'holds')}`, () => 'Whose it is'],
+  HAS: [(w) => `What ${verb(w, 'are like, and need', 'is like, and needs')}`, () => 'Whose it is'],
+  BELONGS_TO: [(w) => `Where ${verb(w, 'belong', 'belongs')}`, () => 'Who belongs here'],
+  INVOLVES: [() => 'Who was part of it', (w) => `Moments and situations with ${OBJECT[w]}`],
+  PART_OF: [() => 'The bigger picture', () => 'What happened within it'],
+  SERVES: [() => 'The need underneath', () => 'What tries to meet this need'],
+  HELPS: [(w) => `What ${verb(w, 'help with', 'helps with')}`, () => 'What helps'],
+  BLOCKS: [(w) => `What ${verb(w, 'get in the way of', 'gets in the way of')}`, () => 'What gets in the way'],
+  CONFLICTS_WITH: [() => 'What pulls against it', () => 'What pulls against it'],
+  SEEN_IN: [() => 'Where it was seen', () => 'What can be seen in it'],
+  HAS_STEP: [() => 'How it goes', () => 'A pattern it belongs to'],
+  BETWEEN: [() => 'What it pulls between', () => 'Where it is pulled two ways'],
+  CONCERNS: [() => 'What it is about', () => 'What may be easy to miss'],
+}
+
+/** Related items under a heading that reads right from this side, in the order given. */
+export function groupRelated(
+  relationships: Relationship[],
+  node: Pick<NodeDetail, 'type' | 'is_self'>,
+): [string, Relationship[]][] {
+  const whom = whomOf(node)
   const groups = new Map<string, Relationship[]>()
   for (const relationship of relationships) {
-    const phrases = phrasesOf(relationship.type)
-    const heading = relationship.direction === 'out' ? phrases[0] : phrases[1]
+    const [out, into] = HEADINGS[relationship.type]
+    const heading = (relationship.direction === 'out' ? out : into)(whom)
     groups.set(heading, [...(groups.get(heading) ?? []), relationship])
   }
   return [...groups.entries()]

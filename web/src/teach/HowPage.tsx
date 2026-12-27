@@ -73,7 +73,7 @@ export default function HowPage() {
           what he leans on, and what he should leave alone.
         </p>
         <p>
-          He is not a therapist, and he is a program. For a hard day there is the <Link to="/plan">Bad-day plan</Link>.
+          He is not a therapist, and he is a program. For a hard day there is the <Link to="/plan">Bad Day Plan</Link>.
         </p>
       </section>
 

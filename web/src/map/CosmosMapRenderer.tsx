@@ -160,6 +160,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
         if (moved && !sky?.drawing) view.settle()
         return moved
       },
+      point: (id) => view.point(id === null ? null : `rune:${id}`),
     }),
     [view, sky],
   )
@@ -391,6 +392,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
         view={view}
         scene={scene}
         links={props.document.links}
+        marks={props.document.landmarks}
         open={selectedDerivedId ?? selectedNodeId}
       />
 

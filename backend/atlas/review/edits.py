@@ -45,6 +45,7 @@ from atlas.domain.generated.vocabulary import (
 from atlas.domain.rules import EvidenceFact, RuleViolation
 from atlas.domain.text import normalize_name
 from atlas.graph.chapters import placed
+from atlas.graph.store import name_on_atlas
 from atlas.providers.base import Embedder
 from atlas.review.fingerprints import (
     edge_fingerprint,
@@ -590,7 +591,9 @@ def edit_node(
     kept = [a for a in node.also_in if home is None or a != home.key]
     node.also_in = [] if node.attributes.get("is_self") else kept
     if "aliases" in payload:
-        names = list(payload["aliases"])
+        # A person stored as "my girlfriend" goes by a name among their other names. It is
+        # not in the list the owner was shown, so leaving it out is not taking it away.
+        names = [*payload["aliases"], name_on_atlas(session, node)]
     _set_aliases(session, node, names)
     node.owner_set = sorted(owner_set)
     if change.dropped_edges:

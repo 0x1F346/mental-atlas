@@ -2,6 +2,7 @@
 the quiet music plays (D-125), which framework Ljós leans on (D-152) and which short
 explanations they have put away (D-153)."""
 
+import uuid
 from enum import StrEnum
 
 from fastapi import APIRouter
@@ -9,10 +10,12 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from atlas.api.deps import AuthDep, DbDep
+from atlas.api.errors import ApiError
 from atlas.companion import frameworks
 from atlas.companion.frameworks import Framework
-from atlas.db.models import UserSettings
+from atlas.db.models import Node, UserSettings
 from atlas.domain.generated.vocabulary import SourceKind
+from atlas.graph.store import owner_name
 from atlas.logging import get_logger
 from atlas.review.modes import ReviewMode, review_modes, set_review_modes
 
@@ -56,6 +59,21 @@ def _settings(db: DbDep) -> SettingsOut:
         companion_framework=frameworks.chosen(db),
         hints_seen=[Hint(name) for name in db.scalar(select(UserSettings.hints_seen)) or []],
     )
+
+
+class OwnerOut(BaseModel):
+    """The owner's own rune, whose name is what they are called (D-166)."""
+
+    node_id: uuid.UUID
+    name: str | None
+
+
+@router.get("/profile")
+def get_profile(db: DbDep) -> OwnerOut:
+    own = db.scalars(select(Node).where(Node.attributes["is_self"].as_boolean().is_(True))).first()
+    if own is None:
+        raise ApiError(404, "node_not_found", "No such concept.")
+    return OwnerOut(node_id=own.id, name=owner_name(db))
 
 
 @router.get("/settings")

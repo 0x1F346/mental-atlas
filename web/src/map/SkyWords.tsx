@@ -3,7 +3,7 @@ import { useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore }
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { TYPE_LABELS } from './appearance'
 import type { Scene } from './scene'
-import type { Link } from './types'
+import type { Landmark, Link } from './types'
 import { WORDS, type MapView } from './view'
 
 /** What the sky says of the thing that is pointed at. */
@@ -32,12 +32,18 @@ function company(scene: Scene, links: readonly Link[], id: string): string | nul
 }
 
 /** The words for one key, or null for what says its own name, such as a part of life. */
-export function tellingOf(scene: Scene, links: readonly Link[], key: string): Telling | null {
+export function tellingOf(
+  scene: Scene,
+  links: readonly Link[],
+  key: string,
+  /** Every rune, for one that is pointed at in a list while the sky does not show it. */
+  marks: readonly Landmark[] = [],
+): Telling | null {
   const [type, id] = key.split(/:(.*)/s)
   if (!id) return null
   if (type === 'rune' || type === 'echo') {
     const echo = type === 'echo' ? scene.echoes.find((one) => one.id === id) : undefined
-    const mark = echo?.of ?? scene.byId.get(id)?.mark
+    const mark = echo?.of ?? scene.byId.get(id)?.mark ?? marks.find((one) => one.id === id)
     if (!mark) return null
     const about = mark.about ?? (mark.is_self ? null : company(scene, links, mark.id))
     return {
@@ -73,6 +79,7 @@ interface Props {
   view: MapView
   scene: Scene
   links: readonly Link[]
+  marks: readonly Landmark[]
   /** Whose card is open. The card says all of this and more. */
   open: string | null
 }
@@ -81,13 +88,13 @@ interface Props {
  * One box of words for the whole sky (D-157): what kind of thing is pointed at, its name
  * and a line about it. The buttons say the same to a reader, so this is for the eye only.
  */
-export default function SkyWords({ view, scene, links, open }: Props) {
+export default function SkyWords({ view, scene, links, marks, open }: Props) {
   const watch = useCallback((changed: () => void) => view.watch(changed), [view])
   const pointed = useSyncExternalStore(watch, () => view.hovered)
   const now = useMemo(() => {
     if (!pointed || (open && pointed.endsWith(`:${open}`))) return null
-    return tellingOf(scene, links, pointed)
-  }, [scene, links, pointed, open])
+    return tellingOf(scene, links, pointed, marks)
+  }, [scene, links, marks, pointed, open])
   // It keeps its last words while it fades away.
   const [told, setTold] = useState(now)
   if (now && now !== told) setTold(now)

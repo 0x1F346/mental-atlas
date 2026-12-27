@@ -4,10 +4,14 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 afterEach(() => vi.useRealTimers())
 
+import { type AppRecording, RecordingContext } from '../recording/context'
 import AddMenu, { WAYS } from './AddMenu'
 import Hint from './Hint'
 import NavMenu from './NavMenu'
 import Over from './Over'
+import PersonMenu from './PersonMenu'
+
+vi.mock('../auth', () => ({ useAuth: () => ({ me: null, signOut: vi.fn() }) }))
 
 function add() {
   const onClose = vi.fn()
@@ -174,4 +178,26 @@ test('Escape leaves a page alone while words are being written on it', () => {
   fireEvent.click(screen.getByRole('button', { name: 'Return to your atlas' }))
   vi.advanceTimersByTime(200)
   expect(onClose).toHaveBeenCalledTimes(1)
+})
+
+test('the menu under the rune of the owner lists what is about them and the app, in order', () => {
+  render(
+    <MemoryRouter>
+      <RecordingContext value={{ stage: 'idle' } as AppRecording}>
+        <PersonMenu />
+      </RecordingContext>
+    </MemoryRouter>,
+  )
+  const button = screen.getByRole('button', { name: 'You' })
+  expect(screen.queryByRole('list')).toBeNull()
+  fireEvent.click(button)
+  expect(screen.getAllByRole('listitem').map((item) => item.textContent)).toEqual([
+    'Profile',
+    'Settings',
+    'Language',
+    'About',
+    'Log out',
+  ])
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(screen.queryByRole('list')).toBeNull()
 })

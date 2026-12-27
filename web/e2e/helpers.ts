@@ -65,6 +65,12 @@ export async function setReviewModes(request: APIRequestContext, modes: ReviewMo
   })
 }
 
+/** Opens a place in the menu under the owner's own rune (D-164). */
+export async function fromPersonMenu(page: Page, place: string) {
+  await page.getByRole('button', { name: 'You', exact: true }).click()
+  await page.getByRole('banner').getByRole('link', { name: place }).click()
+}
+
 /** Change the seed user's settings, as their own presses would. */
 export async function setSettings(
   request: APIRequestContext,

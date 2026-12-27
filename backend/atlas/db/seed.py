@@ -23,7 +23,7 @@ LIFE_AREA_NAMES: dict[LifeAreaKey, str] = {
     LifeAreaKey.LOVE: "Love",
     LifeAreaKey.FAMILY: "Family",
     LifeAreaKey.FRIENDSHIPS: "Friendships",
-    LifeAreaKey.WORK: "Work",
+    LifeAreaKey.WORK: "Work & Interests",
     LifeAreaKey.BODY_HEALTH: "Body and health",
     LifeAreaKey.SELF: "Self",
 }

@@ -194,7 +194,7 @@ class CompanionOut(BaseModel):
 
 
 class AboutIn(BaseModel):
-    kind: Literal["node", "edge", "constellation", "derived"]
+    kind: Literal["node", "edge", "constellation", "derived", "statement"]
     id: uuid.UUID
 
 

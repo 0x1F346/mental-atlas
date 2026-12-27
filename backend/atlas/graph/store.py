@@ -16,7 +16,9 @@ from typing import Any, Literal, Protocol
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Edge, Evidence, LifeArea, Node, Statement
+from atlas.db.models import Edge, Evidence, LifeArea, Node, NodeAlias, Statement
+from atlas.db.seed import SELF_NODE_NAME
+from atlas.domain import people
 from atlas.domain.generated.vocabulary import CORE_TYPES, NodeType, RecordState
 
 Direction = Literal["out", "in"]
@@ -42,6 +44,8 @@ class GraphNode:
     also_in: tuple[str, ...] = ()
     # Set by the owner. `atlas.graph.chapters` says which chapters it is in.
     chapters: tuple[str, ...] = ()
+    # Who a person is to the owner: "Sam's girlfriend" (D-166).
+    who: str | None = None
 
     @property
     def is_self(self) -> bool:
@@ -203,6 +207,69 @@ class InMemoryGraphStore:
         )
 
 
+def owner_name(session: Session) -> str | None:
+    """What the owner is called, once they have said it: the name on their own rune."""
+    name = session.scalar(
+        select(Node.name).where(
+            Node.type == NodeType.PERSON.value, Node.attributes["is_self"].as_boolean().is_(True)
+        )
+    )
+    return None if name is None or name == SELF_NODE_NAME else name
+
+
+def _names_of_people(session: Session) -> dict[uuid.UUID, list[str]]:
+    """Every other name of each person, the first heard first."""
+    names: dict[uuid.UUID, list[str]] = defaultdict(list)
+    for node_id, alias in session.execute(
+        select(NodeAlias.node_id, NodeAlias.alias)
+        .join(Node, Node.id == NodeAlias.node_id)
+        .where(Node.type == NodeType.PERSON.value)
+        .order_by(NodeAlias.id)
+    ):
+        names[node_id].append(alias)
+    return names
+
+
+def shown_name(node: Node, others: Sequence[str]) -> str:
+    """A person by their own name when it is known. A name the owner chose always stands."""
+    if (
+        node.type != NodeType.PERSON.value
+        or "name" in node.owner_set
+        or node.attributes.get("is_self")
+    ):
+        return node.name
+    return people.own_name(node.name, others, _relationship(node))
+
+
+def name_on_atlas(session: Session, node: Node) -> str:
+    """The name one concept goes by, for whoever has its row and not the graph."""
+    if node.type != NodeType.PERSON.value:
+        return node.name
+    others = session.scalars(
+        select(NodeAlias.alias).where(NodeAlias.node_id == node.id).order_by(NodeAlias.id)
+    ).all()
+    return shown_name(node, others)
+
+
+def _relationship(node: Node) -> str | None:
+    said = node.attributes.get("relationship_to_owner")
+    return said if isinstance(said, str) else None
+
+
+def _described(node: Node, owner: str | None) -> str | None:
+    """What is said about it, by the owner's name and without what has passed since."""
+    said = node.description or ""
+    if node.type == NodeType.PERSON.value:
+        said = people.lasting(said)
+    return people.with_owner(said, owner) or None
+
+
+def _who(node: Node, owner: str | None, others: Sequence[str]) -> str | None:
+    if node.type != NodeType.PERSON.value or node.attributes.get("is_self"):
+        return None
+    return people.who_line(owner, node.name, _relationship(node), others)
+
+
 def load_graph(
     session: Session, *, include_unsorted: bool = False, with_evidence: bool = False
 ) -> InMemoryGraphStore:
@@ -216,14 +283,16 @@ def load_graph(
     if include_unsorted:
         types.append(NodeType.UNSORTED.value)
     areas = {area.id: area.key for area in session.scalars(select(LifeArea))}
+    owner = owner_name(session)
+    called = _names_of_people(session)
     nodes = [
         GraphNode(
             id=n.id,
             type=n.type,
             kind=n.kind,
-            name=n.name,
+            name=shown_name(n, called.get(n.id, ())),
             normalized_name=n.normalized_name,
-            description=n.description,
+            description=_described(n, owner),
             attributes=dict(n.attributes),
             status=n.status,
             noticed_by=tuple(n.noticed_by),
@@ -235,6 +304,7 @@ def load_graph(
             is_system=n.is_system,
             also_in=tuple(n.also_in),
             chapters=tuple(n.chapters),
+            who=_who(n, owner, called.get(n.id, ())),
         )
         for n in session.scalars(
             select(Node)

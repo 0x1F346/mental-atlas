@@ -29,10 +29,12 @@ import ReviewQueuePage from './review/ReviewQueuePage'
 import RecordingLight from './recording/RecordingLight'
 import RecordingProvider from './recording/RecordingProvider'
 import RecordPage from './recording/RecordPage'
-import SignOut from './recording/SignOut'
+import LanguagePage from './settings/LanguagePage'
+import ProfilePage from './settings/ProfilePage'
 import SettingsPage from './settings/SettingsPage'
 import AddMenu from './shell/AddMenu'
 import NavMenu, { type MenuLink } from './shell/NavMenu'
+import PersonMenu from './shell/PersonMenu'
 import Over from './shell/Over'
 import ExperimentPage from './experiments/ExperimentPage'
 import ExperimentsPage from './experiments/ExperimentsPage'
@@ -227,20 +229,10 @@ function Shell() {
         </nav>
         <div className="topbar-end">
           <RecordingLight />
-          <Link to="/plan" className="plan-link">
-            Bad-day plan
-          </Link>
-          <NavLink to="/how" className="icon-link" aria-label="How this works" title="How this works">
-            <Icon name="help" size={18} />
+          <NavLink to="/plan" className="plan-link">
+            Bad Day Plan
           </NavLink>
-          <NavLink to="/settings" className="icon-link" aria-label="Settings" title="Settings">
-            <Icon name="settings" size={18} />
-          </NavLink>
-          <span className="private" title="Private to you">
-            <Icon name="lock" size={15} />
-            <span className="private-text">Private to you</span>
-          </span>
-          <SignOut />
+          <PersonMenu />
         </div>
       </header>
       <AskContext value={ask}>
@@ -317,6 +309,8 @@ export default function App() {
                 <Route path="/atlas/unsorted" element={<UnsortedPage />} />
                 <Route path="/how" element={<HowPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/profile" element={<ProfilePage />} />
+                <Route path="/language" element={<LanguagePage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>
             </Routes>

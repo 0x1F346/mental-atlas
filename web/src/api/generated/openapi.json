@@ -13,7 +13,8 @@
               "node",
               "edge",
               "constellation",
-              "derived"
+              "derived",
+              "statement"
             ],
             "title": "Kind",
             "type": "string"
@@ -2470,6 +2471,9 @@
             "title": "Source Id",
             "type": "string"
           },
+          "source_kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
           "source_occurred_at": {
             "format": "date-time",
             "title": "Source Occurred At",
@@ -2521,6 +2525,7 @@
           "segment_id",
           "source_id",
           "source_title",
+          "source_kind",
           "source_occurred_at",
           "audio_media_id"
         ],
@@ -5697,6 +5702,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "required": [
@@ -6135,6 +6151,17 @@
           },
           "type": {
             "$ref": "#/components/schemas/NodeType"
+          },
+          "who": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Who"
           }
         },
         "required": [
@@ -6645,6 +6672,33 @@
           "term"
         ],
         "title": "OverlayTerm",
+        "type": "object"
+      },
+      "OwnerOut": {
+        "description": "The owner's own rune, whose name is what they are called (D-166).",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "name"
+        ],
+        "title": "OwnerOut",
         "type": "object"
       },
       "PatternDetail": {
@@ -17059,6 +17113,37 @@
         "summary": "Edit Practice",
         "tags": [
           "practices"
+        ]
+      }
+    },
+    "/api/v1/profile": {
+      "get": {
+        "operationId": "get_profile_api_v1_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Profile",
+        "tags": [
+          "settings"
         ]
       }
     },

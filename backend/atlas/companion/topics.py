@@ -28,6 +28,7 @@ from atlas.companion.handles import Item
 from atlas.db.models import Edge, Evidence, LifeArea, Node, NodeAlias, TopicPreference
 from atlas.domain.generated.vocabulary import LifeArea as AreaKey
 from atlas.domain.generated.vocabulary import RecordState
+from atlas.domain.people import is_pronoun
 from atlas.graph.coverage import AREAS, AROUND, GROUP_OF, GROUPS, INNER
 
 SELF_AREA = AreaKey.SELF.value
@@ -360,6 +361,8 @@ def names_closed(session: Session, text: str, off: OffLimits | None = None) -> b
             for alias in session.scalars(
                 select(NodeAlias.alias).where(NodeAlias.node_id.in_(closed))
             )
+            # "her" is said of everybody, so it closes nobody.
+            if not is_pronoun(alias)
         }
     lowered = text.lower()
     return any(

@@ -34,6 +34,7 @@ from atlas.domain.generated.vocabulary import (
     Status,
 )
 from atlas.domain.rules import EvidenceFact
+from atlas.graph.store import name_on_atlas
 from atlas.logging import get_logger
 from atlas.pipeline.commit import proposal_runs
 from atlas.pipeline.review import (
@@ -422,7 +423,7 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
                 key=None,
                 node_id=node_id,
                 type=NodeType(row.type if row else original["type"]),
-                name=row.name if row else original["name"],
+                name=name_on_atlas(db, row) if row else original["name"],
             )
         out = ReviewConceptOut(
             key=api_key(ItemKind.NODE, node_id),
@@ -530,8 +531,8 @@ def _change(db: Session, loaded: Loaded, change: dict[str, Any]) -> ReviewChange
 
 
 def _name(db: Session, node_id: uuid.UUID) -> str:
-    name = db.scalar(select(Node.name).where(Node.id == node_id))
-    return name or "something no longer in your atlas"
+    node = db.scalar(select(Node).where(Node.id == node_id))
+    return name_on_atlas(db, node) if node else "something no longer in your atlas"
 
 
 def _unmatched(db: Session, decision: ReviewDecision) -> ReviewUnmatchedOut:

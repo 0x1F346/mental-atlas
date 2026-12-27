@@ -25,7 +25,7 @@ AREA_NAMES = {
     "love": "Love",
     "family": "Family",
     "friendships": "Friendships",
-    "work": "Work",
+    "work": "Work & Interests",
     "body_health": "Body and health",
 }
 # One line of the stored body: the area, the concept's id, and what is shown.

@@ -11,8 +11,8 @@ test.beforeAll(async ({ request }) => {
 // these tests check where the words come from, not what they say.
 test('the bad-day plan is written by hand and reachable from anywhere', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('banner').getByRole('link', { name: 'Bad-day plan' }).click()
-  await expect(page.getByRole('heading', { name: 'Bad-day plan' })).toBeVisible()
+  await page.getByRole('banner').getByRole('link', { name: 'Bad Day Plan' }).click()
+  await expect(page.getByRole('heading', { name: 'Bad Day Plan' })).toBeVisible()
 
   const edit = page.getByRole('button', { name: 'Edit' })
   const save = page.getByRole('button', { name: 'Save plan' })
@@ -32,7 +32,7 @@ test('the bad-day plan is written by hand and reachable from anywhere', async ({
 
   // The quiet link is in the top bar on every screen.
   await page.goto('/atlas')
-  await page.getByRole('banner').getByRole('link', { name: 'Bad-day plan' }).click()
+  await page.getByRole('banner').getByRole('link', { name: 'Bad Day Plan' }).click()
   await expect(page.getByRole('region', { name: 'What helps' })).toContainText('A walk by the river')
 })
 

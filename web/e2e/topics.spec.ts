@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { signIn, waitForApi } from './helpers.ts'
+import { fromPersonMenu, signIn, waitForApi } from './helpers.ts'
 
 test.beforeAll(async ({ request }) => {
   await waitForApi(request)
@@ -18,23 +18,23 @@ async function choose(page: Page, area: string, value: string) {
 
 test('a part of life is put off limits in Settings, stays so, and is lifted again', async ({ page }) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await fromPersonMenu(page, 'Settings')
   await expect(page.getByRole('heading', { name: 'What Ljós asks about' })).toBeVisible()
 
   await expect(page.getByLabel('Family', { exact: true })).toHaveValue('')
   await choose(page, 'Family', 'not_now')
-  await choose(page, 'Work', 'welcome')
+  await choose(page, 'Work & Interests', 'welcome')
 
   // It is stored, not only shown: it is there after a reload.
   await page.reload()
   await expect(page.getByLabel('Family', { exact: true })).toHaveValue('not_now')
-  await expect(page.locator('.over').getByLabel('Work', { exact: true })).toHaveValue('welcome')
+  await expect(page.locator('.over').getByLabel('Work & Interests', { exact: true })).toHaveValue('welcome')
   await expect(page.getByLabel('Love', { exact: true })).toHaveValue('')
 
   // Lifted, so later specs meet nothing off limits.
   await choose(page, 'Family', '')
-  await choose(page, 'Work', '')
+  await choose(page, 'Work & Interests', '')
   await page.reload()
   await expect(page.getByLabel('Family', { exact: true })).toHaveValue('')
-  await expect(page.locator('.over').getByLabel('Work', { exact: true })).toHaveValue('')
+  await expect(page.locator('.over').getByLabel('Work & Interests', { exact: true })).toHaveValue('')
 })

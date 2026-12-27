@@ -617,18 +617,29 @@ export class MapView implements Painter {
     this.placeWords()
   }
 
-  /** The words go under what they are about, or over it, and never behind a panel. */
+  /**
+   * The words go under what they are about, or over it, and never behind a panel. For
+   * something out of sight they stand at the edge it lies behind, and for a rune the sky
+   * does not show at all, at the top.
+   */
   private placeWords() {
     const words = this.elements.get(WORDS)?.element
-    const about = this.told === null ? undefined : this.elements.get(this.told)
-    if (!words || !about || Number.isNaN(about.x)) return
+    if (!words || this.told === null) return
+    const about = this.elements.get(this.told)
     const { w, h } = this.sizeOf(words)
-    const away = this.sizeOf(about.element).h / 2 + 8
     const left = this.clear.left + 10
     const right = this.width - this.clear.right - 10
-    const under = about.y + away + h <= this.height - this.clear.bottom - 10
+    const top = this.clear.top + 10
+    const bottom = this.height - this.clear.bottom - 10
+    if (!about) {
+      if (this.told === this.hovered) this.put(WORDS, (left + right) / 2, top + h / 2)
+      return
+    }
+    if (Number.isNaN(about.x)) return
+    const away = this.sizeOf(about.element).h / 2 + 8
     const x = clamp(about.x - w / 2, left, Math.max(left, right - w))
-    this.put(WORDS, x + w / 2, under ? about.y + away + h / 2 : about.y - away - h / 2)
+    const y = about.y + away + h <= bottom ? about.y + away : about.y - away - h
+    this.put(WORDS, x + w / 2, clamp(y, top, Math.max(top, bottom - h)) + h / 2)
   }
 
   /** A tension sits between what pulls apart; a blind spot sits beside the one rune it is about. */

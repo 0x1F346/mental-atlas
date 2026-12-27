@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
 from atlas.companion import context, topics
-from atlas.db.models import Edge, Node
+from atlas.db.models import Edge, Evidence, Node, Statement
 from atlas.db.session import user_session
 from atlas.providers.base import ConversationRequest, Providers
 from tests.test_atlas_views import build
@@ -101,7 +101,7 @@ def test_what_was_asked_about_is_written_before_the_room_runs_out(
     assert f'[K1] "{group["name"]}"' in found_in(request).splitlines()[2]
 
 
-@pytest.mark.parametrize("kind", ["node", "edge", "derived", "constellation"])
+@pytest.mark.parametrize("kind", ["node", "edge", "derived", "constellation", "statement"])
 def test_what_is_not_in_the_atlas_is_passed_over(
     signed_in: TestClient, providers: Providers, kind: str
 ) -> None:
@@ -152,3 +152,42 @@ def test_the_subject_is_for_one_reply_and_an_unknown_kind_is_refused(
     assert "is asking about it" in shown(first) and "is asking about it" not in shown(second)
     refused = signed_in.post(path, json={"text": QUESTION, "about": {**about, "kind": "source"}})
     assert refused.status_code == 422
+
+
+def test_a_quote_asked_about_comes_first_with_what_it_is_about(
+    signed_in: TestClient, account: Account, providers: Providers
+) -> None:
+    build(signed_in, providers)
+    dread = node(account[0], "dread")
+    with user_session(account[0]) as session:
+        said = session.scalars(
+            select(Statement)
+            .join(Evidence, Evidence.statement_id == Statement.id)
+            .where(Evidence.target_kind == "node", Evidence.target_id == dread)
+            .order_by(Statement.said_at)
+        ).first()
+        assert said is not None
+        statement_id, quote = said.id, said.quote
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    ask(signed_in, "statement", statement_id)
+    [request] = replies(providers)
+    lines = found_in(request).splitlines()
+    assert lines[1].startswith("[S1] ") or "[S1] " in lines[1]
+    assert quote in lines[1]
+    assert "] dread (" in found_in(request)
+    assert "is asking about it" in shown(request)
+
+
+def test_a_quote_of_a_source_taken_back_is_not_opened(
+    signed_in: TestClient, account: Account, providers: Providers
+) -> None:
+    build(signed_in, providers)
+    with user_session(account[0]) as session:
+        said = session.scalars(select(Statement)).first()
+        assert said is not None
+        statement_id, source_id = said.id, said.source_id
+    assert signed_in.delete(f"{API}/sources/{source_id}").status_code < 300
+    model_of(providers).handlers["reply"] = lambda request: "I am here."
+    ask(signed_in, "statement", statement_id)
+    [request] = replies(providers)
+    assert "is asking about it" not in shown(request)

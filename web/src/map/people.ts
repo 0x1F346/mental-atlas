@@ -14,8 +14,12 @@ export function relationshipOf(attributes: Record<string, unknown>): string | nu
   return typeof value === 'string' && value.trim() ? value.trim() : null
 }
 
-/** Other names worth showing: one that only restates the relationship ("my father") is left out. */
-export function namesToShow(aliases: string[], relationship: string | null): string[] {
-  if (!relationship) return aliases
-  return aliases.filter((alias) => plain(alias) !== plain(relationship))
+/**
+ * Other names worth showing. One that only restates who the person is ("my father") is left
+ * out, and so is every "my ..." once `who` says it under the name.
+ */
+export function namesToShow(aliases: string[], relationship: string | null, who: string | null = null): string[] {
+  return aliases.filter(
+    (alias) => !(relationship && plain(alias) === plain(relationship)) && !(who && /^(my|the owner's)\s/i.test(alias)),
+  )
 }

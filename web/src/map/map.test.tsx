@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest'
 
 import { NODE_TYPES } from '../api/generated/vocabulary'
 import { GLYPHS } from '../cosmos/glyphs'
+import { AskContext } from '../ljos/ask'
 import { fadeOf, typeColour } from './appearance'
 import CosmosMapRenderer from './CosmosMapRenderer'
 import EvidencePanel from './EvidencePanel'
@@ -461,6 +462,7 @@ function quote(id: string, more: Partial<EvidenceItem> = {}): EvidenceItem {
     segment_id: 'seg1',
     source_id: 'src1',
     source_title: 'Invented session',
+    source_kind: 'therapy_session',
     source_occurred_at: '2026-01-12T10:00:00Z',
     audio_media_id: 'media1',
     chapters: [],
@@ -469,7 +471,7 @@ function quote(id: string, more: Partial<EvidenceItem> = {}): EvidenceItem {
 }
 
 function renderPanel(evidence: Evidence, node: NodeDetail | null) {
-  const handlers = { onSelectNode: vi.fn(), onSelectEdge: vi.fn(), onClose: vi.fn(), onApplied: vi.fn() }
+  const handlers = { onSelectNode: vi.fn(), onPoint: vi.fn(), onClose: vi.fn(), onApplied: vi.fn() }
   render(
     <MemoryRouter>
       <EvidencePanel node={node} evidence={evidence} landmarks={[]} {...handlers} />
@@ -525,8 +527,8 @@ test('a hypothesis always shows its label in the panel', () => {
   expect(screen.getByTestId('status-line')).toHaveClass('hypothesis')
   expect(screen.getByText('Inferred')).toBeInTheDocument()
   expect(screen.getByText('Implied')).toBeInTheDocument()
-  const related = screen.getByRole('region', { name: 'Related' })
-  expect(within(related).getByText('Showed up during')).toBeInTheDocument()
+  const related = screen.getByRole('region', { name: 'Related Runes' })
+  expect(within(related).getByText('When it showed up')).toBeInTheDocument()
   expect(within(related).getByText('Hypothesis')).toBeInTheDocument()
 })
 
@@ -565,10 +567,13 @@ test('every quote shows who said it, when, where, its stance and its basis', () 
   expect(within(second).queryByRole('button', { name: /Play/ })).toBeNull()
   expect(screen.getByTestId('status-line')).not.toHaveClass('hypothesis')
 
-  fireEvent.click(screen.getByRole('button', { name: 'The dinner' }))
-  fireEvent.click(screen.getByRole('button', { name: 'why?' }))
+  // Resting on a related rune lights it in the sky; pressing it goes there and lets go.
+  const dinner = screen.getByRole('button', { name: /The dinner/ })
+  fireEvent.pointerEnter(dinner)
+  expect(handlers.onPoint).toHaveBeenLastCalledWith('dinner')
+  fireEvent.click(dinner)
+  expect(handlers.onPoint).toHaveBeenLastCalledWith(null)
   expect(handlers.onSelectNode).toHaveBeenCalledWith('dinner')
-  expect(handlers.onSelectEdge).toHaveBeenCalledWith('e1')
 })
 
 test('a relationship can be shown on its own', () => {
@@ -601,8 +606,74 @@ test('quotes are listed newest first, with the type and life area above the name
     '“the first time”',
   ])
   expect(screen.getByText(/Feeling · Family/)).toBeInTheDocument()
-  expect(screen.getByText('2 support · 0 contradict · newest first')).toBeInTheDocument()
+  fireEvent.change(screen.getByLabelText('Order of the quotes'), { target: { value: 'oldest' } })
+  const turned = within(screen.getByRole('region', { name: 'Quotes' })).getAllByRole('listitem')
+  expect(turned[0]).toHaveTextContent('the first time')
   expect(screen.getByText('across 2 sources')).toBeInTheDocument()
+})
+
+test('quotes come a page at a time, and one kind of source at a time', () => {
+  const items = Array.from({ length: 7 }, (_, i) =>
+    quote(String(i), {
+      quote: `line ${i}`,
+      said_at: `2026-01-0${i + 1}T10:00:00Z`,
+      source_kind: i === 0 ? 'journal' : 'therapy_session',
+    }),
+  )
+  renderPanel({ target_kind: 'node', target_id: 'shame', title: 'shame', ...HYPOTHESIS, items }, NODE)
+  const quotes = within(screen.getByRole('region', { name: 'Quotes' }))
+  expect(quotes.getAllByRole('listitem')).toHaveLength(5)
+  expect(quotes.getByText('1 of 2')).toBeInTheDocument()
+  fireEvent.click(quotes.getByRole('button', { name: 'Next quotes' }))
+  expect(quotes.getAllByRole('listitem').map((item) => item.querySelector('blockquote')?.textContent)).toEqual([
+    '“line 1”',
+    '“line 0”',
+  ])
+  fireEvent.change(quotes.getByLabelText('Where the quotes are from'), { target: { value: 'journal' } })
+  expect(quotes.getAllByRole('listitem')).toHaveLength(1)
+  expect(quotes.queryByText(/ of /)).toBeNull()
+  fireEvent.click(quotes.getByRole('button', { name: /^Quotes/ }))
+  expect(quotes.queryAllByRole('listitem')).toHaveLength(0)
+  localStorage.clear()
+})
+
+test('a quote can be taken to Ljós', () => {
+  const ask = vi.fn()
+  render(
+    <MemoryRouter>
+      <AskContext value={ask}>
+        <EvidencePanel
+          node={NODE}
+          evidence={{ target_kind: 'node', target_id: 'shame', title: 'shame', ...HYPOTHESIS, items: [quote('1')] }}
+          landmarks={[]}
+          onSelectNode={vi.fn()}
+          onClose={vi.fn()}
+          onApplied={vi.fn()}
+        />
+      </AskContext>
+    </MemoryRouter>,
+  )
+  fireEvent.click(nth(screen.getAllByRole('button', { name: 'Ask Ljós about this' }), 1))
+  expect(ask).toHaveBeenCalledWith({
+    kind: 'statement',
+    id: 'st-1',
+    name: '“I felt dread for days before it”',
+    sure: null,
+  })
+})
+
+test('Escape closes the edit form before it closes the card', () => {
+  const card = vi.fn()
+  document.addEventListener('keydown', card)
+  renderPanel({ target_kind: 'node', target_id: 'shame', title: 'shame', ...HYPOTHESIS, items: [] }, NODE)
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+  const name = screen.getByLabelText('Name')
+  fireEvent.keyDown(name, { key: 'Escape' })
+  expect(screen.queryByLabelText('Name')).toBeNull()
+  expect(card).not.toHaveBeenCalled()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(card).toHaveBeenCalledTimes(1)
+  document.removeEventListener('keydown', card)
 })
 
 /** The item at `index`, or a failed test. */
@@ -664,7 +735,7 @@ test('an edit that would remove relationships asks first, then sends the confirm
   ])
   const handlers = renderPanel(SHAME_EVIDENCE, NODE)
   const controls = screen.getByRole('region', { name: 'Change this' })
-  fireEvent.click(within(controls).getByRole('button', { name: 'Edit' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
   const form = within(controls).getByRole('form', { name: 'Edit this concept' })
   fireEvent.change(within(form).getByLabelText('Type'), { target: { value: 'need' } })
   fireEvent.click(within(form).getByRole('button', { name: 'Save' }))

@@ -2434,3 +2434,57 @@ more were not reached.
 - Context: A card open on the atlas moves Ljós to its left. Under a page the card is away, but he stayed there, over the text. Back in his corner he was still too wide for the strip beside a page.
 - Decision: Only a card that is on screen moves him. Under a page he is small (56 px, as on a phone), without his bubble, in the strip at the right, with the music button above him. On the atlas he is as he was, and so is a phone.
 - Approved by owner: the need.
+
+## D-164 (2026-12-27) The first look: a plain fade, one corner for the owner, Back in line
+
+- Context: The owner's notes on the atlas as it opens, first of their long list for the UI round.
+- Decision:
+  - The six parts of the life, their dust and the far galaxies fade in where they are. Nothing unwinds or grows any more. This replaces the swirl of D-124; the order and the times of D-127 stay.
+  - At the top right are two things: the Bad Day Plan as a button, and the owner's own rune in a circle, which opens Profile, Settings, Language, About and Log out. "About" is the page "How this works". The lock with "Private to you" is gone from the bar; the Profile page says it. While something is being recorded its light is still there, because it must be.
+  - Language says that there is only English for now.
+  - The way back is level with the slider, and the slider leaves it room.
+  - The handle of the slider grows from childhood to adulthood.
+- Approved by owner: the need.
+
+## D-165 (2026-12-27) Work is "Work & Interests"
+
+- Decision: The part of life called Work is shown as "Work & Interests", for hobbies and side projects. The stored key stays `work`, so nothing moves (migration 0057 changes the name in `life_areas`). The concepts prompt says what belongs in it.
+- The vocabulary's version stays 8. No value changed, and a new number would refuse to restore every export made before today.
+- Approved by owner: yes, their own words.
+
+## D-166 (2026-12-27) People go by their names
+
+- Context: The owner's partner stood on the atlas as "My girlfriend", also called "her" and "she", with the note that they were visiting until Sunday, long past. The owner was "Me".
+- Decision:
+  - The owner says what they are called on the Profile page. It is an ordinary, logged edit of their own rune. A name is offered from their address and never saved unasked.
+  - A person stored under who they are ("my girlfriend") goes by their own name as soon as one is among their other names. Under it stands who they are, in the owner's word: "Sam's girlfriend". A name the owner set always stands.
+  - A pronoun is nobody's name. It is not taken from a model, not matched on, not searched and not shown. It was worse than untidy: "her" as a name of one woman could draw what was said of another onto her rune.
+  - A person's description leaves out sentences that were only true for a few days ("until Sunday", "this week"), and says the owner's name where it said "the owner".
+  - All of this is worked out when the atlas is read. No stored row was changed, so rule 4 holds and nothing is lost.
+  - `concepts_v4.md` asks the model for the same: no pronouns, the owner's own word for a relationship, and descriptions that are still true in a year.
+- What it does not do: quotes already tied to the wrong woman by "her" stay there until the owner moves or removes them.
+- Not tried with a real model.
+- Approved by owner: the need. The wording of the prompt, not yet.
+
+## D-167 (2026-12-27) The card of a rune: what it is first, how it is known last
+
+- Context: The owner's notes on the card. Too much stood between them and what a rune holds, and its words sounded like a database.
+- Decision:
+  - Head: Edit beside the cross. How a thing is known is a small ring left of its name, with the words on hover. A hypothesis carries its badge at the top right and the word "Hypothesis" in the row under its name, so rule 11 does not hang on a hover.
+  - "Related Runes" and the quotes fold, and stay as they were left on this device. The headings are said as a person would ("What it led to"). Pointing at a related rune lights it in the sky with its name, also when it is out of sight: then its name stands at the edge it lies behind. "Why?" is gone; a press on the rune says it.
+  - Quotes come five to a page, newest or oldest first, by kind of source. Under each: Bring to therapy, and Ask Ljós about this. The second puts that one quote in his context, through the same path as asking about a rune (D-149).
+  - Who noticed it, and when it was first and last seen, are at the foot.
+  - Past, Present, Future are what the screen says for past, current and tentative. The stored values stay.
+  - Escape closes what is open in the card first, then the card.
+  - A connection is traced from the card or by a shift-click on another rune.
+  - History is off the card for now. Every change is still logged and the API still answers with it.
+- Approved by owner: the need, and the wording where they gave it.
+
+## D-168 (2026-12-27) The conversation: only the conversation
+
+- Context: The owner's notes on the window Ljós talks in.
+- Decision:
+  - "What Ljós noted", "Check in" and the chips under his answers are gone from it. What he noted is still at the foot of the atlas panel; the check-in is under Add.
+  - The chips were only the display. The server still asks for a citation behind every claim about the owner and still refuses one that does not hold (rule 14).
+  - How he meets the owner is a small list beside his name, each choice explained when pointed at.
+- Approved by owner: yes, their own words.

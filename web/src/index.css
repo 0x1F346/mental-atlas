@@ -46,6 +46,7 @@
   --radius: 14px;
   --radius-sm: 10px;
   --topbar-h: 60px;
+  --chapters-h: 62px;
   /* The panel on the left of the atlas. */
   --side-w: clamp(21rem, 27vw, 25rem);
 
@@ -263,22 +264,6 @@ code {
   box-shadow: 0 0 22px rgba(203, 184, 255, 0.28);
 }
 
-.topbar a.icon-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  color: var(--text-2);
-}
-
-.topbar a.icon-link:hover,
-.topbar a.icon-link[aria-current='page'] {
-  color: var(--text);
-  background: var(--fill-2);
-}
-
 .topbar-end {
   flex: none;
   display: flex;
@@ -293,18 +278,86 @@ code {
   white-space: nowrap;
 }
 
-.private {
-  display: flex;
+.topbar-end > a.plan-link {
+  display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  min-height: 36px;
+  padding: 0 0.95rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  color: var(--text);
+  font-size: 0.88rem;
+  font-weight: 500;
+  text-decoration: none;
 }
 
-.private svg {
-  width: 15px;
-  height: 15px;
+.topbar-end > a.plan-link:is(:hover, [aria-current='page']) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+/* The owner's own corner: their rune, and what is about the app itself (D-164). */
+.person-menu {
+  position: relative;
   flex: none;
 }
 
+.topbar button.person-button {
+  width: 38px;
+  height: 38px;
+  min-height: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--accent-line);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.topbar button.person-button:is(:hover, [aria-expanded='true']) {
+  filter: none;
+  background: var(--fill-2);
+  box-shadow: 0 0 18px rgba(203, 184, 255, 0.28);
+}
+
+.nav-menu-list.person-list {
+  left: auto;
+  right: 0;
+  width: 11rem;
+}
+
+.nav-menu-list.person-list :is(a, button.person-out) {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+}
+
+.nav-menu-list.person-list button.person-out:hover {
+  filter: none;
+  background: var(--fill-2);
+}
+
+.person-last {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+}
+
+.profile-form {
+  display: grid;
+  gap: 0.75rem;
+  max-width: 26rem;
+}
 
 /* --- Layout -------------------------------------------------------------- */
 
@@ -1314,8 +1367,17 @@ button.lm.echo {
   display: flex;
   align-items: center;
   gap: 0.6rem;
+  min-height: var(--chapters-h);
   padding: 0.35rem 0.55rem;
   border-radius: 999px;
+}
+
+/* While there is a way back beside it, the slider leaves it room. */
+@media (min-width: 761px) {
+  body:has(.map-back) .chapters {
+    margin-right: 7.5rem;
+    max-width: calc(100vw - var(--side-w) - 9.75rem);
+  }
 }
 
 /* A card open on the right: the slider keeps to the sky that is left. */
@@ -1326,6 +1388,10 @@ button.lm.echo {
 
   body:has(.map-detail) .chapters {
     max-width: calc(100vw - var(--side-w) - var(--detail-w) - 3rem);
+  }
+
+  body:has(.map-detail):has(.map-back) .chapters {
+    max-width: calc(100vw - var(--side-w) - var(--detail-w) - 10.5rem);
   }
 }
 
@@ -1386,8 +1452,9 @@ button.lm.echo {
 /* A light on the line: on one chapter it is a star, over the whole life it is all of it. */
 .chapters-light {
   left: calc(var(--stop) * (var(--at) * 2 + 1));
-  width: 14px;
-  height: 14px;
+  /* It grows with the owner: small in childhood, largest in adulthood (D-164). */
+  width: calc(9px + var(--at) * 6px);
+  height: calc(9px + var(--at) * 6px);
   border-radius: 999px;
   background: var(--moon);
   box-shadow: 0 0 6px var(--moon), 0 0 18px var(--accent);
@@ -1537,9 +1604,19 @@ button.lm.echo {
 }
 
 .related-group button.chip {
+  position: relative;
   height: auto;
-  padding-block: 0.25rem;
+  padding: 0.4rem 0.95rem 0.4rem 0.75rem;
+  border-radius: 18px;
+  line-height: 1.35;
   text-align: left;
+}
+
+/* It hangs on the corner of the bubble. */
+.rune-chip .guess-badge {
+  position: absolute;
+  top: -7px;
+  right: -5px;
 }
 
 .related-elsewhere p {
@@ -1549,11 +1626,7 @@ button.lm.echo {
 }
 
 .quotes-when {
-  margin: 1.1rem 0 0.5rem;
-  color: var(--text-3);
-  font-family: var(--sans);
-  font-size: 0.8rem;
-  font-weight: 500;
+  margin-top: 0.3rem;
 }
 
 .map-side {
@@ -1587,7 +1660,8 @@ button.lm.echo {
 .map-page button.map-back {
   position: fixed;
   z-index: 5;
-  top: calc(var(--topbar-h) + 4.2rem);
+  /* In line with the slider, whose middle it shares (D-164). */
+  top: calc(var(--topbar-h) + 0.75rem + (var(--chapters-h) - 38px) / 2);
   right: var(--dock-right);
   transition: right 0.35s ease;
   display: inline-flex;
@@ -2114,8 +2188,13 @@ button.lm.echo {
   margin-bottom: 0.25rem;
 }
 
+.item-form .also-in {
+  display: flex;
+}
+
 .also-in .check {
   display: inline-flex;
+  flex-direction: row;
   align-items: center;
   gap: 0.35rem;
 }
@@ -2259,6 +2338,215 @@ button.icon-button:hover:not(:disabled) {
   color: var(--pollen);
 }
 
+/* The sign of a hypothesis: round and dark, with a star in it (D-167). */
+.guess-badge,
+button.chip span.guess-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1px solid rgba(255, 156, 138, 0.55);
+  border-radius: 50%;
+  background: #130f26;
+  color: var(--coral);
+}
+
+.panel-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+}
+
+.panel-title h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.standing-mark {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  /* The height of the first line of the name. */
+  height: calc(2.35rem * 1.12);
+  border-radius: 50%;
+}
+
+.standing-mark .status-mark {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.panel-who {
+  color: var(--text-2);
+  font-size: 1.05rem;
+}
+
+.label-guess {
+  color: var(--coral);
+}
+
+.panel-corner {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+button.panel-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 32px;
+  padding: 0 0.7rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+button.panel-edit:hover:not(:disabled),
+button.panel-edit[aria-pressed='true'] {
+  filter: none;
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+button.fold-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  min-height: 0;
+  padding: 0.1rem 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+}
+
+button.fold-toggle:hover:not(:disabled) {
+  filter: none;
+  color: var(--accent);
+}
+
+.fold-toggle svg {
+  margin-left: auto;
+  color: var(--text-3);
+  transition: transform 0.2s ease;
+}
+
+.fold-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+
+.fold-count {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+  color: var(--text-3);
+}
+
+.fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.fold-body[hidden] {
+  display: none;
+}
+
+.pager {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+  color: var(--text-2);
+}
+
+.pager button.icon-button {
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  border: 1px solid var(--line-2);
+}
+
+.pager button.icon-button:disabled {
+  opacity: 0.35;
+}
+
+.quotes-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.quotes-bar select {
+  width: auto;
+  max-width: 11rem;
+  min-height: 34px;
+  padding: 0 1.9rem 0 0.7rem;
+  font-size: 0.85rem;
+}
+
+.evidence-panel .quotes-sides {
+  font-size: 0.85rem;
+}
+
+.quote-to,
+.quote-with {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1rem;
+}
+
+.quote-to > .linklike {
+  align-self: center;
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+
+.quote-to .to-transcript {
+  padding: 0.2rem 0;
+}
+
+.quote-with {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+/* What can be done with a rune or a quote: one size, whichever part of the app it is from. */
+.panel-bring button.bring-button,
+.panel-bring button.ask-ljos,
+.quote-with button.bring-button,
+.quote-with button.ask-ljos {
+  align-self: center;
+  min-height: 34px;
+  padding: 0 0.85rem;
+  border: 1px solid var(--line-2);
+  background: none;
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.panel-bring button.bring-button.flagged,
+.quote-with button.bring-button.flagged {
+  background: var(--accent-soft);
+  border-color: var(--accent-line);
+}
+
+.panel-bring .panel-compare {
+  flex-basis: 100%;
+}
+
 /* A small copy of the landmark outline: solid, double, or dashed. */
 .status-mark {
   width: 14px;
@@ -2314,7 +2602,7 @@ button.icon-button:hover:not(:disabled) {
 
 .evidence-panel h3 {
   margin: 0;
-  font-size: 1.4rem;
+  font-size: 1.55rem;
   color: var(--text);
 }
 
@@ -2332,37 +2620,33 @@ button.icon-button:hover:not(:disabled) {
 
 .related-group {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
 }
 
-.related-group h4 {
-  width: 8rem;
-  flex: none;
+.related-group h4,
+.quotes-when h4 {
   margin: 0;
-  font-size: 0.82rem;
-  font-weight: 400;
-  color: var(--text-3);
+  font-family: var(--sans);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--text-2);
 }
 
 .related-group ul {
-  flex: 1;
-  min-width: 11rem;
+  width: 100%;
   display: flex;
-  flex-direction: column;
-  gap: 0.4rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .related-group li {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.related-group li > * {
-  align-self: center;
+  gap: 0.35rem;
+  max-width: 100%;
 }
 
 .related-group ul,
@@ -2517,10 +2801,8 @@ button.chip.hypothesis {
 
 .quote-actions {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  flex-direction: column;
+  gap: 0.7rem;
 }
 
 button.play {
@@ -2573,18 +2855,6 @@ button.play:hover:not(:disabled) {
 
 }
 
-@media (max-width: 1100px) {
-  /* The lock stays; its words are kept for screen readers. */
-  .private-text {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
 @media (max-width: 760px) {
   :root {
     --topbar-h: 92px;
@@ -2609,11 +2879,6 @@ button.play:hover:not(:disabled) {
     gap: 0.1rem 0.5rem;
   }
 
-  .private {
-    position: absolute;
-  }
-
-  .private svg,
   .map-page button.chip .filters-count {
     display: none;
   }
@@ -2669,16 +2934,8 @@ button.play:hover:not(:disabled) {
     gap: 0.2rem;
   }
 
-  .topbar a.icon-link {
-    width: 32px;
-  }
-
-  .topbar-end > button.small {
-    padding: 0 0.5rem;
-  }
-
   /* While something is being recorded, its light takes the room of what can wait. */
-  .topbar:has(.recording-light) :is(.add-button > span, a.icon-link[href='/how']) {
+  .topbar:has(.recording-light) .add-button > span {
     display: none;
   }
 
@@ -3521,31 +3778,13 @@ button.ljos-dock:hover:not(:disabled) {
 }
 
 .talk-window .talk-head {
-  flex-wrap: wrap;
   gap: 0.35rem 0.6rem;
   padding-bottom: 0.6rem;
   border-bottom: 1px solid var(--line);
 }
 
 .talk-window .talk-head h2 {
-  flex: 1;
   font-size: 1.3rem;
-}
-
-/* The second row: what belongs to the conversation, under his name. */
-.talk-window .talk-head::after {
-  content: '';
-  order: 1;
-  flex-basis: 100%;
-}
-
-.talk-window .talk-head > .talk-noted,
-.talk-window .talk-head > button.quiet {
-  order: 2;
-}
-
-.talk-window .talk-head > .talk-noted {
-  margin-right: auto;
 }
 
 .talk-head .talk-window-tool {
@@ -3563,10 +3802,6 @@ button.ljos-dock:hover:not(:disabled) {
 .talk-head a.talk-window-tool:hover {
   color: var(--text);
   background: var(--fill-2);
-}
-
-.talk-window .talk-stance {
-  font-size: 0.84rem;
 }
 
 .talk-window .turn {
@@ -4005,23 +4240,106 @@ a.add-way:focus-visible {
   align-self: center;
 }
 
-.talk-stance {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
-  font-size: 0.9rem;
-}
-
-.talk-stance select {
-  width: auto;
-  min-height: 32px;
-}
-
 .talk-head h1 {
   font-size: 1.6rem;
   margin: 0;
+}
+
+.talk-head-gap {
   flex: 1;
+}
+
+.stance-picker {
+  position: relative;
+}
+
+button.stance-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 30px;
+  padding: 0 0.6rem 0 0.75rem;
+  border: 1px solid var(--line-2);
+  background: none;
+  color: var(--text-2);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+button.stance-button:hover:not(:disabled),
+button.stance-button[aria-expanded='true'] {
+  filter: none;
+  border-color: var(--accent-line);
+  color: var(--text);
+}
+
+.stance-list {
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 0.35rem);
+  left: 0;
+  margin: 0;
+  padding: 0.3rem;
+  list-style: none;
+  border: 1px solid var(--line-2);
+  border-radius: 14px;
+  background: #171232;
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+}
+
+.stance-list li {
+  position: relative;
+}
+
+.stance-list button {
+  width: 100%;
+  min-height: 34px;
+  padding: 0 1rem 0 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  font-weight: 400;
+  text-align: left;
+}
+
+.stance-list button:hover:not(:disabled),
+.stance-list button:focus-visible {
+  filter: none;
+  background: var(--fill-2);
+  color: var(--text);
+}
+
+.stance-list button[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+.stance-says {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.7rem);
+  width: max-content;
+  max-width: 11.5rem;
+  padding: 0.4rem 0.7rem;
+  border: 1px solid var(--line-2);
+  border-radius: 12px;
+  background: #0b091a;
+  box-shadow: 0 6px 24px rgba(4, 3, 12, 0.5);
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.35;
+  pointer-events: none;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-50%);
+  transition: opacity 0.15s ease;
+}
+
+.stance-list li:hover .stance-says,
+.stance-list button:focus-visible + .stance-says {
+  visibility: visible;
+  opacity: 1;
 }
 
 .talk-turns {
@@ -4291,38 +4609,6 @@ a.add-way:focus-visible {
   color: var(--text-2);
 }
 
-/* --- What a reply rests on (M11) ------------------------------------------ */
-
-.turn-cited {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.cited-chip {
-  display: inline-block;
-  max-width: 22rem;
-  padding: 0.15rem 0.6rem;
-  border: 1px solid var(--accent-soft);
-  border-radius: 999px;
-  font-size: 0.8rem;
-  color: var(--text-2);
-  text-decoration: none;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  vertical-align: bottom;
-}
-
-a.cited-chip:hover,
-a.cited-chip:focus-visible {
-  border-color: var(--accent);
-  color: var(--text);
-}
-
 .cited-guess {
   font-style: italic;
 }
@@ -4369,11 +4655,6 @@ a.cited-chip:focus-visible {
 
 .noted-correct textarea {
   width: 100%;
-}
-
-.talk-noted {
-  font-size: 0.85rem;
-  color: var(--text-2);
 }
 
 @media (max-width: 640px) {
@@ -4820,18 +5101,6 @@ a.cited-chip:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 1.25rem;
-}
-
-.talk-checkin {
-  border: 1px solid var(--line-2);
-  border-radius: var(--radius);
-  background: var(--card);
-  padding: 1rem 1.1rem 1.1rem;
-}
-
-.talk-checkin h2 {
-  margin: 0 0 0.9rem;
-  font-size: 1.25rem;
 }
 
 .talk-checked-in {

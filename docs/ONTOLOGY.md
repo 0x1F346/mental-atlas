@@ -113,7 +113,7 @@ The six fixed regions of the map, clockwise from the top, with Self at the centr
 - `love`: Love
 - `family`: Family
 - `friendships`: Friendships
-- `work`: Work
+- `work`: Work & Interests
 - `body_health`: Body and health
 - `self`: Self
 

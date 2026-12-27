@@ -1,6 +1,6 @@
 import { Icon, typeIcon } from '../icons'
 import { TYPE_LABELS } from './appearance'
-import StatusLine from './StatusLine'
+import StandingMark from './StandingMark'
 import type { Landmark } from './types'
 
 /** The card of what has just been chosen, while its words are on their way. */
@@ -17,8 +17,12 @@ export default function PanelComing({ mark, onClose }: { mark: Landmark | undefi
             <Icon name="close" size={20} />
           </button>
         </div>
-        {mark && <h2>{mark.name}</h2>}
-        {mark && <StatusLine status={mark.status} line={mark.status_line} hypothesis={mark.is_hypothesis} />}
+        {mark && (
+          <div className="panel-title">
+            <StandingMark status={mark.status} line={mark.status_line} hypothesis={mark.is_hypothesis} />
+            <h2>{mark.name}</h2>
+          </div>
+        )}
       </header>
     </aside>
   )

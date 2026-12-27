@@ -9,7 +9,7 @@ import { clamp } from './maths'
 export const OPENING = {
   /** Nothing at all, while the page finds its feet. */
   dark: 400,
-  /** The far galaxies open out, each in its own turn. */
+  /** The far galaxies fade in, each in its own turn. */
   far: { at: 400, spread: 700, each: 1100 },
   /** The far stars, from the middle outwards. */
   stars: { at: 1150, spread: 1000, each: 500 },

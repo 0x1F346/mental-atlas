@@ -33,7 +33,7 @@ starts from**, then **what it feels like**.
 | 1 | **Home** | The atlas (D-130). What was on home for today is a short "For today" menu in the top bar, there only while it holds something | The logo; the address of the app | In order: check-in, a new look back, an appointment this week, homework due, questions waiting. Ljós's greeting is no longer on home; it opens a conversation. |
 | 2 | **Check-in** | Mood and energy; also sleep, tags, a few words | "Add to your atlas", "For today", inside Talk, before and after a practice | Cannot be changed or removed once saved. |
 | 3 | **Mood and energy chart** | 14, 30 or 90 days | Under the check-in | Shown again on the Timeline. |
-| 4 | **Bad-day plan** | What helps, what to avoid, people, professionals, crisis lines, shown exactly as you wrote them | Always in the top bar; Talk; the session screen | Phone numbers here are plain text. Only the session screen has a button that calls. |
+| 4 | **Bad Day Plan** | What helps, what to avoid, people, professionals, crisis lines, shown exactly as you wrote them | Always in the top bar; Talk; the session screen | Phone numbers here are plain text. Only the session screen has a button that calls. |
 
 ## Ljós
 

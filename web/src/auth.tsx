@@ -2,12 +2,15 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState } 
 import type { ReactNode } from 'react'
 
 import { api, setCsrfToken, unwrap, type Me } from './api/client'
+import { setOwnerName } from './map/relationships'
 
 interface AuthState {
   me: Me | null
   loading: boolean
   signIn: (email: string, password: string) => Promise<void>
   signOut: () => Promise<void>
+  /** Asks again who is signed in, after they changed what they are called. */
+  refresh: () => Promise<void>
 }
 
 const AuthContext = createContext<AuthState | null>(null)
@@ -43,7 +46,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setMe(null)
   }, [])
 
-  const value = useMemo(() => ({ me, loading, signIn, signOut }), [me, loading, signIn, signOut])
+  const refresh = useCallback(async () => {
+    const user = unwrap(await api.GET('/api/v1/auth/me'))
+    setCsrfToken(user.csrf_token)
+    setMe(user)
+  }, [])
+
+  // What the owner is called is how a sentence about them is told from one about anybody else.
+  const name = me?.name ?? null
+  useEffect(() => setOwnerName(name), [name])
+
+  const value = useMemo(
+    () => ({ me, loading, signIn, signOut, refresh }),
+    [me, loading, signIn, signOut, refresh],
+  )
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
 }
 

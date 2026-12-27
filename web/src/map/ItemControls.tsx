@@ -1,25 +1,21 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
-import { api, unwrap, type ItemEdit, type ItemReason, type Job } from '../api/client'
+import { api, unwrap, type ItemReason, type Job } from '../api/client'
 import { CORE_NODE_TYPES, LIFE_AREAS, LIFE_AREA_LABELS, type LifeArea, type NodeType } from '../api/generated/vocabulary'
 import { REASON_LABELS } from '../review/labels'
-import { formatDate } from '../sources/labels'
+import { useEscape } from '../shell/escape'
 import { TYPE_LABELS } from './appearance'
 import { attributesToSave, LABEL_NAMES, labelValue, ownerFields, parseNames, standingOf } from './labels'
 import type { Evidence, Landmark, NodeDetail } from './types'
 import { useItemChange } from './useItemChange'
 
-type Mode = 'edit' | 'standing' | 'delete' | 'merge' | 'split' | 'history' | null
-
-const ACTION_LABELS: Record<ItemEdit['action'], string> = {
-  edit: 'Edited',
-  delete: 'Deleted',
-  restore: 'Restored',
-  merge: 'Merged',
-  split: 'Split',
-}
+/** Which of the owner's tools is open under the name. */
+export type Mode = 'edit' | 'standing' | 'delete' | 'merge' | 'split' | null
 
 interface Props {
+  /** Edit is opened from the head of the card, so the card keeps which one is open. */
+  mode: Mode
+  onMode: (mode: Mode) => void
   /** The selected concept; null when a relationship is selected. */
   node: NodeDetail | null
   evidence: Evidence
@@ -28,20 +24,10 @@ interface Props {
   onApplied: (gone: boolean) => void
 }
 
-/** What a logged change did, field by field, for the history list. */
-function changedFields(entry: ItemEdit): string[] {
-  const before = entry.before ?? {}
-  const after = entry.after ?? {}
-  return Object.keys(after)
-    .filter((key) => key in before && JSON.stringify(before[key]) !== JSON.stringify(after[key]))
-    .map((key) => `${key.replace(/_/g, ' ')}: ${String(before[key] ?? '—')} → ${String(after[key] ?? '—')}`)
-}
-
-/** The owner's tools for a committed item: edit, delete, merge, split, and its history. */
-export default function ItemControls({ node, evidence, landmarks, onApplied }: Props) {
+/** The owner's tools for a committed item: edit, where it stands, merge, split, delete. */
+export default function ItemControls({ mode, onMode, node, evidence, landmarks, onApplied }: Props) {
   const kind = node ? 'nodes' : 'edges'
   const id = node ? node.id : evidence.target_id
-  const [mode, setMode] = useState<Mode>(null)
   const change = useItemChange()
   const [reason, setReason] = useState<ItemReason | ''>('')
   const [name, setName] = useState(node?.name ?? '')
@@ -60,25 +46,24 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
   const [into, setInto] = useState('')
   const [splitIds, setSplitIds] = useState<Set<string>>(new Set())
   const [splitName, setSplitName] = useState('')
-  const [history, setHistory] = useState<ItemEdit[] | null>(null)
   const isSelf = node?.is_self ?? false
   const standing = node && !isSelf ? standingOf(node.type) : null
   const stands = standing ? String(node?.attributes[standing.field] ?? '') : ''
 
   function open(next: Mode) {
     change.clear()
-    setMode(mode === next ? null : next)
-    if (next === 'history' && mode !== 'history') {
-      api
-        .GET('/api/v1/{kind}/{item_id}/history', { params: { path: { kind, item_id: id } } })
-        .then((result) => setHistory(unwrap(result)))
-        .catch(() => setHistory([]))
-    }
+    onMode(mode === next ? null : next)
   }
+  // Escape goes back one step: what is open here closes before the card does.
+  const root = useRef<HTMLElement>(null)
+  useEscape(root, mode !== null, () => {
+    change.clear()
+    onMode(null)
+  })
 
   async function apply(send: () => Promise<Job>, leaves: boolean) {
     if (await change.run(send)) {
-      setMode(null)
+      onMode(null)
       onApplied(leaves)
     }
   }
@@ -100,7 +85,7 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
     }
     const names = parseNames(otherNames)
     if (names.join('\n') !== node.aliases.join('\n')) changes.aliases = names
-    if (Object.keys(changes).length === 0) return setMode(null)
+    if (Object.keys(changes).length === 0) return onMode(null)
     void apply(
       () =>
         api
@@ -187,13 +172,8 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
   )
 
   return (
-    <section aria-label="Change this" className="panel-section item-controls">
-      <div className="item-actions" role="group" aria-label="Actions">
-        {node && (
-          <button type="button" className="linklike" aria-pressed={mode === 'edit'} onClick={() => open('edit')}>
-            Edit
-          </button>
-        )}
+    <section ref={root} aria-label="Change this" className="panel-section item-controls">
+      <div className="item-actions" role="group" aria-label="Actions" hidden={isSelf}>
         {standing && (
           <button type="button" className="linklike" aria-pressed={mode === 'standing'} onClick={() => open('standing')}>
             Where it stands
@@ -214,9 +194,6 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
             Delete
           </button>
         )}
-        <button type="button" className="linklike" aria-pressed={mode === 'history'} onClick={() => open('history')}>
-          History
-        </button>
       </div>
 
       {mode === 'edit' && node && (
@@ -405,30 +382,6 @@ export default function ItemControls({ node, evidence, landmarks, onApplied }: P
           >
             {change.pending ? 'Splitting…' : 'Split off'}
           </button>
-        </div>
-      )}
-
-      {mode === 'history' && (
-        <div className="item-history">
-          {history === null && <p className="muted">Loading…</p>}
-          {history?.length === 0 && <p className="muted">You have not changed this.</p>}
-          <ol>
-            {history?.map((entry) => (
-              <li key={entry.id}>
-                <span>
-                  {ACTION_LABELS[entry.action]} on {formatDate(entry.edited_at)}
-                  {entry.reason ? ` · ${REASON_LABELS[entry.reason]}` : ''}
-                  {entry.proposed ? ' · suggested in a review, and approved by you' : ''}
-                  {entry.reapplied ? ' · applied again after a reprocess' : ''}
-                </span>
-                {changedFields(entry).map((line) => (
-                  <span key={line} className="sub">
-                    {line}
-                  </span>
-                ))}
-              </li>
-            ))}
-          </ol>
         </div>
       )}
 

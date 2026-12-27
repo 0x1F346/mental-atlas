@@ -149,7 +149,7 @@ test('the name of the app goes out to the whole Universe from wherever the atlas
   expect(atlas).not.toHaveAttribute('inert')
   // And from inside the atlas itself.
   fireEvent.click(within(within(atlas).getByRole('list', { name: 'Parts of your life' })).getByRole('button', { name: /^Work/ }))
-  expect(await within(atlas).findByRole('heading', { level: 2, name: 'Work' })).toBeInTheDocument()
+  expect(await within(atlas).findByRole('heading', { level: 2, name: 'Work & Interests' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('link', { name: 'Mental Atlas: your atlas' }))
   expect(await within(atlas).findByRole('heading', { level: 2, name: 'Your Universe' })).toBeInTheDocument()
   window.history.pushState(null, '', '/')

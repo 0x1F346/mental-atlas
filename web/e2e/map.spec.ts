@@ -77,7 +77,7 @@ test('test data uploaded as JSON appears on the map', async ({ page }) => {
   await page.keyboard.press('Enter')
   const panel = page.getByRole('complementary', { name: 'Evidence' })
   await expect(panel.getByRole('heading', { name: 'I am not good enough for this job' })).toBeVisible()
-  await expect(panel.getByRole('region', { name: 'Related' })).toContainText('Held by')
+  await expect(panel.getByRole('region', { name: 'Related Runes' })).toContainText('Whose it is')
 })
 
 test('invalid test data is refused with the place at fault', async ({ page }) => {

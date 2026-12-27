@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openAtlas, openWay } from './helpers.ts'
+import { fromPersonMenu, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openAtlas, openWay } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -53,7 +53,7 @@ test('an export restores into the space it was deleted from', async ({ page }, t
   expect(before.landmarks.length).toBeGreaterThan(3)
 
   // Export everything and keep the file.
-  await page.getByRole('link', { name: 'Settings' }).click()
+  await fromPersonMenu(page, 'Settings')
   await page.getByRole('button', { name: 'Export everything' }).click()
   const exports = page.getByRole('list', { name: 'Exports' })
   await expect(exports.getByRole('listitem').first()).toContainText('Ready', { timeout: 60_000 })

@@ -4,7 +4,7 @@ import { expect, test, vi } from 'vitest'
 
 import { RELATIONSHIP_TYPES } from '../api/generated/vocabulary'
 import EvidencePanel from './EvidencePanel'
-import { CONNECTION_GROUPS, groupRelationships, RELATIONSHIP_PHRASES, typesIn } from './relationships'
+import { CONNECTION_GROUPS, groupRelated, RELATIONSHIP_PHRASES, typesIn } from './relationships'
 import type { Evidence, NodeDetail, Relationship } from './types'
 
 function relationship(edge_id: string, type: Relationship['type'], name: string): Relationship {
@@ -73,14 +73,14 @@ test('switching kinds off names every type they cover', () => {
 
 test('related items are grouped by how they read from this side', () => {
   const inward = { ...relationship('e9', 'SERVES', 'avoiding'), direction: 'in' } as Relationship
-  expect(groupRelationships([relationship('e1', 'SERVES', 'safety'), inward]).map(([heading]) => heading)).toEqual([
-    'Serves the need',
-    'Served by',
+  expect(groupRelated([relationship('e1', 'SERVES', 'safety'), inward], { type: 'behaviour', is_self: false }).map(([heading]) => heading)).toEqual([
+    'The need underneath',
+    'What tries to meet this need',
   ])
 })
 
 test('the panel leaves out connection kinds that are switched off, and says how many', () => {
-  const handlers = { onSelectNode: vi.fn(), onSelectEdge: vi.fn(), onClose: vi.fn(), onApplied: vi.fn() }
+  const handlers = { onSelectNode: vi.fn(), onClose: vi.fn(), onApplied: vi.fn() }
   render(
     <MemoryRouter>
       <EvidencePanel
@@ -92,7 +92,7 @@ test('the panel leaves out connection kinds that are switched off, and says how 
       />
     </MemoryRouter>,
   )
-  const related = screen.getByRole('region', { name: 'Related' })
+  const related = screen.getByRole('region', { name: 'Related Runes' })
   expect(within(related).getByText('safety')).toBeInTheDocument()
   expect(within(related).queryByText('being close')).not.toBeInTheDocument()
   expect(within(related).queryByText('relief')).not.toBeInTheDocument()

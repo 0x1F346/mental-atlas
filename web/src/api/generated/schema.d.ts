@@ -1472,6 +1472,23 @@ export interface paths {
         patch: operations["edit_practice_api_v1_practices__practice_id__patch"];
         trace?: never;
     };
+    "/api/v1/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Profile */
+        get: operations["get_profile_api_v1_profile_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/questions": {
         parameters: {
             query?: never;
@@ -2584,7 +2601,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "node" | "edge" | "constellation" | "derived";
+            kind: "node" | "edge" | "constellation" | "derived" | "statement";
         };
         /**
          * Action
@@ -3450,6 +3467,7 @@ export interface components {
              * Format: uuid
              */
             source_id: string;
+            source_kind: components["schemas"]["SourceKind"];
             /**
              * Source Occurred At
              * Format: date-time
@@ -4636,6 +4654,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Name */
+            name?: string | null;
         };
         /** MediaLink */
         MediaLink: {
@@ -4820,6 +4840,8 @@ export interface components {
             /** Status Line */
             status_line: string;
             type: components["schemas"]["NodeType"];
+            /** Who */
+            who?: string | null;
         };
         /** NodeSummary */
         NodeSummary: {
@@ -5017,6 +5039,19 @@ export interface components {
             node_type: components["schemas"]["NodeType"];
             /** Term */
             term: string;
+        };
+        /**
+         * OwnerOut
+         * @description The owner's own rune, whose name is what they are called (D-166).
+         */
+        OwnerOut: {
+            /** Name */
+            name: string | null;
+            /**
+             * Node Id
+             * Format: uuid
+             */
+            node_id: string;
         };
         /** PatternDetail */
         PatternDetail: {
@@ -10416,6 +10451,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PracticeOut"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_profile_api_v1_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnerOut"];
                 };
             };
             /** @description Client Error */

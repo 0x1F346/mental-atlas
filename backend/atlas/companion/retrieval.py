@@ -11,6 +11,7 @@ never be retrieved (rule 19). Nothing here writes.
 """
 
 import datetime
+import textwrap
 import uuid
 from dataclasses import dataclass, field
 
@@ -19,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from atlas.analysis import derived
 from atlas.companion import topics
-from atlas.companion.handles import DERIVED, EDGE, NODE, Item
+from atlas.companion.handles import DERIVED, EDGE, NODE, STATEMENT, Item
 from atlas.constellations import store as constellations
 from atlas.db.models import Evidence, Node, Statement
 from atlas.domain.generated.vocabulary import RecordState
@@ -33,6 +34,8 @@ NEIGHBOURS_PER_NODE = 3
 QUOTES_PER_NODE = 2
 DERIVED_ITEMS = 3
 CONSTELLATIONS = 2
+# As much of a quote as is needed to say which one the owner is asking about.
+QUOTE_NAME_CHARS = 160
 # Below this, a neighbour in vector space is not about the message at all.
 MIN_SIMILARITY = 0.15
 
@@ -76,7 +79,7 @@ class ConstellationFound:
 @dataclass(frozen=True)
 class Subject:
     """What the owner asked about from its card: a concept, a relationship, a
-    constellation or a derived item, by its id."""
+    constellation, a derived item or a quote, by its id."""
 
     kind: str
     id: uuid.UUID
@@ -91,6 +94,7 @@ class Opened:
     edge: GraphEdge | None = None
     derived: DerivedFound | None = None
     constellation: ConstellationFound | None = None
+    quote: Quote | None = None
 
 
 @dataclass
@@ -153,6 +157,9 @@ def retrieve(
         found.statements = list(
             {quote.statement_id: quote for quote in [*said, *found.statements]}.values()
         )
+    if opened and opened.quote:
+        rest = [one for one in found.statements if one.statement_id != opened.quote.statement_id]
+        found.statements = [opened.quote, *rest]
     # A concept is near when its own text is, or when a near statement is evidence for it.
     node_ids = list(opened.node_ids) if opened else []
     node_ids += _nearest(vector, node_vectors, NEAREST_NODES)
@@ -231,6 +238,18 @@ def open_subject(session: Session, graph: GraphStore, about: Subject) -> Opened 
             return None
         rests_on = tuple(dict.fromkeys(link.to_id for link in item.links))
         return Opened(item.name, rests_on[:NEAREST_NODES], derived=_derived(item))
+    if about.kind == STATEMENT:
+        said = session.scalars(select(Statement).where(Statement.id == about.id)).first()
+        if said is None:
+            return None
+        speaks_of = session.scalars(
+            select(Evidence.target_id)
+            .where(Evidence.target_kind == NODE, Evidence.statement_id == said.id)
+            .order_by(Evidence.id)
+            .limit(NEAREST_NODES)
+        ).all()
+        name = textwrap.shorten(said.quote, QUOTE_NAME_CHARS, placeholder="…")
+        return Opened(name, tuple(speaks_of), quote=_quote(said))
     group = next((one for one in constellations.load(session, graph) if one.id == about.id), None)
     if group is None:
         return None
