@@ -43,7 +43,8 @@ const HINTS: Hint[] = [
   {
     name: 'ljos',
     says: 'This is Ljós. He knows what is in your atlas, and you can talk with him about any of it, or about today.',
-    when: () => true,
+    // An atlas with nothing in it introduces him itself, and he would stand on its words.
+    when: (atlas) => atlas.landmarks.some((mark) => !mark.is_self),
     beside: { at: ['.ljos-dock .ljos', '.ljos-dock', '.tab-ljos'], order: ['above', 'left'] },
   },
 ]
