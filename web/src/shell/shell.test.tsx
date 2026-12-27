@@ -49,7 +49,7 @@ test('Ljós asks what to add, and says what a way is while it is pointed at', ()
   expect(says()).toHaveTextContent('What would you like to add?')
   const journal = screen.getByRole('link', { name: /^Journal/ })
   fireEvent.mouseEnter(journal)
-  expect(says()).toHaveTextContent('Write, speak, or photograph a page.')
+  expect(says()).toHaveTextContent('Write, speak, or add a photo or file.')
   fireEvent.mouseLeave(journal)
   expect(says()).toHaveTextContent('What would you like to add?')
   // The same by keyboard.

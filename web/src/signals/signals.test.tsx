@@ -1,10 +1,13 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import type { SignalImport, SignalSeries } from '../api/client'
+import { kindOf } from './BringFile'
 import { statusLine } from './Imports'
 import { originLine, spanLine, valueLine } from './labels'
 import { axisTicks } from './SignalChart'
+import { sparkPath } from './SignalCard'
 import SignalsPage from './SignalsPage'
 
 afterEach(async () => {
@@ -83,7 +86,7 @@ function stub({ list = [], values = {}, imports = [], regimens = [] }: Stub = {}
       if (request.method === 'DELETE') return new Response(null, { status: 204 })
       if (request.method === 'PUT') return new Response(null, { status: 200 })
       if (request.method !== 'GET') {
-        const made = path === '/signal-imports' ? { ...brought('imp-new', 'waiting'), upload: UPLOAD } : { id: 'new' }
+        const made = path === '/signal-imports' ? { ...brought('imp-new', 'waiting'), upload: UPLOAD } : { id: 'new', key: 'custom_new' }
         return new Response(JSON.stringify(made), { status: request.method === 'POST' ? 201 : 200, headers: json })
       }
       let answer: unknown
@@ -100,6 +103,23 @@ function stub({ list = [], values = {}, imports = [], regimens = [] }: Stub = {}
   return sent
 }
 
+function show(at = '/signals') {
+  render(
+    <MemoryRouter initialEntries={[at]}>
+      <Routes>
+        <Route path="/signals/:key?" element={<SignalsPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+async function addValue() {
+  const open = await screen.findByRole('button', { name: 'Add a value' })
+  await waitFor(() => expect(open).toBeEnabled())
+  fireEvent.click(open)
+  return screen.getByRole('form', { name: 'Add a value' })
+}
+
 const changes = (sent: Sent[]) => sent.filter((request) => request.method !== 'GET')
 
 test('a series is described by where its values are, never by how many', () => {
@@ -113,54 +133,55 @@ test('a series is described by where its values are, never by how many', () => {
   expect(originLine(series('custom_1', 'Coffee'))).toBe('Entered by hand')
 })
 
-test('with nothing yet, the page offers a first series and no entry form', async () => {
+test('with nothing yet, a first value makes its measure with it', async () => {
   const sent = stub()
-  render(<SignalsPage />)
-  const form = await screen.findByRole('form', { name: 'Add a series' })
-  expect(screen.queryByRole('form', { name: 'Enter a value' })).toBeNull()
-  fireEvent.change(within(form).getByLabelText('What it measures'), { target: { value: 'Coffee' } })
+  show()
+  const form = await addValue()
+  expect(within(form).queryByLabelText('Measure')).toBeNull()
+  fireEvent.change(within(form).getByLabelText('What you measure'), { target: { value: 'Coffee' } })
   fireEvent.change(within(form).getByLabelText('Unit (optional)'), { target: { value: 'cups' } })
-  fireEvent.click(within(form).getByRole('button', { name: 'Add this series' }))
-  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  fireEvent.change(within(form).getByLabelText('Value'), { target: { value: '2' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(2))
   expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/signals', body: { name: 'Coffee', unit: 'cups' } })
+  expect(changes(sent)[1]).toMatchObject({ method: 'POST', path: '/signals/custom_new/points', body: { value: 2 } })
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 
-test('a value is entered by hand for any series, one from a file included', async () => {
+test('a value is entered by hand for any measure, one from a file included', async () => {
   const sent = stub({
     list: [series('custom_a1', 'Coffee', { unit: 'cups' }), series('steps', 'Steps', { origin: 'import', importer: 'apple_health', visible: false })],
   })
-  render(<SignalsPage />)
-  const form = await screen.findByRole('form', { name: 'Enter a value' })
-  fireEvent.change(within(form).getByLabelText('Series'), { target: { value: 'steps' } })
+  show()
+  const form = await addValue()
+  fireEvent.change(within(form).getByLabelText('Measure'), { target: { value: 'steps' } })
   fireEvent.change(within(form).getByLabelText('When'), { target: { value: '2027-03-01T08:30' } })
   fireEvent.change(within(form).getByLabelText('Value'), { target: { value: '4,5' } })
-  fireEvent.click(within(form).getByRole('button', { name: 'Save this value' }))
+  fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(changes(sent)).toHaveLength(1))
-  const saved = changes(sent)[0]
-  expect(saved).toMatchObject({ method: 'POST', path: '/signals/steps/points' })
-  expect(saved?.body).toEqual({ at: new Date('2027-03-01T08:30').toISOString(), value: 4.5 })
+  expect(changes(sent)[0]).toMatchObject({ method: 'POST', path: '/signals/steps/points' })
+  expect(changes(sent)[0]?.body).toEqual({ at: new Date('2027-03-01T08:30').toISOString(), value: 4.5 })
 })
 
 test('something that is not a number is not sent', async () => {
   const sent = stub({ list: [series('custom_a1', 'Coffee')] })
-  render(<SignalsPage />)
-  const form = await screen.findByRole('form', { name: 'Enter a value' })
+  show()
+  const form = await addValue()
   fireEvent.change(within(form).getByLabelText('Value'), { target: { value: 'a few' } })
-  fireEvent.click(within(form).getByRole('button', { name: 'Save this value' }))
+  fireEvent.click(within(form).getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('alert')).toHaveTextContent('Give a time and a number.')
   expect(changes(sent)).toHaveLength(0)
 })
 
-test('the latest values of the chosen series are listed, and one can be removed', async () => {
+test('a measure has its values listed, newest first, and one can be removed', async () => {
   const sent = stub({
     list: [series('custom_a1', 'Coffee', { unit: 'cups' })],
     values: { custom_a1: [point('p1', '2027-03-01T08:00:00Z', 2), point('p2', '2027-03-02T08:00:00Z', 3, true)] },
   })
-  render(<SignalsPage />)
+  show('/signals/custom_a1')
   const latest = await screen.findByRole('list', { name: 'Latest values of Coffee' })
   const rows = within(latest).getAllByRole('listitem')
   expect(rows).toHaveLength(2)
-  // Newest first.
   expect(rows[0]).toHaveTextContent('3 cups')
   expect(rows[0]).toHaveTextContent('from a file')
   fireEvent.click(within(rows[1] as HTMLElement).getByRole('button', { name: /Remove/ }))
@@ -168,19 +189,19 @@ test('the latest values of the chosen series are listed, and one can be removed'
   expect(changes(sent)[0]).toMatchObject({ method: 'DELETE', path: '/signals/custom_a1/points/p1' })
 })
 
-test('removing a series asks first', async () => {
+test('deleting a measure asks first', async () => {
   const sent = stub({ list: [series('custom_a1', 'Coffee')] })
-  const confirm = vi.fn(() => false)
-  vi.stubGlobal('confirm', confirm)
-  render(<SignalsPage />)
-  const list = await screen.findByRole('list', { name: 'Your series' })
-  fireEvent.click(within(list).getByRole('button', { name: /Remove\s*Coffee/ }))
-  expect(confirm).toHaveBeenCalled()
+  show('/signals/custom_a1')
+  fireEvent.click(await screen.findByText('Name, unit and more'))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete this measure' }))
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Keep it' }))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
   expect(changes(sent)).toHaveLength(0)
-  confirm.mockReturnValue(true)
-  fireEvent.click(within(list).getByRole('button', { name: /Remove\s*Coffee/ }))
+  fireEvent.click(screen.getByRole('button', { name: 'Delete this measure' }))
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
   await waitFor(() => expect(changes(sent)).toHaveLength(1))
   expect(changes(sent)[0]).toMatchObject({ method: 'DELETE', path: '/signals/custom_a1' })
+  expect(await screen.findByRole('heading', { name: 'Body signals' })).toBeInTheDocument()
 })
 
 test('the value axis holds every value', () => {
@@ -194,45 +215,68 @@ test('the value axis holds every value', () => {
   expect([...ticks].sort((a, b) => a - b)).toEqual(ticks)
 })
 
-test('only a series that is switched on is charted, and the switch is the owner’s', async () => {
+test('the small line runs across its box, and a flat one through its middle', () => {
+  expect(sparkPath([point('a', '2027-02-01T08:00:00Z', 2), point('b', '2027-02-02T08:00:00Z', 4)])).toBe('M0.0 40.0 L200.0 0.0')
+  expect(sparkPath([point('a', '2027-02-01T08:00:00Z', 2), point('b', '2027-02-02T08:00:00Z', 2)])).toBe('M0.0 20.0 L200.0 20.0')
+})
+
+test('each measure that is shown has a card, and the others wait beneath', async () => {
   const sent = stub({
-    list: [
-      series('custom_a1', 'Coffee', { unit: 'cups', first_at: '2027-02-01T08:00:00Z', last_at: '2027-02-02T08:00:00Z' }),
-      series('steps', 'Steps', { origin: 'import', importer: 'apple_health', visible: false }),
-    ],
+    list: [series('custom_a1', 'Coffee', { unit: 'cups' }), series('steps', 'Steps', { origin: 'import', importer: 'apple_health', visible: false })],
     values: { custom_a1: [point('p1', '2027-02-01T08:00:00Z', 2), point('p2', '2027-02-02T08:00:00Z', 3)] },
   })
-  render(<SignalsPage />)
-  expect(await screen.findByRole('heading', { name: /Coffee/, level: 3 })).toBeInTheDocument()
-  expect(screen.queryByRole('heading', { name: /Steps/, level: 3 })).toBeNull()
-  // The whole of the series, whatever today is.
-  fireEvent.click(screen.getByRole('button', { name: 'Everything' }))
+  show()
+  const cards = await screen.findByRole('list', { name: 'Your measures' })
+  expect(within(cards).getAllByRole('listitem')).toHaveLength(1)
+  await waitFor(() => expect(cards).toHaveTextContent('3 cups'))
+  expect(within(cards).getByRole('link', { name: /Coffee/ })).toHaveAttribute('href', '/signals/custom_a1')
+  fireEvent.click(screen.getByRole('button', { name: /Show\s*Steps/ }))
+  await waitFor(() => expect(changes(sent)).toHaveLength(1))
+  expect(changes(sent)[0]).toMatchObject({ method: 'PATCH', path: '/signals/steps', body: { visible: true } })
+})
+
+test('a measure’s own page charts all of it when asked, and can hide it', async () => {
+  const sent = stub({
+    list: [series('custom_a1', 'Coffee', { unit: 'cups', first_at: '2027-02-01T08:00:00Z', last_at: '2027-02-02T08:00:00Z' })],
+    values: { custom_a1: [point('p1', '2027-02-01T08:00:00Z', 2), point('p2', '2027-02-02T08:00:00Z', 3)] },
+  })
+  show('/signals/custom_a1')
+  expect(await screen.findByRole('heading', { name: 'Coffee', level: 1 })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'All' }))
   await waitFor(() => {
     const asked = sent.filter((request) => request.path === '/signals/custom_a1' && request.query.get('since'))
     expect(asked[asked.length - 1]?.query.get('since')).toBe('2027-01-31T08:00:00.000Z')
   })
   expect(await screen.findByRole('img', { name: /^Coffee from .*in cups/ })).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('checkbox', { name: /Chart\s*Steps/ }))
+  fireEvent.click(screen.getByText('Name, unit and more'))
+  fireEvent.click(screen.getByRole('button', { name: 'Hide from your cards' }))
   await waitFor(() => expect(changes(sent)).toHaveLength(1))
-  expect(changes(sent)[0]).toMatchObject({ method: 'PATCH', path: '/signals/steps', body: { visible: true } })
+  expect(changes(sent)[0]).toMatchObject({ method: 'PATCH', path: '/signals/custom_a1', body: { visible: false } })
 })
 
-test('with every series switched off, the page says so and draws nothing', async () => {
-  stub({ list: [series('steps', 'Steps', { visible: false })] })
-  render(<SignalsPage />)
-  expect(await screen.findByText(/No series is switched on/)).toBeInTheDocument()
-  expect(screen.queryByRole('group', { name: 'Period' })).toBeNull()
+test('an address for a measure that is not there says so', async () => {
+  stub()
+  show('/signals/gone')
+  expect(await screen.findByText(/That measure is not here/)).toBeInTheDocument()
 })
 
-test('a file goes to storage, and then the worker is told', async () => {
+test('what a file is comes from its name, and it goes to storage before the worker is told', async () => {
+  expect(kindOf(new File([''], 'export.zip'))).toBe('apple_health')
+  expect(kindOf(new File([''], 'Export.XML'))).toBe('apple_health')
+  expect(kindOf(new File([''], 'notes.pdf'))).toBeNull()
   const sent = stub()
-  render(<SignalsPage />)
-  const form = await screen.findByRole('form', { name: 'Bring a file in' })
-  fireEvent.change(within(form).getByLabelText('Kind of file'), { target: { value: 'csv' } })
+  show()
+  fireEvent.click(await screen.findByRole('button', { name: 'Bring in a file' }))
+  const form = screen.getByRole('form', { name: 'Bring in a file' })
+  fireEvent.change(within(form).getByLabelText('File'), { target: { files: [new File(['x'], 'notes.pdf')] } })
+  expect(await screen.findByRole('alert')).toHaveTextContent('cannot be read here')
+  expect(within(form).getByRole('button', { name: 'Bring it in' })).toBeDisabled()
   const file = new File(['date,value\n2027-03-01,2\n'], 'coffee.csv', { type: 'text/csv' })
-  fireEvent.change(within(form).getByLabelText(/^File/), { target: { files: [file] } })
-  fireEvent.change(within(form).getByLabelText(/Series name/), { target: { value: ' Coffee ' } })
-  fireEvent.click(within(form).getByRole('button', { name: 'Send this file' }))
+  fireEvent.change(within(form).getByLabelText('File'), { target: { files: [file] } })
+  // Named after the file until the owner says otherwise.
+  expect(within(form).getByLabelText(/What it measures/)).toHaveValue('coffee')
+  fireEvent.change(within(form).getByLabelText(/What it measures/), { target: { value: ' Coffee ' } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Bring it in' }))
   await waitFor(() => expect(changes(sent)).toHaveLength(3))
   const [made, put, told] = changes(sent)
   expect(made).toMatchObject({ method: 'POST', path: '/signal-imports', body: { importer: 'csv', content_type: 'text/csv' } })
@@ -242,13 +286,13 @@ test('a file goes to storage, and then the worker is told', async () => {
 
 test('what became of a file is said in plain words', async () => {
   expect(statusLine(brought('a', 'queued'))).toBe('Being read')
-  expect(statusLine(brought('a', 'failed', { error: 'csv_needs_series' }))).toMatch(/no series column/)
+  expect(statusLine(brought('a', 'failed', { error: 'csv_needs_series' }))).toMatch(/does not say what it measures/)
   expect(statusLine(brought('a', 'failed', { error: 'unexpected_error' }))).toBe('The file could not be read.')
   expect(statusLine(brought('a', 'done', { points_read: 20, points_added: 0 }))).toMatch(/Nothing new/)
   const done = brought('b', 'done', { points_added: 20, range_from: '2027-02-01T12:00:00Z', range_to: '2027-02-10T12:00:00Z' })
   expect(statusLine(done)).toMatch(/^Values from .* to .*\. 20 new values\.$/)
   stub({ imports: [done, brought('c', 'waiting')] })
-  render(<SignalsPage />)
+  show()
   const list = await screen.findByRole('list', { name: 'Files brought in' })
   // An import whose file never arrived is not listed.
   expect(within(list).getAllByRole('listitem')).toHaveLength(1)
@@ -276,7 +320,7 @@ test('a change to what the owner takes is not marked on a signal chart while med
       },
     ],
   })
-  render(<SignalsPage />)
+  show('/signals/custom_a1')
   expect(await screen.findByRole('img', { name: /^Coffee from/ })).toBeInTheDocument()
   await waitFor(() => expect(sent.some((request) => request.path === '/timeline')).toBe(true))
   // Medication is away for now (D-130): what was logged is kept and not drawn.

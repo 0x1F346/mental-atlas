@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useSta
 
 import { Icon } from '../icons'
 import { keepsEscape } from './escape'
+import { type Guard, GuardContext } from './leaving'
 
 /** How long a page takes to leave, in step with `over-leave` in the stylesheet. */
 const LEAVE_MS = 180
@@ -36,13 +37,25 @@ export default function Over({ onClose, back = null, children }: Props) {
     timer.current = window.setTimeout(onClose, LEAVE_MS)
   }, [onClose])
 
-  const dismiss = back ? back.go : close
+  // A page may ask first, as a journal entry does with words in it (D-174).
+  const guard = useRef<Guard | null>(null)
+  const register = useCallback((next: Guard | null) => {
+    guard.current = next
+  }, [])
+  const through = useCallback((leave: () => void) => (guard.current ? guard.current(leave) : leave()), [])
+  const step = back ? back.go : close
+  const dismiss = useCallback(() => through(step), [through, step])
 
   // Listened for from the moment the page is on screen, not a little later: a key pressed
   // while the atlas under it is still being drawn is not lost.
   useLayoutEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.key !== 'Escape' || event.defaultPrevented || keepsEscape(event.target)) return
+      if (event.key !== 'Escape' || event.defaultPrevented) return
+      // A page that asks first is asked from its own box of words too.
+      const words = event.target instanceof Element && event.target.matches('textarea, input')
+      if (guard.current && words && body.current?.contains(event.target as Node)) return dismiss()
+      if (keepsEscape(event.target)) return
+      if (guard.current) return dismiss()
       // Words that are being written are not thrown away by one key.
       const writing = [...(body.current?.querySelectorAll('textarea') ?? [])].some((box) => box.value.trim() !== '')
       if (!writing) dismiss()
@@ -52,26 +65,24 @@ export default function Over({ onClose, back = null, children }: Props) {
   }, [dismiss])
 
   return (
-    <>
       <div
         ref={body}
         className={`over${leaving ? ' leaving' : ''}`}
         onMouseDown={(event) => {
-          if (event.target === event.currentTarget) close()
+          if (event.target === event.currentTarget) through(close)
         }}
       >
-        {children}
+        <GuardContext value={register}>{children}</GuardContext>
+        {/* In the corner of the page, and it stays there: it does not follow what is read (D-173). */}
+        <button
+          type="button"
+          className="icon-button over-close no-print"
+          aria-label={back ? `Back to ${back.to}` : 'Return to your atlas'}
+          title={`Back to ${back?.to ?? 'your atlas'} (Esc)`}
+          onClick={dismiss}
+        >
+          <Icon name="close" size={20} />
+        </button>
       </div>
-      {/* Drawn in the corner of the page, and outside it here, so it stays while the page scrolls. */}
-      <button
-        type="button"
-        className={`icon-button over-close no-print${leaving ? ' leaving' : ''}`}
-        aria-label={back ? `Back to ${back.to}` : 'Return to your atlas'}
-        title={`Back to ${back?.to ?? 'your atlas'} (Esc)`}
-        onClick={dismiss}
-      >
-        <Icon name="close" size={18} />
-      </button>
-    </>
   )
 }

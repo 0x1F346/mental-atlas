@@ -486,3 +486,11 @@ test('a mouse let go of outside the sky does not drag it when it comes back', ()
   expect(at()).not.toEqual(moved)
   stop()
 })
+
+test('every point of the sky belongs to the part of life nearest to it', () => {
+  const { view } = open()
+  for (const area of view.scene?.sky.areas ?? []) expect(view.areaAt(view.sx(area.x), view.sy(area.y))).toBe(area.key)
+  for (let x = 410; x < 1440; x += 100) {
+    for (let y = 70; y < 900; y += 100) expect(view.areaAt(x, y), `${x},${y}`).not.toBeNull()
+  }
+})

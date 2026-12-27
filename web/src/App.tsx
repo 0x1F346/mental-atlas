@@ -292,7 +292,7 @@ export default function App() {
                 <Route path="/therapy" element={<TherapyPage />} />
                 {MEDICATION && <Route path="/medication" element={<MedicationPage />} />}
                 {MEDICATION && <Route path="/medication/history" element={<MedicationExportPage />} />}
-                <Route path="/signals" element={<SignalsPage />} />
+                <Route path="/signals/:key?" element={<SignalsPage />} />
                 <Route path="/practices" element={<PracticesPage />} />
                 <Route path="/journeys" element={<JourneysPage />} />
                 <Route path="/journeys/:journeyId" element={<JourneyPage />} />

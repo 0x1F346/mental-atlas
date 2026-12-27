@@ -65,7 +65,7 @@ async function write(text: string) {
 test('asking from a card opens the window on it, and every message carries it until it is taken off', async () => {
   const sent = stub()
   render(<Page />)
-  fireEvent.click(screen.getByRole('button', { name: 'Ask Ljós about this' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Ljós' }))
   const off = await screen.findByRole('button', { name: 'Stop asking about dread' })
   await write('What is this?')
   await waitFor(() => expect(sent).toEqual([{ text: 'What is this?', about: { kind: 'node', id: 'n1' } }]))
@@ -82,7 +82,7 @@ test('asking after the conversation ended begins a new one, with the box ready',
   render(<Page />)
   fireEvent.click(screen.getByRole('button', { name: 'Talk with Ljós' }))
   expect(await screen.findByText(/This conversation has ended/)).toBeInTheDocument()
-  fireEvent.click(screen.getByRole('button', { name: 'Ask Ljós about this' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ask Ljós' }))
   expect(await screen.findByRole('button', { name: 'Stop asking about dread' })).toBeInTheDocument()
   expect(screen.getByLabelText('Write to Ljós')).toHaveFocus()
 })

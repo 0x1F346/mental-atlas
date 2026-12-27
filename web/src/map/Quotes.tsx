@@ -3,11 +3,10 @@ import { Link } from 'react-router-dom'
 
 import { api, unwrap } from '../api/client'
 import { Icon } from '../icons'
-import AskLjos from '../ljos/AskLjos'
 import Pager from '../shell/Pager'
-import { formatDate, formatTime, KIND_LABELS } from '../sources/labels'
+import { formatDate, formatTime, KIND_SHORT } from '../sources/labels'
 import { transcriptLink } from '../sources/transcriptLink'
-import BringToTherapy from '../therapy/BringToTherapy'
+import TakeWith from '../ljos/TakeWith'
 import { CHAPTER_NAMES } from './chapters'
 import Fold from './Fold'
 import type { Chapter, EvidenceItem } from './types'
@@ -123,8 +122,8 @@ export default function Quotes({ items, chapter, onRemoved }: Props) {
               setPage(0)
             }}
           >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
+            <option value="newest">Newest</option>
+            <option value="oldest">Oldest</option>
           </select>
           {kinds.length > 1 && (
             <select
@@ -138,7 +137,7 @@ export default function Quotes({ items, chapter, onRemoved }: Props) {
               <option value="">All sources</option>
               {kinds.map((kind) => (
                 <option key={kind} value={kind}>
-                  {KIND_LABELS[kind]}
+                  {KIND_SHORT[kind]}
                 </option>
               ))}
             </select>
@@ -234,10 +233,7 @@ export default function Quotes({ items, chapter, onRemoved }: Props) {
                         {removing === item.id ? 'Removing…' : 'Remove this quote'}
                       </button>
                     </div>
-                    <div className="quote-with">
-                      <BringToTherapy kind="statement" id={item.statement_id} name="this quote" />
-                      <AskLjos kind="statement" id={item.statement_id} name={`“${item.quote}”`} />
-                    </div>
+                    <TakeWith kind="statement" id={item.statement_id} name={`“${item.quote}”`} called="this quote" />
                   </div>
                 </li>
               </Fragment>

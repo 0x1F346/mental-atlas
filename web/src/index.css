@@ -437,6 +437,82 @@ textarea {
   color: var(--text);
 }
 
+/* One look for every list to choose from: its arrow stands clear of the edge (D-173). */
+select {
+  appearance: none;
+  min-height: 40px;
+  max-width: 100%;
+  padding-block: 0;
+  padding-right: 2.3rem;
+  overflow: hidden;
+  background-color: var(--fill-1);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23cbb8ff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9.5l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+select:hover:not(:disabled) {
+  border-color: var(--accent-line);
+}
+
+option {
+  background-color: #171232;
+  color: var(--text);
+}
+
+/* Where the browser lets the open list be drawn too, it is one of the app's own. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+
+  select {
+    align-items: center;
+  }
+
+  select::picker-icon {
+    display: none;
+  }
+
+  select::picker(select) {
+    margin-block: 0.35rem;
+    padding: 0.3rem;
+    border: 1px solid var(--line-2);
+    border-radius: 14px;
+    background: #171232;
+    box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+  }
+
+  option {
+    min-height: 34px;
+    padding: 0.35rem 1rem 0.35rem 0.6rem;
+    border-radius: 10px;
+    background: none;
+    color: var(--text-2);
+    font-size: 0.92rem;
+  }
+
+  option:hover,
+  option:focus-visible {
+    outline: none;
+    background: var(--fill-2);
+    color: var(--text);
+  }
+
+  option:checked {
+    color: var(--accent);
+  }
+
+  option::checkmark {
+    content: '✓';
+  }
+}
+
 input::placeholder,
 textarea::placeholder {
   color: var(--text-faint);
@@ -490,6 +566,17 @@ button.quiet:hover:not(:disabled) {
 button.danger {
   border-color: rgba(255, 166, 147, 0.45);
   color: var(--coral);
+}
+
+/* On its own dark ground: coral on the accent could not be read (D-173). */
+button.danger:not(.quiet) {
+  background: rgba(255, 130, 105, 0.13);
+}
+
+button.danger:not(.quiet):hover:not(:disabled) {
+  filter: none;
+  background: rgba(255, 130, 105, 0.24);
+  color: #ffc4b7;
 }
 
 button.small {
@@ -797,8 +884,7 @@ textarea.code {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin: 0 0 0.75rem;
-  /* Tall enough for the cross, which stands beside it once the page is scrolled. */
-  padding: 1.15rem 3.5rem 1.15rem 0;
+  padding: 0.9rem 0;
   background: rgb(13, 11, 29);
   border-bottom: 1px solid var(--line);
   font-size: 0.9rem;
@@ -1141,7 +1227,8 @@ html[data-opening='settling'] :is(.topbar, .glass, .talk-form) {
   inset: 0;
   z-index: 1;
   overflow: clip;
-  cursor: grab;
+  /* All of the sky leads somewhere (D-175); it turns to a hand while it is dragged. */
+  cursor: pointer;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
@@ -1465,11 +1552,11 @@ button.lm.echo {
   border-radius: 999px;
 }
 
-/* While there is a way back beside it, the slider leaves it room. */
+/* The slider stays in the middle of the sky. While there is a way back at its right it only
+   leaves it room, as much on either side (D-173). */
 @media (min-width: 761px) {
   body:has(.map-back) .chapters {
-    margin-right: 7.5rem;
-    max-width: calc(100vw - var(--side-w) - 9.75rem);
+    max-width: calc(100vw - var(--side-w) - 16rem);
   }
 }
 
@@ -1484,7 +1571,7 @@ button.lm.echo {
   }
 
   body:has(.map-detail):has(.map-back) .chapters {
-    max-width: calc(100vw - var(--side-w) - var(--detail-w) - 10.5rem);
+    max-width: calc(100vw - var(--side-w) - var(--detail-w) - 20rem);
   }
 }
 
@@ -2152,9 +2239,8 @@ button.lm.echo {
   min-width: 0;
   max-width: 100%;
   min-height: 36px;
-  padding: 0 0.7rem;
+  padding-left: 0.9rem;
   border-radius: 999px;
-  background: var(--fill-1);
   font-size: 0.875rem;
 }
 
@@ -2585,7 +2671,8 @@ button.fold-toggle:hover:not(:disabled) {
   width: auto;
   max-width: 11rem;
   min-height: 34px;
-  padding: 0 1.9rem 0 0.7rem;
+  border-radius: 999px;
+  padding-left: 0.85rem;
   font-size: 0.85rem;
 }
 
@@ -2593,8 +2680,7 @@ button.fold-toggle:hover:not(:disabled) {
   font-size: 0.85rem;
 }
 
-.quote-to,
-.quote-with {
+.quote-to {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2611,34 +2697,12 @@ button.fold-toggle:hover:not(:disabled) {
   padding: 0.2rem 0;
 }
 
-.quote-with {
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-/* What can be done with a rune or a quote: one size, whichever part of the app it is from. */
-.panel-bring button.bring-button,
-.panel-bring button.ask-ljos,
-.quote-with button.bring-button,
-.quote-with button.ask-ljos {
-  align-self: center;
-  min-height: 34px;
-  padding: 0 0.85rem;
-  border: 1px solid var(--line-2);
-  background: none;
-  font-size: 0.85rem;
-  font-weight: 400;
-}
-
-/* One under the other, from the same edge. */
-.quote-with button.ask-ljos {
-  align-self: flex-start;
-}
-
-.panel-bring button.bring-button.flagged,
-.quote-with button.bring-button.flagged {
-  background: var(--accent-soft);
-  border-color: var(--accent-line);
+/* What can be done with a rune, a quote or a pattern, side by side: ask Ljós, flag for therapy (D-173). */
+.take-with {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .panel-bring .panel-compare {
@@ -3182,7 +3246,7 @@ button.play:hover:not(:disabled) {
   max-width: 56rem;
 }
 
-/* Stays in reach while a page is read. The room at its right is the cross's. */
+/* Stays in reach while a page is read. */
 .review-bar {
   position: sticky;
   top: 0;
@@ -3192,8 +3256,7 @@ button.play:hover:not(:disabled) {
   flex-wrap: wrap;
   gap: 0.75rem;
   margin: 1rem 0 0;
-  /* Tall enough for the cross, which stands beside it once the page is scrolled. */
-  padding: 1.15rem 3.5rem 1.15rem 0;
+  padding: 0.9rem 0;
   background: rgb(13, 11, 29);
   border-bottom: 1px solid var(--line);
 }
@@ -4150,30 +4213,19 @@ button.ljos-dock:hover:not(:disabled) {
   }
 }
 
-.over-close.leaving {
-  opacity: 0;
-  transition: opacity 0.18s ease;
-}
-
 /* The page that is open, for the cross to find its corner by. */
 .over > main {
   anchor-name: --page;
 }
 
-/* In the top right corner of the page itself, whatever its width, and there while it scrolls (D-170). */
+/* In the top right corner of the page itself, whatever its width. It stays there and does not
+   follow what is read (D-173). */
 button.icon-button.over-close {
-  position: fixed;
+  position: absolute;
   z-index: 10;
-  top: calc(var(--topbar-h) + 2rem);
+  top: 1.75rem;
   right: 5.5rem;
-  width: 42px;
-  height: 42px;
   margin: 0;
-  animation: page-come 0.32s ease-out both;
-  border: 1px solid var(--line-2);
-  border-radius: 999px;
-  background: rgba(20, 16, 42, 0.94);
-  color: var(--text);
 }
 
 /* What stands at the right of a page's own head leaves the cross its room. */
@@ -4183,14 +4235,9 @@ button.icon-button.over-close {
 
 @supports (right: anchor(--page right)) {
   button.icon-button.over-close {
-    right: calc(anchor(--page right, 4.25rem) + 1rem);
+    top: calc(anchor(--page top, 1rem) + 0.85rem);
+    right: calc(anchor(--page right, 4.25rem) + 0.85rem);
   }
-}
-
-button.icon-button.over-close:hover:not(:disabled) {
-  filter: none;
-  border-color: var(--accent-line);
-  background: rgba(40, 30, 78, 0.96);
 }
 
 /* The atlas's own panels ease away under a page, and back when it is put away. */
@@ -4239,10 +4286,8 @@ button.icon-button.over-close:hover:not(:disabled) {
   }
 
   button.icon-button.over-close {
-    top: calc(var(--topbar-h) + 1.75rem);
+    top: 0.75rem;
     right: 0.6rem;
-    width: 38px;
-    height: 38px;
   }
 }
 
@@ -4667,12 +4712,6 @@ button.stance-button[aria-expanded='true'] {
   gap: 0.4rem;
   margin: 0;
   font-size: 0.86rem;
-}
-
-.ask-ljos {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.35rem;
 }
 
 .talk-ended {
@@ -6195,7 +6234,7 @@ a.line-chip:focus-visible {
   font-size: 0.9rem;
 }
 
-/* --- "Bring to therapy" and the list of what is flagged (M20-T6) ------------- */
+/* --- "Flag for therapy" and the list of what is flagged (M20-T6) ------------- */
 
 .bring {
   display: inline-flex;
@@ -6203,17 +6242,25 @@ a.line-chip:focus-visible {
   gap: 0.5rem;
 }
 
+button.ask-ljos,
 button.bring-button {
-  padding: 0.2rem 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.35rem;
+  min-height: 34px;
+  padding: 0 0.85rem;
   border: 1px solid var(--line-2);
-  border-radius: 999px;
   background: none;
   color: var(--text-2);
-  font-size: 0.82rem;
-  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 400;
+  white-space: nowrap;
 }
 
+button.ask-ljos:hover:not(:disabled),
 button.bring-button:hover:not(:disabled) {
+  filter: none;
   color: var(--text);
   border-color: var(--accent-line);
 }
@@ -6232,9 +6279,9 @@ button.bring-button.flagged {
   margin: 0;
 }
 
-.derived-card .bring,
+.derived-card .take-with,
 .summary-paragraph .bring,
-.noted-item .bring {
+.noted-item .take-with {
   margin-top: 0.5rem;
 }
 
@@ -6258,19 +6305,6 @@ button.bring-button.flagged {
   white-space: nowrap;
 }
 
-/* Body signals (M22) */
-.signal-latest {
-  margin-top: 0.75rem;
-}
-
-.signal-value {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
 .signal-chart {
   margin-top: 1.5rem;
 }
@@ -6278,14 +6312,6 @@ button.bring-button.flagged {
 .signal-chart h3 {
   margin: 0 0 0.4rem;
   font-size: 1.05rem;
-}
-
-.signal-switch {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  min-height: 32px;
-  font-size: 0.9rem;
 }
 
 /* Timeline (M23) */
@@ -6862,4 +6888,321 @@ button.bring-button.flagged {
 
 .how-page h2 {
   font-size: 1.15rem;
+}
+
+/* --- A small question everything else waits for (D-174) ----------------------- */
+
+.dialog-veil {
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(4, 3, 12, 0.62);
+  animation: page-come 0.16s ease-out both;
+}
+
+.dialog {
+  width: min(27rem, 100%);
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.4rem 1.5rem 1.3rem;
+  border: 1px solid var(--line-2);
+  border-radius: 20px;
+  background: #120e26;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+.dialog h2 {
+  margin: 0;
+  font-size: 1.35rem;
+}
+
+.dialog p {
+  margin: 0;
+  color: var(--text-2);
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.4rem;
+}
+
+/* What throws words away stands apart from what keeps them. */
+.dialog-actions .danger {
+  margin-right: auto;
+}
+
+/* --- Finding words in a conversation (D-177) ---------------------------------- */
+
+.talk-search {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.talk-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding-block: 0;
+  border-radius: 999px;
+}
+
+.talk-search-count {
+  min-width: 4rem;
+  color: var(--text-3);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.talk-search button.icon-button {
+  width: 32px;
+  height: 32px;
+  margin: 0;
+}
+
+.talk-search .up svg {
+  transform: rotate(180deg);
+}
+
+.turn mark {
+  border-radius: 4px;
+  background: rgba(242, 195, 107, 0.32);
+  color: inherit;
+}
+
+.turn-found mark {
+  background: var(--pollen);
+  color: #1a1206;
+}
+
+.dialog:has(.dialog-close) {
+  position: relative;
+}
+
+.dialog h2 {
+  padding-right: 2.5rem;
+}
+
+.dialog button.dialog-close {
+  position: absolute;
+  top: 0.7rem;
+  right: 0.7rem;
+  margin: 0;
+}
+
+/* --- Body signals: a card for each measure, and a page behind each (D-178) ----- */
+
+.signal-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.25rem 0 1.5rem;
+}
+
+.signal-ways button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.signal-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a.signal-card {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 0.35rem;
+  min-height: 9.5rem;
+  padding: 1rem 1.1rem 0.9rem;
+  border: 1px solid var(--line-2);
+  border-radius: 18px;
+  background: var(--fill-1);
+  color: var(--text);
+  text-decoration: none;
+  transition:
+    border-color 0.15s ease,
+    background 0.15s ease;
+}
+
+a.signal-card:hover {
+  border-color: var(--accent-line);
+  background: var(--fill-2);
+}
+
+.signal-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.signal-card-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-2);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.signal-card-when {
+  flex: none;
+  color: var(--text-3);
+  font-size: 0.8rem;
+}
+
+.signal-value-big {
+  font-family: var(--title);
+  font-size: 2rem;
+  line-height: 1.1;
+}
+
+.signal-value-big small {
+  color: var(--text-3);
+  font-family: var(--sans);
+  font-size: 0.9rem;
+}
+
+.sparkline {
+  align-self: end;
+  width: 100%;
+  height: 44px;
+  overflow: visible;
+}
+
+.sparkline path {
+  fill: none;
+  stroke: var(--chart-1);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.signal-empty {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+  padding: 1.5rem;
+  border: 1px dashed var(--line-2);
+  border-radius: 18px;
+}
+
+.signal-empty p {
+  margin: 0;
+}
+
+.signal-more {
+  margin-top: 2rem;
+}
+
+.signal-more h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.signal-rows {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signal-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 48px;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.signal-rows p {
+  margin: 0;
+}
+
+.signal-rows .muted {
+  font-size: 0.86rem;
+}
+
+.signal-rows button {
+  flex: none;
+  align-self: center;
+}
+
+.signal-now {
+  margin: 0.4rem 0 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 0.8rem;
+}
+
+.signal-now .signal-value-big {
+  font-size: 2.6rem;
+}
+
+.signal-about form {
+  margin-top: 0.75rem;
+}
+
+.dialog form.stack {
+  max-width: none;
+}
+
+.dialog .stack input,
+.dialog .stack select {
+  width: 100%;
+}
+
+.signal-pair {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 0.75rem;
+}
+
+.talk-search button.icon-button {
+  align-self: center;
+}
+
+.talk-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+/* The button of a file field, in the app's own shape. */
+input::file-selector-button {
+  margin-right: 0.7rem;
+  padding: 0.3rem 0.85rem;
+  border: 1px solid var(--line-2);
+  border-radius: 999px;
+  background: var(--fill-2);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+/* On his own page the head leaves room for the page's cross. */
+.over > main.talk .talk-head {
+  padding-right: 3rem;
+}
+
+/* A long title does not run under the cross. */
+.over > main h1:first-of-type {
+  padding-right: 2.75rem;
 }

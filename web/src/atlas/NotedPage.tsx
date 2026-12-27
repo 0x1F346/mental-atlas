@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 
-import BringToTherapy from '../therapy/BringToTherapy'
+import TakeWith from '../ljos/TakeWith'
 
 import { api, unwrap, type Job, type Noted, type NotedStatement } from '../api/client'
 import { useItemChange } from '../map/useItemChange'
@@ -161,7 +161,7 @@ export default function NotedPage() {
                       </>
                     )}
                   </p>
-                  <BringToTherapy kind="statement" id={statement.id} name="this note" />
+                  <TakeWith kind="statement" id={statement.id} name={`“${statement.quote}”`} called="this note" />
                   {correcting === statement.id && (
                     <form className="noted-correct" onSubmit={(event) => submitCorrection(event, statement)}>
                       <label htmlFor={`correct-${statement.id}`}>In your own words</label>

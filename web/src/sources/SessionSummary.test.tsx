@@ -164,7 +164,7 @@ test('a paragraph is flagged for therapy by its place in the stored summary', as
   stub({ summary: SUMMARY, pending: false })
   show()
 
-  const buttons = await screen.findAllByRole('button', { name: 'Bring to therapy: this paragraph' })
+  const buttons = await screen.findAllByRole('button', { name: 'Flag for therapy: this paragraph' })
   expect(buttons).toHaveLength(2)
   await waitFor(() => expect(buttons[1]).toBeEnabled())
   fireEvent.click(buttons[1] as HTMLElement)

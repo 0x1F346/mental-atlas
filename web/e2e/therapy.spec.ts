@@ -70,7 +70,7 @@ test('a session gets a summary, a line of it is flagged, and the brief for the n
   const summary = page.getByRole('region', { name: 'Summary of the session' })
   await expect(summary.getByText(/^Rests on \d+ statements?$/).first()).toBeVisible({ timeout: 60_000 })
   await expect(summary).toContainText('Written by AI')
-  await summary.getByRole('button', { name: 'Bring to therapy: this paragraph' }).first().click()
+  await summary.getByRole('button', { name: 'Flag for therapy: this paragraph' }).first().click()
   await expect(summary.getByRole('button', { name: 'Flagged for therapy: this paragraph' })).toHaveCount(1)
 
   // The hub lists the flag; homework and an appointment are added by hand.

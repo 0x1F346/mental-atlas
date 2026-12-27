@@ -653,7 +653,7 @@ test('a quote can be taken to Ljós', () => {
       </AskContext>
     </MemoryRouter>,
   )
-  fireEvent.click(nth(screen.getAllByRole('button', { name: 'Ask Ljós about this quote' }), 0))
+  fireEvent.click(nth(screen.getAllByRole('button', { name: 'Ask Ljós: this quote' }), 0))
   expect(ask).toHaveBeenCalledWith({
     kind: 'statement',
     id: 'st-1',

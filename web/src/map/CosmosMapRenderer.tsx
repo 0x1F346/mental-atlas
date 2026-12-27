@@ -1,7 +1,7 @@
 import { memo, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { CSSProperties, MouseEvent, ReactNode, RefObject } from 'react'
 
-import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
+import { LIFE_AREA_LABELS, type LifeArea } from '../api/generated/vocabulary'
 import { areaCss } from '../cosmos/areas'
 import { useSky } from '../cosmos/context'
 import { Icon } from '../icons'
@@ -196,9 +196,22 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
     event.preventDefault()
   }
 
+  function enter(area: LifeArea) {
+    onLeave?.()
+    if (selectedNodeId || selectedDerivedId) onSelectNode(null)
+    view.go({ level: 'area', area })
+    settle()
+  }
+
   function onBackground(event: MouseEvent<HTMLDivElement>) {
     const pressed = (event.target as Element).closest<HTMLElement>('button, a, [data-still]')
-    if (!pressed) onSelectNode(null)
+    if (!pressed) {
+      // No part of the sky is nobody's: a press on it goes to the part of life it lies nearest (D-175).
+      const box = event.currentTarget.getBoundingClientRect()
+      const area = view.areaAt(event.clientX - box.left, event.clientY - box.top)
+      if (area) enter(area)
+      else onSelectNode(null)
+    }
     // Pressed with a pointer, the thing does not keep the keyboard. Otherwise the next key,
     // such as Escape, leaves a focus ring around a part of life that is no longer open.
     else if (event.detail > 0 && pressed.matches('button[data-at]')) pressed.blur()
@@ -256,12 +269,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
             data-here={place.level !== 'universe' && place.area === area.key ? '' : undefined}
             style={{ '--c': areaCss(area.key), '--light': light } as CSSProperties}
             aria-label={`${area.name}${light > 0 ? '' : props.light ? ', nothing from this time yet' : ', nothing known yet'}`}
-            onClick={() => {
-              onLeave?.()
-              if (selectedNodeId || selectedDerivedId) onSelectNode(null)
-              view.go({ level: 'area', area: area.key })
-              settle()
-            }}
+            onClick={() => enter(area.key)}
           />
         )
       })}

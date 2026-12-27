@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { Icon } from '../icons'
 import { addFlag, flagOn, removeFlag, useFlags, type FlagTarget } from './flags'
 
 interface Props extends FlagTarget {
@@ -27,7 +28,7 @@ export default function BringToTherapy({ kind, id, part, name }: Props) {
     }
   }
 
-  const label = flag ? 'Flagged for therapy' : 'Bring to therapy'
+  const label = flag ? 'Flagged for therapy' : 'Flag for therapy'
   return (
     <span className="bring">
       <button
@@ -38,7 +39,7 @@ export default function BringToTherapy({ kind, id, part, name }: Props) {
         disabled={busy || flags === null}
         onClick={toggle}
       >
-        {label}
+        <Icon name="therapy" size={15} /> {label}
       </button>
       {failed && (
         <span role="alert" className="error">

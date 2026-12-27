@@ -199,6 +199,21 @@ export class MapView implements Painter {
     return (y - this.camera.y) * this.camera.s + this.oy
   }
 
+  /** The life area a point of the screen belongs to: the nearest one, so that all of the sky is somebody's (D-175). */
+  areaAt(x: number, y: number): LifeArea | null {
+    const px = (x - this.ox) / this.camera.s + this.camera.x
+    const py = (y - this.oy) / this.camera.s + this.camera.y
+    let best: LifeArea | null = null
+    let least = Infinity
+    for (const area of this.scene?.sky.areas ?? []) {
+      const far = Math.hypot(area.x - px, area.y - py)
+      if (far >= least) continue
+      least = far
+      best = area.key
+    }
+    return best
+  }
+
   /** Whether a point of the screen is in the part no panel covers. */
   inSight(x: number, y: number, margin = 20): boolean {
     return (
@@ -772,8 +787,12 @@ export class MapView implements Painter {
       if (event.pointerType === 'mouse' && event.buttons === 0 && this.pointers.has(id)) lift(event)
       const before = this.pointers.get(id)
       if (!before) {
-        const target = (event.target as Element).closest<HTMLElement>('[data-at]')
-        this.point(event.pointerType === 'mouse' ? (target?.dataset.at ?? null) : null)
+        const element = event.target as Element
+        const target = element.closest<HTMLElement>('[data-at]')
+        const { x, y } = at(event)
+        // Between the parts of a life, the nearest one answers to the pointer.
+        const near = target || element.closest('button, a, [data-still]') ? null : this.areaAt(x, y)
+        this.point(event.pointerType === 'mouse' ? (target?.dataset.at ?? (near && `area:${near}`)) : null)
         return
       }
       const now = at(event)

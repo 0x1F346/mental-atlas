@@ -24,7 +24,7 @@ test('the list is a page at a time, and is found in by title and kind', async ()
   )
   const list = await screen.findByRole('region', { name: 'In your atlas' })
   expect(within(list).getAllByRole('listitem')).toHaveLength(12)
-  expect(within(screen.getByRole('region', { name: 'On its way' })).getByRole('link')).toHaveTextContent('Waiting one')
+  expect(within(screen.getByRole('region', { name: 'In Review' })).getByRole('link')).toHaveTextContent('Waiting one')
   // Reading is one page and adding another.
   expect(screen.queryByRole('form')).toBeNull()
   expect(screen.getByRole('link', { name: 'Add a source' })).toHaveAttribute('href', '/sources/new')

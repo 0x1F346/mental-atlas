@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Source } from '../api/client'
 import { Icon } from '../icons'
-import { KIND_LABELS } from './labels'
+import { KIND_SHORT } from './labels'
 import ModelPicker from './ModelPicker'
 import type { ModelChoice } from './models'
 import { uploadSource } from './upload'
@@ -160,7 +160,7 @@ export default function UploadForm({ session = false }: { session?: boolean }) {
           <select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>
             {FILE_KINDS.map((value) => (
               <option key={value} value={value}>
-                {KIND_LABELS[value]}
+                {KIND_SHORT[value]}
               </option>
             ))}
           </select>

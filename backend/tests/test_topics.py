@@ -67,7 +67,7 @@ def test_every_life_area_is_listed_and_nothing_is_set_at_first(signed_in: TestCl
         "love", "family", "friendships", "work", "body_health", "self",
     ]  # fmt: skip
     assert {a["preference"] for a in document["areas"]} == {None}
-    assert document["areas"][4]["name"] == "Body and health" and document["others"] == []
+    assert document["areas"][4]["name"] == "Body & Health" and document["others"] == []
 
 
 def test_a_preference_is_set_changed_and_lifted(

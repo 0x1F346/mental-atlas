@@ -2525,3 +2525,53 @@ more were not reached.
 - Opening any page drew twelve small galaxies first, softening each of their 1,500 specks one by one, and nothing was asked of the server until that was done. They are now softened once, all together, and look the same: 0.1 seconds in place of 2.6 where there is no graphics card, so a page there opens in 1.5 seconds and not 4.1. It was not measured with one.
 - Placing a rune asks many times which part of life a point lies in. Points that no coastline can reach are answered without working one out, which takes less than half the time. Every point is where it was: 960,000 were compared with the old code, half of them on or near the borders.
 - Approved by owner: the need.
+
+## D-173 (2026-12-27) One look for lists, buttons and crosses
+
+- Context: The owner's second list. Small things looked different from page to page.
+- Decision:
+  - The chapter slider stays in the middle of the sky that is free, whether or not Back is there. It gives up width, never its place.
+  - "Body and health" is called "Body & Health", to read like "Work & Interests". Only the label: the key `body_health` stays (migration 0058).
+  - Every drop-down has the same shape, with room around its arrow, and opens as a list in the app's own colours where the browser can draw one. The words in them are short: Newest, Oldest, Journal, Therapy, Ljós.
+  - A button that deletes stands on a dark ground with light coral words. Every page was measured for words that are hard to read, and none is left under the usual limit (4.5 to 1).
+  - "Ask Ljós" and "Flag for therapy" stand side by side, in that order, wherever both can be done. "Flag for therapy" was "Bring to therapy". A paragraph of a summary or a look-back can only be flagged.
+  - A cross is a bare cross in the top right corner, with a soft glow when pointed at. It belongs to the page and does not follow the scroll. This changes D-170, where it stayed in sight; Escape works from anywhere on the page.
+  - Under Sources, "On its way" is "In Review".
+- Approved by owner: yes, their own words, the vocabulary label included.
+
+## D-174 (2026-12-27) A journal entry with nothing in it is not kept, and new words are asked about
+
+- Decision:
+  - Left empty, an entry is deleted. The list never shows an empty one, and one left behind by a closed tab is cleared after a day.
+  - The cross, Escape and a press beside the page leave at once when nothing was changed. With new words they ask: Save draft, Keep writing or Discard. Escape in the question is "Keep writing". The words are saved while they are written as before, so a browser that closes loses nothing.
+  - One button, "Add a photo or file", takes a picture of a page, a text or a recording. "Nothing written yet." is gone.
+- Approved by owner: yes; the words of the question are ours.
+
+## D-175 (2026-12-27) All of the sky leads somewhere
+
+- Decision: A press on empty sky goes into the part of life nearest to it, and that part lights up under the pointer. No patch is without an answer.
+- Approved by owner: yes, their own words.
+
+## D-176 (2026-12-27) Nothing to decide, nothing to wait for
+
+- Context: Two sources stood in Review with 0 of 0 things. Something had been "found", but only names the atlas already had, which are not decided on; or what was there had been deleted since.
+- Decision: Whether a source waits is asked of the same list the review shows, not of the raw proposal. One that already waits with nothing left goes on by itself the next time the reviews are asked for, which the top bar does on every page. Rule 18 holds: there was nothing in it to commit without the owner.
+- Approved by owner: yes, their own words.
+
+## D-177 (2026-12-27) Ljós's window: three buttons, and a search
+
+- Decision:
+  - At the top right: its own page, put away, and a cross, always last, which ends the conversation and closes the window. With nothing said yet it only closes. "Put away" and Escape leave the conversation open. On his own page the corner has the page's cross, which leaves the conversation open, and beside it a small "End".
+  - A magnifying glass beside Mirror, Coach and Challenger finds words in the conversation that is open, latest first. It searches on the page; nothing is sent.
+- Approved by owner: yes, their own words.
+
+## D-178 (2026-12-27) Body signals: a card for each measure
+
+- Context: The page held a list of switches, three forms, a table and the charts at once. The owner found it messy and confusing. Health apps of today show one card per measure, with its latest value and a small line, and keep the rest a press away.
+- Decision:
+  - The page is the cards and two buttons, "Add a value" and "Bring in a file". Each opens a small form. A new measure is made with its first value.
+  - A card leads to the measure's own page, with its own address: the chart, the values, and at the foot its name, unit, hiding and deleting.
+  - What a file is (a health export or a CSV) is told from its name, so it is not asked.
+  - "Series" is "measure" on screen. What a file brings still waits unshown until the owner wants it (D-109).
+  - As before: no average, no target, no good or bad, and no count of days. The small line has no scale and says nothing.
+- Approved by owner: the need; the layout was left to us.

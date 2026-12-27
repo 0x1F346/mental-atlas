@@ -476,3 +476,23 @@ def test_a_text_file_comes_in_as_a_draft_to_check_and_send(
     assert listed[0]["way"] == "file" and listed[0]["source_status"] == "ready"
     source = signed_in.get(f"{API}/sources/{done.json()['source_id']}").json()
     assert source["title"] == "An invented file"
+
+
+def test_a_draft_with_nothing_in_it_is_not_listed_and_is_cleared_in_time(
+    signed_in: TestClient, account: tuple[uuid.UUID, str]
+) -> None:
+    left, fresh = start(signed_in), start(signed_in, body=" \n ")
+    kept = start(signed_in, body="An invented line.")
+    listed = signed_in.get(f"{API}/journal").json()["entries"]
+    assert [row["id"] for row in listed] == [kept["id"]]
+    # One that may still stand open in a tab stays; one from days ago goes.
+    with user_session(account[0]) as session:
+        long_ago = datetime.datetime.now(datetime.UTC) - datetime.timedelta(days=3)
+        session.execute(
+            text("UPDATE journal_entries SET updated_at = :at WHERE id = ANY(:ids)"),
+            {"at": long_ago, "ids": [left["id"], kept["id"]]},
+        )
+    start(signed_in)
+    assert signed_in.get(f"{API}/journal/{left['id']}").status_code == 404
+    assert signed_in.get(f"{API}/journal/{fresh['id']}").status_code == 200
+    assert signed_in.get(f"{API}/journal/{kept['id']}").status_code == 200

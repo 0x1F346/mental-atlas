@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useState } from 'react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -21,7 +21,10 @@ function stub() {
         path === '/conversations'
             ? [OPEN]
             : path === '/conversations/c7'
-              ? { ...OPEN, turns: [{ id: 't1', role: 'ljos', text: 'I heard you.', cited: [] }] }
+              ? { ...OPEN, turns: [
+                  { id: 't0', role: 'owner', text: 'An invented line.', cited: [] },
+                  { id: 't1', role: 'ljos', text: 'I heard you.', cited: [] },
+                ] }
               : {}
       return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
     }),
@@ -121,4 +124,30 @@ test('the window can be put away with its own button', async () => {
   await screen.findByText('I heard you.')
   fireEvent.click(screen.getByRole('button', { name: 'Put the conversation away' }))
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+test('Escape in the search closes the search and leaves the window open', async () => {
+  stub()
+  render(<Dock />)
+  fireEvent.click(screen.getByRole('button', { name: 'Talk with Ljós' }))
+  await screen.findByText('I heard you.')
+  fireEvent.click(screen.getByRole('button', { name: 'Search this conversation' }))
+  fireEvent.keyDown(screen.getByRole('searchbox'), { key: 'Escape' })
+  expect(screen.queryByRole('searchbox')).toBeNull()
+  expect(screen.getByRole('dialog', { name: 'Conversation with Ljós' })).toBeInTheDocument()
+})
+
+test('the cross is the last of the three buttons: it ends the conversation and closes the window', async () => {
+  const asked = stub()
+  render(<Dock />)
+  fireEvent.click(screen.getByRole('button', { name: 'Talk with Ljós' }))
+  await screen.findByText('I heard you.')
+  const open = screen.getByRole('link', { name: 'Open the conversation on its own page' })
+  const away = screen.getByRole('button', { name: 'Put the conversation away' })
+  const end = screen.getByRole('button', { name: 'End conversation' })
+  expect(open.compareDocumentPosition(away)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  expect(away.compareDocumentPosition(end)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  fireEvent.click(end)
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  expect(asked).toContain('POST /conversations/c7/end')
 })

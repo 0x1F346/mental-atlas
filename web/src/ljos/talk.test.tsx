@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { cut } from './find'
 import TalkPage from './TalkPage'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -564,4 +565,28 @@ test('an ended conversation offers no stance to pick', async () => {
   show('/talk/c7')
   expect(await screen.findByText('Earlier.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: /How Ljós meets you/ })).toBeNull()
+})
+
+test('words are found in the conversation whatever their capitals, latest first', async () => {
+  expect(cut('A walk. a WALK?', 'walk').map((piece) => piece.hit)).toEqual([false, true, false, true, false])
+  expect(cut('What (now)?', '(now)').find((piece) => piece.hit)?.text).toBe('(now)')
+  expect(cut('Nothing asked', '  ')).toEqual([{ text: 'Nothing asked', hit: false }])
+  stub({
+    'GET /conversations/c1': () =>
+      json({ ...OPEN, turns: [turn(0, 'owner', 'A Walk by the sea.'), turn(1, 'ljos', 'I heard you.'), turn(2, 'owner', 'Another walk.')] }),
+  })
+  show('/talk/c1')
+  await screen.findByText('I heard you.')
+  fireEvent.click(screen.getByRole('button', { name: 'Search this conversation' }))
+  const box = screen.getByRole('searchbox')
+  fireEvent.change(box, { target: { value: 'walk' } })
+  expect(screen.getByText('1 of 2')).toBeInTheDocument()
+  expect([...document.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Walk', 'walk'])
+  expect(document.querySelector('.turn-found')).toHaveTextContent('Another walk.')
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(document.querySelector('.turn-found')).toHaveTextContent('A Walk by the sea.')
+  fireEvent.change(box, { target: { value: 'moon' } })
+  expect(screen.getByText('Not found')).toBeInTheDocument()
+  fireEvent.keyDown(box, { key: 'Escape' })
+  expect(document.querySelector('mark')).toBeNull()
 })

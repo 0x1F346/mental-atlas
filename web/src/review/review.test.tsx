@@ -208,7 +208,7 @@ test('every kind of change reads as a sentence', () => {
   ).toEqual([
     'Call “dread” “the old dread” instead',
     'Describe “dread” differently',
-    'Move “dread” to Body and health',
+    'Move “dread” to Body & Health',
     'Change the type of “dread” to belief',
     'Fold “dread” into “fear”: they are one and the same',
     'Delete “dread”',

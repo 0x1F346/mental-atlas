@@ -21,6 +21,8 @@ interface Props {
   span?: { from: Date; to: Date }
   // Dated things to mark on the chart, such as changes to what the owner takes.
   markers?: ChartMarker[]
+  /** On its own page the measure is named above, and its values are listed beneath. */
+  alone?: boolean
 }
 
 interface Loaded {
@@ -57,7 +59,7 @@ export function axisTicks(values: number[]): number[] {
  * One series over time (plan v2 section 9.6), drawn by the app's one chart. It shows
  * the values and says nothing about them: no average, no target, no good or bad.
  */
-export default function SignalChart({ series, period, version, span, markers }: Props) {
+export default function SignalChart({ series, period, version, span, markers, alone = false }: Props) {
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const [failed, setFailed] = useState(false)
   const { key, first_at: firstAt, last_at: lastAt } = series
@@ -97,7 +99,7 @@ export default function SignalChart({ series, period, version, span, markers }: 
 
   return (
     <section className="signal-chart" aria-labelledby={title}>
-      <h3 id={title}>
+      <h3 id={title} className={alone ? 'visually-hidden' : undefined}>
         {series.name}
         {series.unit && <span className="muted"> · {series.unit}</span>}
       </h3>
@@ -112,16 +114,16 @@ export default function SignalChart({ series, period, version, span, markers }: 
         loaded && (
           <>
             <TimeChart
-              label={`${series.name} from ${dayFormat.format(loaded.from)} to ${dayFormat.format(loaded.to)}${series.unit ? `, in ${series.unit}` : ''}. The values are in the table below.`}
+              label={`${series.name} from ${dayFormat.format(loaded.from)} to ${dayFormat.format(loaded.to)}${series.unit ? `, in ${series.unit}` : ''}. The values are ${alone ? 'listed' : 'in the table'} below.`}
               series={drawn}
               from={loaded.from}
               to={loaded.to}
               ticks={ticks}
               describe={(_, value) => valueLine(value, series.unit)}
-              height={180}
+              height={alone ? 240 : 180}
               markers={markers}
             />
-            <details className="mood-chart-table">
+            {!alone && <details className="mood-chart-table">
               <summary>As a table</summary>
               <table>
                 <thead>
@@ -139,7 +141,7 @@ export default function SignalChart({ series, period, version, span, markers }: 
                   ))}
                 </tbody>
               </table>
-            </details>
+            </details>}
           </>
         )
       )}

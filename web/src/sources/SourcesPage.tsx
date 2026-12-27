@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { api, unwrap, type Source } from '../api/client'
 import { Icon } from '../icons'
 import Pager from '../shell/Pager'
-import { formatDate, formatTime, isSettled, KIND_ICONS, KIND_LABELS, STATUS_LABELS } from './labels'
+import { formatDate, formatTime, isSettled, KIND_ICONS, KIND_LABELS, KIND_SHORT, STATUS_LABELS } from './labels'
 
 const PER_PAGE = 12
 
@@ -76,7 +76,7 @@ export default function SourcesPage() {
         </p>
       )}
       {sources && sources.length === 0 && <p className="muted">Nothing has been added yet.</p>}
-      {inProgress.length > 0 && <SourceList id="in-progress" heading="On its way" sources={inProgress} />}
+      {inProgress.length > 0 && <SourceList id="in-progress" heading="In Review" sources={inProgress} />}
       {ready.length > 0 && (
         <>
           <SourceList id="in-atlas" heading="In your atlas" sources={found.slice(page * PER_PAGE, (page + 1) * PER_PAGE)}>
@@ -98,7 +98,7 @@ export default function SourcesPage() {
                     <option value="">Every kind</option>
                     {kinds.map((one) => (
                       <option key={one} value={one}>
-                        {KIND_LABELS[one]}
+                        {KIND_SHORT[one]}
                       </option>
                     ))}
                   </select>

@@ -114,7 +114,7 @@ The six fixed regions of the map, clockwise from the top, with Self at the centr
 - `family`: Family
 - `friendships`: Friendships
 - `work`: Work & Interests
-- `body_health`: Body and health
+- `body_health`: Body & Health
 - `self`: Self
 
 ### `source_kind`

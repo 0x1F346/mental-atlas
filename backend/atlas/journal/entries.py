@@ -10,7 +10,7 @@ holds was drawn from exactly that text.
 import datetime
 import uuid
 
-from sqlalchemy import func, select
+from sqlalchemy import ColumnElement, and_, delete, func, not_, select
 from sqlalchemy.orm import Session
 
 from atlas.db.models import JournalEntry, Source
@@ -33,6 +33,27 @@ class JournalError(Exception):
     def __init__(self, code: str, message: str, status: int = 422) -> None:
         super().__init__(code)
         self.code, self.message, self.status = code, message, status
+
+
+# How long an empty draft may stand open in a tab before a new entry clears it away.
+EMPTY_KEPT = datetime.timedelta(days=1)
+
+
+def _empty() -> ColumnElement[bool]:
+    """A draft of the owner's own writing that has nothing in it."""
+    return and_(
+        JournalEntry.source_id.is_(None),
+        JournalEntry.page_key.is_(None),
+        func.btrim(JournalEntry.body, " \t\r\n") == "",
+        func.coalesce(JournalEntry.title, "") == "",
+    )
+
+
+def clear_empty(session: Session) -> None:
+    """Drafts left with nothing in them, as by a tab that was closed, are not kept."""
+    session.execute(
+        delete(JournalEntry).where(_empty(), JournalEntry.updated_at < func.now() - EMPTY_KEPT)
+    )
 
 
 def _checked_time(at: datetime.datetime) -> datetime.datetime:
@@ -59,6 +80,7 @@ def start(
 ) -> JournalEntry:
     """A new draft. Nothing is queued and no provider is asked. A prompt is kept beside
     the draft, apart from its text."""
+    clear_empty(session)
     entry = JournalEntry(user_id=user_id, way=way, body=_checked_body(body))
     if prompt is not None:
         entry.prompt, entry.prompt_version = prompt.text, prompt.version
@@ -166,10 +188,12 @@ def discard(session: Session, entry: JournalEntry) -> str | None:
 
 
 def listing(session: Session, limit: int = 200) -> list[tuple[JournalEntry, Source | None]]:
-    """Entries with their sources, newest first by the day they are about."""
+    """Entries with their sources, newest first by the day they are about. A draft with
+    nothing in it is not one of them (D-174)."""
     rows = session.execute(
         select(JournalEntry, Source)
         .outerjoin(Source, Source.id == JournalEntry.source_id)
+        .where(not_(_empty()))
         .order_by(JournalEntry.occurred_at.desc(), JournalEntry.id.desc())
         .limit(limit)
     )

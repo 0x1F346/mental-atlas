@@ -24,7 +24,7 @@ LIFE_AREA_NAMES: dict[LifeAreaKey, str] = {
     LifeAreaKey.FAMILY: "Family",
     LifeAreaKey.FRIENDSHIPS: "Friendships",
     LifeAreaKey.WORK: "Work & Interests",
-    LifeAreaKey.BODY_HEALTH: "Body and health",
+    LifeAreaKey.BODY_HEALTH: "Body & Health",
     LifeAreaKey.SELF: "Self",
 }
 SELF_NODE_NAME = "Me"

@@ -55,7 +55,7 @@ export default function FlagList() {
       )}
       {flags !== null && flags.length === 0 && (
         <p className="muted">
-          Nothing is flagged. “Bring to therapy” is on every concept, quote and pattern in your atlas, and on each line
+          Nothing is flagged. “Flag for therapy” is on every concept, quote and pattern in your atlas, and on each line
           of a session’s summary or a review.
         </p>
       )}

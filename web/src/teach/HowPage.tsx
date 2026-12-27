@@ -69,7 +69,7 @@ export default function HowPage() {
         <h2>Talk about it</h2>
         <p>
           Ljós is in the corner of every page. He knows your atlas, says nothing about you that it does not hold, and never
-          changes it. “Ask Ljós about this” on any card begins with that. In <Link to="/settings">Settings</Link> you can choose
+          changes it. “Ask Ljós” on any card begins with that. In <Link to="/settings">Settings</Link> you can choose
           what he leans on, and what he should leave alone.
         </p>
         <p>

@@ -99,8 +99,9 @@ test('mood and a body series are seen together over three months, and medication
   await expect(page.locator('li[data-kind^="regimen_"]')).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Medication' })).toHaveCount(0)
 
-  // Nor does the signals page's own chart.
+  // Nor does the measure's own page.
   await page.goto('/signals')
+  await page.getByRole('list', { name: 'Your measures' }).getByRole('link', { name: /Sleep/ }).click()
   await expect(page.getByRole('img', { name: /^Sleep from / })).toBeVisible()
   await expect(page.getByRole('list', { name: 'Marked on the chart' })).toHaveCount(0)
 })

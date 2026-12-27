@@ -25,6 +25,19 @@ export const KIND_LABELS: Record<Source['kind'], string> = {
   test_data: 'Test data',
 }
 
+/** In a list to choose from, one word where one will do (D-173). */
+export const KIND_SHORT: Record<Source['kind'], string> = {
+  therapy_session: 'Therapy',
+  voice_note: 'Voice note',
+  journal: 'Journal',
+  archive: 'Archive',
+  chat: 'Ljós',
+  check_in: 'Check-in',
+  note: 'Note',
+  answer: 'Answer',
+  test_data: 'Test data',
+}
+
 export const KIND_ICONS: Record<Source['kind'], IconName> = {
   therapy_session: 'waveform',
   voice_note: 'mic',

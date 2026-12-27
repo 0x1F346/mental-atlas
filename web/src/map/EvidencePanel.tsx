@@ -2,9 +2,8 @@ import { useState } from 'react'
 
 import { LIFE_AREA_LABELS } from '../api/generated/vocabulary'
 import { Icon, typeIcon } from '../icons'
-import AskLjos from '../ljos/AskLjos'
 import { formatDate } from '../sources/labels'
-import BringToTherapy from '../therapy/BringToTherapy'
+import TakeWith from '../ljos/TakeWith'
 import { NOTICED_LABELS, TYPE_LABELS } from './appearance'
 import type { Lens } from './lens'
 import ItemControls, { type Mode } from './ItemControls'
@@ -134,15 +133,13 @@ export default function EvidencePanel({
         onApplied={onApplied}
       />
       <div className="panel-bring">
-        {!ownRune && (
-          <AskLjos
-            kind={evidence.target_kind}
-            id={evidence.target_id}
-            name={evidence.title}
-            sure={evidence.is_hypothesis ? 'a guess' : null}
-          />
-        )}
-        <BringToTherapy kind={evidence.target_kind} id={evidence.target_id} name={evidence.title} />
+        <TakeWith
+          ask={!ownRune}
+          kind={evidence.target_kind}
+          id={evidence.target_id}
+          name={evidence.title}
+          sure={evidence.is_hypothesis ? 'a guess' : null}
+        />
         {node && onCompare && (
           <p className="panel-compare">
             <button type="button" className="linklike" onClick={onCompare}>

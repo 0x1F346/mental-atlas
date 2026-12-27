@@ -10,6 +10,7 @@ import PlanContacts from '../plan/PlanContacts'
 import type { Subject } from './ask'
 import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
+import { Marked, TalkSearch } from './TalkSearch'
 import StancePicker, { type Stance } from './StancePicker'
 import { readEvents } from './stream'
 
@@ -87,6 +88,10 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
   const end = useRef<HTMLDivElement | null>(null)
   const box = useRef<HTMLTextAreaElement | null>(null)
   const ended = conversation?.ended_at != null
+  // Looking for words in this conversation, and the turn that is stood at.
+  const [searching, setSearching] = useState(false)
+  const [words, setWords] = useState('')
+  const [foundAt, setFoundAt] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -326,6 +331,8 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
         }),
       )
       setConversation(ended)
+      // Pressed in his window it closes that too. His last words in the first meeting are read first.
+      if (embedded && !ended.first_meeting) return onClose?.()
       // The end of the first meeting adds his last line.
       setTurns(ended.turns)
     } catch {
@@ -375,6 +382,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
   // The page is the document's main part. The window lies over another page, which has its own.
   const Frame = embedded ? 'section' : 'main'
   const inputId = embedded ? 'talk-window-input' : 'talk-input'
+  const going = conversation && !ended && hasTurns
   const shownStance: Stance = conversation?.stance ?? stance
   // In the first meeting the way to the review window is under his own words.
   const handedOver = turns.some((turn) => turn.handover)
@@ -386,12 +394,19 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
         {!ended && !loading && !conversation?.first_meeting && (
           <StancePicker stance={shownStance} onPick={(next) => void pickStance(next)} />
         )}
-        <span className="talk-head-gap" />
-        {conversation && !ended && hasTurns && (
-          <button type="button" className="quiet small" onClick={endConversation} disabled={busy}>
-            End conversation
+        {turns.length > 0 && (
+          <button
+            type="button"
+            className="icon-button talk-window-tool"
+            aria-label="Search this conversation"
+            title="Search this conversation"
+            aria-expanded={searching}
+            onClick={() => setSearching(!searching)}
+          >
+            <Icon name="search" size={16} />
           </button>
         )}
+        <span className="talk-head-gap" />
         {embedded && (
           <>
             <Link
@@ -414,15 +429,48 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
             </button>
           </>
         )}
+        {/* Always the last on the right (D-177). With nothing said there is nothing to end, and it only closes. */}
+        {going ? (
+          <button
+            type="button"
+            className={embedded ? 'icon-button talk-window-tool' : 'quiet small talk-end'}
+            aria-label="End conversation"
+            title="End the conversation"
+            onClick={endConversation}
+            disabled={busy}
+          >
+            {/* On his own page the cross in the corner is the page's, so here it is a word. */}
+            {embedded ? <Icon name="close" size={18} /> : 'End'}
+          </button>
+        ) : (
+          embedded && (
+            <button type="button" className="icon-button talk-window-tool" aria-label="Close" title="Close" onClick={onClose}>
+              <Icon name="close" size={18} />
+            </button>
+          )
+        )}
       </header>
+
+      {searching && turns.length > 0 && (
+        <TalkSearch
+          turns={turns}
+          words={words}
+          onWords={setWords}
+          onAt={setFoundAt}
+          onClose={() => {
+            setSearching(false)
+            setWords('')
+          }}
+        />
+      )}
 
       {!conversation && !loading && greeting && <GreetingLine greeting={greeting} />}
 
       <ol className="talk-turns" aria-label="Conversation" aria-busy={loading}>
         {turns.map((turn) => (
-          <li key={turn.id} className={`turn turn-${turn.role}`}>
+          <li key={turn.id} className={`turn turn-${turn.role}${searching && foundAt === turn.id ? ' turn-found' : ''}`} data-turn={turn.id}>
             <span className="turn-who">{turn.role === 'owner' ? 'You' : 'Ljós'}</span>
-            <p>{turn.text}</p>
+            <p>{searching ? <Marked text={turn.text} words={words} /> : turn.text}</p>
             {why?.turnId === turn.id && <span className="muted turn-why">{why.says}</span>}
             {turn.asked && !turn.asked.declined && (
               <button

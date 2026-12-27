@@ -186,7 +186,7 @@ def test_map_document(
     assert [r["key"] for r in document["regions"]] == [
         "love", "family", "friendships", "work", "body_health", "self",
     ]  # fmt: skip
-    assert document["regions"][4]["name"] == "Body and health"
+    assert document["regions"][4]["name"] == "Body & Health"
     assert all(len(r["polygon"]) > 20 for r in document["regions"])
     by_name = {mark["name"]: mark for mark in document["landmarks"]}
     assert {"Me", "Dana", "dread", "shame", "I will be found out"} <= set(by_name)

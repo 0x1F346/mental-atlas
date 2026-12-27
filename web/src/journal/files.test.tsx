@@ -49,7 +49,7 @@ async function renderJournal() {
       </Routes>
     </MemoryRouter>,
   )
-  await screen.findByText('Nothing written yet.')
+  await screen.findByRole('button', { name: 'Write' })
   return screen.getByRole('main')
 }
 

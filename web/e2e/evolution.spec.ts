@@ -106,7 +106,7 @@ test('a question about an input is under For today, and its answer is a source o
 
 test('a rune can be asked about from its card, in the window in the corner', async ({ page }, info) => {
   const card = await openRune(page, 'loneliness')
-  await card.getByRole('button', { name: 'Ask Ljós about this', exact: true }).click()
+  await card.getByRole('button', { name: 'Ask Ljós', exact: true }).click()
   const window = page.getByRole('dialog', { name: 'Conversation with Ljós' })
   const chip = window.getByRole('button', { name: 'Stop asking about loneliness' })
   await expect(chip).toBeVisible()

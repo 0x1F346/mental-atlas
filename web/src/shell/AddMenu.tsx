@@ -29,7 +29,7 @@ export const WAYS: Way[] = [
     icon: 'journal',
     name: 'Journal',
     short: 'Your own words',
-    says: 'Write, speak, or photograph a page. I read it and put what I find on your atlas.',
+    says: 'Write, speak, or add a photo or file. I read it and put what I find on your atlas.',
   },
   {
     to: '/record',

@@ -31,8 +31,8 @@ export default function LjosDock({ home, open, onOpen, subject = null, onSubject
     if (!open) return
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape' || event.defaultPrevented || !pane.current) return
-      // A list that is open in his window closes before the window does.
-      if (pane.current.querySelector('.stance-button[aria-expanded="true"]')) return
+      // A list or a search that is open in his window closes before the window does.
+      if (pane.current.querySelector('.stance-button[aria-expanded="true"], .talk-search')) return
       const at = event.target instanceof Element ? event.target : null
       const menu = at?.closest('.nav-menu')?.querySelector('[aria-expanded="true"]')
       if (!pane.current.contains(at) && (menu || keepsEscape(at))) return
