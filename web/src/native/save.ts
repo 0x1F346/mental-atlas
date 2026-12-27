@@ -1,6 +1,15 @@
 // Giving the owner a file. A browser downloads it. A phone has no such place, so the app
 // offers it to the phone's own sheet for saving and sharing, and then lets its copy go.
-import { inApp } from './app'
+import { inApp, platform } from './app'
+
+// Long enough for whoever was handed a file to have read it.
+const READING_MS = 120_000
+
+/** Lets go of every copy made for sharing. Also done when the app opens, in case it was shut before. */
+export async function sweepShared(): Promise<void> {
+  const { Filesystem, Directory } = await import('@capacitor/filesystem')
+  await Filesystem.rmdir({ path: 'to-share', directory: Directory.Cache, recursive: true }).catch(() => undefined)
+}
 
 async function offer(name: string, write: (path: string) => Promise<string>) {
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import('@capacitor/filesystem'), import('@capacitor/share')])
@@ -13,7 +22,9 @@ async function offer(name: string, write: (path: string) => Promise<string>) {
       if (!/cancel/i.test(String((reason as Error | null)?.message))) throw reason
     })
   } finally {
-    await Filesystem.rmdir({ path: 'to-share', directory: Directory.Cache, recursive: true }).catch(() => undefined)
+    // An iPhone says when the file has arrived. Android only says who it was handed to.
+    if (platform === 'android') setTimeout(() => void sweepShared(), READING_MS)
+    else await sweepShared()
   }
 }
 

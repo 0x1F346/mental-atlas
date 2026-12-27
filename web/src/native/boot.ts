@@ -7,6 +7,7 @@ import { SplashScreen } from '@capacitor/splash-screen'
 import { inApp, platform } from './app'
 import { goBack } from './back'
 import { keeping, readKept } from './keep'
+import { sweepShared } from './save'
 
 const never = () => undefined
 
@@ -33,5 +34,7 @@ export async function boot(): Promise<void> {
 
 /** The first screen is drawn: the picture the phone shows while it opens can go. */
 export function booted() {
-  if (inApp) void SplashScreen.hide({ fadeOutDuration: 400 }).catch(never)
+  if (!inApp) return
+  void SplashScreen.hide({ fadeOutDuration: 400 }).catch(never)
+  void sweepShared().catch(never)
 }
