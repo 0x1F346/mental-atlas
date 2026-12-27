@@ -1630,7 +1630,9 @@ export interface paths {
         };
         /**
          * Review Queue
-         * @description Sources waiting for the owner's review, oldest first.
+         * @description Sources waiting for the owner's review, oldest first. One with nothing in it to
+         *     decide, or nothing left since something was deleted, waits for nobody: it goes on by
+         *     itself and is not listed (D-176).
          */
         get: operations["review_queue_api_v1_review_get"];
         put?: never;

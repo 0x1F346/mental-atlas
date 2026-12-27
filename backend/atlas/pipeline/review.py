@@ -29,8 +29,9 @@ def pause_for_review(ctx: StageContext, outcome: Next, drafts: list[dict[str, An
         return outcome
     assert outcome.raw_output is not None
     proposal = outcome.raw_output["proposal"]
-    # Nothing was found, so there is nothing to decide: it does not wait in Review (D-141).
-    if not drafts and not proposal["nodes"] and not proposal["edges"]:
+    # With nothing to decide it does not wait in Review (D-141). A concept of the atlas
+    # that is only named again is not something to decide (D-176).
+    if not to_decide(ctx.session, ctx.source, drafts, proposal):
         return outcome
     carry_forward(ctx.session, ctx.source, ctx.run, drafts, proposal)
     return Wait(
@@ -41,6 +42,13 @@ def pause_for_review(ctx: StageContext, outcome: Next, drafts: list[dict[str, An
         prompt_version=outcome.prompt_version,
         effort=outcome.effort,
     )
+
+
+def to_decide(
+    session: Session, source: Source, drafts: list[dict[str, Any]], proposal: dict[str, Any]
+) -> bool:
+    """Whether a proposal holds anything for the owner to decide on."""
+    return bool(proposed_items(source.id, drafts, proposal, segment_starts(session, source.id)))
 
 
 def segment_starts(session: Session, source_id: uuid.UUID) -> dict[str, int]:

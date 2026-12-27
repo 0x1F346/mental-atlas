@@ -17571,7 +17571,7 @@
     },
     "/api/v1/review": {
       "get": {
-        "description": "Sources waiting for the owner's review, oldest first.",
+        "description": "Sources waiting for the owner's review, oldest first. One with nothing in it to\ndecide, or nothing left since something was deleted, waits for nobody: it goes on by\nitself and is not listed (D-176).",
         "operationId": "review_queue_api_v1_review_get",
         "responses": {
           "200": {

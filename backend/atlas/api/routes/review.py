@@ -826,7 +826,9 @@ def review_quality(db: DbDep) -> QualityReport:
 
 @router.get("/review")
 def review_queue(db: DbDep) -> list[ReviewQueueItem]:
-    """Sources waiting for the owner's review, oldest first."""
+    """Sources waiting for the owner's review, oldest first. One with nothing in it to
+    decide, or nothing left since something was deleted, waits for nobody: it goes on by
+    itself and is not listed (D-176)."""
     queue = []
     for source in db.scalars(
         select(Source)
@@ -834,6 +836,10 @@ def review_queue(db: DbDep) -> list[ReviewQueueItem]:
         .order_by(Source.occurred_at, Source.id)
     ):
         loaded = load(db, source)
+        if not loaded.fingerprints:
+            resume_after_review(db, source)
+            log.info("review.nothing_to_decide", source_id=source.id)
+            continue
         queue.append(
             ReviewQueueItem(
                 source_id=source.id,

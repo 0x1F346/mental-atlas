@@ -4,8 +4,9 @@ import uuid
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
-from atlas.db.models import ItemEdit
+from atlas.db.models import ItemEdit, Run
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.evaluation.fixtures import ingest, load_fixture
@@ -214,3 +215,20 @@ def test_the_window_warns_about_a_concept_deleted_before(
     doc = signed_in.get(f"{API}/sources/{source_id}/review").json()
     assert concept(doc, "dread")["removed_on"] is not None
     assert concept(doc, "shame")["removed_on"] is None
+
+
+def test_a_source_with_nothing_left_to_decide_goes_on_by_itself(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    source_id = upload(signed_in, providers, account[0])
+    with user_session(account[0]) as session:
+        for run in session.scalars(select(Run).where(Run.source_id == uuid.UUID(source_id))):
+            output = dict(run.raw_output or {})
+            if "statements" in output:
+                output["statements"] = []
+            if "proposal" in output:
+                output["proposal"] = {**output["proposal"], "nodes": [], "edges": []}
+            run.raw_output = output
+    assert signed_in.get(f"{API}/review").json() == []
+    run_pipeline(providers)
+    assert signed_in.get(f"{API}/sources/{source_id}").json()["status"] == "ready"

@@ -23,7 +23,7 @@ from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.domain.text import normalize_name
 from atlas.pipeline import models as model_choice
 from atlas.pipeline import queue
-from atlas.pipeline.review import carry_forward, reviewing
+from atlas.pipeline.review import carry_forward, reviewing, to_decide
 from atlas.pipeline.sources import STAGE_ORDER, is_settled, is_test_data
 from atlas.pipeline.stages import STATUS_DURING, Stage
 from atlas.review.edits import kept_drafts
@@ -377,10 +377,10 @@ def promote(session: Session, settings: Settings, source: Source, trial: Trial) 
         source, model_choice.chosen(settings, dict(trial.models)).as_choice()
     )
     trial.status = "promoted"
-    if reviewing(session, source):
-        drafts = kept_drafts(
-            session, copies[Stage.STATEMENTS].id, statements_run.raw_output["statements"]
-        )
+    drafts = kept_drafts(
+        session, copies[Stage.STATEMENTS].id, statements_run.raw_output["statements"]
+    )
+    if reviewing(session, source) and to_decide(session, source, drafts, proposal):
         carry_forward(session, source, copies[Stage.CONCEPTS], drafts, proposal)
         source.status = SourceStatus.NEEDS_REVIEW.value
     else:
