@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useContext, useState } from 'react'
 
 import { ApiFailure, type DecisionIn, type ReviewDecision } from '../api/client'
 import { REASON_LABELS, VERDICT_LABELS } from './labels'
+import { NoteContext, NoteForm } from './Note'
 
 type Reason = keyof typeof REASON_LABELS
 export type DecisionBody = Partial<DecisionIn> & Pick<DecisionIn, 'verdict'>
@@ -24,6 +25,8 @@ interface Props {
   /** The item, as a reader of the buttons alone would need it said. */
   label: string
   decide: Decide
+  /** The owner's words on it, if they wrote any. */
+  note: string | null
   /** What approving does, in one line under the buttons. */
   does: string
   /** What the buttons say, when "Approve" and "Reject" would not say it. */
@@ -37,7 +40,9 @@ interface Props {
 }
 
 /** Approve, edit and reject, shared by every kind of item. */
-export function Actions({ itemKey, label, decide, does, approve, reject, onEdit, rejectWarning, canBeNew = false }: Props) {
+export function Actions({ itemKey, label, decide, note, does, approve, reject, onEdit, rejectWarning, canBeNew = false }: Props) {
+  const canNote = useContext(NoteContext) !== null
+  const [noting, setNoting] = useState(false)
   const [rejecting, setRejecting] = useState(false)
   const [reason, setReason] = useState<Reason | ''>('')
   const [error, setError] = useState<string | null>(null)
@@ -86,8 +91,25 @@ export function Actions({ itemKey, label, decide, does, approve, reject, onEdit,
         >
           {reject ?? 'Reject'}
         </button>
+        {canNote && (
+          <button
+            type="button"
+            className="quiet small"
+            aria-label={`${note ? 'Change the note' : 'Add a note'} on ${label}`}
+            aria-expanded={noting}
+            onClick={() => setNoting(!noting)}
+          >
+            {note ? 'Change note' : 'Add a note'}
+          </button>
+        )}
       </div>
       <p className="muted review-does">{does}</p>
+      {noting && <NoteForm itemKey={itemKey} label={label} note={note} close={() => setNoting(false)} />}
+      {note && !noting && (
+        <p className="review-note">
+          <span className="tag">Your note</span> {note}
+        </p>
+      )}
       {rejecting && (
         <div className="row review-reject">
           <label className="inline">

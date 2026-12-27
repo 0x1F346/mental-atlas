@@ -349,9 +349,11 @@ test('signed in, the music is on without being asked, and it stops when nobody i
   expect(context().loud).toBeGreaterThan(0)
   // Nobody chose anything, so nothing is written down.
   expect(kept).toEqual([])
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(screen.getByRole('button', { name: 'You' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeInTheDocument()
-  expect(context().loud).toBe(0)
+  // It is told to stop just after the sign-in page is drawn, not in the same moment.
+  await vi.waitFor(() => expect(context().loud).toBe(0))
   window.history.pushState(null, '', '/')
 })
 

@@ -28,7 +28,7 @@ from atlas.settings import Settings
 log = get_logger("atlas.pipeline.memory")
 
 SUMMARY = "summary"
-SUMMARY_VERSION = 1
+SUMMARY_VERSION = 2
 MAX_THREADS = 3
 MAX_SUMMARY_CHARS = 1200
 SUMMARY_SCHEMA: dict[str, Any] = {

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { api, unwrap, type BlindSpot, type Pattern, type PatternDetail, type Tension } from '../api/client'
 import { Icon, typeIcon, type IconName } from '../icons'
-import BringToTherapy from '../therapy/BringToTherapy'
+import TakeWith from '../ljos/TakeWith'
 import { TYPE_LABELS } from '../map/appearance'
 import StatusLine from '../map/StatusLine'
 import type { EvidenceItem } from '../map/types'
@@ -20,6 +20,9 @@ interface Concept {
   name: string
   type: keyof typeof TYPE_LABELS
 }
+
+/** How sure a finding is, said beside it when Ljós is asked about it. */
+const sureOf = (status: string) => (status === 'observed' ? 'an observation' : 'a guess')
 
 function count(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`
@@ -174,7 +177,7 @@ export function PatternCard({ pattern, detail: given, startOpen = false, onOpen 
           ))}
         </ul>
       )}
-      <BringToTherapy kind="derived" id={pattern.id} name={pattern.name} />
+      <TakeWith kind="derived" id={pattern.id} name={pattern.name} sure={sureOf(pattern.status)} />
     </article>
   )
 }
@@ -201,7 +204,7 @@ export function TensionCard({ tension, onOpen }: { tension: Tension; onOpen?: Op
           <Icon name="arrow" size={15} />
         </ToQuotes>
       )}
-      <BringToTherapy kind="derived" id={tension.id} name={tension.name} />
+      <TakeWith kind="derived" id={tension.id} name={tension.name} sure={sureOf(tension.status)} />
     </article>
   )
 }
@@ -218,7 +221,7 @@ export function BlindSpotCard({ spot, onOpen }: { spot: BlindSpot; onOpen?: Open
         See the quotes
         <Icon name="arrow" size={15} />
       </ToQuotes>
-      <BringToTherapy kind="derived" id={spot.id} name={spot.name} />
+      <TakeWith kind="derived" id={spot.id} name={spot.name} sure={sureOf(spot.status)} />
     </article>
   )
 }

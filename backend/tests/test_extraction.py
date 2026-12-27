@@ -129,10 +129,10 @@ def test_one_person_with_two_names_is_one_concept(
 ) -> None:
     use_oracle(providers)
     process(user_id, providers, load_fixture("session_two"))
-    mum = node(db, "mum", "person")
+    mum = node(db, "ruth", "person")
     aliases = set(db.scalars(select(NodeAlias.normalized_alias).where(NodeAlias.node_id == mum.id)))
     assert aliases == {"my mum", "ruth"}
-    assert db.scalars(select(Node).where(Node.normalized_name == "ruth")).all() == []
+    assert db.scalars(select(Node).where(Node.normalized_name == "mum")).all() == []
     used_to = db.scalars(select(Edge).where(Edge.valid_to.is_not(None))).one()
     assert used_to.type == "HOLDS"
 

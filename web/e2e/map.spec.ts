@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 
-import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openWay } from './helpers.ts'
+import { REVIEW_OFF, TITLE_PREFIX, openAddSource, removeTestSources, setReviewModes, signIn, waitForApi } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -28,14 +28,14 @@ test.afterEach(async ({ request }) => {
 // M5-T5: sign in, upload fixture text, wait for ready, open the map, select a landmark, read a quote.
 test('from uploaded text to a quote on the map', async ({ page }, testInfo) => {
   await signIn(page)
-  await openWay(page, 'Sources')
+  await openAddSource(page)
   await page.getByRole('radio', { name: 'Text' }).check()
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}journal on the map`)
   await page.getByRole('textbox', { name: 'Text' }).fill(fixture.paragraphs.join('\n\n'))
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
 
-  await page.getByRole('link', { name: 'Open the map' }).click()
+  await page.getByRole('link', { name: 'Open the atlas' }).click()
   // Every landmark is a real button over the drawn sky (D-120).
   const map = page.getByRole('group', { name: 'Map of your atlas' })
   await expect(map.locator('.region')).toHaveCount(6)
@@ -64,25 +64,25 @@ test('from uploaded text to a quote on the map', async ({ page }, testInfo) => {
 test('test data uploaded as JSON appears on the map', async ({ page }) => {
   const blob = readFileSync(path.resolve(here, '../../evals/fixtures/synthetic/test_data.example.json'), 'utf8')
   await signIn(page)
-  await openWay(page, 'Sources')
+  await openAddSource(page)
   await page.getByRole('radio', { name: 'Test data' }).check()
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}test data`)
   await page.getByRole('textbox', { name: 'Test data' }).fill(blob)
   await page.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
 
-  await page.getByRole('link', { name: 'Open the map' }).click()
+  await page.getByRole('link', { name: 'Open the atlas' }).click()
   const landmark = page.getByRole('button', { name: /^Belief: I am not good enough for this job/ })
   await landmark.focus()
   await page.keyboard.press('Enter')
   const panel = page.getByRole('complementary', { name: 'Evidence' })
   await expect(panel.getByRole('heading', { name: 'I am not good enough for this job' })).toBeVisible()
-  await expect(panel.getByRole('region', { name: 'Related' })).toContainText('Held by')
+  await expect(panel.getByRole('region', { name: 'Related Runes' })).toContainText('Whose it is')
 })
 
 test('invalid test data is refused with the place at fault', async ({ page }) => {
   await signIn(page)
-  await openWay(page, 'Sources')
+  await openAddSource(page)
   await page.getByRole('radio', { name: 'Test data' }).check()
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}bad test data`)
   await page.getByRole('textbox', { name: 'Test data' }).fill('{"trait": ["persistence"]}')

@@ -324,7 +324,7 @@ export default function SessionScreen() {
               </a>
             )}
             <button type="button" className="journey-session-control" aria-expanded={showPlan} onClick={() => setShowPlan((shown) => !shown)}>
-              Bad-day plan
+              Bad Day Plan
             </button>
             {showPlan && <BadDayPlan plan={plan} />}
             <VoiceNote journeyId={journey.id} ref={voice} />

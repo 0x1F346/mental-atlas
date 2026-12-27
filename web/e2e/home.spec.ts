@@ -49,11 +49,19 @@ for (const width of [1440, 390]) {
     await expect(page.locator('.map-page')).toHaveAttribute('inert', '')
     await expect(page.getByRole('main')).toHaveCount(1)
     expect(await family.boundingBox()).toEqual(before)
-    // The cross in the corner puts the page away, and the atlas is as it was left.
+    // The cross is in the corner of the page itself. A page chosen from the sheet that adds
+    // goes back to the sheet, and from there to the atlas, as it was left (D-170).
+    const back = page.getByRole('button', { name: 'Back to what you can add' })
+    const corner = await back.boundingBox()
+    const paper = await page.locator('.over > main').boundingBox()
+    const right = (paper?.x ?? 0) + (paper?.width ?? 0)
+    expect((corner?.x ?? 0) + (corner?.width ?? 0)).toBeLessThan(right)
+    expect((corner?.x ?? 0) + (corner?.width ?? 0)).toBeGreaterThan(right - 40)
+    await back.click()
+    await expect(sheet).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(sheet).toHaveCount(0)
     const cross = page.getByRole('button', { name: 'Return to your atlas' })
-    const corner = await cross.boundingBox()
-    expect((corner?.x ?? 0) + (corner?.width ?? 0)).toBeGreaterThan(width - 60)
-    await cross.click()
     await expect(page).toHaveURL(/\/atlas$/)
     await expect(page.locator('.map-page')).not.toHaveAttribute('inert', '')
     await expect(cross).toHaveCount(0)

@@ -85,7 +85,7 @@ export default function PlanPage() {
   return (
     <main className="plan">
       <header className="plan-head">
-        <h1>Bad-day plan</h1>
+        <h1>Bad Day Plan</h1>
         {plan && !draft && (
           <button type="button" className="quiet small" onClick={() => setDraft(toDraft(plan))}>
             Edit

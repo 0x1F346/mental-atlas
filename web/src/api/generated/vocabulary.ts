@@ -65,8 +65,8 @@ export const LIFE_AREA_LABELS: Record<LifeArea, string> = {
   love: 'Love',
   family: 'Family',
   friendships: 'Friendships',
-  work: 'Work',
-  body_health: 'Body and health',
+  work: 'Work & Interests',
+  body_health: 'Body & Health',
   self: 'Self',
 }
 

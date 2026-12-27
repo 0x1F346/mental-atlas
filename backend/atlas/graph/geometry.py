@@ -21,6 +21,9 @@ INNER_NOISE = 9.0
 OUTER_NOISE = 14.0
 BORDER_NOISE_DEGREES = 3.5
 HARMONICS = 4
+# The most a wave can add or take away, whatever its seed, for each unit of its amplitude
+# (`Wave.make`). A hair more, so that no rounding can reach past it.
+WAVE_REACH = sum(1 / (i + 1.5) for i in range(HARMONICS)) + 1e-6
 # Clockwise from the top. Self is the centre and is not a wedge.
 WEDGES: tuple[LifeArea, ...] = (
     LifeArea.LOVE,
@@ -89,16 +92,28 @@ class Geometry:
         return index * WEDGE_DEGREES + fade * self._borders[index % len(WEDGES)].at(radius / 55.0)
 
     def region_of(self, point: Point) -> LifeArea | None:
-        """The life area a point lies in, or None when it is off the map."""
+        """The life area a point lies in, or None when it is off the map.
+
+        Placing one rune asks this thousands of times. Most points are further from every
+        coast and border than a wave can reach, and for those no wave is worked out.
+        """
         radius, angle = self.polar(point)
-        if radius > self.outer_radius(angle):
+        coast = OUTER_RADIUS - OUTER_NOISE * WAVE_REACH
+        if radius > coast and radius > self.outer_radius(angle):
             return None
-        if radius < self.inner_radius(angle):
+        shore = INNER_NOISE * WAVE_REACH
+        if radius < INNER_RADIUS - shore:
             return LifeArea.SELF
+        if radius < INNER_RADIUS + shore and radius < self.inner_radius(angle):
+            return LifeArea.SELF
+        wedge, into = divmod(angle, WEDGE_DEGREES)
+        reach = BORDER_NOISE_DEGREES * WAVE_REACH
+        if reach < into < WEDGE_DEGREES - reach:
+            return WEDGES[int(wedge)]
+        borders = [self.border_angle(index, radius) for index in range(len(WEDGES))]
         for index, area in enumerate(WEDGES):
-            start = self.border_angle(index, radius)
-            end = self.border_angle((index + 1) % len(WEDGES), radius)
-            width = (end - start) % 360.0
+            start = borders[index]
+            width = (borders[(index + 1) % len(WEDGES)] - start) % 360.0
             if (angle - start) % 360.0 < width:
                 return area
         return WEDGES[-1]

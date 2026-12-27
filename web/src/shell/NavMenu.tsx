@@ -1,7 +1,8 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { Icon } from '../icons'
+import { FROM_TOP } from './trail'
 
 export interface MenuLink {
   to: string
@@ -17,14 +18,9 @@ interface Props {
   count?: number
 }
 
-/** One word in the top bar that opens a short list of places, each with what it is. */
-export default function NavMenu({ label, links, count }: Props) {
+/** What opens and shuts a list in the top bar: Escape or a press beside it puts it away. */
+export function useMenu(root: RefObject<HTMLElement | null>): [boolean, (open: boolean) => void] {
   const [open, setOpen] = useState(false)
-  const { pathname } = useLocation()
-  const root = useRef<HTMLDivElement>(null)
-  const id = useId()
-  const here = links.some((link) => pathname === link.to || pathname.startsWith(`${link.to}/`))
-
   useEffect(() => {
     if (!open) return
     function onDown(event: PointerEvent) {
@@ -42,7 +38,17 @@ export default function NavMenu({ label, links, count }: Props) {
       document.removeEventListener('pointerdown', onDown)
       document.removeEventListener('keydown', onKey, true)
     }
-  }, [open])
+  }, [open, root])
+  return [open, setOpen]
+}
+
+/** One word in the top bar that opens a short list of places, each with what it is. */
+export default function NavMenu({ label, links, count }: Props) {
+  const { pathname } = useLocation()
+  const root = useRef<HTMLDivElement>(null)
+  const [open, setOpen] = useMenu(root)
+  const id = useId()
+  const here = links.some((link) => pathname === link.to || pathname.startsWith(`${link.to}/`))
 
   return (
     <div className="nav-menu" ref={root} role="group" aria-label={label}>
@@ -62,7 +68,7 @@ export default function NavMenu({ label, links, count }: Props) {
         <ul id={id} className="nav-menu-list glass">
           {links.map((link, index) => (
             <li key={`${link.to}:${index}`}>
-              <NavLink to={link.to} onClick={() => setOpen(false)}>
+              <NavLink to={link.to} state={FROM_TOP} onClick={() => setOpen(false)}>
                 <span className="nav-menu-name">{link.label}</span>
                 {link.says && <span className="nav-menu-says">{link.says}</span>}
               </NavLink>

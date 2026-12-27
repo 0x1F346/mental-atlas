@@ -99,7 +99,7 @@ test('in session there is one screen: the notes, the sitter, the playlist, the p
   // The intention is not on it: only what the owner wrote for this moment.
   expect(screen.queryByText('An invented intention.')).not.toBeInTheDocument()
 
-  fireEvent.click(screen.getByRole('button', { name: 'Bad-day plan' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Bad Day Plan' }))
   expect(screen.getByText('A glass of water')).toBeInTheDocument()
   expect(screen.getByRole('link', { name: 'Call Invented Friend' })).toHaveAttribute('href', 'tel:+3545550101')
   expect(screen.getByText('An invented line: the number on the fridge')).toBeInTheDocument()

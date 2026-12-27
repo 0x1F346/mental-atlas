@@ -2419,3 +2419,170 @@ more were not reached.
   - The page is held at its place while the rest arrives, and is the owner's from their first own movement.
   - The address names the quote as well as the line (`?quote=`), because one line can be longer than the screen. The quote is marked more strongly than the others. An old address without it opens at the line.
 - Approved by owner: the need.
+
+## D-162 (2026-12-26) What was left open is said to the owner, not about them
+
+- Context: Ljós greeted the owner with "their therapist". A summary is written about the owner in the third person, and the greeting and the journal's prompt say its open threads to them word for word.
+- Decision:
+  - `summary_v2.md` words each open thread to the owner ("Telling your therapist about the dream"). The summary itself stays in the third person: only Ljós reads it.
+  - A thread that says "they", "their", "the person" or "the owner" is not said to the owner. That covers the summaries already stored. The next thread is used, or another greeting. A line in which "they" is somebody else is left out too.
+- Not tried with a real model.
+- Approved by owner: the need. The wording of the prompt, not yet.
+
+## D-163 (2026-12-26) Ljós stands beside a page, not on it
+
+- Context: A card open on the atlas moves Ljós to its left. Under a page the card is away, but he stayed there, over the text. Back in his corner he was still too wide for the strip beside a page.
+- Decision: Only a card that is on screen moves him. Under a page he is small (56 px, as on a phone), without his bubble, in the strip at the right, with the music button above him. On the atlas he is as he was, and so is a phone.
+- Approved by owner: the need.
+
+## D-164 (2026-12-27) The first look: a plain fade, one corner for the owner, Back in line
+
+- Context: The owner's notes on the atlas as it opens, first of their long list for the UI round.
+- Decision:
+  - The six parts of the life, their dust and the far galaxies fade in where they are. Nothing unwinds or grows any more. This replaces the swirl of D-124; the order and the times of D-127 stay.
+  - At the top right are two things: the Bad Day Plan as a button, and the owner's own rune in a circle, which opens Profile, Settings, Language, About and Log out. "About" is the page "How this works". The lock with "Private to you" is gone from the bar; the Profile page says it. While something is being recorded its light is still there, because it must be.
+  - Language says that there is only English for now.
+  - The way back is level with the slider, and the slider leaves it room.
+  - The handle of the slider grows from childhood to adulthood.
+- Approved by owner: the need.
+
+## D-165 (2026-12-27) Work is "Work & Interests"
+
+- Decision: The part of life called Work is shown as "Work & Interests", for hobbies and side projects. The stored key stays `work`, so nothing moves (migration 0057 changes the name in `life_areas`). The concepts prompt says what belongs in it.
+- The vocabulary's version stays 8. No value changed, and a new number would refuse to restore every export made before today.
+- Approved by owner: yes, their own words.
+
+## D-166 (2026-12-27) People go by their names
+
+- Context: The owner's partner stood on the atlas as "My girlfriend", also called "her" and "she", with the note that they were visiting until Sunday, long past. The owner was "Me".
+- Decision:
+  - The owner says what they are called on the Profile page. It is an ordinary, logged edit of their own rune. A name is offered from their address and never saved unasked.
+  - A person stored under who they are ("my girlfriend") goes by their own name as soon as one is among their other names. Under it stands who they are, in the owner's word: "Sam's girlfriend". A name the owner set always stands.
+  - A pronoun is nobody's name. It is not taken from a model, not matched on, not searched and not shown. It was worse than untidy: "her" as a name of one woman could draw what was said of another onto her rune.
+  - A person's description leaves out sentences that were only true for a few days ("until Sunday", "this week"), and says the owner's name where it said "the owner".
+  - All of this is worked out when the atlas is read. No stored row was changed, so rule 4 holds and nothing is lost.
+  - `concepts_v4.md` asks the model for the same: no pronouns, the owner's own word for a relationship, and descriptions that are still true in a year.
+- What it does not do: quotes already tied to the wrong woman by "her" stay there until the owner moves or removes them.
+- Not tried with a real model.
+- Approved by owner: the need. The wording of the prompt, not yet.
+
+## D-167 (2026-12-27) The card of a rune: what it is first, how it is known last
+
+- Context: The owner's notes on the card. Too much stood between them and what a rune holds, and its words sounded like a database.
+- Decision:
+  - Head: Edit beside the cross. How a thing is known is a small ring left of its name, with the words on hover. A hypothesis carries its badge at the top right and the word "Hypothesis" in the row under its name, so rule 11 does not hang on a hover.
+  - "Related Runes" and the quotes fold, and stay as they were left on this device. The headings are said as a person would ("What it led to"). Pointing at a related rune lights it in the sky with its name, also when it is out of sight: then its name stands at the edge it lies behind. "Why?" is gone; a press on the rune says it.
+  - Quotes come five to a page, newest or oldest first, by kind of source. Under each: Bring to therapy, and Ask Ljós about this. The second puts that one quote in his context, through the same path as asking about a rune (D-149).
+  - Who noticed it, and when it was first and last seen, are at the foot.
+  - Past, Present, Future are what the screen says for past, current and tentative. The stored values stay.
+  - Escape closes what is open in the card first, then the card.
+  - A connection is traced from the card or by a shift-click on another rune.
+  - History is off the card for now. Every change is still logged and the API still answers with it.
+- Approved by owner: the need, and the wording where they gave it.
+
+## D-168 (2026-12-27) The conversation: only the conversation
+
+- Context: The owner's notes on the window Ljós talks in.
+- Decision:
+  - "What Ljós noted", "Check in" and the chips under his answers are gone from it. What he noted is still at the foot of the atlas panel; the check-in is under Add.
+  - The chips were only the display. The server still asks for a citation behind every claim about the owner and still refuses one that does not hold (rule 14).
+  - How he meets the owner is a small list beside his name, each choice explained when pointed at.
+- Approved by owner: yes, their own words.
+
+## D-169 (2026-12-27) A review is gone through a page at a time
+
+- Context: The owner opened the review of a therapy session and met 742 items at once.
+- Decision:
+  - One kind of thing at a time, People first, because who is who helps with the rest. The kinds stand at the left, each with how many are left, and any of them can be gone to.
+  - Ten to a page. At the foot of a page, "Approve these 10 and go on" approves what is still undecided on it and opens the next page that has something to decide. So a review is: read ten, reject or edit what is wrong, go on.
+  - The bulk call takes the `keys` of a page. A suggested change is still approved only on its own or under its own heading.
+  - The step and the page are in the address. Leaving and coming back returns there.
+  - "Approve all remaining", "Approve all feelings" and the commit work as before, and rule 18 is untouched.
+- Approved by owner: the need.
+
+## D-170 (2026-12-27) The cross is in the page, and goes back the way the owner came
+
+- Decision:
+  - The cross stands in the top right corner of the page itself, whatever its width, and stays there while the page scrolls. A browser that cannot place it by the page puts it at the right of the window.
+  - The cross and Escape go one step back: to the page before, or, from a page chosen under Add, to the sheet of Add. A page opened from the atlas, from a card or from the top bar goes back to the atlas. This changes D-135, where they always led to the atlas.
+  - A press on the dimmed atlas beside a page still goes straight to the atlas.
+  - A form that was sent is not gone back into.
+- Approved by owner: yes, their own words.
+
+## D-171 (2026-12-27) Sources: a list, a page to read, and adding apart
+
+- Context: A third of the screen was the upload form while the owner read a transcript, and "Add a session" under Therapy led to the list of sources.
+- Decision:
+  - Three places. The list, found in by title and kind, twelve to a page. One source, alone on its page. Adding, on a page of its own; Therapy opens it for a session and asks only for the recording.
+  - One source has Transcript, Summary (a therapy session) and "About this source", which holds its title and date, voices, cost, extracting again and retracting. What a source needs from the owner is said above these.
+  - A transcript is 25 lines at a time, gone to by its minutes, by the timeline of the recording, or by looking for a word. The line that is playing is lit and the page turns with it. A link to a quote opens the part it is in.
+- Approved by owner: the need; the layout was left to us.
+
+## D-172 (2026-12-27) Updated, hardened and faster
+
+- Every package is updated within its major version. Held back: Playwright (its version is tied to the browser CI installs) and python-dateutil 4, TypeScript 7, the fonts' version 6 and Node 26's types, which are major changes with nothing in them we need. No known hole is left; four were in development tools of the web app. `make audit` asks again, and sends only package names and versions.
+- Every answer of the API says `no-store`: until now a browser could keep pages of the atlas in its cache on disk, readable after signing out. Every answer and page also refuses to be framed by another site and sends no address to one. A request over 32 MB is refused; recordings go to storage and not through here.
+- Opening any page drew twelve small galaxies first, softening each of their 1,500 specks one by one, and nothing was asked of the server until that was done. They are now softened once, all together, and look the same: 0.1 seconds in place of 2.6 where there is no graphics card, so a page there opens in 1.5 seconds and not 4.1. It was not measured with one.
+- Placing a rune asks many times which part of life a point lies in. Points that no coastline can reach are answered without working one out, which takes less than half the time. Every point is where it was: 960,000 were compared with the old code, half of them on or near the borders.
+- Approved by owner: the need.
+
+## D-173 (2026-12-27) One look for lists, buttons and crosses
+
+- Context: The owner's second list. Small things looked different from page to page.
+- Decision:
+  - The chapter slider stays in the middle of the sky that is free, whether or not Back is there. It gives up width, never its place.
+  - "Body and health" is called "Body & Health", to read like "Work & Interests". Only the label: the key `body_health` stays (migration 0058).
+  - Every drop-down has the same shape, with room around its arrow, and opens as a list in the app's own colours where the browser can draw one. The words in them are short: Newest, Oldest, Journal, Therapy, Ljós.
+  - A button that deletes stands on a dark ground with light coral words. Every page was measured for words that are hard to read, and none is left under the usual limit (4.5 to 1).
+  - "Ask Ljós" and "Flag for therapy" stand side by side, in that order, wherever both can be done. "Flag for therapy" was "Bring to therapy". A paragraph of a summary or a look-back can only be flagged.
+  - A cross is a bare cross in the top right corner, with a soft glow when pointed at. It belongs to the page and does not follow the scroll. This changes D-170, where it stayed in sight; Escape works from anywhere on the page.
+  - Under Sources, "On its way" is "In Review".
+- Approved by owner: yes, their own words, the vocabulary label included.
+
+## D-174 (2026-12-27) A journal entry with nothing in it is not kept, and new words are asked about
+
+- Decision:
+  - Left empty, an entry is deleted. The list never shows an empty one, and one left behind by a closed tab is cleared after a day.
+  - The cross, Escape and a press beside the page leave at once when nothing was changed. With new words they ask: Save draft, Keep writing or Discard. Escape in the question is "Keep writing". The words are saved while they are written as before, so a browser that closes loses nothing.
+  - One button, "Add a photo or file", takes a picture of a page, a text or a recording. "Nothing written yet." is gone.
+- Approved by owner: yes; the words of the question are ours.
+
+## D-175 (2026-12-27) All of the sky leads somewhere
+
+- Decision: A press on empty sky goes into the part of life nearest to it, and that part lights up under the pointer. No patch is without an answer.
+- Approved by owner: yes, their own words.
+
+## D-176 (2026-12-27) Nothing to decide, nothing to wait for
+
+- Context: Two sources stood in Review with 0 of 0 things. Something had been "found", but only names the atlas already had, which are not decided on; or what was there had been deleted since.
+- Decision: Whether a source waits is asked of the same list the review shows, not of the raw proposal. One that already waits with nothing left goes on by itself the next time the reviews are asked for, which the top bar does on every page. Rule 18 holds: there was nothing in it to commit without the owner.
+- Approved by owner: yes, their own words.
+
+## D-177 (2026-12-27) Ljós's window: three buttons, and a search
+
+- Decision:
+  - At the top right: its own page, put away, and a cross, always last, which ends the conversation and closes the window. With nothing said yet it only closes. "Put away" and Escape leave the conversation open. On his own page the corner has the page's cross, which leaves the conversation open, and beside it a small "End".
+  - A magnifying glass beside Mirror, Coach and Challenger finds words in the conversation that is open, latest first. It searches on the page; nothing is sent.
+- Approved by owner: yes, their own words.
+
+## D-178 (2026-12-27) Body signals: a card for each measure
+
+- Context: The page held a list of switches, three forms, a table and the charts at once. The owner found it messy and confusing. Health apps of today show one card per measure, with its latest value and a small line, and keep the rest a press away.
+- Decision:
+  - The page is the cards and two buttons, "Add a value" and "Bring in a file". Each opens a small form. A new measure is made with its first value.
+  - A card leads to the measure's own page, with its own address: the chart, the values, and at the foot its name, unit, hiding and deleting.
+  - What a file is (a health export or a CSV) is told from its name, so it is not asked.
+  - "Series" is "measure" on screen. What a file brings still waits unshown until the owner wants it (D-109).
+  - As before: no average, no target, no good or bad, and no count of days. The small line has no scale and says nothing.
+- Approved by owner: the need; the layout was left to us.
+
+## D-179 (2026-12-27) Notes on findings, what was missed, and a report
+
+- Context: The owner is about to wipe their data and judge real therapy sessions one at a time, to refine the pipeline. Review held a verdict and one of six reasons. It could not hold why in words, nor that something was not found, and there was no way to pass any of it on without passing on their life. Claude Code never reads their data (rule 10).
+- Decision:
+  - Any finding can carry a note. It decides nothing. It is kept by the finding's fingerprint, so it is found again when the source is extracted anew.
+  - "Something was missed", at the foot of a review and under "About this source" once it is committed: a kind of thing and a few words. The kinds are the core concept types, a connection, a change, or something else.
+  - Review quality makes a report: per source, counts, prompt versions and models; each finding that was changed, refused or noted, by its type; the notes; what was missed. Sources are numbered and named by kind only. No title, name, quote or edited value is in it. The owner's notes are, word for word, so the page has them read it before they can download it. Nothing is sent anywhere.
+  - Notes live in `review_notes` (migration 0059), go with their source, and are in the full export. They are about the pipeline, never evidence; no model reads them and the companion's role has no access.
+  - A mistake in a shared report becomes an invented fixture, never a copy of what was said.
+- Approved by owner: yes.

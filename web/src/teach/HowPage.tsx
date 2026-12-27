@@ -37,8 +37,13 @@ export default function HowPage() {
         <h2>Check what was found</h2>
         <p>
           What was found waits in <Link to="/review">Review</Link>, each thing beside the words it came from. Approve
-          it, change it, or reject it. It may also suggest changes to what is already in your atlas, such as something
+          it, change it, or reject it: one kind of thing at a time, ten to a page. It may also suggest changes to what is already in your atlas, such as something
           that is over now. Unless you switched Review off in Settings, nothing is added or changed until you say so.
+        </p>
+        <p>
+          Anything found can carry a note from you, such as “too strong”, and at the foot of a review you can say what
+          was missed. <Link to="/review/quality">Review quality</Link> puts these in a report, without quotes, for whoever
+          works on the pipeline.
         </p>
         <p>
           Sometimes there are questions afterwards, under “For today”. Answer the ones you like. Putting one away is
@@ -68,12 +73,12 @@ export default function HowPage() {
       <section>
         <h2>Talk about it</h2>
         <p>
-          Ljós is in the corner of every page. He knows your atlas, shows where he has something from, and never changes
-          it. “Ask Ljós about this” on any card begins with that. In <Link to="/settings">Settings</Link> you can choose
+          Ljós is in the corner of every page. He knows your atlas, says nothing about you that it does not hold, and never
+          changes it. “Ask Ljós” on any card begins with that. In <Link to="/settings">Settings</Link> you can choose
           what he leans on, and what he should leave alone.
         </p>
         <p>
-          He is not a therapist, and he is a program. For a hard day there is the <Link to="/plan">Bad-day plan</Link>.
+          He is not a therapist, and he is a program. For a hard day there is the <Link to="/plan">Bad Day Plan</Link>.
         </p>
       </section>
 

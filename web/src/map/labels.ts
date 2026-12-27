@@ -7,13 +7,14 @@ export const LABEL_NAMES: Record<string, string> = {
   category: 'Part of life',
 }
 
+/** Past, Present and Future are how the owner reads the stored values (D-167). */
 export const LABEL_VALUES: Record<string, string> = {
   living: 'Living',
   deceased: 'Deceased',
-  current: 'Current',
+  current: 'Present',
   past: 'Past',
   resolved: 'Resolved',
-  tentative: 'Tentative',
+  tentative: 'Future',
   open: 'Open',
   reached: 'Reached',
   dropped: 'Let go',
@@ -27,7 +28,7 @@ export const LABEL_VALUES: Record<string, string> = {
   home_living: 'Home and living',
 }
 
-export const TIME_STATUSES = ['current', 'past', 'resolved', 'tentative'] as const
+export const TIME_STATUSES = ['past', 'current', 'tentative', 'resolved'] as const
 const GOAL_PROGRESS: readonly NonNullable<GoalAttributes['progress']>[] = ['open', 'reached', 'dropped']
 export const GOAL_CATEGORIES = OWNER_FIELDS.goal?.category ?? []
 

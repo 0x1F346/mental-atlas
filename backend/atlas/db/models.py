@@ -1050,6 +1050,23 @@ class ReviewDecision(Row):
     decided_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
 
 
+class ReviewNote(Row):
+    """The owner's own words on one finding, or on something that was not found (D-179).
+    About the pipeline and not about their life: never evidence, and read by no model."""
+
+    __tablename__ = "review_notes"
+
+    source_id: Mapped[uuid.UUID] = mapped_column(_fk("sources.id"))
+    # The item it is on, found again after a reprocess. Both empty: something was missed.
+    item_kind: Mapped[str | None]
+    fingerprint: Mapped[str | None]
+    # What kind of thing it is about: a type of concept, of relationship or of change.
+    about: Mapped[str]
+    # Content: never logged.
+    text: Mapped[str]
+    updated_at: Mapped[datetime.datetime] = mapped_column(server_default=func.now())
+
+
 class ItemEdit(Row):
     """One owner edit, delete, restore, merge or split. Append only."""
 

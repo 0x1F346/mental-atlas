@@ -41,8 +41,6 @@ export interface SkyView {
   dawn?: Dawn
 }
 
-/** How far the gas of an area is wound up before it opens, in radians at its middle. */
-const WOUND = 2.8
 /** The far stars drift this share of the way outwards as they come. */
 const DRIFT = 0.07
 
@@ -50,7 +48,7 @@ const DRIFT = 0.07
 const FRAGMENT = `
 precision highp float;
 uniform vec2 res, org, cam; uniform float s, u, t, dim, near, rise, steps;
-uniform vec2 pos[6]; uniform vec3 ca[6], cb[6]; uniform float glow[6], twist[6], open[6];
+uniform vec2 pos[6]; uniform vec3 ca[6], cb[6]; uniform float glow[6];
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec2 way(vec2 p){ float a = hash(p) * 6.2832; return vec2(cos(a), sin(a)); }
 float noise(vec2 p){ vec2 i = floor(p), f = fract(p), k = f*f*f*(f*(f*6.-15.)+10.);
@@ -67,13 +65,13 @@ void main(){
   vec3 col = vec3(.017,.014,.043) + far * pow(smoothstep(.34,.76,b2), 1.6) * .5 * rise;
   // Near gas: moves with the map. Each area stirs it slowly, one way and then back.
   vec2 w = f / s + cam, p = w;
-  for(int i=0;i<6;i++){ vec2 d = w - pos[i]; float g = exp(-dot(d,d)/360000.), a = g * (.34 * sin(t*.043 + float(i)*1.9) + twist[i]); p += vec2(d.x*cos(a) - d.y*sin(a), d.x*sin(a) + d.y*cos(a)) - d; }
+  for(int i=0;i<6;i++){ vec2 d = w - pos[i]; float g = exp(-dot(d,d)/360000.), a = g * .34 * sin(t*.043 + float(i)*1.9); p += vec2(d.x*cos(a) - d.y*sin(a), d.x*sin(a) + d.y*cos(a)) - d; }
   vec2 n = p / 520.;
   vec2 q = vec2(fbm3(n + vec2(0., t*.011)), fbm3(n + vec2(5.2 - t*.009, 1.3)));
   float d1 = fbm6(n*1.25 + q*2.3 + vec2(-t*.006, t*.004)), lane = fbm3(n*2.1 - q*1.6 + 11.);
   vec3 c = vec3(0.); float W = 0., I = 0.;
   for(int i=0;i<6;i++){
-    vec2 d = w - pos[i] + (q - .5) * 420.; float r2 = dot(d,d), g = exp(-r2/(235000.*open[i])), core = exp(-r2/60000.), own = pow(g, 1.7) + .0004;
+    vec2 d = w - pos[i] + (q - .5) * 420.; float r2 = dot(d,d), g = exp(-r2/235000.), core = exp(-r2/60000.), own = pow(g, 1.7) + .0004;
     float tint = smoothstep(.42,.72, q.y) * .62;
     c += mix(ca[i], cb[i], tint) * own; W += own; I += (g + core*.3) * glow[i];
   }
@@ -98,7 +96,6 @@ const TINTS: Pair[] = [
   [[255, 240, 205], [255, 170, 100]],
   [[240, 230, 255], [210, 120, 230]],
 ]
-const SIX = [0, 1, 2, 3, 4, 5]
 const STAR_HUES = ['#ffffff', '#dfe6ff', '#c3d2ff', '#fff0dc', '#ffd9c2', '#e6d6ff']
 const HALO_HUES: Colour[] = [[205, 215, 255], [255, 226, 205], [228, 208, 255]]
 
@@ -335,7 +332,7 @@ export class Void {
         if (here <= 0) continue
         const x = (area.x - camera.x) * camera.s + view.ox
         const y = (area.y - camera.y) * camera.s + view.oy
-        const radius = 760 * camera.s * mix(0.2, 1, arrive(here))
+        const radius = 760 * camera.s
         const share = area.glow * mix(0.3, 1, view.dim) * view.near * ease(here)
         const pool = g.createRadialGradient(x, y, 0, x, y, radius)
         pool.addColorStop(0, rgba(area.colour, 0.34 * share))
@@ -374,9 +371,6 @@ export class Void {
       this.place('glow[0]'),
       areas.map((area, index) => (0.13 + 0.87 * area.glow) * (1 + 0.22 * area.warm) * ease(opened[index] ?? 1)),
     )
-    // An area opens from its middle, and its gas unwinds as it does: that is the swirl.
-    gl.uniform1fv(this.place('twist[0]'), SIX.map((_, index) => (1 - arrive(opened[index] ?? 1)) * WOUND))
-    gl.uniform1fv(this.place('open[0]'), SIX.map((_, index) => mix(0.05, 1, arrive(opened[index] ?? 1))))
     gl.drawArrays(gl.TRIANGLES, 0, 3)
     g.imageSmoothingEnabled = !blocks
     g.imageSmoothingQuality = 'high'
@@ -412,16 +406,23 @@ export class Void {
       const arms = [2, 2, 3, 4][Math.floor(random() * 4)] ?? 2
       const wind = 3 + random() * 2
       const inner = kind === 'bar' ? 12 : 2
-      g.filter = 'blur(1.6px)' // Without canvas filters the arms are only a little crisper.
+      // The specks are drawn together and softened once. Softened one by one they held the
+      // page up for seconds where there is no graphics card (D-172).
+      const [arm, specks] = canvasOf(160)
+      if (!specks) return canvas
+      specks.globalCompositeOperation = 'lighter'
+      specks.translate(80, 80)
       for (let i = 0; i < 1500; i++) {
         const k = Math.pow(random(), 0.7)
         const spread = (random() + random() + random() - 1.5) * (0.5 + 0.5 * k)
         const angle = (Math.floor(random() * arms) / arms) * TAU + k * wind + spread
         const radius = inner + k * 68
-        g.fillStyle = rgba(blend(Math.min(1, k * 1.3)), (0.2 * (1 - k) + 0.05) * (0.5 + random()))
+        specks.fillStyle = rgba(blend(Math.min(1, k * 1.3)), (0.2 * (1 - k) + 0.05) * (0.5 + random()))
         const size = 1.6 + random() * 3
-        g.fillRect(Math.cos(angle) * radius, Math.sin(angle) * radius, size, size)
+        specks.fillRect(Math.cos(angle) * radius, Math.sin(angle) * radius, size, size)
       }
+      g.filter = 'blur(1.6px)' // Without canvas filters the arms are only a little crisper.
+      g.drawImage(arm, -80, -80)
       g.filter = 'none'
     }
     pool(26, hot, 0.7)
@@ -465,17 +466,17 @@ export class Void {
 
     for (const galaxy of this.galaxies) {
       const [x, y, grow] = at(galaxy)
-      // It opens out from nothing, turning as it does.
+      // It fades in where it is, at its own size (D-164).
       const here = dawn ? dawn.far(galaxy.turn) : 1
       if (here <= 0) continue
-      const r = galaxy.radius * grow * small * arrive(here)
+      const r = galaxy.radius * grow * small
       if (x < -r || x > width + r || y < -r || y > height + r) continue
       g.save()
       g.globalAlpha = galaxy.alpha * lit * calm * ease(here)
       g.translate(x, y)
       g.rotate(galaxy.tilt)
       g.scale(1, galaxy.flat)
-      g.rotate(time * galaxy.spin - Math.sign(galaxy.spin) * (1 - arrive(here)) * 1.6)
+      g.rotate(time * galaxy.spin)
       g.drawImage(galaxy.image, -r, -r, r * 2, r * 2)
       g.restore()
     }
@@ -513,20 +514,18 @@ export class Void {
     }
 
     view.areas.forEach((area, index) => {
-      // Its dust comes out of its middle, turning the way the gas unwinds.
+      // Its dust fades in with its gas, already in its place (D-164).
       const here = dawn ? (dawn.areas[index] ?? 0) : 1
       if (here <= 0) return
-      const out = mix(0.12, 1, arrive(here))
-      const wound = (1 - arrive(here)) * WOUND * 0.8
       g.fillStyle = `rgb(${area.colour.map((n) => Math.round(mix(n, 255, 0.45))).join(',')})`
       const share = lit * view.near * (0.3 + 0.7 * area.glow) * ease(here)
       const grow = mix(1.1, 1.7, view.deep)
       for (let j = index; j < this.motes.length; j += 6) {
         const mote = this.motes[j]
         if (!mote) break
-        const angle = mote.turn + time * mote.drift - wound
-        const x = (area.x + Math.cos(angle) * mote.radius * out - camera.x) * camera.s + view.ox
-        const y = (area.y + Math.sin(angle) * mote.radius * out * 0.92 - camera.y) * camera.s + view.oy
+        const angle = mote.turn + time * mote.drift
+        const x = (area.x + Math.cos(angle) * mote.radius - camera.x) * camera.s + view.ox
+        const y = (area.y + Math.sin(angle) * mote.radius * 0.92 - camera.y) * camera.s + view.oy
         if (x < 0 || x > width || y < 0 || y > height) continue
         g.globalAlpha = mote.alpha * share * (0.45 + 0.8 * twinkle(time, mote))
         g.fillRect(x, y, mote.size * grow, mote.size * grow)

@@ -39,6 +39,7 @@ function quote(id: string, source: string, text: string): EvidenceItem {
     end_ms: null,
     segment_id: `seg-${id}`,
     source_id: source,
+    source_kind: 'journal',
     source_title: `Invented sitting ${source}`,
     source_occurred_at: '2026-01-08T10:00:00Z',
     audio_media_id: null,

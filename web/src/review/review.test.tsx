@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import type { ReviewChange, ReviewConcept, ReviewWindow } from '../api/client'
 import { sentence } from './ChangeCard'
+import FeedbackReport from './FeedbackReport'
 import QualityPage from './QualityPage'
 import ReviewPage from './ReviewPage'
 
@@ -30,7 +31,7 @@ function concept(name: string, more: Partial<ReviewConcept> = {}): ReviewConcept
       { statement_key: 'statement:s1', quote: 'An invented quote.', speaker_role: 'self', stance: 'supports', basis: 'explicit' },
     ],
     needed_by: [],
-    decision: null,
+    decision: null, note: null,
     removed_on: null,
     ...more,
   }
@@ -142,7 +143,7 @@ test('rejecting a concept warns about its relationships, then sends the decision
 
 test('a connection is said as a sentence, and what approving it does is said too', async () => {
   const end = (name: string, type: ReviewConcept['type']) => ({ key: null, node_id: name, type, name })
-  const connection = { key: 'edge:1', context: null, valid_from: null, valid_to: null, attributes: {}, status: 'stated' as const, status_line: '', is_hypothesis: false, quotes: [], decision: null }
+  const connection = { key: 'edge:1', context: null, valid_from: null, valid_to: null, attributes: {}, status: 'stated' as const, status_line: '', is_hypothesis: false, quotes: [], decision: null, note: null }
   stub(() =>
     windowDoc({
       relationships: [
@@ -152,6 +153,7 @@ test('a connection is said as a sentence, and what approving it does is said too
     }),
   )
   renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: /^Connections/ }))
   const card = await screen.findByRole('article', { name: '“dread” led to “going quiet”' })
   expect(within(card).getByText(/a line joins the two runes/)).toBeInTheDocument()
   expect(screen.getByRole('article', { name: 'You hold “I am too much”' })).toBeInTheDocument()
@@ -171,7 +173,7 @@ function change(more: Partial<ReviewChange>): ReviewChange {
     after: 'resolved',
     why: 'You said it is behind you.',
     quotes: SAID,
-    decision: null,
+    decision: null, note: null,
     ...more,
   }
 }
@@ -207,7 +209,7 @@ test('every kind of change reads as a sentence', () => {
   ).toEqual([
     'Call “dread” “the old dread” instead',
     'Describe “dread” differently',
-    'Move “dread” to Body and health',
+    'Move “dread” to Body & Health',
     'Change the type of “dread” to belief',
     'Fold “dread” into “fear”: they are one and the same',
     'Delete “dread”',
@@ -308,7 +310,7 @@ test('a new person asks who they are, and the answer is saved as an edit', async
   // Who he is sits beside the type, and a name that only restates it is left out.
   expect(within(card).getByText(/Person\s+· father · Family/)).toBeInTheDocument()
   expect(within(card).getByText('Also called Pabbi')).toBeInTheDocument()
-  expect(within(screen.getByRole('article', { name: 'dread' })).queryByRole('form')).toBeNull()
+  expect(within(card).getByRole('form', { name: 'Who is my dad?' })).toBeInTheDocument()
 
   const form = within(card).getByRole('form', { name: 'Who is my dad?' })
   fireEvent.change(within(form).getByLabelText('The name you use'), { target: { value: 'Jón' } })
@@ -345,4 +347,102 @@ test('from the first meeting a commit leads on to the map, which waits for it', 
   renderPage('/review/src?then=atlas')
   fireEvent.click(await screen.findByRole('button', { name: 'Commit to the atlas' }))
   expect(await screen.findByText('/atlas?arriving=src')).toBeInTheDocument()
+})
+
+/** What the server would answer: it keeps what is approved. */
+function keeping(names: string[]) {
+  const taken = new Set<string>()
+  const doc = () => {
+    const concepts = [
+      ...names.map((name) => concept(name)),
+      concept('Ana', { type: 'person', needed_by: [] }),
+    ].map((c) => (taken.has(c.key) ? { ...c, decision: DECIDED } : c))
+    return windowDoc({ concepts, total: concepts.length, decided: taken.size, can_commit: taken.size === concepts.length })
+  }
+  const asked: { group: string; node_type: string | null; keys: string[] | null }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      if (request.method === 'POST') {
+        const body = (await request.json()) as (typeof asked)[number]
+        asked.push(body)
+        for (const key of body.keys ?? []) taken.add(key)
+      }
+      return Response.json(doc())
+    }),
+  )
+  return asked
+}
+
+test('a review goes one kind at a time, ten to a page, and approving a page leads on', async () => {
+  const asked = keeping(Array.from({ length: 13 }, (_, index) => `invented ${index}`))
+  renderPage()
+  // People come first: who is who is needed for the rest.
+  expect(await screen.findByRole('article', { name: 'Ana' })).toBeInTheDocument()
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Approve these 1 and go on' }))
+  await screen.findByRole('article', { name: 'invented 0' })
+  expect(asked[0]).toEqual({ group: 'concepts', node_type: 'person', keys: ['node:Ana'] })
+  expect(screen.getAllByRole('article')).toHaveLength(10)
+  expect(screen.getByTestId('where')).toHaveTextContent('/review/src?step=feeling&page=1')
+  fireEvent.click(screen.getByRole('button', { name: 'Approve these 10 and go on' }))
+  await screen.findByRole('article', { name: 'invented 12' })
+  expect(asked[1]?.keys).toHaveLength(10)
+  expect(screen.getAllByRole('article')).toHaveLength(3)
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve these 3' }))
+  expect(await screen.findByText(/Everything is decided/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Commit to the atlas' })).toBeEnabled()
+})
+
+test('the address says where in the review the owner is, and any kind can be gone to', async () => {
+  keeping(Array.from({ length: 13 }, (_, index) => `invented ${index}`))
+  renderPage('/review/src?step=feeling&page=2')
+  expect(await screen.findByRole('article', { name: 'invented 10' })).toBeInTheDocument()
+  expect(screen.getAllByRole('article')).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: /^People/ }))
+  expect(screen.getByRole('article', { name: 'Ana' })).toBeInTheDocument()
+})
+
+test('a note is written on a finding, and shown there', async () => {
+  let note: string | null = null
+  const calls = stub(() => windowDoc({ concepts: [concept('dread', { note })] }))
+  renderPage()
+  const dread = await screen.findByRole('article', { name: 'dread' })
+  fireEvent.click(within(dread).getByRole('button', { name: 'Add a note on dread' }))
+  fireEvent.change(within(dread).getByRole('textbox'), { target: { value: 'Too strong.' } })
+  note = 'Too strong.'
+  fireEvent.click(within(dread).getByRole('button', { name: 'Save note' }))
+  expect(await within(dread).findByText('Your note')).toBeInTheDocument()
+  expect(within(dread).getByRole('button', { name: 'Change the note on dread' })).toBeInTheDocument()
+  // It decides nothing.
+  expect(within(dread).getByText('Not decided')).toBeInTheDocument()
+  const sent = calls.find((call) => call.method === 'PUT')
+  expect(sent?.url).toMatch(/review\/notes$/)
+  expect(await sent?.json()).toEqual({ key: 'node:dread', text: 'Too strong.' })
+})
+
+test('something missed is kept with its kind, and can be removed', async () => {
+  const kept = { id: 'm1', about: 'need', text: 'Rest.' }
+  const calls = stub((request) =>
+    request.method === 'POST' ? [kept] : request.url.includes('/missed') ? [] : windowDoc(),
+  )
+  renderPage()
+  const form = await screen.findByRole('form', { name: 'Something was missed', hidden: true })
+  const keep = within(form).getByRole('button', { name: 'Keep this', hidden: true })
+  expect(keep).toBeDisabled()
+  fireEvent.change(within(form).getByLabelText('What kind of thing'), { target: { value: 'need' } })
+  fireEvent.change(within(form).getByLabelText('What was missed'), { target: { value: 'Rest.' } })
+  fireEvent.click(keep)
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove “Rest.”', hidden: true }))
+  await vi.waitFor(() => expect(screen.queryByText('Rest.')).not.toBeInTheDocument())
+  expect(calls.some((call) => call.method === 'DELETE' && call.url.endsWith('/review/missed/m1'))).toBe(true)
+})
+
+test('the report is read before it can be downloaded', async () => {
+  stub(() => ({ markdown: '# An invented report' }))
+  render(<FeedbackReport />)
+  expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Read the report' }))
+  expect(await screen.findByRole('region', { name: 'The report' })).toHaveTextContent('# An invented report')
+  expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument()
 })

@@ -90,11 +90,11 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   // A second concept, chosen to see what connects it to the selected one.
   const [compareId, setCompareId] = useState<string | null>(null)
   const [connections, setConnections] = useState<Connections | null>(null)
-  // After "See what connects this to…", the next landmark picked becomes the second one.
+  // After "Trace a connection", the next landmark picked becomes the second one.
   const [picking, setPicking] = useState(false)
   // Concepts found by the search box; they are lit and everything else dims.
   const [found, setFound] = useState<SearchHit[] | null>(null)
-  // Connection kinds switched off: their strands and Related entries are not shown.
+  // Connection kinds switched off: their strands and Related Runes are not shown.
   const [hiddenGroups, setHiddenGroups] = useState<Set<ConnectionGroup>>(new Set())
   // What the analysis jobs found, drawn in the sky: themes as constellations, patterns as routes.
   const [inferred, setInferred] = useState<Inferred>({ themes: true, patterns: true, markers: true })
@@ -140,6 +140,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   const [trail, setTrail] = useState<Step[]>([])
   const [returnTo, setReturnTo] = useState<Spot | null>(null)
   const handle = useRef<MapHandle>(null)
+  const point = useCallback((id: string | null) => handle.current?.point(id), [])
   // A constellation asked for by its address, as from under one of Ljós's replies (D-137).
   const [wanted, setWanted] = useState<string | null>(params.get('constellation'))
   // On a phone the panel is a sheet over the lower part of the sky, which can be put away.
@@ -598,7 +599,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
               node={edgeId ? null : node}
               evidence={evidence}
               onSelectNode={selectNode}
-              onSelectEdge={setEdgeId}
+              onPoint={point}
               onClose={() => selectNode(null)}
               landmarks={map.landmarks}
               onApplied={applied}
@@ -673,7 +674,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
       />
       {picking && (
         <p className="map-hint glass" role="status">
-          Choose a second concept in the sky.{' '}
+          Choose a second rune in the sky.{' '}
           <button type="button" className="linklike" onClick={() => setPicking(false)}>
             Cancel
           </button>

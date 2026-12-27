@@ -177,7 +177,7 @@ test('a photographed page: read, checked against the picture, then on the map', 
   await signIn(page)
   await page.goto('/journal')
   await page
-    .getByLabel('A picture of a page')
+    .getByLabel('A file to add')
     .setInputFiles({ name: 'page.png', mimeType: 'image/png', buffer: PICTURE })
 
   // Nothing is sent before the owner has seen what was read.
@@ -201,7 +201,7 @@ test('a photographed page: read, checked against the picture, then on the map', 
 test('a dropped text file becomes a draft to look over, and reaches the map', async ({ page }) => {
   await signIn(page)
   await page.goto('/journal')
-  await expect(page.getByText('Nothing written yet.')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Write' })).toBeVisible()
   await dropFile(page, 'main.journal-page', 'an invented evening.txt', 'text/plain', ENTRY)
   await expect(page.getByLabel('Your entry')).toHaveValue(ENTRY)
   await expect(page.getByLabel('Title (optional)')).toHaveValue('an invented evening')
@@ -210,9 +210,9 @@ test('a dropped text file becomes a draft to look over, and reaches the map', as
   await onTheMap(page, /^Sensation: stomach in knots/)
 })
 
-test('the upload card on Sources takes a dropped file', async ({ page }) => {
+test('adding a source takes a dropped file', async ({ page }) => {
   await signIn(page)
-  await page.goto('/sources')
+  await page.goto('/sources/new')
   await dropFile(page, 'form[aria-label="Add a source"]', 'E2E dropped page.txt', 'text/plain', ENTRY)
   await expect(page.getByRole('radio', { name: 'Text' })).toBeChecked()
   await expect(page.getByRole('textbox', { name: 'Text' })).toHaveValue(ENTRY)

@@ -90,19 +90,6 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   await expect(map.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(1)
 })
 
-test('a check-in from the conversation', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 })
-  await signIn(page)
-  await page.goto('/talk')
-  await page.getByRole('button', { name: 'Check in' }).click()
-  await page.getByRole('radio', { name: 'Mood: Good, 4 of 5' }).check({ force: true })
-  await page.getByRole('radio', { name: 'Energy: Good, 4 of 5' }).check({ force: true })
-  expect(await page.locator('html').evaluate((html) => html.scrollWidth > html.clientWidth)).toBe(false)
-  await page.getByRole('button', { name: 'Save check-in' }).click()
-  await expect(page.getByText('Checked in.')).toBeVisible()
-  await expect(page.getByLabel('Write to Ljós')).toBeVisible()
-})
-
 // M13-T3: the chart, looked at with invented check-ins over four weeks, some days without one.
 test('mood and energy are charted at phone and desktop width', async ({ page, request }, testInfo) => {
   const login = await request.post('/api/v1/auth/login', { data: { email: EMAIL, password: PASSWORD } })

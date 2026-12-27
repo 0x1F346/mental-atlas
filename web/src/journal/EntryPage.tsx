@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { api, unwrap, type JournalEntry } from '../api/client'
+import Dialog from '../shell/Dialog'
+import { useLeaveGuard } from '../shell/leaving'
 import { formatLongDate } from '../sources/labels'
 import { dateInputValue, entryState, isResting, WAY_LABELS } from './labels'
 import { useAutosave, type SaveState } from './useAutosave'
@@ -85,6 +87,42 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
   const unread = entry.page_status === 'failed'
   const redated = useRef(false)
 
+  // Left with nothing in it, an entry is not kept; left with new words, the owner is asked (D-174).
+  const [leave, setLeave] = useState<(() => void) | null>(null)
+  const empty = !body.trim() && !title.trim() && !entry.page_url
+  const written = body !== entry.body || title !== (entry.title ?? '')
+  const gone = useRef(false)
+  useLeaveGuard((go) => {
+    if (busy || leave) return
+    // One that is empty is put away as the editor goes, whichever way it is left.
+    if (empty || !written) go()
+    else setLeave(() => go)
+  })
+  const unkept = useRef(false)
+  useEffect(() => {
+    unkept.current = empty
+  }, [empty])
+  const mounted = useRef(false)
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      // A moment later, for an editor that is only being put up again has not been left.
+      setTimeout(() => {
+        if (mounted.current || gone.current || !unkept.current) return
+        void api.DELETE('/api/v1/journal/{entry_id}', { params: { path: { entry_id: entry.id } } }).catch(() => undefined)
+      })
+    }
+  }, [entry.id])
+
+  async function keepDraft() {
+    setBusy(true)
+    if (await flush()) return leave?.()
+    setLeave(null)
+    setBusy(false)
+    setError('That could not be saved. Your words are still here; try again in a moment.')
+  }
+
   async function readAgain() {
     setBusy(true)
     setError(null)
@@ -146,13 +184,15 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
     }
   }
 
-  async function discard() {
+  async function discard(then: () => void = () => navigate('/journal')) {
     setBusy(true)
     drop()
     try {
       unwrap(await api.DELETE('/api/v1/journal/{entry_id}', { params: { path: { entry_id: entry.id } } }))
-      navigate('/journal')
+      gone.current = true
+      then()
     } catch {
+      setLeave(null)
       setError('The draft could not be discarded.')
       setBusy(false)
     }
@@ -223,7 +263,7 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
         {discarding ? (
           <span className="journal-discard">
             Discard this draft?
-            <button type="button" className="quiet small" onClick={discard} disabled={busy}>
+            <button type="button" className="quiet small" onClick={() => discard()} disabled={busy}>
               Yes, discard
             </button>
             <button type="button" className="quiet small" onClick={() => setDiscarding(false)}>
@@ -236,6 +276,27 @@ function Editor({ entry, onChange }: { entry: JournalEntry; onChange: (entry: Jo
           </button>
         )}
       </div>
+      {leave && (
+        <Dialog
+          title="Keep this entry as a draft?"
+          onCancel={() => setLeave(null)}
+          actions={
+            <>
+              <button type="button" className="danger" onClick={() => discard(leave)} disabled={busy}>
+                Discard
+              </button>
+              <button type="button" className="quiet" onClick={() => setLeave(null)} disabled={busy}>
+                Keep writing
+              </button>
+              <button type="button" data-first onClick={keepDraft} disabled={busy}>
+                Save draft
+              </button>
+            </>
+          }
+        >
+          <p>You have not sent it to your atlas yet. A draft waits in your journal until you come back to it.</p>
+        </Dialog>
+      )}
       <p className="journal-hint">
         It is kept as you write. Done sends it to be read for the atlas; after that it cannot be changed here.
       </p>

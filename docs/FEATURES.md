@@ -31,22 +31,22 @@ starts from**, then **what it feels like**.
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
 | 1 | **Home** | The atlas (D-130). What was on home for today is a short "For today" menu in the top bar, there only while it holds something | The logo; the address of the app | In order: check-in, a new look back, an appointment this week, homework due, questions waiting. Ljós's greeting is no longer on home; it opens a conversation. |
-| 2 | **Check-in** | Mood and energy; also sleep, tags, a few words | "Add to your atlas", "For today", inside Talk, before and after a practice | Cannot be changed or removed once saved. |
+| 2 | **Check-in** | Mood and energy; also sleep, tags, a few words | "Add to your atlas", "For today", before and after a practice | Cannot be changed or removed once saved. |
 | 3 | **Mood and energy chart** | 14, 30 or 90 days | Under the check-in | Shown again on the Timeline. |
-| 4 | **Bad-day plan** | What helps, what to avoid, people, professionals, crisis lines, shown exactly as you wrote them | Always in the top bar; Talk; the session screen | Phone numbers here are plain text. Only the session screen has a button that calls. |
+| 4 | **Bad Day Plan** | What helps, what to avoid, people, professionals, crisis lines, shown exactly as you wrote them | Always in the top bar; Talk; the session screen | Phone numbers here are plain text. Only the session screen has a button that calls. |
 
 ## Ljós
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
-| 5 | **Talk with Ljós** | You write, he answers and shows what his answer rests on | Ljós in the bottom right corner of every page, which opens a window over the page (D-131); Alt+L; after a check-in; `/talk` for the whole page | Text only. What you tell him goes to Review, then the map. |
+| 5 | **Talk with Ljós** | You write, he answers. The server checks that what he says about you rests on your atlas; the chips that showed it are gone (D-168) | Ljós in the bottom right corner of every page, which opens a window over the page (D-131); Alt+L; after a check-in; `/talk` for the whole page | Text only. What you tell him goes to Review, then the map. |
 | 5a | **Ask Ljós about this** | Opens the conversation on one thing, which goes with each message until you take it off | The card of a rune, a connection or a pattern; the view of a constellation | He cites it like anything else (D-149). Asked a question, he answers it: what bears on it, what is known of people, one thing to try (D-159). |
 | 6 | **First meeting** | He introduces himself and asks up to five questions | By itself, the first time | The closest thing to the intro session you described. |
-| 7 | **Return greeting** | He picks up something you left open; "Catch up" after two weeks away | Talk | Only works if the last conversation was ended with the button. If not, Talk opens the old one again. |
-| 8 | **Mirror, Coach, Challenger** | How he answers, for one conversation | A menu in Talk | Coach and Challenger are drafts you have not read. |
+| 7 | **Return greeting** | He picks up something you left open; "Catch up" after two weeks away | Talk | Only works if the last conversation was ended with the cross of his window, or "End" on his page. If not, Talk opens the old one again. |
+| 8 | **Mirror, Coach, Challenger** | How he answers, for one conversation | The list beside his name in Talk; the magnifying glass next to it searches the conversation (D-177) | Coach and Challenger are drafts you have not read. |
 | 8a | **A framework** | What he leans on: psychodynamic, CBT, inner parts, person-centred, ACT, or none | Settings | Conversations and questions only; the atlas does not change (D-152). The texts are drafts you have not read. |
 | 9 | **What he may ask about** | Welcome, not now or never, per part of life | "Not now" under a question; Settings | |
-| 10 | **What Ljós noted** | Confirm, correct or remove what came from talking to him | Talk; foot of the atlas panel | |
+| 10 | **What Ljós noted** | Confirm, correct or remove what came from talking to him | Foot of the atlas panel | |
 | 11 | **Past conversations** | Read an old one | Only through a link inside 10 | There is no list of them anywhere. |
 | 12 | **Quiet mode and safety** | After a low check-in or a hard message he says less. In a crisis he shows a fixed text with your people and lines | By itself | The four safety texts are drafts you have not read. |
 
@@ -54,25 +54,25 @@ starts from**, then **what it feels like**.
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
-| 13 | **Journal** | Write, speak, photograph a page, add a file, or answer a prompt | "Add to your atlas" | An entry cannot be changed after "Done". |
+| 13 | **Journal** | Write, speak, add a photo of a page or a file, or answer a prompt | "Add to your atlas" | An empty one is not kept, and leaving new words asks first (D-174). An entry cannot be changed after "Done". |
 | 13a | **Record** | A therapy session, a voice journal or anything else, recorded here | "Add to your atlas" | Goes on while you look at other pages, with a light in the top bar (D-151). |
-| 14 | **Sources** | Everything the atlas is drawn from: transcript, player, whose voice is whose | "Add to your atlas", many links | |
-| 15 | **Add a source** | A recording or text, with a choice of model | On the Sources page | "Test data" sits beside the real choices. Text added here never shows in the journal. |
-| 16 | **Review** | Approve, edit or reject what was found before it reaches the map, and the changes suggested to what is already there | Top bar, after an entry or a talk | The top bar shows how many are waiting (D-130). A suggested change is never part of "Approve all" (D-147). |
+| 14 | **Sources** | Everything the atlas is drawn from: a list to search, and for each source a transcript in parts with a player, its summary, and what is about the source itself (D-171) | "Add to your atlas", many links | |
+| 15 | **Add a source** | A recording or text, with a choice of model | "Add a source" on the Sources page; "Add a session" under Therapy | "Test data" sits beside the real choices. Text added here never shows in the journal. |
+| 16 | **Review** | Approve, edit or reject what was found before it reaches the map, and the changes suggested to what is already there; one kind at a time, ten to a page (D-169) | Top bar, after an entry or a talk | The top bar shows how many are waiting (D-130). A suggested change is never part of "Approve all" (D-147). Any finding can carry a note, and what was missed can be said (D-179). |
 | 16a | **Questions for you** | What would make an input clearer. Answer in a box, or put it away | "For today" | An answer is read like anything else you add (D-148). |
-| 16b | **Review quality; Compare models; Extract again** | How often you changed what was found; try another model | One link each, deep in Review and Sources | Workshop tools more than everyday ones. |
+| 16b | **Review quality; Compare models; Extract again** | How often you changed what was found, with a report to download and share (D-179); try another model | One link each, deep in Review and Sources | Workshop tools more than everyday ones. |
 
 ## Therapy and health
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
 | 17 | **Appointments** | When, notes to take, attach the recording after | Therapy | |
-| 18 | **To bring up** | Everything you flagged with "Bring to therapy" | Therapy. The switch is on runes, quotes, patterns, summaries and look-backs | Once brought up, an item is gone from sight. |
+| 18 | **To bring up** | Everything you flagged with "Flag for therapy" | Therapy. The button is on runes, quotes, patterns, summaries and look-backs | Once brought up, an item is gone from sight. |
 | 19 | **Homework** | Yours, and suggestions found in a session | Therapy, "For today" | |
 | 20 | **Brief** | One page before a session: what came up, open homework, what you flagged. Edit or print | Only "Brief" on an appointment | "For today" opens Therapy, not the brief. |
 | 21 | **Session summary** | A summary with the quotes behind each paragraph | The session's page in Sources | Written by itself after review. Costs a little each time. |
 | 22 | **Medication** | What you take, today's doses, a history to print for a prescriber | Nowhere: switched off on screen for now (D-130). Kept in the database | Times and reason cannot be changed after adding. Lab results lead nowhere yet. |
-| 23 | **Body signals** | Sleep, steps, heart rate: typed in, or from Apple Health or a CSV | "Add to your atlas" | Sleep is also in the check-in, and the two are not joined. |
+| 23 | **Body signals** | Sleep, steps, heart rate: typed in, or from Apple Health or a CSV. A card for each, and a page behind each card (D-178) | "Add to your atlas" | Sleep is also in the check-in, and the two are not joined. |
 
 ## The atlas
 

@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useState } from 'react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import RecordingProvider from '../recording/RecordingProvider'
+import Over from '../shell/Over'
 import EntryPage from './EntryPage'
 import JournalPage from './JournalPage'
 import { RETRY_DELAY_MS, SAVE_DELAY_MS } from './useAutosave'
@@ -96,7 +98,7 @@ test('the list shows drafts apart from entries, each with where it stands', asyn
   expect(screen.getByRole('heading', { name: 'Entries' })).toBeInTheDocument()
 })
 
-test('an empty journal says so and counts nothing', async () => {
+test('an empty journal offers the ways to add and counts nothing', async () => {
   stubApi(() => ({ body: { entries: [], prompt: null } }))
   render(
     <MemoryRouter>
@@ -105,7 +107,8 @@ test('an empty journal says so and counts nothing', async () => {
       </RecordingProvider>
     </MemoryRouter>,
   )
-  expect(await screen.findByText('Nothing written yet.')).toBeInTheDocument()
+  await screen.findByRole('button', { name: 'Write' })
+  expect(screen.queryByText(/Nothing written/)).toBeNull()
   expect(screen.queryByText(/streak|days in a row|\d+ entries/i)).toBeNull()
 })
 
@@ -280,7 +283,7 @@ test('with nothing offered there is no prompt card', async () => {
       </RecordingProvider>
     </MemoryRouter>,
   )
-  await screen.findByText('Nothing written yet.')
+  await screen.findByRole('button', { name: 'Write' })
   expect(screen.queryByRole('region', { name: 'A prompt from Ljós' })).toBeNull()
 })
 
@@ -295,4 +298,82 @@ test('a guided entry shows the prompt as his, outside the text that is saved', a
   fireEvent.change(text, { target: { value: 'Mostly the move.' } })
   await act(() => vi.advanceTimersByTimeAsync(SAVE_DELAY_MS))
   expect(saves(calls)[0]?.body).toEqual({ body: 'Mostly the move.', title: '' })
+})
+
+/** The editor as a page over the atlas, with its cross. */
+function openOver(entry: object) {
+  const calls = stubApi((call) => (call.method === 'DELETE' ? { status: 204 } : { body: entry }))
+  const left = vi.fn()
+  function Page() {
+    const [open, setOpen] = useState(true)
+    const go = () => {
+      left()
+      setOpen(false)
+    }
+    return open ? (
+      <Over onClose={go} back={{ to: 'journal', go }}>
+        <EntryPage />
+      </Over>
+    ) : null
+  }
+  render(
+    <MemoryRouter initialEntries={['/journal/e1']}>
+      <Routes>
+        <Route path="/journal/:entryId" element={<Page />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+  return { calls, left }
+}
+
+const deleted = (calls: Call[]) => calls.filter((call) => call.method === 'DELETE')
+
+test('an entry with nothing in it is left without a question and is not kept', async () => {
+  const { calls, left } = openOver(DRAFT)
+  fireEvent.keyDown(await screen.findByLabelText('Your entry'), { key: 'Escape' })
+  expect(left).toHaveBeenCalledOnce()
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  await waitFor(() => expect(deleted(calls)).toHaveLength(1))
+})
+
+test('leaving new words asks first: keep writing, save the draft, or discard it', async () => {
+  const { calls, left } = openOver(DRAFT)
+  const text = await screen.findByLabelText('Your entry')
+  fireEvent.change(text, { target: { value: 'An invented line.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Back to journal' }))
+  const ask = screen.getByRole('alertdialog', { name: 'Keep this entry as a draft?' })
+  expect(within(ask).getByRole('button', { name: 'Save draft' })).toHaveFocus()
+  fireEvent.click(within(ask).getByRole('button', { name: 'Keep writing' }))
+  expect(left).not.toHaveBeenCalled()
+  expect(text).toHaveValue('An invented line.')
+
+  fireEvent.keyDown(text, { key: 'Escape' })
+  // Escape in the question is the same as going on writing.
+  fireEvent.keyDown(screen.getByRole('alertdialog'), { key: 'Escape' })
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(left).not.toHaveBeenCalled()
+
+  fireEvent.keyDown(text, { key: 'Escape' })
+  fireEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+  await waitFor(() => expect(left).toHaveBeenCalledOnce())
+  expect(saves(calls).at(-1)?.body).toEqual({ body: 'An invented line.', title: '' })
+  expect(deleted(calls)).toHaveLength(0)
+})
+
+test('discarding from the question deletes the draft', async () => {
+  const { calls, left } = openOver(DRAFT)
+  fireEvent.change(await screen.findByLabelText('Your entry'), { target: { value: 'An invented line.' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Back to journal' }))
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Discard' }))
+  await waitFor(() => expect(left).toHaveBeenCalledOnce())
+  expect(deleted(calls)).toHaveLength(1)
+})
+
+test('a draft that was opened and not changed is left without a question, and kept', async () => {
+  const { calls, left } = openOver({ ...DRAFT, body: 'An older line.' })
+  await screen.findByLabelText('Your entry')
+  fireEvent.click(screen.getByRole('button', { name: 'Back to journal' }))
+  expect(left).toHaveBeenCalledOnce()
+  await new Promise((done) => setTimeout(done, 5))
+  expect(deleted(calls)).toHaveLength(0)
 })

@@ -19,7 +19,7 @@ function press(stage: Stage) {
       <SignOut />
     </RecordingContext>,
   )
-  fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Log out' }))
 }
 
 test('signing out with nothing to lose does not ask', () => {

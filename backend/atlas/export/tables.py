@@ -53,9 +53,10 @@ SELF_REFERENCES: dict[str, tuple[str, ...]] = {
 # What a full export says about a table that holds more than its live rows (plan v2
 # section 6A): rows the owner deleted, and the record of what they decided and changed.
 # The manifest carries these, so whoever reads an archive knows which rows the app
-# itself hides. None of the three is ever in a curated export.
+# itself hides. None of these is ever in a curated export.
 SOFT_DELETED_ROWS = "soft_deleted_rows"
 REVIEW_RECORD = "review_record"
+REVIEW_NOTES = "review_notes"
 EDIT_LOG = "edit_log"
 FLAG_MEANINGS: dict[str, str] = {
     SOFT_DELETED_ROWS: (
@@ -65,6 +66,9 @@ FLAG_MEANINGS: dict[str, str] = {
     REVIEW_RECORD: (
         "The owner's verdict on each proposed item. An item they rejected exists nowhere else."
     ),
+    REVIEW_NOTES: (
+        "What the owner wrote about the pipeline's findings, and what they say it missed."
+    ),
     EDIT_LOG: "Every edit, delete, restore, merge and split, with before and after values.",
 }
 FLAGS: dict[str, tuple[str, ...]] = {
@@ -73,6 +77,7 @@ FLAGS: dict[str, tuple[str, ...]] = {
     "edges": (SOFT_DELETED_ROWS,),
     "evidence": (SOFT_DELETED_ROWS,),
     "review_decisions": (REVIEW_RECORD,),
+    "review_notes": (REVIEW_NOTES,),
     "item_edits": (EDIT_LOG,),
 }
 

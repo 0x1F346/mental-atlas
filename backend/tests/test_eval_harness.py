@@ -21,7 +21,7 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     assert outcome.notes == [] and outcome.judge_cost_usd == 0
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
-    assert line["prompt_versions"] == ["concepts_v3", "statements_chat_v1", "statements_v2"]
+    assert line["prompt_versions"] == ["concepts_v4", "statements_chat_v1", "statements_v2"]
     # The conversation fixture went the way a real one does, and nothing of Ljós's
     # stuck: no statement from an owner turn that only agrees, no concept from his words.
     assert "chat_one" in outcome.per_fixture

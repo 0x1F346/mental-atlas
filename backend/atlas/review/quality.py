@@ -86,18 +86,20 @@ def _week(at: datetime.datetime) -> datetime.date:
 
 
 @dataclass(frozen=True)
-class _Proposed:
+class Proposed:
     type: str = UNKNOWN_TYPE
     is_new: bool = True
 
 
-def _proposed(session: Session, run_ids: set[uuid.UUID]) -> dict[tuple[uuid.UUID, str], _Proposed]:
+def proposed_nodes(
+    session: Session, run_ids: set[uuid.UUID]
+) -> dict[tuple[uuid.UUID, str], Proposed]:
     """(run, proposed node id) -> what the model proposed."""
-    found: dict[tuple[uuid.UUID, str], _Proposed] = {}
+    found: dict[tuple[uuid.UUID, str], Proposed] = {}
     for run in session.scalars(select(Run).where(Run.id.in_(run_ids))):
         proposal = (run.raw_output or {}).get("proposal") or {}
         for node in proposal.get("nodes", []):
-            found[(run.id, str(node["node_id"]))] = _Proposed(
+            found[(run.id, str(node["node_id"]))] = Proposed(
                 str(node["type"]), bool(node["is_new"])
             )
     return found
@@ -106,13 +108,13 @@ def _proposed(session: Session, run_ids: set[uuid.UUID]) -> dict[tuple[uuid.UUID
 def quality(session: Session) -> Quality:
     report = Quality()
     everything = session.scalars(select(ReviewDecision)).all()
-    proposed = _proposed(session, {d.run_id for d in everything})
+    proposed = proposed_nodes(session, {d.run_id for d in everything})
     # What became of a source's runes is about its reading as it stands: every decision on
     # it, the ones kept from an earlier reading included, and none on what was replaced.
     replaced = set(session.scalars(select(Run.id).where(Run.status == "retracted")))
     for decision in everything:
         if decision.item_kind == "node" and decision.run_id not in replaced:
-            node = proposed.get((decision.run_id, decision.item_key), _Proposed())
+            node = proposed.get((decision.run_id, decision.item_key), Proposed())
             report.outcomes[decision.source_id].add(
                 decision.verdict, node.is_new or decision.as_new
             )
@@ -126,7 +128,7 @@ def quality(session: Session) -> Quality:
             report.by_week[_week(decision.decided_at)],
         ]
         if decision.item_kind == "node":
-            node = proposed.get((decision.run_id, decision.item_key), _Proposed())
+            node = proposed.get((decision.run_id, decision.item_key), Proposed())
             tallies.append(report.by_concept_type[node.type])
         elif decision.item_kind == "change":
             tallies.append(report.by_change[decision.item_key.partition("|")[0]])

@@ -413,7 +413,7 @@ test('while the sky comes into being a part of the life has no name before it is
   // The far sky is there and nothing of the life yet.
   expect(at(null, () => 0)).toEqual({ words: [], lights: 0 })
   // Work has come, the others have not: only it is named, and its runes still wait.
-  expect(at(null, (index) => (index === work ? 1 : 0))).toEqual({ words: ['Work'], lights: 0 })
+  expect(at(null, (index) => (index === work ? 1 : 0))).toEqual({ words: ['Work & Interests'], lights: 0 })
   expect(at(-200, () => 1).lights).toBe(0)
   // The fullest part first: the six of Work are lit while the one in Family still waits.
   expect(at(OPENING.runes.each * 1.2, () => 1).lights).toBe(6)
@@ -450,7 +450,7 @@ test('from far away the parts of life are named and the runes are only stars', (
   const { g, written } = notebook()
   view.paint(g, 0)
   const words = written.map((one) => one.text)
-  expect(words).toContain('Work')
+  expect(words).toContain('Work & Interests')
   expect(words).toContain('Friendships')
   expect(words).not.toContain('r0')
 })
@@ -485,4 +485,12 @@ test('a mouse let go of outside the sky does not drag it when it comes back', ()
   frame.dispatchEvent(pointer('pointermove', 640, 400, { kind: 'touch' }))
   expect(at()).not.toEqual(moved)
   stop()
+})
+
+test('every point of the sky belongs to the part of life nearest to it', () => {
+  const { view } = open()
+  for (const area of view.scene?.sky.areas ?? []) expect(view.areaAt(view.sx(area.x), view.sy(area.y))).toBe(area.key)
+  for (let x = 410; x < 1440; x += 100) {
+    for (let y = 70; y < 900; y += 100) expect(view.areaAt(x, y), `${x},${y}`).not.toBeNull()
+  }
 })

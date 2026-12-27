@@ -343,7 +343,9 @@ def test_a_merge_keeps_the_chapters_of_both(signed_in: TestClient, providers: Pr
     assert (mum["chapters"], mum["placed_by"]) == (["childhood", "adulthood"], "owner")
     # Two that say nothing of their own leave it to what was said.
     done(signed_in, providers, signed_in.post(f"{API}/nodes/{marks['Ana']['id']}/merge", json=into))
-    assert landmarks(signed_in)["Mum"]["chapters"] == ["childhood", "adulthood"]
+    # She is shown by her own name now that it is known (D-166).
+    merged = landmarks(signed_in)["Ana"]
+    assert (merged["id"], merged["chapters"]) == (mum["id"], ["childhood", "adulthood"])
 
 
 def test_what_is_refused(signed_in: TestClient, providers: Providers) -> None:

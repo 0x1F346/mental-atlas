@@ -58,9 +58,9 @@ def test_the_example_blob_becomes_an_atlas(signed_in: TestClient, providers: Pro
         ("LED_TO", "going quiet"),
     }
     assert relations[("LED_TO", "going quiet")]["is_hypothesis"]
-    mum = signed_in.get(f"{API}/nodes/{marks['my mum']['id']}").json()
-    assert mum["aliases"] == ["Ruth"] and mum["attributes"] == {"relationship_to_owner": "mother"}
-    # "me" is the owner's existing node, and "Ruth" resolves to "my mum".
+    mum = signed_in.get(f"{API}/nodes/{marks['Ruth']['id']}").json()
+    assert mum["aliases"] == ["my mum"] and mum["attributes"] == {"relationship_to_owner": "mother"}
+    # "me" is the owner's existing node, and "Ruth" resolves to "my mum", shown by her own name.
     me = signed_in.get(f"{API}/nodes/{marks['Me']['id']}").json()
     assert {r["type"] for r in me["relationships"]} == {"HOLDS", "ABOUT", "HAS"}
     assert any(r["other"]["name"] == "the reliable one" for r in mum["relationships"])

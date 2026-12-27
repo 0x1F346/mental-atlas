@@ -20,6 +20,8 @@ interface Props {
   mediaId: string
   durationMs: number
   turns: TimelineTurn[]
+  /** Told where the recording is: as it plays, and at once when a moment is `chosen`. */
+  onTime?: (ms: number, chosen: boolean) => void
   ref?: Ref<PlayerHandle>
 }
 
@@ -31,7 +33,7 @@ const STEP_MS = 5000
  * The recording of a source, with a timeline of who speaks when. The timeline is the
  * scrubber: a click, or the arrow keys, moves to that moment.
  */
-export default function SessionPlayer({ mediaId, durationMs, turns, ref }: Props) {
+export default function SessionPlayer({ mediaId, durationMs, turns, onTime, ref }: Props) {
   const audio = useRef<HTMLAudioElement>(null)
   const linkEnds = useRef(0)
   const [playing, setPlaying] = useState(false)
@@ -42,6 +44,7 @@ export default function SessionPlayer({ mediaId, durationMs, turns, ref }: Props
     const element = audio.current
     if (!element) return
     const start = Math.max(0, Math.min(ms, durationMs))
+    onTime?.(start, true)
     try {
       if (Date.now() / 1000 > linkEnds.current) {
         const link = unwrap(await api.GET('/api/v1/media/{media_id}/link', { params: { path: { media_id: mediaId } } }))
@@ -89,7 +92,11 @@ export default function SessionPlayer({ mediaId, durationMs, turns, ref }: Props
         ref={audio}
         onPause={() => setPlaying(false)}
         onEnded={() => setPlaying(false)}
-        onTimeUpdate={(event) => setPositionMs(event.currentTarget.currentTime * 1000)}
+        onTimeUpdate={(event) => {
+          const ms = event.currentTarget.currentTime * 1000
+          setPositionMs(ms)
+          if (!event.currentTarget.paused) onTime?.(ms, false)
+        }}
       />
       <div className="player-row">
         <button type="button" className="play" onClick={toggle}>

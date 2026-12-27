@@ -59,6 +59,17 @@ def _response(
     return JSONResponse({"error": body}, status_code=status_code)
 
 
+MAX_BODY_BYTES = 32 * 1024 * 1024
+# On every answer (D-172). What the atlas holds is never written to a browser's cache on
+# disk, never shown inside another site's page, and no address of it is told to one.
+PRIVATE_HEADERS = {
+    "Cache-Control": "no-store",
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+
+
 def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(ApiError)
     async def api_error(_: Request, error: ApiError) -> JSONResponse:
@@ -82,7 +93,18 @@ def install_error_handlers(app: FastAPI) -> None:
         # An unhandled exception would be logged by the server with its message and
         # traceback, which can carry request content. Log its class name only.
         try:
-            return await call_next(request)
+            answer = await call_next(request)
         except Exception as error:
             log.error("api.unhandled", error=error, method=request.method)
-            return _response(500, "internal_error", "Something went wrong.")
+            answer = _response(500, "internal_error", "Something went wrong.")
+        for name, value in PRIVATE_HEADERS.items():
+            answer.headers.setdefault(name, value)
+        return answer
+
+    @app.middleware("http")
+    async def refuse_oversized(request: Request, call_next: Any) -> Any:
+        # Recordings and files go straight to storage: nothing sent here is this large.
+        length = request.headers.get("content-length", "0")
+        if not length.isdigit() or int(length) > MAX_BODY_BYTES:
+            return _response(413, "too_large", "That is too large to send.")
+        return await call_next(request)

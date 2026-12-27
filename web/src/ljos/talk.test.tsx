@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, expect, test, vi } from 'vitest'
 
+import { cut } from './find'
 import TalkPage from './TalkPage'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -303,54 +304,21 @@ test('with nothing waiting there is no link to the review window', async () => {
   expect(screen.queryByRole('link', { name: 'See what Ljós heard' })).toBeNull()
 })
 
-test('a reply that rests on the atlas shows what it cites, each opening its evidence', async () => {
-  const cited = [
-    { kind: 'node', id: 'n1', label: 'going quiet', node_id: 'n1', status: 'stated' },
-    { kind: 'node', id: 'n2', label: 'shame', node_id: 'n2', status: 'hypothesis' },
-    { kind: 'statement', id: 's1', label: '\u201cI went quiet\u201d', node_id: null },
-  ]
+test('what a reply rests on is checked by the server and takes no room on the page', async () => {
+  const cited = [{ kind: 'node', id: 'n1', label: 'going quiet', node_id: 'n1', status: 'stated' }]
   stub({
     'GET /conversations/c1': () =>
       json({
         ...OPEN,
-        turns: [turn(0, 'owner', 'An invented question.'), { ...turn(1, 'ljos', 'You went quiet.'), cited }],
+        turns: [turn(0, 'owner', 'An invented question.'), { ...turn(1, 'ljos', 'You went silent.'), cited }],
       }),
   })
   show('/talk/c1')
-  const list = await screen.findByRole('list', { name: 'What this rests on' })
-  const links = within(list).getAllByRole('link')
-  expect(links.map((link) => link.getAttribute('href'))).toEqual(['/atlas?node=n1', '/atlas?node=n2'])
-  expect(links[1]).toHaveTextContent('shame (a guess)')
-  expect(within(list).getByText('\u201cI went quiet\u201d').tagName).toBe('SPAN')
-})
-
-test('what analysis worked out is cited with its label, whatever its status', async () => {
-  const cited = [
-    { kind: 'derived', id: 'd1', label: 'dread, then going quiet', status: 'hypothesis', derived_type: 'pattern' },
-    { kind: 'derived', id: 'd2', label: 'I will be found out', status: 'observed', derived_type: 'blind_spot' },
-    { kind: 'constellation', id: 'k1', label: 'The review weeks', status: 'hypothesis', life_area: 'work' },
-  ]
-  stub({
-    'GET /conversations/c1': () =>
-      json({
-        ...OPEN,
-        turns: [turn(0, 'owner', 'An invented question.'), { ...turn(1, 'ljos', 'Perhaps it comes round.'), cited }],
-      }),
-  })
-  show('/talk/c1')
-  const list = await screen.findByRole('list', { name: 'What this rests on' })
-  const links = within(list).getAllByRole('link')
-  expect(links.map((link) => link.textContent)).toEqual([
-    'Pattern: dread, then going quiet (a guess)',
-    'Blind spot: I will be found out (an observation)',
-    // A constellation is how the map is gathered: it says so, and opens there (D-137).
-    'Constellation: The review weeks (a grouping, not something said)',
-  ])
-  expect(links.map((link) => link.getAttribute('href'))).toEqual([
-    '/atlas/patterns',
-    '/atlas/patterns',
-    '/atlas?constellation=k1',
-  ])
+  expect(await screen.findByText('You went silent.')).toBeInTheDocument()
+  expect(screen.queryByText('going quiet')).toBeNull()
+  // Nor do these stand over the conversation any more (D-168).
+  expect(screen.queryByRole('link', { name: 'What Ljós noted' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Check in' })).toBeNull()
 })
 
 test('a reply that cites nothing shows no list', async () => {
@@ -515,66 +483,6 @@ test('without a pick, the choice is shown above the box', async () => {
   expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
 })
 
-test('the check-in control opens in the conversation and closes once saved', async () => {
-  const calls = stub({
-    'GET /conversations': () => json([]),
-    'GET /companion': () => json({ onboarding_stage: 'met' }),
-    'GET /check-ins': () => json({ check_ins: [], tags: [] }),
-    'POST /check-ins': async (request) => {
-      expect(await request.json()).toMatchObject({ mood: 4, energy: 3, note: null })
-      return json(
-        { id: 'k1', at: AT, mood: 4, energy: 3, sleep_hours: null, sleep_quality: null, tags: [], note_source_id: null },
-        201,
-      )
-    },
-  })
-  show('/talk')
-  await screen.findByLabelText('Write to Ljós')
-  expect(screen.queryByRole('form', { name: 'Check-in' })).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Check in' }))
-  fireEvent.click(await screen.findByRole('radio', { name: 'Mood: Good, 4 of 5' }))
-  fireEvent.click(screen.getByRole('radio', { name: 'Energy: Okay, 3 of 5' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
-  expect(await screen.findByText('Checked in.')).toBeInTheDocument()
-  expect(screen.queryByRole('form', { name: 'Check-in' })).toBeNull()
-  // A check-in is the owner's entry: it is not a message and starts no conversation.
-  expect(calls).not.toContain('POST /conversations')
-  expect(screen.getByLabelText('Write to Ljós')).toBeInTheDocument()
-})
-
-test('after a low check-in the page follows him to quiet, and a cited check-in is named', async () => {
-  let checkedIn = false
-  const cited = [{ kind: 'check_in', id: 'k1', label: 'Your check-in', at: AT }]
-  stub({
-    // The server decides his state from the number entered; the page only reads it.
-    'GET /conversations/c1': () =>
-      json({
-        ...OPEN,
-        state: checkedIn ? 'quiet' : 'listening',
-        turns: [turn(0, 'owner', 'Hello.'), { ...turn(1, 'ljos', 'You put your energy at two.'), cited }],
-      }),
-    'GET /check-ins': () => json({ check_ins: [], tags: [] }),
-    'POST /check-ins': () => {
-      checkedIn = true
-      return json(
-        { id: 'k2', at: AT, mood: 1, energy: 2, sleep_hours: null, sleep_quality: null, tags: [], note_source_id: null },
-        201,
-      )
-    },
-  })
-  show('/talk/c1')
-  expect(await screen.findByRole('img', { name: 'Ljós, listening' })).toBeInTheDocument()
-  // The chip of a check-in names it and when it was; it opens nothing on the map.
-  const chips = within(screen.getByRole('list', { name: 'What this rests on' }))
-  expect(chips.getByText(/^Your check-in, /)).toBeInTheDocument()
-  expect(chips.queryByRole('link')).toBeNull()
-  fireEvent.click(screen.getByRole('button', { name: 'Check in' }))
-  fireEvent.click(await screen.findByRole('radio', { name: 'Mood: Very low, 1 of 5' }))
-  fireEvent.click(screen.getByRole('radio', { name: 'Energy: Low, 2 of 5' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Save check-in' }))
-  expect(await screen.findByRole('img', { name: 'Ljós, quiet' })).toBeInTheDocument()
-})
-
 test('a question from his queue has a Not now button, and pressing it is said back', async () => {
   const asked = { ...turn(1, 'ljos', 'Who is around you these days?'), asked: { life_area: 'love', name: 'Love', declined: false } }
   const calls = stub({
@@ -627,20 +535,6 @@ test('not now in the owner\'s own words is shown as noted, and the button goes',
   expect(screen.queryByRole('button', { name: 'Not now' })).toBeNull()
 })
 
-test('the check-in cannot be opened until the page has loaded, so nothing moves it', async () => {
-  let arrive: (response: Response) => void = () => {}
-  stub({
-    'GET /conversations': () => json([]),
-    'GET /companion': () => new Promise<Response>((resolve) => (arrive = resolve)),
-  })
-  show('/talk')
-  const open = await screen.findByRole('button', { name: 'Check in' })
-  expect(open).toBeDisabled()
-  arrive(json({ onboarding_stage: 'met', greeting: { kind: 'hello', text: 'Good to see you.', cited: [], choice: false } }))
-  expect(await screen.findByText('Good to see you.')).toBeInTheDocument()
-  expect(open).toBeEnabled()
-})
-
 test('the owner picks how Ljós meets them, and the conversation keeps it', async () => {
   const sent: unknown[] = []
   stub({
@@ -654,15 +548,14 @@ test('the owner picks how Ljós meets them, and the conversation keeps it', asyn
   })
   show('/talk')
   expect(await screen.findByText('I heard you.')).toBeInTheDocument()
-  const picker = screen.getByLabelText('Ljós as') as HTMLSelectElement
-  expect(picker.value).toBe('mirror')
-  expect(screen.getByText('Reflects what you say and what your atlas holds.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'How Ljós meets you: Mirror' }))
+  // Each says what it means while it is pointed at.
+  const challenger = screen.getByRole('button', { name: 'Challenger' })
+  expect(challenger).toHaveAccessibleDescription('Tests what you say against what your atlas holds.')
+  fireEvent.click(challenger)
 
-  fireEvent.change(picker, { target: { value: 'challenger' } })
-
-  expect(await screen.findByText('Tests what you say against what your atlas holds.')).toBeInTheDocument()
   await waitFor(() => expect(sent).toEqual([{ stance: 'challenger' }]))
-  expect((screen.getByLabelText('Ljós as') as HTMLSelectElement).value).toBe('challenger')
+  expect(await screen.findByRole('button', { name: 'How Ljós meets you: Challenger' })).toBeInTheDocument()
 })
 
 test('an ended conversation offers no stance to pick', async () => {
@@ -671,5 +564,29 @@ test('an ended conversation offers no stance to pick', async () => {
   })
   show('/talk/c7')
   expect(await screen.findByText('Earlier.')).toBeInTheDocument()
-  expect(screen.queryByLabelText('Ljós as')).toBeNull()
+  expect(screen.queryByRole('button', { name: /How Ljós meets you/ })).toBeNull()
+})
+
+test('words are found in the conversation whatever their capitals, latest first', async () => {
+  expect(cut('A walk. a WALK?', 'walk').map((piece) => piece.hit)).toEqual([false, true, false, true, false])
+  expect(cut('What (now)?', '(now)').find((piece) => piece.hit)?.text).toBe('(now)')
+  expect(cut('Nothing asked', '  ')).toEqual([{ text: 'Nothing asked', hit: false }])
+  stub({
+    'GET /conversations/c1': () =>
+      json({ ...OPEN, turns: [turn(0, 'owner', 'A Walk by the sea.'), turn(1, 'ljos', 'I heard you.'), turn(2, 'owner', 'Another walk.')] }),
+  })
+  show('/talk/c1')
+  await screen.findByText('I heard you.')
+  fireEvent.click(screen.getByRole('button', { name: 'Search this conversation' }))
+  const box = screen.getByRole('searchbox')
+  fireEvent.change(box, { target: { value: 'walk' } })
+  expect(screen.getByText('1 of 2')).toBeInTheDocument()
+  expect([...document.querySelectorAll('mark')].map((mark) => mark.textContent)).toEqual(['Walk', 'walk'])
+  expect(document.querySelector('.turn-found')).toHaveTextContent('Another walk.')
+  fireEvent.keyDown(box, { key: 'Enter' })
+  expect(document.querySelector('.turn-found')).toHaveTextContent('A Walk by the sea.')
+  fireEvent.change(box, { target: { value: 'moon' } })
+  expect(screen.getByText('Not found')).toBeInTheDocument()
+  fireEvent.keyDown(box, { key: 'Escape' })
+  expect(document.querySelector('mark')).toBeNull()
 })

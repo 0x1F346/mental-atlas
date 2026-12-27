@@ -73,7 +73,7 @@ test('one press flags a thing and a second takes the flag off', async () => {
   const sent = stub()
   render(<BringToTherapy kind="node" id="n1" name="dread" />)
 
-  const button = await screen.findByRole('button', { name: 'Bring to therapy: dread' })
+  const button = await screen.findByRole('button', { name: 'Flag for therapy: dread' })
   await waitFor(() => expect(button).toBeEnabled())
   expect(button).toHaveAttribute('aria-pressed', 'false')
   fireEvent.click(button)
@@ -84,7 +84,7 @@ test('one press flags a thing and a second takes the flag off', async () => {
   await waitFor(() => expect(flagged).toBeEnabled())
   fireEvent.click(flagged)
 
-  expect(await screen.findByRole('button', { name: 'Bring to therapy: dread' })).toBeInTheDocument()
+  expect(await screen.findByRole('button', { name: 'Flag for therapy: dread' })).toBeInTheDocument()
   expect(sent[1]).toEqual({ method: 'DELETE', path: '/therapy/flags/f-new', body: null })
 })
 
@@ -99,7 +99,7 @@ test('every control for the same thing shows the same state, and a line of a sum
   )
 
   expect(await screen.findAllByRole('button', { name: 'Flagged for therapy: this paragraph' })).toHaveLength(2)
-  const other = screen.getByRole('button', { name: 'Bring to therapy: another paragraph' })
+  const other = screen.getByRole('button', { name: 'Flag for therapy: another paragraph' })
   fireEvent.click(other)
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]?.body).toEqual({ target_kind: 'insight', target_id: 'i1', part: 0 })

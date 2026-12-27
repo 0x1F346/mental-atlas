@@ -13,7 +13,8 @@
               "node",
               "edge",
               "constellation",
-              "derived"
+              "derived",
+              "statement"
             ],
             "title": "Kind",
             "type": "string"
@@ -2470,6 +2471,9 @@
             "title": "Source Id",
             "type": "string"
           },
+          "source_kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
           "source_occurred_at": {
             "format": "date-time",
             "title": "Source Occurred At",
@@ -2521,6 +2525,7 @@
           "segment_id",
           "source_id",
           "source_title",
+          "source_kind",
           "source_occurred_at",
           "audio_media_id"
         ],
@@ -3119,6 +3124,19 @@
           "last_fetched_at"
         ],
         "title": "FeedOut",
+        "type": "object"
+      },
+      "FeedbackReport": {
+        "properties": {
+          "markdown": {
+            "title": "Markdown",
+            "type": "string"
+          }
+        },
+        "required": [
+          "markdown"
+        ],
+        "title": "FeedbackReport",
         "type": "object"
       },
       "FlagEdit": {
@@ -5697,6 +5715,17 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
           }
         },
         "required": [
@@ -5789,6 +5818,50 @@
           "into"
         ],
         "title": "MergeIn",
+        "type": "object"
+      },
+      "MissedIn": {
+        "description": "Something that should have been found: what kind of thing, and what.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "about",
+          "text"
+        ],
+        "title": "MissedIn",
+        "type": "object"
+      },
+      "MissedOut": {
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "about",
+          "text"
+        ],
+        "title": "MissedOut",
         "type": "object"
       },
       "ModelChoices": {
@@ -6135,6 +6208,17 @@
           },
           "type": {
             "$ref": "#/components/schemas/NodeType"
+          },
+          "who": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Who"
           }
         },
         "required": [
@@ -6645,6 +6729,33 @@
           "term"
         ],
         "title": "OverlayTerm",
+        "type": "object"
+      },
+      "OwnerOut": {
+        "description": "The owner's own rune, whose name is what they are called (D-166).",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "node_id": {
+            "format": "uuid",
+            "title": "Node Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "node_id",
+          "name"
+        ],
+        "title": "OwnerOut",
         "type": "object"
       },
       "PatternDetail": {
@@ -8357,6 +8468,21 @@
             "title": "Group",
             "type": "string"
           },
+          "keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keys"
+          },
           "node_type": {
             "anyOf": [
               {
@@ -8423,6 +8549,17 @@
             "title": "Key",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "quotes": {
             "items": {
               "$ref": "#/components/schemas/ReviewSaidOut"
@@ -8454,7 +8591,8 @@
           "after",
           "why",
           "quotes",
-          "decision"
+          "decision",
+          "note"
         ],
         "title": "ReviewChangeOut",
         "type": "object"
@@ -8538,6 +8676,17 @@
             "title": "Node Id",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "quotes": {
             "items": {
               "$ref": "#/components/schemas/ReviewQuoteOut"
@@ -8586,6 +8735,7 @@
           "quotes",
           "needed_by",
           "decision",
+          "note",
           "removed_on"
         ],
         "title": "ReviewConceptOut",
@@ -8750,6 +8900,26 @@
         "title": "ReviewMode",
         "type": "string"
       },
+      "ReviewNoteIn": {
+        "description": "The owner's words on one finding. Empty takes the note away.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1000,
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "text"
+        ],
+        "title": "ReviewNoteIn",
+        "type": "object"
+      },
       "ReviewQueueItem": {
         "properties": {
           "decided": {
@@ -8879,6 +9049,17 @@
             "title": "Key",
             "type": "string"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "quotes": {
             "items": {
               "$ref": "#/components/schemas/ReviewQuoteOut"
@@ -8935,7 +9116,8 @@
           "status_line",
           "is_hypothesis",
           "quotes",
-          "decision"
+          "decision",
+          "note"
         ],
         "title": "ReviewRelationshipOut",
         "type": "object"
@@ -9022,6 +9204,17 @@
           "kind": {
             "$ref": "#/components/schemas/StatementKind"
           },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "quote": {
             "title": "Quote",
             "type": "string"
@@ -9044,7 +9237,8 @@
           "about_from",
           "about_to",
           "evidence_for",
-          "decision"
+          "decision",
+          "note"
         ],
         "title": "ReviewStatementOut",
         "type": "object"
@@ -17062,6 +17256,37 @@
         ]
       }
     },
+    "/api/v1/profile": {
+      "get": {
+        "operationId": "get_profile_api_v1_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Get Profile",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/api/v1/questions": {
       "get": {
         "operationId": "list_questions_api_v1_questions_get",
@@ -17471,7 +17696,7 @@
     },
     "/api/v1/review": {
       "get": {
-        "description": "Sources waiting for the owner's review, oldest first.",
+        "description": "Sources waiting for the owner's review, oldest first. One with nothing in it to\ndecide, or nothing left since something was deleted, waits for nobody: it goes on by\nitself and is not listed (D-176).",
         "operationId": "review_queue_api_v1_review_get",
         "responses": {
           "200": {
@@ -17500,6 +17725,38 @@
           }
         },
         "summary": "Review Queue",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/review/feedback": {
+      "get": {
+        "description": "The report on the pipeline's work, for the owner to read and share if they choose.\nIt names no source and holds no quote and no text of the atlas (D-179).",
+        "operationId": "review_feedback_api_v1_review_feedback_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FeedbackReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Review Feedback",
         "tags": [
           "review"
         ]
@@ -18933,6 +19190,220 @@
           }
         },
         "summary": "Decide Item",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/review/missed": {
+      "get": {
+        "description": "What the owner says was not found in this source, reviewed already or not.",
+        "operationId": "list_missed_api_v1_sources__source_id__review_missed_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MissedOut"
+                  },
+                  "title": "Response List Missed Api V1 Sources  Source Id  Review Missed Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Missed",
+        "tags": [
+          "review"
+        ]
+      },
+      "post": {
+        "operationId": "add_missed_api_v1_sources__source_id__review_missed_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MissedIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MissedOut"
+                  },
+                  "title": "Response Add Missed Api V1 Sources  Source Id  Review Missed Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Add Missed",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/review/missed/{note_id}": {
+      "delete": {
+        "operationId": "remove_missed_api_v1_sources__source_id__review_missed__note_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "note_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Note Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MissedOut"
+                  },
+                  "title": "Response Remove Missed Api V1 Sources  Source Id  Review Missed  Note Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Remove Missed",
+        "tags": [
+          "review"
+        ]
+      }
+    },
+    "/api/v1/sources/{source_id}/review/notes": {
+      "put": {
+        "description": "Keep the owner's words on one finding. It decides nothing about it.",
+        "operationId": "note_item_api_v1_sources__source_id__review_notes_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewNoteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewWindow"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Note Item",
         "tags": [
           "review"
         ]

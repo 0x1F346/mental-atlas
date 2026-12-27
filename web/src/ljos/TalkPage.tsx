@@ -3,7 +3,6 @@ import type { FormEvent, KeyboardEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import { api, ApiFailure, unwrap, type Conversation, type Greeting, type Turn } from '../api/client'
-import CheckInForm from '../checkin/CheckInForm'
 import { MEDICATION } from '../features'
 import { Icon } from '../icons'
 import DoseOffers from '../medication/DoseOffers'
@@ -11,6 +10,8 @@ import PlanContacts from '../plan/PlanContacts'
 import type { Subject } from './ask'
 import GreetingLine from './GreetingLine'
 import Ljos from './Ljos'
+import { Marked, TalkSearch } from './TalkSearch'
+import StancePicker, { type Stance } from './StancePicker'
 import { readEvents } from './stream'
 
 const REVIEW_POLL_MS = 10_000
@@ -28,17 +29,6 @@ const WHY: Record<string, string> = {
   model_rejected_request: 'The model did not accept the request.',
   model_refused: 'The model declined to answer this.',
 }
-type Stance = NonNullable<Conversation['stance']>
-// How Ljós meets the owner in one conversation. He is a mirror unless they pick another.
-const STANCES: { key: Stance; label: string; says: string }[] = [
-  { key: 'mirror', label: 'Mirror', says: 'Reflects what you say and what your atlas holds.' },
-  { key: 'coach', label: 'Coach', says: 'Helps you get clear on a next step that is yours to choose.' },
-  { key: 'challenger', label: 'Challenger', says: 'Tests what you say against what your atlas holds.' },
-]
-const DERIVED_NAMES = { pattern: 'Pattern', tension: 'Tension', blind_spot: 'Blind spot' } as const
-// When a cited check-in was made, in the owner's own time.
-const checkInTime = new Intl.DateTimeFormat(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
-
 interface TalkProps {
   /** In the window that opens from Ljós in the corner, over whatever page is open (D-131). */
   embedded?: boolean
@@ -80,9 +70,6 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
   // Ljós's reply while it is being written. Replaced by the stored turn at the end.
   const [writing, setWriting] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
-  // The check-in control, opened in place; and whether one was just saved.
-  const [checkingIn, setCheckingIn] = useState(false)
-  const [checkedIn, setCheckedIn] = useState(false)
   const [busy, setBusy] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -101,6 +88,10 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
   const end = useRef<HTMLDivElement | null>(null)
   const box = useRef<HTMLTextAreaElement | null>(null)
   const ended = conversation?.ended_at != null
+  // Looking for words in this conversation, and the turn that is stood at.
+  const [searching, setSearching] = useState(false)
+  const [words, setWords] = useState('')
+  const [foundAt, setFoundAt] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -340,6 +331,8 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
         }),
       )
       setConversation(ended)
+      // Pressed in his window it closes that too. His last words in the first meeting are read first.
+      if (embedded && !ended.first_meeting) return onClose?.()
       // The end of the first meeting adds his last line.
       setTurns(ended.turns)
     } catch {
@@ -389,6 +382,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
   // The page is the document's main part. The window lies over another page, which has its own.
   const Frame = embedded ? 'section' : 'main'
   const inputId = embedded ? 'talk-window-input' : 'talk-input'
+  const going = conversation && !ended && hasTurns
   const shownStance: Stance = conversation?.stance ?? stance
   // In the first meeting the way to the review window is under his own words.
   const handedOver = turns.some((turn) => turn.handover)
@@ -397,30 +391,22 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
       <header className="talk-head">
         <Ljos state={conversation?.state ?? 'listening'} size={embedded ? 46 : 64} />
         {embedded ? <h2>Ljós</h2> : <h1>Ljós</h1>}
-        <Link to="/atlas/noted" className="talk-noted">
-          What Ljós noted
-        </Link>
-        {!ended && (
+        {!ended && !loading && !conversation?.first_meeting && (
+          <StancePicker stance={shownStance} onPick={(next) => void pickStance(next)} />
+        )}
+        {turns.length > 0 && (
           <button
             type="button"
-            className="quiet small"
-            aria-expanded={checkingIn}
-            // Not while the page is still loading: the greeting and the turns arrive
-            // above the form and would move it under the owner's finger.
-            disabled={loading}
-            onClick={() => {
-              setCheckedIn(false)
-              setCheckingIn((open) => !open)
-            }}
+            className="icon-button talk-window-tool"
+            aria-label="Search this conversation"
+            title="Search this conversation"
+            aria-expanded={searching}
+            onClick={() => setSearching(!searching)}
           >
-            Check in
+            <Icon name="search" size={16} />
           </button>
         )}
-        {conversation && !ended && hasTurns && (
-          <button type="button" className="quiet small" onClick={endConversation} disabled={busy}>
-            End conversation
-          </button>
-        )}
+        <span className="talk-head-gap" />
         {embedded && (
           <>
             <Link
@@ -443,65 +429,49 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
             </button>
           </>
         )}
+        {/* Always the last on the right (D-177). With nothing said there is nothing to end, and it only closes. */}
+        {going ? (
+          <button
+            type="button"
+            className={embedded ? 'icon-button talk-window-tool' : 'quiet small talk-end'}
+            aria-label="End conversation"
+            title="End the conversation"
+            onClick={endConversation}
+            disabled={busy}
+          >
+            {/* On his own page the cross in the corner is the page's, so here it is a word. */}
+            {embedded ? <Icon name="close" size={18} /> : 'End'}
+          </button>
+        ) : (
+          embedded && (
+            <button type="button" className="icon-button talk-window-tool" aria-label="Close" title="Close" onClick={onClose}>
+              <Icon name="close" size={18} />
+            </button>
+          )
+        )}
       </header>
 
-      {!ended && !loading && !conversation?.first_meeting && (
-        <div className="talk-stance">
-          <label className="inline">
-            <span>Ljós as</span>
-            <select value={shownStance} onChange={(event) => void pickStance(event.target.value as Stance)}>
-              {STANCES.map((item) => (
-                <option key={item.key} value={item.key}>
-                  {item.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <span className="muted">{STANCES.find((item) => item.key === shownStance)?.says}</span>
-        </div>
+      {searching && turns.length > 0 && (
+        <TalkSearch
+          turns={turns}
+          words={words}
+          onWords={setWords}
+          onAt={setFoundAt}
+          onClose={() => {
+            setSearching(false)
+            setWords('')
+          }}
+        />
       )}
 
       {!conversation && !loading && greeting && <GreetingLine greeting={greeting} />}
 
       <ol className="talk-turns" aria-label="Conversation" aria-busy={loading}>
         {turns.map((turn) => (
-          <li key={turn.id} className={`turn turn-${turn.role}`}>
+          <li key={turn.id} className={`turn turn-${turn.role}${searching && foundAt === turn.id ? ' turn-found' : ''}`} data-turn={turn.id}>
             <span className="turn-who">{turn.role === 'owner' ? 'You' : 'Ljós'}</span>
-            <p>{turn.text}</p>
+            <p>{searching ? <Marked text={turn.text} words={words} /> : turn.text}</p>
             {why?.turnId === turn.id && <span className="muted turn-why">{why.says}</span>}
-            {turn.cited && turn.cited.length > 0 && (
-              <ul className="turn-cited" aria-label="What this rests on">
-                {turn.cited.map((item) => (
-                  <li key={`${item.kind}-${item.id}`}>
-                    {item.kind === 'derived' && item.derived_type ? (
-                      // Worked out by analysis, never said: the chip always says what it is.
-                      <Link to="/atlas/patterns" className="cited-chip">
-                        {DERIVED_NAMES[item.derived_type]}: {item.label}
-                        <span className="cited-guess">
-                          {item.status === 'observed' ? ' (an observation)' : ' (a guess)'}
-                        </span>
-                      </Link>
-                    ) : item.kind === 'constellation' ? (
-                      // How the map is gathered, said by nobody: the chip says so, and opens it there.
-                      <Link to={`/atlas?constellation=${item.id}`} className="cited-chip">
-                        Constellation: {item.label}
-                        <span className="cited-guess"> (a grouping, not something said)</span>
-                      </Link>
-                    ) : item.node_id ? (
-                      <Link to={`/atlas?node=${item.node_id}`} className="cited-chip">
-                        {item.label}
-                        {item.status === 'hypothesis' && <span className="cited-guess"> (a guess)</span>}
-                      </Link>
-                    ) : (
-                      <span className="cited-chip">
-                        {item.label}
-                        {item.at && `, ${checkInTime.format(new Date(item.at))}`}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
             {turn.asked && !turn.asked.declined && (
               <button
                 type="button"
@@ -546,37 +516,6 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
         <p className="talk-review">
           I have put what I heard into notes for you to check.{' '}
           <Link to={`/review/${conversation.source_id}`}>See what Ljós heard</Link>
-        </p>
-      )}
-
-      {checkingIn && !ended && (
-        <section className="talk-checkin" aria-label="How are you today?">
-          <h2>How are you today?</h2>
-          <CheckInForm
-            onSaved={() => {
-              setCheckingIn(false)
-              setCheckedIn(true)
-              // A low check-in turns him quiet; the server decides, the page follows.
-              if (conversation) {
-                void api
-                  .GET('/api/v1/conversations/{conversation_id}', {
-                    params: { path: { conversation_id: conversation.id } },
-                  })
-                  .then((result) => {
-                    const state = unwrap(result).state
-                    setConversation((before) => before && { ...before, state })
-                  })
-                  .catch(() => {
-                    // The next reply carries his state as well.
-                  })
-              }
-            }}
-          />
-        </section>
-      )}
-      {checkedIn && (
-        <p className="talk-checked-in" role="status">
-          Checked in.
         </p>
       )}
 

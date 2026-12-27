@@ -11,14 +11,14 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.api.deps import DbDep
 from atlas.api.errors import ApiError
 from atlas.api.routes.sources import SourceOut, _out
-from atlas.db.models import Edge, ItemEdit, Node, ReviewDecision, Run, Source
+from atlas.db.models import Edge, ItemEdit, Node, ReviewDecision, ReviewNote, Run, Source
 from atlas.domain import rules
 from atlas.domain.generated.vocabulary import (
     ENDPOINTS,
@@ -34,6 +34,7 @@ from atlas.domain.generated.vocabulary import (
     Status,
 )
 from atlas.domain.rules import EvidenceFact
+from atlas.graph.store import name_on_atlas
 from atlas.logging import get_logger
 from atlas.pipeline.commit import proposal_runs
 from atlas.pipeline.review import (
@@ -43,6 +44,7 @@ from atlas.pipeline.review import (
     segment_starts,
     unmatched_decisions,
 )
+from atlas.review import feedback
 from atlas.review.changes import ChangeAction, value_now
 from atlas.review.items import (
     ItemKind,
@@ -130,6 +132,7 @@ class ReviewConceptOut(BaseModel):
     # Relationships that need this concept: rejecting it rejects them too.
     needed_by: list[str]
     decision: ReviewDecisionOut | None
+    note: str | None
     # Set when the owner deleted a concept with this type and name before.
     removed_on: datetime.datetime | None
 
@@ -148,6 +151,7 @@ class ReviewRelationshipOut(BaseModel):
     is_hypothesis: bool
     quotes: list[ReviewQuoteOut]
     decision: ReviewDecisionOut | None
+    note: str | None
 
 
 class ReviewStatementOut(BaseModel):
@@ -162,6 +166,7 @@ class ReviewStatementOut(BaseModel):
     # Concepts and relationships this statement is evidence for.
     evidence_for: list[str]
     decision: ReviewDecisionOut | None
+    note: str | None
 
 
 class ReviewChangeOut(BaseModel):
@@ -179,6 +184,7 @@ class ReviewChangeOut(BaseModel):
     why: str
     quotes: list[ReviewSaidOut]
     decision: ReviewDecisionOut | None
+    note: str | None
 
 
 class ReviewUnmatchedOut(BaseModel):
@@ -222,12 +228,38 @@ class ReviewDecisionIn(BaseModel):
     confirm: bool = False
 
 
+class ReviewNoteIn(BaseModel):
+    """The owner's words on one finding. Empty takes the note away."""
+
+    key: str
+    text: str = Field(max_length=feedback.MAX_NOTE_CHARS)
+
+
+class MissedIn(BaseModel):
+    """Something that should have been found: what kind of thing, and what."""
+
+    about: str
+    text: str = Field(max_length=feedback.MAX_NOTE_CHARS)
+
+
+class MissedOut(BaseModel):
+    id: uuid.UUID
+    about: str
+    text: str
+
+
+class FeedbackReport(BaseModel):
+    markdown: str
+
+
 class ReviewBulkIn(BaseModel):
     # "all" is every new item. A change to what is already there is approved on its own
     # or under its own heading, never by a button meant for the rest.
     group: Literal["all", "concepts", "unsorted", "relationships", "statements", "changes"] = "all"
     # With group "concepts": only this type's heading.
     node_type: NodeType | None = None
+    # Only these items of the group: what is on the page the owner has just read (D-169).
+    keys: list[str] | None = Field(default=None, max_length=100)
 
 
 # --- Building the window --------------------------------------------------------
@@ -243,6 +275,11 @@ class Loaded:
     proposal: dict[str, Any]
     fingerprints: dict[tuple[ItemKind, str], str]
     decisions: dict[tuple[ItemKind, str], ReviewDecision]
+    notes: dict[tuple[str, str], ReviewNote]
+
+    def note(self, kind: ItemKind, key: str) -> str | None:
+        note = self.notes.get((kind.value, self.fingerprints.get((kind, key), "")))
+        return note.text if note else None
 
 
 def api_key(kind: ItemKind, key: str) -> str:
@@ -276,7 +313,13 @@ def load(db: Session, source: Source) -> Loaded:
         for d in db.scalars(select(ReviewDecision).where(ReviewDecision.run_id == run.id))
     }
     return Loaded(
-        source, run, drafts, proposal, {(i.kind, i.key): i.fingerprint for i in items}, decisions
+        source,
+        run,
+        drafts,
+        proposal,
+        {(i.kind, i.key): i.fingerprint for i in items},
+        decisions,
+        feedback.notes_on(db, source.id),
     )
 
 
@@ -396,6 +439,7 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
                 is_hypothesis=status is Status.HYPOTHESIS,
                 quotes=_quotes(edge["evidence"], drafts),
                 decision=_decision(decided),
+                note=loaded.note(ItemKind.EDGE, key),
             )
         )
 
@@ -422,7 +466,7 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
                 key=None,
                 node_id=node_id,
                 type=NodeType(row.type if row else original["type"]),
-                name=row.name if row else original["name"],
+                name=name_on_atlas(db, row) if row else original["name"],
             )
         out = ReviewConceptOut(
             key=api_key(ItemKind.NODE, node_id),
@@ -442,6 +486,7 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
             quotes=_quotes(original["evidence"], drafts),
             needed_by=needed_by.get(node_id, []),
             decision=_decision(decided),
+            note=loaded.note(ItemKind.NODE, node_id),
             removed_on=removed.get(loaded.fingerprints[(ItemKind.NODE, node_id)]),
         )
         (unsorted if node["type"] == NodeType.UNSORTED.value else concepts).append(out)
@@ -462,6 +507,7 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
                 about_to=shown.get("about_to"),
                 evidence_for=evidence_for.get(draft["id"], []),
                 decision=_decision(decided),
+                note=loaded.note(ItemKind.STATEMENT, draft["id"]),
             )
         )
 
@@ -526,12 +572,13 @@ def _change(db: Session, loaded: Loaded, change: dict[str, Any]) -> ReviewChange
             if statement_id in drafts
         ],
         decision=_decision(loaded.decisions.get((ItemKind.CHANGE, key))),
+        note=loaded.note(ItemKind.CHANGE, key),
     )
 
 
 def _name(db: Session, node_id: uuid.UUID) -> str:
-    name = db.scalar(select(Node.name).where(Node.id == node_id))
-    return name or "something no longer in your atlas"
+    node = db.scalar(select(Node).where(Node.id == node_id))
+    return name_on_atlas(db, node) if node else "something no longer in your atlas"
 
 
 def _unmatched(db: Session, decision: ReviewDecision) -> ReviewUnmatchedOut:
@@ -821,9 +868,18 @@ def review_quality(db: DbDep) -> QualityReport:
     )
 
 
+@router.get("/review/feedback")
+def review_feedback(db: DbDep) -> FeedbackReport:
+    """The report on the pipeline's work, for the owner to read and share if they choose.
+    It names no source and holds no quote and no text of the atlas (D-179)."""
+    return FeedbackReport(markdown=feedback.report(db))
+
+
 @router.get("/review")
 def review_queue(db: DbDep) -> list[ReviewQueueItem]:
-    """Sources waiting for the owner's review, oldest first."""
+    """Sources waiting for the owner's review, oldest first. One with nothing in it to
+    decide, or nothing left since something was deleted, waits for nobody: it goes on by
+    itself and is not listed (D-176)."""
     queue = []
     for source in db.scalars(
         select(Source)
@@ -831,6 +887,10 @@ def review_queue(db: DbDep) -> list[ReviewQueueItem]:
         .order_by(Source.occurred_at, Source.id)
     ):
         loaded = load(db, source)
+        if not loaded.fingerprints:
+            resume_after_review(db, source)
+            log.info("review.nothing_to_decide", source_id=source.id)
+            continue
         queue.append(
             ReviewQueueItem(
                 source_id=source.id,
@@ -874,14 +934,75 @@ def decide_item(
     return window(db, loaded)
 
 
+@router.put("/sources/{source_id}/review/notes")
+def note_item(source_id: uuid.UUID, body: ReviewNoteIn, db: DbDep) -> ReviewWindow:
+    """Keep the owner's words on one finding. It decides nothing about it."""
+    loaded = load(db, _source(db, source_id))
+    kind, key = parse_key(body.key)
+    if (kind, key) not in loaded.fingerprints:
+        raise ApiError(404, "item_not_found", "No such item in this review.")
+    if kind is ItemKind.NODE:
+        about = next(str(n["type"]) for n in loaded.proposal["nodes"] if n["node_id"] == key)
+    else:
+        about = "statement" if kind is ItemKind.STATEMENT else key.partition("|")[0]
+    feedback.write_note(db, loaded.source, kind, loaded.fingerprints[(kind, key)], about, body.text)
+    loaded.notes = feedback.notes_on(db, source_id)
+    log.info("review.noted", source_id=source_id, item_kind=kind)
+    return window(db, loaded)
+
+
+def _missed(db: Session, source_id: uuid.UUID) -> list[MissedOut]:
+    return [
+        MissedOut(id=note.id, about=note.about, text=note.text)
+        for note in feedback.missed(db, source_id)
+    ]
+
+
+@router.get("/sources/{source_id}/review/missed")
+def list_missed(source_id: uuid.UUID, db: DbDep) -> list[MissedOut]:
+    """What the owner says was not found in this source, reviewed already or not."""
+    return _missed(db, _source(db, source_id).id)
+
+
+@router.post("/sources/{source_id}/review/missed")
+def add_missed(source_id: uuid.UUID, body: MissedIn, db: DbDep) -> list[MissedOut]:
+    source = _source(db, source_id)
+    if body.about not in feedback.MISSED_ABOUT:
+        raise ApiError(422, "unknown_kind", "Choose what kind of thing was missed.")
+    if not body.text.strip():
+        raise ApiError(422, "nothing_said", "Say what was missed.")
+    db.add(
+        ReviewNote(
+            user_id=source.user_id, source_id=source.id, about=body.about, text=body.text.strip()
+        )
+    )
+    db.flush()
+    log.info("review.missed_noted", source_id=source_id)
+    return _missed(db, source.id)
+
+
+@router.delete("/sources/{source_id}/review/missed/{note_id}")
+def remove_missed(source_id: uuid.UUID, note_id: uuid.UUID, db: DbDep) -> list[MissedOut]:
+    source = _source(db, source_id)
+    note = db.get(ReviewNote, note_id)
+    if note is None or note.source_id != source.id or note.item_kind is not None:
+        raise ApiError(404, "note_not_found", "No such note.")
+    db.delete(note)
+    db.flush()
+    return _missed(db, source.id)
+
+
 @router.post("/sources/{source_id}/review/bulk")
 def bulk_approve(source_id: uuid.UUID, body: ReviewBulkIn, db: DbDep) -> ReviewWindow:
     """Approve every undecided item under one heading, or every new one left."""
     loaded = load(db, _source(db, source_id))
     nodes = {n["node_id"]: n for n in loaded.proposal["nodes"]}
+    wanted = None if body.keys is None else set(body.keys)
     approved = 0
     for kind, key in loaded.fingerprints:
         if (kind, key) in loaded.decisions:
+            continue
+        if wanted is not None and api_key(kind, key) not in wanted:
             continue
         if (kind is ItemKind.CHANGE) != (body.group == "changes"):
             continue

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openAtlas, openWay } from './helpers.ts'
+import { REVIEW_OFF, TITLE_PREFIX, openAddSource, openAtlas, removeTestSources, setReviewModes, signIn, waitForApi } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -41,7 +41,7 @@ async function openMapForThisSource(page: Page) {
 // and a deleted landmark leaves the map, is listed under Deleted, and comes back on restore.
 test('review, commit, delete and restore', async ({ page }, testInfo) => {
   await signIn(page)
-  await openWay(page, 'Sources')
+  await openAddSource(page)
   await page.getByRole('radio', { name: 'Text' }).check()
   await page.getByLabel('Title').fill(TITLE)
   await page.getByRole('textbox', { name: 'Text' }).fill(fixture.paragraphs.join('\n\n'))
@@ -63,14 +63,29 @@ test('review, commit, delete and restore', async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('review-390.png'), fullPage: true })
   await page.setViewportSize({ width: 1280, height: 800 })
 
-  // Reject one concept, with a reason.
+  // One kind of thing at a time (D-169). Reject one concept, with a reason.
+  const kinds = page.getByRole('navigation', { name: 'What there is to review' })
+  await kinds.getByRole('button', { name: /^Behaviours/ }).click()
   const rejected = page.getByRole('article', { name: 'rewriting the same thing' })
   await rejected.getByRole('button', { name: 'Reject rewriting the same thing' }).click()
   await rejected.getByRole('combobox').selectOption('over_reach')
   await rejected.getByRole('button', { name: 'Confirm rejecting rewriting the same thing' }).click()
   await expect(rejected.getByTestId('verdict')).toHaveText('Rejected · Reads too much into it')
 
+  // Say why in words, and say what was not found (D-179).
+  await rejected.getByRole('button', { name: /^Add a note/ }).click()
+  await rejected.getByRole('textbox').fill('An invented note.')
+  await rejected.getByRole('button', { name: 'Save note' }).click()
+  await expect(rejected.getByText('An invented note.')).toBeVisible()
+  await page.getByText('Something was missed').click()
+  const missed = page.getByRole('form', { name: 'Something was missed' })
+  await missed.getByRole('combobox').selectOption('need')
+  await missed.getByRole('textbox').fill('An invented gap.')
+  await missed.getByRole('button', { name: 'Keep this' }).click()
+  await expect(page.getByText('An invented gap.')).toBeVisible()
+
   // Edit another: a new name.
+  await kinds.getByRole('button', { name: /^Sensations/ }).click()
   const edited = page.getByRole('article', { name: 'stomach in knots' })
   await edited.getByRole('button', { name: 'Edit stomach in knots' }).click()
   await edited.getByRole('textbox', { name: 'Name', exact: true }).fill('knotted stomach')
@@ -82,6 +97,18 @@ test('review, commit, delete and restore', async ({ page }, testInfo) => {
   await page.goto('/sources')
   await page.getByRole('link', { name: new RegExp(TITLE) }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
+
+  // The report holds the notes, and neither the title nor what was found.
+  await page.goto('/review/quality')
+  await page.getByRole('button', { name: 'Read the report' }).click()
+  const report = page.getByRole('region', { name: 'The report' })
+  await expect(report).toContainText('An invented note.')
+  await expect(report).toContainText('An invented gap.')
+  await expect(report).not.toContainText('rewriting the same thing')
+  await expect(report).not.toContainText(TITLE)
+  const downloading = page.waitForEvent('download')
+  await page.getByRole('button', { name: 'Download' }).click()
+  expect((await downloading).suggestedFilename()).toBe('review-report.md')
 
   // The map shows the edit and not the rejected concept.
   const map = await openMapForThisSource(page)

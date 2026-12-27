@@ -79,7 +79,7 @@ const photo = () => new File(['an invented picture'], 'page.jpg', { type: 'image
 test('a chosen picture is sent to storage and then to be read', async () => {
   const calls = stubNetwork(() => ({ entries: [], prompt: null }))
   renderJournal()
-  fireEvent.change(screen.getByLabelText('A picture of a page'), { target: { files: [photo()] } })
+  fireEvent.change(screen.getByLabelText('A file to add'), { target: { files: [photo()] } })
   expect(await screen.findByText('The entry page')).toBeInTheDocument()
   expect(made(calls)).toEqual(['POST /journal', 'PUT https://storage.invalid/put', 'POST /journal/e9/read'])
   expect(calls.find((call) => call.method === 'POST')?.body).toEqual({
@@ -93,10 +93,10 @@ test('a chosen picture is sent to storage and then to be read', async () => {
 test('a picture that does not arrive leaves no draft behind', async () => {
   const calls = stubNetwork(() => ({ entries: [], prompt: null }), true)
   renderJournal()
-  fireEvent.change(screen.getByLabelText('A picture of a page'), { target: { files: [photo()] } })
+  fireEvent.change(screen.getByLabelText('A file to add'), { target: { files: [photo()] } })
   expect(await screen.findByRole('alert')).toHaveTextContent('That could not be added.')
   expect(made(calls).at(-1)).toBe('DELETE /journal/e9')
-  expect(screen.getByRole('button', { name: 'Photograph a page' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Add a photo or file' })).toBeEnabled()
 })
 
 function renderEntry() {

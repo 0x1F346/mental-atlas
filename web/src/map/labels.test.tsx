@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { type ComponentProps, useState } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 
 import EvidencePanel from './EvidencePanel'
-import ItemControls from './ItemControls'
+import ItemControls, { type Mode } from './ItemControls'
 import { attributesToSave, parseNames } from './labels'
 import { hiddenLandmarks } from './filters'
 import type { Evidence, Landmark, NodeDetail } from './types'
@@ -104,11 +105,16 @@ test('saving a label sends every field, so the ones not shown are kept', () => {
   expect(parseNames(' Dana R, my boss,, Dana R ')).toEqual(['Dana R', 'my boss'])
 })
 
+/** The tools with what the card around them keeps: which one is open. */
+function Controls({ start = null, ...props }: { start?: Mode } & Omit<ComponentProps<typeof ItemControls>, 'mode' | 'onMode'>) {
+  const [mode, setMode] = useState<Mode>(start)
+  return <ItemControls mode={mode} onMode={setMode} {...props} />
+}
+
 test('the owner sets labels and other names in the edit form', async () => {
   const sent = stubEdits()
   const onApplied = vi.fn()
-  render(<ItemControls node={DANA} evidence={EVIDENCE} landmarks={[]} onApplied={onApplied} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+  render(<Controls start="edit" node={DANA} evidence={EVIDENCE} landmarks={[]} onApplied={onApplied} />)
   expect(screen.getByLabelText('In your life')).toHaveValue('current')
   expect(screen.getByLabelText('Living or deceased')).toHaveValue('')
   expect(screen.queryByLabelText('Part of life')).not.toBeInTheDocument()
@@ -133,16 +139,16 @@ test('the owner sets labels and other names in the edit form', async () => {
 test('one press says where something stands, and what else is known of it is kept', async () => {
   const sent = stubEdits()
   const belief: NodeDetail = { ...DANA, type: 'belief', attributes: { time_status: 'current' } }
-  const { unmount } = render(<ItemControls node={belief} evidence={EVIDENCE} landmarks={[]} onApplied={vi.fn()} />)
+  const { unmount } = render(<Controls node={belief} evidence={EVIDENCE} landmarks={[]} onApplied={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Where it stands' }))
-  expect(screen.getByRole('button', { name: 'Current' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'Present' })).toHaveAttribute('aria-pressed', 'true')
   fireEvent.click(screen.getByRole('button', { name: 'Resolved' }))
   await waitFor(() => expect(sent).toHaveLength(1))
   expect(sent[0]).toMatchObject({ changes: { attributes: { time_status: 'resolved' } } })
   unmount()
 
   const goal: NodeDetail = { ...DANA, type: 'goal', attributes: { category: 'health' } }
-  render(<ItemControls node={goal} evidence={EVIDENCE} landmarks={[]} onApplied={vi.fn()} />)
+  render(<Controls node={goal} evidence={EVIDENCE} landmarks={[]} onApplied={vi.fn()} />)
   fireEvent.click(screen.getByRole('button', { name: 'Where it stands' }))
   fireEvent.click(screen.getByRole('button', { name: 'Reached' }))
   await waitFor(() => expect(sent).toHaveLength(2))
@@ -167,7 +173,6 @@ test('a goal offers its part of life, and labels show as chips in the panel', ()
       hiddenTypes={new Set()}
       onClose={vi.fn()}
       onSelectNode={vi.fn()}
-      onSelectEdge={vi.fn()}
       onApplied={vi.fn()}
       onCompare={vi.fn()}
     />,

@@ -54,6 +54,8 @@ export interface MapHandle {
   where: () => Spot | null
   /** One step back out. False when the whole sky is already in view. */
   up: () => boolean
+  /** Lights a rune as if the pointer rested on it, wherever it is; null lets it go. */
+  point: (id: string | null) => void
 }
 
 /** The part of the window the map may use, in pixels from each side. */

@@ -186,7 +186,7 @@ def test_map_document(
     assert [r["key"] for r in document["regions"]] == [
         "love", "family", "friendships", "work", "body_health", "self",
     ]  # fmt: skip
-    assert document["regions"][4]["name"] == "Body and health"
+    assert document["regions"][4]["name"] == "Body & Health"
     assert all(len(r["polygon"]) > 20 for r in document["regions"])
     by_name = {mark["name"]: mark for mark in document["landmarks"]}
     assert {"Me", "Dana", "dread", "shame", "I will be found out"} <= set(by_name)
@@ -216,8 +216,8 @@ def test_node_detail_and_evidence(
     assert ("OCCURRED_IN", "out", "Review with Dana, January 2026") in relations
     led_to = relations[("LED_TO", "out", "going quiet and not replying")]
     assert led_to["is_hypothesis"] and led_to["status_line"].startswith("Hypothesis")
-    mum = signed_in.get(f"{API}/nodes/{marks['my mum']['id']}").json()
-    assert mum["aliases"] == ["Ruth"]
+    mum = signed_in.get(f"{API}/nodes/{marks['Ruth']['id']}").json()
+    assert mum["aliases"] == ["my mum"] and mum["who"].endswith(" mum")
 
     belief = signed_in.get(
         f"{API}/nodes/{marks['I am not good enough for this job']['id']}/evidence"
@@ -255,7 +255,8 @@ def test_a_landmark_carries_the_first_sentence_of_its_description(
         session.commit()
     marks = {mark["name"]: mark for mark in signed_in.get(f"{API}/map").json()["landmarks"]}
     assert marks["dread"]["about"] == "Comes on for days before a review."
-    assert marks["Dana"]["about"] is None
+    # A person says who they are to the owner.
+    assert marks["Dana"]["about"] == "Your manager"
 
 
 def test_a_description_is_cut_short_at_a_word() -> None:

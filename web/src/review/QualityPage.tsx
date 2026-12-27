@@ -6,6 +6,7 @@ import type { NodeType } from '../api/generated/vocabulary'
 import { TYPE_LABELS } from '../map/appearance'
 import { formatDate, KIND_LABELS } from '../sources/labels'
 import { CHANGE_LABELS } from './ChangeCard'
+import FeedbackReport from './FeedbackReport'
 import { REASON_LABELS } from './labels'
 
 const ITEM_LABELS: Record<string, string> = {
@@ -119,6 +120,7 @@ export default function QualityPage() {
         What you approved, edited and rejected in review, and what you changed or deleted later. When little is
         changed for a kind of source, you could switch its review off in <Link to="/settings">Settings</Link>.
       </p>
+      <FeedbackReport />
       {failed && (
         <p role="alert" className="error">
           Could not load the counts.

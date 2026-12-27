@@ -39,39 +39,49 @@ test('a value by hand and a health export, brought in twice, on a phone-width sc
   await page.goto('/signals')
   await expect(page.getByRole('heading', { name: 'Body signals' })).toBeVisible()
 
-  // A series of the owner's own, and one value for it.
-  const add = page.getByRole('form', { name: 'Add a series' })
-  await add.getByLabel('What it measures').fill('Coffee')
-  await add.getByLabel('Unit (optional)').fill('cups')
-  await add.getByRole('button', { name: 'Add this series' }).click()
-  const entry = page.getByRole('form', { name: 'Enter a value' })
-  await entry.getByLabel('Value (cups)').fill('2')
-  await entry.getByRole('button', { name: 'Save this value' }).click()
+  // A measure of the owner's own, made with its first value.
+  await page.getByRole('button', { name: 'Add a value' }).click()
+  const entry = page.getByRole('form', { name: 'Add a value' })
+  await entry.getByLabel('What you measure').fill('Coffee')
+  await entry.getByLabel('Unit (optional)').fill('cups')
+  await entry.getByLabel('Value').fill('2')
+  await entry.getByRole('button', { name: 'Save' }).click()
+  const cards = page.getByRole('list', { name: 'Your measures' })
+  await expect(cards).toContainText('2 cups')
+
+  // Its own page, and back with Escape.
+  await cards.getByRole('link', { name: /Coffee/ }).click()
   await expect(page.getByRole('list', { name: 'Latest values of Coffee' })).toContainText('2 cups')
   await expect(page.getByRole('img', { name: /^Coffee from / })).toBeVisible()
+  expect(await overflows(page)).toBe(false)
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(/\/signals$/)
 
-  // The export is read by the worker. What it brings is listed, and is not charted yet.
-  const files = page.getByRole('form', { name: 'Bring a file in' })
-  await files.getByLabel(/^File/).setInputFiles(EXPORT)
-  await files.getByRole('button', { name: 'Send this file' }).click()
+  // The export is read by the worker. What it brings is listed, and has no card yet.
+  const bring = async () => {
+    await page.getByRole('button', { name: 'Bring in a file' }).click()
+    const form = page.getByRole('form', { name: 'Bring in a file' })
+    await form.getByLabel('File').setInputFiles(EXPORT)
+    await form.getByRole('button', { name: 'Bring it in' }).click()
+    await expect(form).toHaveCount(0)
+  }
+  await bring()
   const brought = page.getByRole('list', { name: 'Files brought in' })
   await expect(brought.getByRole('listitem').first()).toContainText(/\d+ new values\./, { timeout: 30_000 })
-  const series = page.getByRole('list', { name: 'Your series' })
-  await expect(series).toContainText('Resting heart rate')
-  await expect(series).toContainText('From a health export')
-  await expect(page.getByRole('heading', { name: /^Steps/, level: 3 })).toHaveCount(0)
+  const waiting = page.getByRole('list', { name: 'Measures that are not shown' })
+  await expect(waiting).toContainText('Resting heart rate')
+  await expect(cards.getByRole('link', { name: /Steps/ })).toHaveCount(0)
 
-  // The owner switches one on and looks at all of it.
-  // The switch is saved before it shows as on.
-  await page.getByRole('checkbox', { name: /Chart\s*Steps/ }).click()
-  await expect(page.getByRole('checkbox', { name: /Chart\s*Steps/ })).toBeChecked()
-  await page.getByRole('button', { name: 'Everything' }).click()
+  // The owner shows one and looks at all of it.
+  await waiting.getByRole('button', { name: /Show\s*Steps/ }).click()
+  await cards.getByRole('link', { name: /Steps/ }).click()
+  await page.getByRole('button', { name: 'All', exact: true }).click()
   await expect(page.getByRole('img', { name: /^Steps from / })).toBeVisible()
   expect(await overflows(page)).toBe(false)
+  await page.keyboard.press('Escape')
 
   // The same file again adds nothing.
-  await files.getByLabel(/^File/).setInputFiles(EXPORT)
-  await files.getByRole('button', { name: 'Send this file' }).click()
+  await bring()
   await expect(brought.getByRole('listitem').first()).toContainText('Nothing new: every value was already here.', {
     timeout: 30_000,
   })

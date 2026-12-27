@@ -4,8 +4,9 @@ import uuid
 from typing import Any
 
 from fastapi.testclient import TestClient
+from sqlalchemy import select
 
-from atlas.db.models import ItemEdit
+from atlas.db.models import ItemEdit, Run
 from atlas.db.session import user_session
 from atlas.domain.generated.vocabulary import SourceKind
 from atlas.evaluation.fixtures import ingest, load_fixture
@@ -30,7 +31,8 @@ def upload(
 
 
 def concept(doc: dict[str, Any], name: str) -> dict[str, Any]:
-    return next(c for c in doc["concepts"] + doc["unsorted"] if c["name"] == name)
+    found: dict[str, Any] = next(c for c in doc["concepts"] + doc["unsorted"] if c["name"] == name)
+    return found
 
 
 def decide(client: TestClient, source_id: str, key: str, **body: Any) -> Any:
@@ -165,8 +167,17 @@ def test_commit_needs_every_decision_then_queues_the_commit(
     decide(signed_in, source_id, dread["key"], verdict="rejected")
     decide(signed_in, source_id, shame["key"], verdict="edited", edited={"name": "old shame"})
 
+    doc_decided = signed_in.get(f"{API}/sources/{source_id}/review").json()["decided"]
     early = signed_in.post(f"{API}/sources/{source_id}/review/commit")
     assert early.status_code == 409 and early.json()["error"]["code"] == "review_incomplete"
+    # A page of the window: only what was on it, and a change is never among the rest.
+    page = [c["key"] for c in doc["concepts"] if c["name"] not in ("shame", "dread")][:2]
+    by_page = signed_in.post(
+        f"{API}/sources/{source_id}/review/bulk", json={"group": "all", "keys": page}
+    ).json()
+    decided = {c["key"] for c in by_page["concepts"] if c["decision"]}
+    assert decided == {*page, dread["key"], shame["key"]}
+    assert by_page["decided"] == doc_decided + 2
     by_type = signed_in.post(
         f"{API}/sources/{source_id}/review/bulk", json={"group": "concepts", "node_type": "person"}
     ).json()
@@ -204,3 +215,20 @@ def test_the_window_warns_about_a_concept_deleted_before(
     doc = signed_in.get(f"{API}/sources/{source_id}/review").json()
     assert concept(doc, "dread")["removed_on"] is not None
     assert concept(doc, "shame")["removed_on"] is None
+
+
+def test_a_source_with_nothing_left_to_decide_goes_on_by_itself(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str]
+) -> None:
+    source_id = upload(signed_in, providers, account[0])
+    with user_session(account[0]) as session:
+        for run in session.scalars(select(Run).where(Run.source_id == uuid.UUID(source_id))):
+            output = dict(run.raw_output or {})
+            if "statements" in output:
+                output["statements"] = []
+            if "proposal" in output:
+                output["proposal"] = {**output["proposal"], "nodes": [], "edges": []}
+            run.raw_output = output
+    assert signed_in.get(f"{API}/review").json() == []
+    run_pipeline(providers)
+    assert signed_in.get(f"{API}/sources/{source_id}").json()["status"] == "ready"

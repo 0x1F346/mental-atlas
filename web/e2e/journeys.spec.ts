@@ -90,7 +90,7 @@ test('an invented journey passes through every stage, and Ljós is away while it
   await expect(page.getByRole('navigation')).toHaveCount(0)
   await expect(page.getByRole('link', { name: /Ljós/ })).toHaveCount(0)
   await expect(page.getByRole('textbox')).toHaveCount(0)
-  await page.getByRole('button', { name: 'Bad-day plan' }).click()
+  await page.getByRole('button', { name: 'Bad Day Plan' }).click()
   expect(await overflows(page)).toBe(false)
   // Nothing on it moves.
   const moving = await page.locator('.journey-session *').evaluateAll(

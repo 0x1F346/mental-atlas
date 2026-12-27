@@ -150,7 +150,7 @@ test('sliding shows one chapter, says so, and is kept in the address', async () 
   expect(screen.getByRole('heading', { name: 'Childhood' })).toBeInTheDocument()
   expect(screen.getByTestId('address')).toHaveTextContent('?chapter=childhood')
   // A part of life with nothing in this chapter goes dark, and keeps its name.
-  expect(within(sky).getByRole('button', { name: 'Work, nothing from this time yet' })).toHaveAttribute('data-light', 'dark')
+  expect(within(sky).getByRole('button', { name: 'Work & Interests, nothing from this time yet' })).toHaveAttribute('data-light', 'dark')
 
   fireEvent.click(screen.getByRole('button', { name: 'Whole life' }))
   expect(names(sky)).toHaveLength(4)

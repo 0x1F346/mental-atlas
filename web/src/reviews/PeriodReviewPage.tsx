@@ -77,7 +77,7 @@ export default function PeriodReviewPage() {
   }
 
   return (
-    <main className="page review-page">
+    <main className="page period-review">
       <p>
         <Link to="/reviews">All reviews</Link>
       </p>

@@ -65,6 +65,12 @@ export async function setReviewModes(request: APIRequestContext, modes: ReviewMo
   })
 }
 
+/** Opens a place in the menu under the owner's own rune (D-164). */
+export async function fromPersonMenu(page: Page, place: string) {
+  await page.getByRole('button', { name: 'You', exact: true }).click()
+  await page.getByRole('banner').getByRole('link', { name: place }).click()
+}
+
 /** Change the seed user's settings, as their own presses would. */
 export async function setSettings(
   request: APIRequestContext,
@@ -115,6 +121,12 @@ export async function openWay(page: Page, name: 'Check-in' | 'Journal' | 'Therap
     .getByRole('dialog', { name: 'Add to your atlas' })
     .getByRole('link', { name: new RegExp(`^${name}`) })
     .click()
+}
+
+/** The form that adds a recording, a text or test data, on its own page (D-171). */
+export async function openAddSource(page: Page) {
+  await openWay(page, 'Sources')
+  await page.getByRole('link', { name: 'Add a source' }).click()
 }
 
 /** A place in one of the top bar's two menus. */

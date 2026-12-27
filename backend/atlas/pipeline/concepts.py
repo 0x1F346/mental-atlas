@@ -36,6 +36,7 @@ from atlas.domain.generated.vocabulary import (
     RelationshipType,
     SpeakerRole,
 )
+from atlas.domain.people import PRONOUNS, is_pronoun, lasting, own_name, real_names
 from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import collapse_whitespace, normalize_name
 from atlas.pipeline import changes as changing
@@ -58,7 +59,7 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 3
+PROMPT_VERSION = 4
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 1
 SHORTLIST_SIZE = 20
@@ -187,6 +188,8 @@ def load_existing(
     ]
     aliases: dict[str, set[str]] = {}
     for node_id, alias in session.execute(select(NodeAlias.node_id, NodeAlias.normalized_alias)):
+        if alias in PRONOUNS:
+            continue  # Said of everybody, so it would match anybody.
         aliases.setdefault(str(node_id), set()).add(alias)
     involved: dict[str, set[str]] = {}
     for from_id, to_id in session.execute(
@@ -380,6 +383,14 @@ def validate_concept(
         for other in (also if isinstance(also, list) else [])
         if isinstance(other, str) and other.strip()
     ]
+    if node_type is NodeType.PERSON and normalize_name(name) not in OWNER_NAMES:
+        # "her" is said of everybody, so it is nobody's name; a given name comes before
+        # "my girlfriend" (D-166).
+        names = real_names(names) or [name]
+        said = attributes.get("relationship_to_owner")
+        name = own_name(names[0], names[1:], said if isinstance(said, str) else None)
+        names = [name, *(other for other in names if other != name)]
+        description = lasting(description)
     return Pending("", node_type.value, name, description, kind, attributes, None, names, evidence)
 
 
@@ -494,7 +505,10 @@ def add_concept(work: Working, mention: Pending, item: dict[str, Any]) -> str:
         return key
     target = work.pending[key]
     work.by_name.setdefault(name_key, key)
-    if normalize_name(mention.name) not in {normalize_name(n) for n in target.names}:
+    known = {normalize_name(n) for n in target.names}
+    if normalize_name(mention.name) not in known and not (
+        mention.type == NodeType.PERSON.value and is_pronoun(mention.name)
+    ):
         target.names.append(mention.name)
     if target.node_id is None:
         target.kind = target.kind or mention.kind
@@ -556,6 +570,14 @@ def fold(
         checked = validate_concept(item, window, by_id)
         if isinstance(checked, str):
             fail("concepts", item, checked)
+            continue
+        nameless = checked.type == NodeType.PERSON.value and is_pronoun(checked.name)
+        if (
+            nameless
+            and normalize_name(checked.name) not in OWNER_NAMES
+            and _resolve_existing(work, item, checked.type) is None
+        ):
+            fail("concepts", item, "pronoun_is_no_name")
             continue
         key = add_concept(work, checked, item)
         ref = str(item.get("ref") or "").strip()
@@ -962,6 +984,11 @@ def match_pending(ctx: StageContext, work: Working, usage: dict[str, int]) -> li
     return decisions
 
 
+def _said_to_be(pending: Pending) -> str | None:
+    said = pending.attributes.get("relationship_to_owner")
+    return said if isinstance(said, str) else None
+
+
 def build_proposal(work: Working, decisions: list[Decision]) -> dict[str, Any]:
     """Turn the working state into what the commit stage inserts."""
     node_ids: dict[str, str] = {}
@@ -976,7 +1003,11 @@ def build_proposal(work: Working, decisions: list[Decision]) -> dict[str, Any]:
                 "node_id": node_id,
                 "is_new": is_new,
                 "type": pending.type,
-                "name": pending.name,
+                "name": (
+                    own_name(pending.name, pending.names, _said_to_be(pending))
+                    if is_new and pending.type == NodeType.PERSON.value
+                    else pending.name
+                ),
                 "description": pending.description,
                 "kind": pending.kind,
                 "attributes": pending.attributes,

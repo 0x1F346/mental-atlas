@@ -25,8 +25,8 @@ AREA_NAMES = {
     "love": "Love",
     "family": "Family",
     "friendships": "Friendships",
-    "work": "Work",
-    "body_health": "Body and health",
+    "work": "Work & Interests",
+    "body_health": "Body & Health",
 }
 # One line of the stored body: the area, the concept's id, and what is shown.
 SEPARATOR = "\t"

@@ -80,24 +80,17 @@ export default function JournalPage() {
       )}
       <header>
         <h1>Journal</h1>
-        <p className="lede">Write, speak, photograph a page you wrote by hand, or add a file. What you write is kept as you go; when you are done, it is read for the atlas.</p>
+        <p className="lede">Write, speak, or add a photo or a file. What you write is kept as you go; when you are done, it is read for the atlas.</p>
       </header>
       <div className="journal-ways">
         <button type="button" onClick={() => write()} disabled={busy}>
           Write
         </button>
         <Recorder />
-        <FilePicker
-          label="Photograph a page"
-          fieldLabel="A picture of a page"
-          accept="image/*"
-          disabled={busy}
-          onFile={add}
-        />
-        <FilePicker label="Add a file" fieldLabel="A file to add" accept={ACCEPTED} disabled={busy} onFile={add} />
+        <FilePicker label="Add a photo or file" fieldLabel="A file to add" accept={ACCEPTED} disabled={busy} onFile={add} />
       </div>
       <p className="journal-hint journal-drop-hint">
-        {busy ? 'Working…' : 'A text file, a recording or a picture of a page can also be dropped anywhere here.'}
+        {busy ? 'Working…' : 'A picture of a page you wrote by hand, a text file or a recording. You can also drop it anywhere here.'}
       </p>
       {prompt && (
         <section className="journal-prompt" aria-label="A prompt from Ljós">
@@ -116,7 +109,6 @@ export default function JournalPage() {
           {error}
         </p>
       )}
-      {entries && entries.length === 0 && <p className="muted">Nothing written yet.</p>}
       {drafts.length > 0 && <EntryList id="journal-drafts" heading="Drafts" entries={drafts} />}
       {sent.length > 0 && <EntryList id="journal-entries" heading="Entries" entries={sent} />}
     </main>

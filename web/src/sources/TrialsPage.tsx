@@ -146,7 +146,7 @@ export default function TrialsPage() {
   }
 
   return (
-    <article className="source-detail trials">
+    <main className="page source-page trials">
       <header className="source-head">
         <p className="eyebrow">
           <Link to={`/sources/${sourceId}`}>Back to the source</Link>
@@ -305,6 +305,6 @@ export default function TrialsPage() {
           </div>
         </section>
       )}
-    </article>
+    </main>
   )
 }

@@ -130,8 +130,9 @@ test('the owner chooses the other areas in the edit form; the home area is not o
     items: [],
   }
   const onApplied = vi.fn()
-  render(<ItemControls node={node} evidence={evidence} landmarks={[]} onApplied={onApplied} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+  render(
+    <ItemControls mode="edit" onMode={vi.fn()} node={node} evidence={evidence} landmarks={[]} onApplied={onApplied} />,
+  )
   const group = screen.getByRole('group', { name: 'Also appears in' })
   expect(group).not.toHaveTextContent('Work')
   expect(screen.getByRole('checkbox', { name: 'Family' })).toBeChecked()

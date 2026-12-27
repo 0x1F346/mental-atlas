@@ -37,11 +37,13 @@ from atlas.domain.generated.vocabulary import (
     NoticedBy,
     RecordState,
     RelationshipType,
+    SourceKind,
     SpeakerRole,
     StatementKind,
     Status,
 )
 from atlas.domain.labels import Over, labels_of, over_as
+from atlas.domain.people import is_pronoun, real_names
 from atlas.graph.chapters import ChapterMap, PlacedBy, Told, chapter_settings, load_chapters
 from atlas.graph.geometry import SIZE, WEDGES
 from atlas.graph.light import region_light
@@ -290,6 +292,8 @@ _RANK = {"name": 0, "alias": 1, "description": 2}
 
 
 class NodeDetail(NodeSummary):
+    # Who a person is to the owner, as a note under their name.
+    who: str | None = None
     description: str | None
     attributes: dict[str, object]
     aliases: list[str]
@@ -321,6 +325,7 @@ class EvidenceItem(BaseModel):
     segment_id: uuid.UUID
     source_id: uuid.UUID
     source_title: str
+    source_kind: SourceKind
     source_occurred_at: datetime.datetime
     # The derived audio to play from start_ms; null for written sources.
     audio_media_id: uuid.UUID | None
@@ -420,7 +425,7 @@ def get_map(auth: AuthDep, db: DbDep, graph: GraphDep) -> MapDocument:
                 last_seen_at=node.last_seen_at,
                 is_self=node.is_self,
                 source_ids=sorted(sources.get(node.id, set())),
-                about=in_brief(node.description),
+                about=node.who or in_brief(node.description),
                 echoes=echoes.get(node.id, []),
                 chapters=chapters.node(node.id).chapters,
                 placed_by=chapters.node(node.id).by,
@@ -606,7 +611,7 @@ def search(body: SearchIn, db: DbDep, graph: GraphDep) -> list[SearchHit]:
     on_map = {node.id: node for node in graph.nodes() if node.type != NodeType.UNSORTED.value}
     aliases: dict[uuid.UUID, list[str]] = {}
     for node_id, alias in db.execute(select(NodeAlias.node_id, NodeAlias.alias)):
-        if node_id in on_map:
+        if node_id in on_map and not is_pronoun(alias):
             aliases.setdefault(node_id, []).append(alias)
 
     def has(text: str | None) -> bool:
@@ -700,9 +705,10 @@ def get_node(node_id: uuid.UUID, db: DbDep, graph: GraphDep) -> NodeDetail:
         )
     return NodeDetail(
         **summary_of(node).model_dump(),
+        who=node.who,
         description=node.description,
         attributes=node.attributes,
-        aliases=[alias for alias in aliases if alias != node.name],
+        aliases=[alias for alias in real_names(aliases) if alias != node.name],
         life_area=_home(node),
         also_in=[LifeArea(a) for a in node.also_in if a != _home(node).value and not node.is_self],
         noticed_by=[NoticedBy(n) for n in node.noticed_by],
@@ -753,6 +759,7 @@ def quotes_behind(
             segment_id=segment_id,
             source_id=source.id,
             source_title=source.title,
+            source_kind=SourceKind(source.kind),
             source_occurred_at=source.occurred_at,
             audio_media_id=audio.get(source.id),
             about_from=statement.about_from,

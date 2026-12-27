@@ -95,7 +95,10 @@ def test_a_crowd_is_split_and_no_concept_is_in_two_constellations() -> None:
 def constellation(doc: dict[str, Any], member: str) -> dict[str, Any]:
     """The constellation that holds the concept with this name."""
     node_id = next(mark["id"] for mark in doc["landmarks"] if mark["name"] == member)
-    return next(one for one in doc["constellations"] if node_id in one["member_ids"])
+    found: dict[str, Any] = next(
+        one for one in doc["constellations"] if node_id in one["member_ids"]
+    )
+    return found
 
 
 def put(client: TestClient, constellation_id: str, **body: str | None) -> Any:

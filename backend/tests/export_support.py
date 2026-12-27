@@ -38,6 +38,7 @@ from atlas.db.models import (
     Recommendation,
     Regimen,
     ReviewDecision,
+    ReviewNote,
     Run,
     SafetyEvent,
     SafetyPlan,
@@ -404,6 +405,14 @@ def _add_the_rest(
                 fingerprint="feeling:invented",
                 verdict="rejected",
                 carried_from=rejected.id,
+            ),
+            ReviewNote(
+                user_id=user_id,
+                source_id=source_id,
+                item_kind="node",
+                fingerprint="feeling:invented",
+                about="feeling",
+                text="An invented note.",
             ),
             ItemEdit(
                 user_id=user_id,

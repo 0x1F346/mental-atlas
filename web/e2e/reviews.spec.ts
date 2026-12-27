@@ -100,7 +100,7 @@ test('a new review is on home, shows what each line rests on, and a line of it g
   await expect(page.getByRole('region', { name: 'One thing to consider' })).toBeVisible()
   expect(await overflows(page)).toBe(false)
 
-  await came.getByRole('button', { name: 'Bring to therapy: this line' }).first().click()
+  await came.getByRole('button', { name: 'Flag for therapy: this line' }).first().click()
   await expect(came.getByRole('button', { name: 'Flagged for therapy: this line' })).toHaveCount(1)
 
   // Opening it took it off what is for today.

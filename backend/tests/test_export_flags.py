@@ -145,9 +145,13 @@ def test_no_curated_export_holds_any_of_them(
         *(value for key, value in gone.items() if key != "quote"),
     ):
         assert absent not in everything, absent
-    assert not {"review_decisions", "item_edits", "deleted_at", "deleted_reason"} & set(
-        everything.replace('"', " ").split()
-    )
+    assert not {
+        "review_decisions",
+        "review_notes",
+        "item_edits",
+        "deleted_at",
+        "deleted_reason",
+    } & set(everything.replace('"', " ").split())
 
 
 def test_what_was_deleted_must_come_back_deleted(

@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import {
   ALL_HINTS,
   addPage,
+  fromPersonMenu,
   meetLjos,
   removeTestSources,
   REVIEW_OFF,
@@ -58,7 +59,7 @@ for (const width of [1440, 390]) {
 
 test('How this works is a page over the atlas, and can bring the hints back', async ({ page }, info) => {
   await signIn(page)
-  await page.getByRole('link', { name: 'How this works' }).click()
+  await fromPersonMenu(page, 'About')
   await expect(page.getByRole('heading', { level: 1, name: 'How this works' })).toBeVisible()
   await expect(page.getByRole('note', { name: 'Legend' }).last()).toBeVisible()
   await page.screenshot({ path: info.outputPath('how.png'), fullPage: true })
