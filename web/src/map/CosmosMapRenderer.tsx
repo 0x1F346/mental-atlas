@@ -104,6 +104,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
     clear = NO_CLEAR,
     era = 0,
     controls,
+    welcome,
     onSelectNode,
     onSelectEdge,
     onSelectDerived,
@@ -249,7 +250,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
       ref={frameRef}
       className="map-frame cosmos"
       role="group"
-      aria-label="Map of your atlas"
+      aria-label="Your universe"
       data-depth={depth}
       onClickCapture={onClickCapture}
       onClick={onBackground}
@@ -404,6 +405,12 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
         open={selectedDerivedId ?? selectedNodeId}
       />
 
+      {welcome && (
+        <div className="welcome" data-at="welcome">
+          {welcome}
+        </div>
+      )}
+
       <div className="map-corner" data-still>
         {controls}
         <div className="map-controls glass" role="group" aria-label="Zoom">
@@ -416,7 +423,7 @@ export default function CosmosMapRenderer(props: MapRendererProps) {
           <button
             type="button"
             className="icon-button"
-            aria-label="Fit the whole map"
+            aria-label="See the whole universe"
             onClick={() => {
               onLeave?.()
               view.go({ level: 'universe' })

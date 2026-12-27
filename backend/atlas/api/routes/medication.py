@@ -9,11 +9,11 @@ import datetime
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import select
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.db.models import IntakeEvent, LabResult, Regimen, Substance
 from atlas.logging import get_logger
@@ -21,13 +21,11 @@ from atlas.medication import export as history
 from atlas.medication import intake, labs, regimens, told
 from atlas.medication.errors import MedicationError
 from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 from atlas.settings import get_settings
 
 router = APIRouter(tags=["medication"])
 log = get_logger("atlas.api.medication")
 
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 SubstanceKind = Literal["medication", "supplement", "hormone", "other"]
 Outcome = Literal["taken", "skipped", "late"]

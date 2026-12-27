@@ -56,7 +56,7 @@ test('Ljós waits in the corner with a bubble that says he can be talked to', ()
 test('someone who has not met him is asked to', () => {
   stub()
   render(<Dock met={false} />)
-  expect(screen.getByRole('button', { name: 'Meet Ljós' })).toHaveTextContent('Shall we meet?')
+  expect(screen.getByRole('button', { name: 'Meet Ljós' })).toHaveTextContent('Hello there')
 })
 
 test('pressing him opens the conversation in a window with its own ground, and Escape puts it away', async () => {

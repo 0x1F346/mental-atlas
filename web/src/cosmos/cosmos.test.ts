@@ -5,7 +5,7 @@ import { AREA_RADIUS, areasFor } from './areas'
 import { flight, sane, type Camera } from './camera'
 import { SkyEngine, type Painter } from './engine'
 import { GLYPHS } from './glyphs'
-import { OPENING, OPENING_MS, Opening, turnsOf, type Dawn, type Lit } from './opening'
+import { Dusk, DUSK_MS, OPENING, OPENING_MS, Opening, turnsOf, type Dawn, type Lit } from './opening'
 import { SHOOTING, starfall } from './void'
 
 afterEach(() => {
@@ -369,4 +369,31 @@ test('where nothing is to move, and in a session, the sky does not open: it is t
   expect(engine.opens).toBe(false)
   expect(document.documentElement.dataset.opening).toBeUndefined()
   leave()
+})
+
+test('when everything is deleted the runes go out one after another, and the universe behind them stays', () => {
+  const dusk = new Dusk()
+  let before = dusk.dawn(6).runes ?? 0
+  expect(before).toBe(OPENING.runes.spread + OPENING.runes.each)
+  let steps = 0
+  while (!dusk.over) {
+    dusk.step(16)
+    const now = dusk.dawn(6)
+    expect(now.runes).toBeLessThan(before)
+    expect([now.haze, now.far(1), now.star(1), ...now.areas]).toEqual([1, 1, 1, 1, 1, 1, 1, 1, 1])
+    before = now.runes ?? 0
+    steps += 1
+  }
+  expect(before).toBe(0)
+  expect(steps).toBe(DUSK_MS / 16)
+  // A machine that stops for a moment does not skip any of it.
+  const slow = new Dusk()
+  slow.step(5000)
+  expect(slow.over).toBe(false)
+})
+
+test('with nothing to draw on, there is no fade to wait for', async () => {
+  const sky = new SkyEngine()
+  await expect(sky.fade()).resolves.toBeUndefined()
+  expect(() => sky.wake()).not.toThrow()
 })

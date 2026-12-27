@@ -123,7 +123,7 @@ node_types:
   unsorted:
     label: Unsorted
     group: special
-    meaning: Anything that fits no type. Stored with a suggested type and a reason, and kept off the map.
+    meaning: Anything that fits no type. Stored with a suggested type and a reason, and kept off the atlas.
     fields:
       suggested_type: {type: text, meaning: The type the extractor would have used if one fitted.}
       reason: {type: text, meaning: Why no existing type fitted.}
@@ -265,7 +265,7 @@ enums:
       merged: Folded into another node. Reversible.
       retracted: Left with no evidence after a retraction.
   life_area:
-    meaning: The six fixed regions of the map, clockwise from the top, with Self at the centre.
+    meaning: The six fixed regions of the atlas, clockwise from the top, with Self at the centre.
     values:
       love: Love
       family: Family
@@ -294,6 +294,6 @@ enums:
       needs_speaker_check: Waiting for the owner to say which voice is theirs.
       extracting: Statement and concept extraction are running.
       needs_review: Extraction finished; waiting for the owner's review before commit.
-      placing: Embedding and map placement are running.
-      ready: Visible on the map.
+      placing: Embedding and placement in the atlas are running.
+      ready: Visible in the atlas.
       failed: A stage failed and can be retried.

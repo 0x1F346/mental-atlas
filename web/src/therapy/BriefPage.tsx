@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import { api, unwrap, type Brief, type InsightParagraph } from '../api/client'
+import { inApp } from '../native/app'
+import { printPage } from '../native/print'
 import { transcriptLink } from '../sources/transcriptLink'
 import { briefAsText, SECTION_TITLES, sectionsOf } from './brief'
 import { formatDay, formatWhen } from './labels'
@@ -150,8 +152,8 @@ export default function BriefPage() {
       ) : (
         <>
           <div className="row no-print brief-actions">
-            <button type="button" onClick={() => window.print()}>
-              Print or save as PDF
+            <button type="button" onClick={() => void printPage('brief').catch(() => setError('Could not hand over the page.'))}>
+              {inApp ? 'Print or share' : 'Print or save as PDF'}
             </button>
             <button type="button" className="quiet" onClick={startEditing}>
               Edit
@@ -162,7 +164,7 @@ export default function BriefPage() {
               </button>
             )}
           </div>
-          <p className="muted no-print">To make a PDF, choose "Save as PDF" in the print window.</p>
+          {!inApp && <p className="muted no-print">To make a PDF, choose "Save as PDF" in the print window.</p>}
 
           {own !== null && own !== undefined ? (
             <section aria-label="Your brief" className="brief-own">

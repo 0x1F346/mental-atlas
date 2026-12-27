@@ -3,14 +3,14 @@ stands, fetch its file; and put an export back into a space that holds nothing."
 
 import datetime
 import uuid
-from typing import Annotated, Literal
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.api.deps import AuthDep, DbDep, SettingsDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep, SettingsDep
 from atlas.api.errors import ApiError
 from atlas.api.routes.auth import login_limiter
 from atlas.api.routes.items import JobOut
@@ -20,13 +20,10 @@ from atlas.db.ids import new_id
 from atlas.db.models import Export, User
 from atlas.export import profiles, restore, work
 from atlas.logging import get_logger
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 
 router = APIRouter(tags=["exports"])
 log = get_logger("atlas.api.exports")
 
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 ExportKind = Literal["full", "curated"]
 ExportStatus = Literal["queued", "running", "done", "failed"]
 

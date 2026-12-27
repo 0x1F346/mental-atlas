@@ -39,7 +39,7 @@ test('meeting Ljós: he speaks first, hears a few things, and they appear on the
   // Ending the meeting, he says in his own words that it is going on the map.
   await page.getByRole('button', { name: 'End conversation' }).click()
   await expect(turns).toHaveCount(4)
-  await expect(turns.nth(3)).toContainText('on your map')
+  await expect(turns.nth(3)).toContainText('into your atlas')
 
   // What he heard waits for the owner first; from there the way leads to the map.
   await page.getByRole('link', { name: 'Look over what Ljós heard' }).click({ timeout: 60_000 })
@@ -47,7 +47,7 @@ test('meeting Ljós: he speaks first, hears a few things, and they appear on the
   await page.getByRole('button', { name: 'Approve all remaining' }).click()
   await page.getByRole('button', { name: 'Commit to the atlas' }).click()
   await expect(page).toHaveURL(/\/atlas/)
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await expect(map.getByRole('button', { name: /^Feeling: dread/ })).toBeVisible({ timeout: 60_000 })
   // What he heard lights the part of the map it is in; the rest stays dark.
   await expect(map.locator('.region[data-light="lit"]').first()).toBeAttached()

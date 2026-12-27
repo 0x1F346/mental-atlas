@@ -27,12 +27,6 @@ export function localInput(iso: string | null | undefined): string {
   return `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}T${pad(at.getHours())}:${pad(at.getMinutes())}`
 }
 
-/** A number the device can call, when the contact is one; null when it is something else. */
-export function phoneLink(contact: string): string | null {
-  const digits = contact.replace(/[\s().-]/g, '')
-  return /^\+?\d{5,15}$/.test(digits) ? `tel:${digits}` : null
-}
-
 /** The message of a refusal, whatever was thrown. */
 export function said(failure: unknown, otherwise: string): string {
   return failure instanceof Error && failure.message ? failure.message : otherwise

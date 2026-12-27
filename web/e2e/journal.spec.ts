@@ -76,7 +76,7 @@ async function inTheAtlas(page: Page) {
 
 async function onTheMap(page: Page, landmark: RegExp) {
   await page.goto('/atlas')
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await expect(map.getByRole('button', { name: landmark })).toBeVisible()
 }
 
@@ -201,7 +201,7 @@ test('a photographed page: read, checked against the picture, then on the map', 
 test('a dropped text file becomes a draft to look over, and reaches the map', async ({ page }) => {
   await signIn(page)
   await page.goto('/journal')
-  await expect(page.getByRole('button', { name: 'Write' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Write', exact: true })).toBeVisible()
   await dropFile(page, 'main.journal-page', 'an invented evening.txt', 'text/plain', ENTRY)
   await expect(page.getByLabel('Your entry')).toHaveValue(ENTRY)
   await expect(page.getByLabel('Title (optional)')).toHaveValue('an invented evening')

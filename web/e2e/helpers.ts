@@ -132,6 +132,12 @@ export async function openAddSource(page: Page) {
 /** A place in one of the top bar's two menus. */
 export async function openPlace(page: Page, menu: 'Understand' | 'Act', name: string) {
   const main = page.getByRole('navigation', { name: 'Main' })
+  // On a phone both menus are in one sheet.
+  if ((page.viewportSize()?.width ?? 0) < 760) {
+    await main.getByRole('button', { name: 'More' }).click()
+    await page.getByRole('dialog').getByRole('link', { name: new RegExp(`^${name}`) }).click()
+    return
+  }
   await main.getByRole('button', { name: menu }).click()
   await main.getByRole('link', { name: new RegExp(`^${name}`) }).click()
 }
@@ -139,6 +145,11 @@ export async function openPlace(page: Page, menu: 'Understand' | 'Act', name: st
 /** The short menu of what is for today, opened. It is in the top bar only while it holds something. */
 export async function openToday(page: Page) {
   const main = page.getByRole('navigation', { name: 'Main' })
+  // On a phone it is a sheet behind a tab.
+  if ((page.viewportSize()?.width ?? 0) < 760) {
+    await main.getByRole('button', { name: /^Today/ }).click()
+    return page.getByRole('dialog', { name: 'Today' })
+  }
   await main.getByRole('button', { name: /^For today/ }).click()
   return main.getByRole('list')
 }

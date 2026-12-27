@@ -3,7 +3,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import RecordingProvider from '../recording/RecordingProvider'
-import { FakeRecorder } from '../recording/testRecorder'
+import { FakeRecorder, fakeTrack } from '../recording/testRecorder'
 import Recorder, { SPOKEN_TITLE } from './Recorder'
 
 const stopTrack = vi.fn()
@@ -49,7 +49,7 @@ beforeEach(() => {
     value: {
       getUserMedia: vi.fn(async () => {
         if (!allow) throw new Error('denied')
-        return { getTracks: () => [{ stop: stopTrack }] }
+        return { getTracks: () => [fakeTrack(stopTrack).track] }
       }),
     },
   })

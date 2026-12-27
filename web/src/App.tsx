@@ -16,6 +16,10 @@ import { Icon } from './icons'
 import EntryPage from './journal/EntryPage'
 import JournalPage from './journal/JournalPage'
 import { AskContext, type Subject } from './ljos/ask'
+import FindAtlas from './native/FindAtlas'
+import { inApp } from './native/app'
+import AppLock from './native/AppLock'
+import { keeping } from './native/keep'
 import LjosDock from './ljos/LjosDock'
 import TalkPage from './ljos/TalkPage'
 import MapPage from './map/MapPage'
@@ -36,6 +40,10 @@ import AddMenu from './shell/AddMenu'
 import NavMenu, { type MenuLink } from './shell/NavMenu'
 import PersonMenu from './shell/PersonMenu'
 import Over from './shell/Over'
+import PhoneTop from './shell/PhoneTop'
+import { ACT, UNDERSTAND } from './shell/places'
+import TabBar from './shell/TabBar'
+import { usePhone } from './shell/usePhone'
 import ExperimentPage from './experiments/ExperimentPage'
 import ExperimentsPage from './experiments/ExperimentsPage'
 import JourneyPage from './journeys/JourneyPage'
@@ -64,21 +72,6 @@ import HowPage from './teach/HowPage'
 import TherapyPage from './therapy/TherapyPage'
 import TimelinePage from './timeline/TimelinePage'
 
-// What is in the top bar beside the atlas itself (D-130). Everything that adds to the
-// atlas is behind one button. The other places are in two short menus until each is redone.
-const UNDERSTAND: MenuLink[] = [
-  { to: '/atlas/timeline', label: 'Timeline', says: 'Mood, body signals and events, side by side' },
-  { to: '/reviews', label: 'Looking back', says: 'A week or a month: what came up, what changed' },
-  { to: '/atlas/patterns', label: 'Patterns', says: 'What repeats, pulls apart, or goes unseen' },
-  { to: '/atlas/network', label: 'Network', says: 'The same runes, drawn by their connections' },
-]
-const ACT: MenuLink[] = [
-  { to: '/practices', label: 'Practices', says: 'Breathing, grounding, and ones of your own' },
-  { to: '/journeys', label: 'Journeys', says: 'Prepare, sit, and take in the days after' },
-  { to: '/experiments', label: 'Experiments', says: 'Try something for a while and watch a measure' },
-  { to: '/library', label: 'Library', says: 'Books, talks and passages you kept' },
-]
-
 /** Alt+L opens the conversation with Ljós from anywhere, the keyboard way to him in the corner. */
 function useLjosShortcut(toggle: () => void) {
   useEffect(() => {
@@ -99,7 +92,7 @@ const IN_SESSION = /^\/journeys\/[^/]+\/session\/?$/
 const ONCE = ['node', 'edge', 'arriving', 'constellation']
 
 function Shell() {
-  const { me, loading } = useAuth()
+  const { me, loading, unreachable, retry } = useAuth()
   const { pathname, search } = useLocation()
   const navigate = useNavigate()
   // The atlas is under every page (D-135). Any other page lies over it, and putting that
@@ -124,6 +117,7 @@ function Shell() {
     } else navigate(step.step)
   }
   const sky = useSky()
+  const phone = usePhone()
   // In session there is one still screen: no navigation, no Ljós, no sky, nothing else to tap.
   const inSession = me !== null && IN_SESSION.test(pathname)
   // The sheet that adds to the atlas, and the window Ljós talks in.
@@ -143,6 +137,8 @@ function Shell() {
     if (docked) setTalking((open) => !open)
   }, [docked])
   useLjosShortcut(toggleTalk)
+  const openTalk = useCallback(() => setTalking(true), [])
+  const openAdd = useCallback(() => setAdding(true), [])
   // How many sources wait for the owner's eye before they reach the atlas, and what today
   // holds: how Ljós is, and the few things that are for today. Both are looked at again on
   // every page, so that what was just done is no longer offered.
@@ -192,6 +188,8 @@ function Shell() {
     }
   }, [over, signedIn, drone])
   if (loading) return <main aria-busy="true" />
+  // On a phone the atlas is somewhere else, so it is first asked where, or found again.
+  if (inApp && (unreachable || !keeping().address)) return <FindAtlas lost={keeping().address !== null} onRetry={retry} />
   if (!me) return <LoginPage />
   // One provider for both, so that a journey does not end what is being recorded.
   if (inSession)
@@ -202,6 +200,9 @@ function Shell() {
     )
   return (
     <RecordingProvider>
+      {phone ? (
+        <PhoneTop onAtlas={onAtlas} />
+      ) : (
       <header className="topbar">
         {/* From anywhere, to the whole of the atlas: a page is put away and the view steps out (D-139). */}
         <Link to="/atlas" state={{ universe: true }} className="brand" aria-label="Mental Atlas: your atlas">
@@ -247,8 +248,9 @@ function Shell() {
           <PersonMenu />
         </div>
       </header>
+      )}
       <AskContext value={ask}>
-        <MapPage away={!onAtlas} onLoaded={setAtlas} />
+        <MapPage away={!onAtlas} onLoaded={setAtlas} onTalk={openTalk} onAdd={openAdd} />
       </AskContext>
       {onAtlas && !talking && !adding && atlas && <Hints atlas={atlas} waiting={waiting} />}
       <div className={`over-veil${onAtlas ? '' : ' on'}`} aria-hidden="true" />
@@ -258,9 +260,12 @@ function Shell() {
         </Over>
       )}
       {/* On the atlas it is with the zoom buttons. Over it, it is there while it plays, to turn it off. */}
-      {!onAtlas && <MusicButton whilePlaying className="glass music-corner no-print" />}
+      {!onAtlas && !phone && <MusicButton whilePlaying className="glass music-corner no-print" />}
       {docked && (
         <LjosDock home={home} open={talking} onOpen={setTalking} subject={subject} onSubjectOff={() => setSubject(null)} />
+      )}
+      {phone && (
+        <TabBar home={home} today={today} waiting={waiting} adding={adding} onAdd={openAdd} onTalk={openTalk} toAtlas={toAtlas} />
       )}
       {adding && <AddMenu onClose={() => setAdding(false)} />}
     </RecordingProvider>
@@ -277,6 +282,7 @@ export default function App() {
   return (
     <SkyProvider>
       <MusicProvider>
+        <AppLock>
         <AuthProvider>
           <BrowserRouter>
             <Routes>
@@ -327,6 +333,7 @@ export default function App() {
             </Routes>
           </BrowserRouter>
         </AuthProvider>
+        </AppLock>
       </MusicProvider>
     </SkyProvider>
   )

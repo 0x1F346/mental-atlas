@@ -214,7 +214,7 @@ test('themes and patterns can be switched off from the toolbar', async () => {
   await waitFor(() => expect(container.querySelector('button.route')).toBeNull())
 
   // Choosing a marker opens its card, lights what it rests on, and leads to the quotes.
-  const map = screen.getByRole('group', { name: 'Map of your atlas' })
+  const map = screen.getByRole('group', { name: 'Your universe' })
   fireEvent.click(within(map).getByRole('button', { name: 'Tension: dread and relief (hypothesis)' }))
   const panel = await screen.findByRole('complementary', { name: 'Tension' })
   expect(await within(panel).findByTestId('status-line')).toHaveTextContent('Hypothesis:')

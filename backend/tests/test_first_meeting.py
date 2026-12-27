@@ -18,8 +18,8 @@ from atlas.providers.fakes import ScriptedConversationModel
 from tests.conftest import run_pipeline
 
 API = "/api/v1"
-OPENING = load_prompt("first_meeting", 1)
-HANDOVER = load_prompt("handover", 1)
+OPENING = load_prompt("first_meeting", 2)
+HANDOVER = load_prompt("handover", 2)
 
 
 def model_of(providers: Providers) -> ScriptedConversationModel:
@@ -59,7 +59,7 @@ def test_the_opening_is_two_sentences_on_who_he_is_and_the_owners_own_first_line
     introduction, invitation = OPENING.split("\n\n")
     assert introduction.count(".") == 2 and "Ljós" in introduction and "an AI" in introduction
     # What he does with what he hears: it goes on the map, and the owner can change it.
-    assert "your map" in introduction and "remove" in introduction
+    assert "your atlas" in introduction and "remove" in introduction
     assert invitation == "Hey, tell me about yourself!"
 
 
@@ -104,7 +104,7 @@ def test_the_model_is_told_what_he_opened_with_and_that_this_is_the_first_meetin
             .where(ConversationTurn.role == "ljos")
             .order_by(ConversationTurn.idx)
         ).all()
-        assert said[-1].prompt_version == "persona_v1+grounding_v4+meeting_v1"
+        assert said[-1].prompt_version == "persona_v2+grounding_v4+meeting_v1"
 
 
 def test_he_asks_no_more_than_five_questions_in_the_first_sitting(

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
+import { inApp } from '../native/app'
 import { formatTime } from '../sources/labels'
 import { canRecord, type Recording, type Take } from './useRecording'
 
@@ -77,6 +78,12 @@ export default function RecordingControls({ recording, label, startLabel, notYet
           <button type="button" onClick={stop}>
             Stop
           </button>
+          {inApp && (
+            <p className="journal-hint">
+              The screen stays on while it records. If you lock the phone or go to another app, it ends
+              there and keeps what it has.
+            </p>
+          )}
         </>
       )}
       {take && (stage === 'recorded' || sending) && (
@@ -125,7 +132,7 @@ export default function RecordingControls({ recording, label, startLabel, notYet
           )}
           <p className="journal-hint">
             {sending
-              ? 'You can look at other pages while it is sent. Keep this tab open.'
+              ? `You can look at other pages while it is sent. Keep ${inApp ? 'the app' : 'this tab'} open.`
               : 'Nothing has left this device yet. “Keep it” sends it to be transcribed and read.'}
           </p>
         </>

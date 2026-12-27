@@ -24,7 +24,7 @@ Vocabulary version 8. The source is `ontology/atlas.yaml`; only the owner approv
 | Pattern (`pattern`) | derived | A recurring sequence seen across events. Written only by analysis jobs, from phase 2. | None | None |
 | Tension (`tension`) | derived | Two things that pull against each other. Written only by analysis jobs, from phase 2. | None | None |
 | Blind spot (`blind_spot`) | derived | Something observed or inferred across sources that the owner has not named. Written only by analysis jobs, from phase 2. | None | None |
-| Unsorted (`unsorted`) | special | Anything that fits no type. Stored with a suggested type and a reason, and kept off the map. | None | `suggested_type`, `reason` |
+| Unsorted (`unsorted`) | special | Anything that fits no type. Stored with a suggested type and a reason, and kept off the atlas. | None | `suggested_type`, `reason` |
 
 ## Relationships
 
@@ -108,7 +108,7 @@ Life-cycle state of a node or relationship.
 
 ### `life_area`
 
-The six fixed regions of the map, clockwise from the top, with Self at the centre.
+The six fixed regions of the atlas, clockwise from the top, with Self at the centre.
 
 - `love`: Love
 - `family`: Family
@@ -141,6 +141,6 @@ Where a source is in the pipeline.
 - `needs_speaker_check`: Waiting for the owner to say which voice is theirs.
 - `extracting`: Statement and concept extraction are running.
 - `needs_review`: Extraction finished; waiting for the owner's review before commit.
-- `placing`: Embedding and map placement are running.
-- `ready`: Visible on the map.
+- `placing`: Embedding and placement in the atlas are running.
+- `ready`: Visible in the atlas.
 - `failed`: A stage failed and can be retried.

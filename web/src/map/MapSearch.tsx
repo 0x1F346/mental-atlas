@@ -108,7 +108,7 @@ export default function MapSearch({ onResults, onSelect, colourOf }: Props) {
               </button>
             </li>
           ))}
-          {hits.length > LISTED && <li className="muted">and {hits.length - LISTED} more, lit on the map</li>}
+          {hits.length > LISTED && <li className="muted">and {hits.length - LISTED} more, lit in your universe</li>}
         </ul>
       )}
     </form>

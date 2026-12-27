@@ -67,6 +67,8 @@ export interface Clear {
 }
 
 export interface MapRendererProps {
+  /** What stands in the middle of a universe with nothing in it. */
+  welcome?: ReactNode
   document: MapDocument
   /** Landmarks hidden by the filters. Hidden landmarks are not drawn. */
   hiddenIds: ReadonlySet<string>

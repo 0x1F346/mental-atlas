@@ -133,7 +133,7 @@ def test_a_stance_changes_nothing_but_the_one_block() -> None:
         b.text for b in plain.system
     ]
     assert challenged.prompt_version == plain.prompt_version.replace(
-        "persona_v1+", "persona_v1+stance_challenger_v1+"
+        "persona_v2+", "persona_v2+stance_challenger_v1+"
     )
 
 

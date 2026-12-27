@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only two places another app is ever handed a file from: what is being shared, and
+     the photo the camera is taking for the app. -->
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
+    <external-files-path name="photos" path="Pictures/" />
+    <cache-path name="to_share" path="to-share/" />
+</paths>

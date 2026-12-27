@@ -54,7 +54,7 @@ export default function DeletedPage() {
     <main className="page deleted-page">
       <h1>Deleted</h1>
       <p className="lede">
-        Deleted items are off your map and out of everything that reads it. They stay here until you restore them or
+        Deleted items are out of your atlas and of everything that reads it. They stay here until you restore them or
         purge them in <Link to="/settings">Settings</Link>.
       </p>
       {failed && (

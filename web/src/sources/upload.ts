@@ -1,4 +1,4 @@
-import { api, unwrap, type Source } from '../api/client'
+import { api, fileUrl, unwrap, type Source } from '../api/client'
 import type { ModelChoice } from './models'
 
 interface FileSource {
@@ -36,7 +36,7 @@ export async function uploadSource(file: Blob, details: FileSource): Promise<Sou
   const upload = created.upload
   if (!upload) throw new Error('The server did not return an upload link.')
   // The signed link belongs to object storage, not to the API, so it is not in the client.
-  const put = await fetch(upload.url, { method: upload.method, headers: upload.headers, body: file })
+  const put = await fetch(fileUrl(upload.url), { method: upload.method, headers: upload.headers, body: file })
   if (!put.ok) throw new Error('The upload failed.')
   return unwrap(
     await api.POST('/api/v1/sources/{source_id}/complete', {

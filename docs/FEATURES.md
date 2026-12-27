@@ -39,7 +39,7 @@ starts from**, then **what it feels like**.
 
 | # | Feature | What it does | Opened from | Worth knowing |
 |---|---|---|---|---|
-| 5 | **Talk with Ljós** | You write, he answers. The server checks that what he says about you rests on your atlas; the chips that showed it are gone (D-168) | Ljós in the bottom right corner of every page, which opens a window over the page (D-131); Alt+L; after a check-in; `/talk` for the whole page | Text only. What you tell him goes to Review, then the map. |
+| 5 | **Talk with Ljós** | You write, he answers. The server checks that what he says about you rests on your atlas; the chips that showed it are gone (D-168) | Ljós in the bottom right corner of every page, which opens a window over the page (D-131); Alt+L; after a check-in; `/talk` for the whole page | Text only. What you tell him goes to Review, then the atlas. |
 | 5a | **Ask Ljós about this** | Opens the conversation on one thing, which goes with each message until you take it off | The card of a rune, a connection or a pattern; the view of a constellation | He cites it like anything else (D-149). Asked a question, he answers it: what bears on it, what is known of people, one thing to try (D-159). |
 | 6 | **First meeting** | He introduces himself and asks up to five questions | By itself, the first time | The closest thing to the intro session you described. |
 | 7 | **Return greeting** | He picks up something you left open; "Catch up" after two weeks away | Talk | Only works if the last conversation was ended with the cross of his window, or "End" on his page. If not, Talk opens the old one again. |
@@ -58,7 +58,7 @@ starts from**, then **what it feels like**.
 | 13a | **Record** | A therapy session, a voice journal or anything else, recorded here | "Add to your atlas" | Goes on while you look at other pages, with a light in the top bar (D-151). |
 | 14 | **Sources** | Everything the atlas is drawn from: a list to search, and for each source a transcript in parts with a player, its summary, and what is about the source itself (D-171) | "Add to your atlas", many links | |
 | 15 | **Add a source** | A recording or text, with a choice of model | "Add a source" on the Sources page; "Add a session" under Therapy | "Test data" sits beside the real choices. Text added here never shows in the journal. |
-| 16 | **Review** | Approve, edit or reject what was found before it reaches the map, and the changes suggested to what is already there; one kind at a time, ten to a page (D-169) | Top bar, after an entry or a talk | The top bar shows how many are waiting (D-130). A suggested change is never part of "Approve all" (D-147). Any finding can carry a note, and what was missed can be said (D-179). |
+| 16 | **Review** | Approve, edit or reject what was found before it reaches the atlas, and the changes suggested to what is already there; one kind at a time, ten to a page (D-169) | Top bar, after an entry or a talk | The top bar shows how many are waiting (D-130). A suggested change is never part of "Approve all" (D-147). Any finding can carry a note, and what was missed can be said (D-179). |
 | 16a | **Questions for you** | What would make an input clearer. Answer in a box, or put it away | "For today" | An answer is read like anything else you add (D-148). |
 | 16b | **Review quality; Compare models; Extract again** | How often you changed what was found, with a report to download and share (D-179); try another model | One link each, deep in Review and Sources | Workshop tools more than everyday ones. |
 
@@ -133,4 +133,12 @@ Older than tonight's work, and left as they were:
 - **While a session is open**, Talk says "Could not load the conversation" where it should
   say that Ljós is away. (Alt+L no longer leaves the session screen, and Ljós is not in
   the corner during one: D-131.)
-- **The phone numbers under a crisis reply** are not buttons that call.
+- Done (D-182): the phone numbers under a crisis reply and in the Bad Day Plan call when pressed.
+
+## On a phone (D-181, D-182)
+
+Everything above is in the iPhone and Android app too. What is opened from somewhere else
+there: the five tabs at the foot are Atlas, Today (Review and what is for today), Ljós, Add
+(the six ways to add) and More (all of Understand and Act, Profile, Settings, Language,
+About, the music, logging out). Only in the app: finding the atlas by its address, the lock,
+the cover, and "Your phones" in Settings with its two choices. How to run it: `PHONE.md`.

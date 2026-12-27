@@ -1,8 +1,8 @@
 import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 
-import { api, unwrap, type Journey, type PlanSections } from '../api/client'
-import { phoneLink } from './labels'
+import { api, fileUrl, unwrap, type Journey, type PlanSections } from '../api/client'
+import { phoneLink } from '../plan/number'
 
 /** Hours and minutes since the session began. No seconds: the screen stays still. */
 export function elapsed(since: string, now: number): string {
@@ -101,7 +101,7 @@ function VoiceNote({ journeyId, ref }: { journeyId: string; ref: Ref<Voice> }) {
         }),
       )
       // The signed link belongs to object storage, not to the API, so it is not in the client.
-      const put = await fetch(target.url, { method: 'PUT', headers: target.headers, body: blob })
+      const put = await fetch(fileUrl(target.url), { method: 'PUT', headers: target.headers, body: blob })
       if (!put.ok) throw new Error('upload failed')
       setStage('kept')
       return true

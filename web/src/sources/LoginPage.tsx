@@ -3,6 +3,9 @@ import type { FormEvent } from 'react'
 
 import { ApiFailure } from '../api/client'
 import { useAuth } from '../auth'
+import Ljos from '../ljos/Ljos'
+import { inApp } from '../native/app'
+import { keep, keeping } from '../native/keep'
 
 export default function LoginPage() {
   const { signIn } = useAuth()
@@ -25,7 +28,8 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="narrow">
+    <main className="narrow door">
+      <Ljos size={120} decorative glow={0.5} />
       <h1>Mental Atlas</h1>
       <form onSubmit={submit} className="stack">
         <label>
@@ -57,6 +61,14 @@ export default function LoginPage() {
           Sign in
         </button>
       </form>
+      {inApp && (
+        <p className="muted door-address">
+          {keeping().address?.replace(/^https?:\/\//, '')}{' '}
+          <button type="button" className="linklike" onClick={() => void keep({ address: null, token: null }).then(() => window.location.reload())}>
+            Change
+          </button>
+        </p>
+      )}
     </main>
   )
 }

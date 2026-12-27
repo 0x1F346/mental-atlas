@@ -270,7 +270,7 @@ def test_ljos_is_given_the_constellations_that_hold_what_was_found(
         assert f'The owner\'s note on it: "{NOTE}"' in line
         assert handles.get("K1") == Item(CONSTELLATION, first.id, "hypothesis")
         context = build_context("listening", [], session=session, found=found)
-        assert "constellations_v1" in context.prompt_version
+        assert "constellations_v2" in context.prompt_version
         # Reading for a reply wrote nothing (rule 12).
         assert not session.new and not session.dirty
     with user_session(account[0]) as session:

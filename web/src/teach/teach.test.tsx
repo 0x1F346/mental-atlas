@@ -63,7 +63,8 @@ test('an empty atlas is not told about runes it does not have, and what waits in
   show(empty, 1)
   expect(await hint()).toHaveTextContent('waits for you in Review')
   fireEvent.click(screen.getByRole('button', { name: 'Got it' }))
-  expect(await hint()).toHaveTextContent('This is Ljós')
+  // Ljós is introduced by the empty atlas itself: his hint waits for something to talk about.
+  await waitFor(() => expect(screen.queryByRole('complementary', { name: 'A hint' })).toBeNull())
 })
 
 test('all of them can be put away at once', async () => {

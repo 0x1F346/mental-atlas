@@ -82,6 +82,39 @@ const PATHS = {
   ),
   // A pen: the owner's own words.
   edit: <path d="M4 20l1-4.5L15.5 5l3.5 3.5L8.5 19zM13.5 7l3.5 3.5" />,
+  // The tabs of a phone, and the places behind them.
+  today: (
+    <>
+      <circle cx="12" cy="12" r="4" />
+      <path d="M12 3.5v2M12 18.5v2M3.5 12h2M18.5 12h2M6 6l1.4 1.4M16.6 16.6L18 18M6 18l1.4-1.4M16.6 7.4L18 6" />
+    </>
+  ),
+  more: (
+    <>
+      <circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      <circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+    </>
+  ),
+  // Something to hold on to.
+  plan: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <circle cx="12" cy="12" r="3.5" />
+      <path d="M6 6l3.5 3.5M14.5 14.5L18 18M18 6l-3.5 3.5M9.5 14.5L6 18" />
+    </>
+  ),
+  routes: (
+    <>
+      <path d="M7 6.5h7a3.5 3.5 0 0 1 0 7h-4a3.5 3.5 0 0 0 0 7h7" transform="translate(0 -1.5)" />
+      <circle cx="5" cy="5" r="1.6" />
+      <circle cx="19" cy="19" r="1.6" />
+    </>
+  ),
+  breath: <path d="M3.5 9.5h9.5a2.75 2.75 0 1 0-2.6-3.6M3.5 13.5h14a2.75 2.75 0 1 1-2.6 3.6M3.5 17.5h7" />,
+  moon: <path d="M19.5 14.2A8 8 0 1 1 9.8 4.5a6.4 6.4 0 0 0 9.7 9.7z" />,
+  flask: <path d="M9 3.5h6M10 3.5v6L5.2 18a1.7 1.7 0 0 0 1.5 2.5h10.6a1.7 1.7 0 0 0 1.5-2.5L14 9.5v-6M7.8 14.5h8.4" />,
+  book: <path d="M12 6.5C10 5 7.5 4.5 4 4.5v13c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2v-13c-3.5 0-6 .5-8 2zM12 6.5v13" />,
   // The five ways to add to the atlas.
   checkin: <path d="M12 20s-7-4.4-7-9.6A4 4 0 0 1 12 8a4 4 0 0 1 7 2.4C19 15.6 12 20 12 20z" />,
   journal: <path d="M6 4h11a1 1 0 0 1 1 1v15H7a1.5 1.5 0 0 1 0-3h11M9.5 8.5h5M9.5 12h5" />,

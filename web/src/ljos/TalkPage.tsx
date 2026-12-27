@@ -411,7 +411,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
           <>
             <Link
               to={conversation ? `/talk/${conversation.id}` : '/talk'}
-              className="icon-button talk-window-tool"
+              className="icon-button talk-window-tool talk-expand"
               aria-label="Open the conversation on its own page"
               title="Open on its own page"
               onClick={onClose}
@@ -496,7 +496,7 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
                 </Link>
               ) : conversation?.on_map ? (
                 <Link to="/atlas" className="turn-plan">
-                  Open your map
+                  Open your atlas
                 </Link>
               ) : (
                 <span className="turn-wait">It will be ready in a moment.</span>
@@ -576,7 +576,8 @@ export function Talk({ embedded = false, onClose, subject = null, onSubjectOff }
             onKeyDown={onKeyDown}
           />
           <button type="submit" disabled={busy || !draft.trim()}>
-            Send
+            <span>Send</span>
+            <Icon name="arrow" size={20} />
           </button>
         </form>
       )}

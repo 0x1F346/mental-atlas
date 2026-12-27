@@ -4,6 +4,66 @@
  */
 
 export interface paths {
+    "/api/v1/auth/app/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * App Login
+         * @description Sign in from the phone app, which keeps the token itself and is given no cookie.
+         */
+        post: operations["app_login_api_v1_auth_app_login_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Devices
+         * @description The phones that are signed in.
+         */
+        get: operations["list_devices_api_v1_auth_devices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/devices/{device_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Sign Out Device
+         * @description End a phone's sign-in from anywhere, as when it is lost.
+         */
+        delete: operations["sign_out_device_api_v1_auth_devices__device_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/login": {
         parameters: {
             query?: never;
@@ -2702,6 +2762,24 @@ export interface components {
              */
             source_id: string;
         };
+        /** AppLoginRequest */
+        AppLoginRequest: {
+            /** Device */
+            device: string;
+            /** Email */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * AppSignIn
+         * @description A sign-in from the phone app. The token is shown once and kept by the phone.
+         */
+        AppSignIn: {
+            me: components["schemas"]["Me"];
+            /** Token */
+            token: string;
+        };
         /** AppointmentCreate */
         AppointmentCreate: {
             /**
@@ -3270,6 +3348,23 @@ export interface components {
             title: string;
             /** Type */
             type: string | null;
+        };
+        /** Device */
+        Device: {
+            /**
+             * Added At
+             * Format: date-time
+             */
+            added_at: string;
+            /** Device */
+            device: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** This One */
+            this_one: boolean;
         };
         /** DismissIn */
         DismissIn: {
@@ -4596,7 +4691,7 @@ export interface components {
         };
         /**
          * LifeArea
-         * @description The six fixed regions of the map, clockwise from the top, with Self at the centre.
+         * @description The six fixed regions of the atlas, clockwise from the top, with Self at the centre.
          * @enum {string}
          */
         LifeArea: "love" | "family" | "friendships" | "work" | "body_health" | "self";
@@ -7377,6 +7472,97 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    app_login_api_v1_auth_app_login_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppSignIn"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_devices_api_v1_auth_devices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Device"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    sign_out_device_api_v1_auth_devices__device_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                device_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     login_api_v1_auth_login_post: {
         parameters: {
             query?: never;

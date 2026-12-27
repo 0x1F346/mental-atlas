@@ -5,16 +5,17 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import RecordingLight from './RecordingLight'
 import RecordingProvider from './RecordingProvider'
 import RecordPage from './RecordPage'
-import { FakeRecorder } from './testRecorder'
+import { FakeRecorder, fakeTrack } from './testRecorder'
 
 const letGo = vi.fn()
+const microphone = fakeTrack(letGo)
 
 beforeEach(() => {
   letGo.mockClear()
   vi.stubGlobal('MediaRecorder', FakeRecorder)
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
-    value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: letGo }] })) },
+    value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [microphone.track] })) },
   })
   URL.createObjectURL = vi.fn(() => 'blob:invented')
   URL.revokeObjectURL = vi.fn()
@@ -192,6 +193,20 @@ test('a microphone allowed only after the owner went away is let go at once', as
   fireEvent.click(screen.getByRole('radio', { name: /Something else/ }))
   press('Start recording')
   cleanup()
-  await act(async () => allow({ getTracks: () => [{ stop: letGo }] } as unknown as MediaStream))
+  await act(async () => allow({ getTracks: () => [microphone.track] } as unknown as MediaStream))
   expect(letGo).toHaveBeenCalled()
+})
+
+test('a microphone that is taken away ends the recording there, and what it has is kept', async () => {
+  stub()
+  app()
+  fireEvent.click(screen.getByRole('radio', { name: /Something else/ }))
+  press('Start recording')
+  await screen.findByRole('button', { name: 'Stop' })
+  act(() => void microphone.end())
+  expect(await screen.findByRole('button', { name: 'Keep it' })).toBeInTheDocument()
+  expect(screen.getByRole('alert')).toHaveTextContent('The microphone was taken away')
+  // It ends once, whatever else the phone says.
+  act(() => void microphone.end())
+  expect(screen.getAllByRole('button', { name: 'Keep it' })).toHaveLength(1)
 })

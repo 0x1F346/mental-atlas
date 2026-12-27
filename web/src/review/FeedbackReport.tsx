@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import { api, unwrap } from '../api/client'
+import { saveText } from '../native/save'
 import { useSaving } from '../signals/useSaving'
 
 /** The report on the pipeline's work (D-179): read here first, then downloaded to share. */
@@ -9,13 +10,7 @@ export default function FeedbackReport() {
   const { busy, error, run } = useSaving()
 
   function download() {
-    if (report === null) return
-    const url = URL.createObjectURL(new Blob([report], { type: 'text/markdown' }))
-    const link = document.createElement('a')
-    link.href = url
-    link.download = 'review-report.md'
-    link.click()
-    URL.revokeObjectURL(url)
+    if (report !== null) void run(() => saveText('review-report.md', report, 'text/markdown'))
   }
 
   return (

@@ -66,6 +66,50 @@
         "title": "AnswerOut",
         "type": "object"
       },
+      "AppLoginRequest": {
+        "properties": {
+          "device": {
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f]+$",
+            "title": "Device",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password",
+          "device"
+        ],
+        "title": "AppLoginRequest",
+        "type": "object"
+      },
+      "AppSignIn": {
+        "description": "A sign-in from the phone app. The token is shown once and kept by the phone.",
+        "properties": {
+          "me": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token",
+          "me"
+        ],
+        "title": "AppSignIn",
+        "type": "object"
+      },
       "AppointmentCreate": {
         "properties": {
           "at": {
@@ -1627,6 +1671,36 @@
           "source_title"
         ],
         "title": "DeletedItemOut",
+        "type": "object"
+      },
+      "Device": {
+        "properties": {
+          "added_at": {
+            "format": "date-time",
+            "title": "Added At",
+            "type": "string"
+          },
+          "device": {
+            "title": "Device",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "this_one": {
+            "title": "This One",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "device",
+          "added_at",
+          "this_one"
+        ],
+        "title": "Device",
         "type": "object"
       },
       "DismissIn": {
@@ -5443,7 +5517,7 @@
         "type": "object"
       },
       "LifeArea": {
-        "description": "The six fixed regions of the map, clockwise from the top, with Self at the centre.",
+        "description": "The six fixed regions of the atlas, clockwise from the top, with Self at the centre.",
         "enum": [
           "love",
           "family",
@@ -12826,6 +12900,121 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/auth/app/login": {
+      "post": {
+        "description": "Sign in from the phone app, which keeps the token itself and is given no cookie.",
+        "operationId": "app_login_api_v1_auth_app_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppLoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppSignIn"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "App Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/devices": {
+      "get": {
+        "description": "The phones that are signed in.",
+        "operationId": "list_devices_api_v1_auth_devices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  },
+                  "title": "Response List Devices Api V1 Auth Devices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "List Devices",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/devices/{device_id}": {
+      "delete": {
+        "description": "End a phone's sign-in from anywhere, as when it is lost.",
+        "operationId": "sign_out_device_api_v1_auth_devices__device_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "device_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Device Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Client Error"
+          }
+        },
+        "summary": "Sign Out Device",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/api/v1/auth/login": {
       "post": {
         "operationId": "login_api_v1_auth_login_post",

@@ -59,7 +59,7 @@ export function sentence({ action, concept, relationship, after }: ReviewChange)
 const DOES: Record<Action, string> = {
   rename: 'Approve: it gets the new name. The old one is kept as another name for it.',
   describe: 'Approve: the description is replaced. Nothing else about it changes.',
-  move: 'Approve: it moves on the map. Its words and connections go with it.',
+  move: 'Approve: it moves in the atlas. Its words and connections go with it.',
   retype: 'Approve: it becomes that type. Its words and connections stay.',
   mark: 'Approve: it is marked so, and stays in your atlas. What is over is drawn faintly.',
   end: 'Approve: the connection is kept as something that was so until then.',

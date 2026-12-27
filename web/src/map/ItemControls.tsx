@@ -318,7 +318,7 @@ export default function ItemControls({ mode, onMode, node, evidence, landmarks, 
         <div className="item-form" role="group" aria-label="Delete">
           <p>
             {node
-              ? `This removes it from your map${node.relationships.length > 0 ? `, with its ${node.relationships.length} relationship${node.relationships.length === 1 ? '' : 's'}` : ''}. You can restore it from Deleted.`
+              ? `This removes it from your atlas${node.relationships.length > 0 ? `, with its ${node.relationships.length} relationship${node.relationships.length === 1 ? '' : 's'}` : ''}. You can restore it from Deleted.`
               : 'This removes the relationship from your map. You can restore it from Deleted.'}
           </p>
           {reasonPicker}

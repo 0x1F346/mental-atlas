@@ -50,7 +50,7 @@ from atlas.providers.base import ChatMessage, TextBlock
 
 # The standing prompt: the persona. A placeholder the owner has not reviewed (D-096).
 STANDING = "persona"
-STANDING_VERSION = 1
+STANDING_VERSION = 2
 GROUNDING = "grounding"
 GROUNDING_VERSION = 4
 # How he answers when he is asked something (D-159). A draft the owner has not reviewed.
@@ -138,10 +138,10 @@ DERIVED_LABELS = {
 }
 # The constellations that hold what was found (D-137). The wording is a draft the owner
 # has not reviewed.
-CONSTELLATIONS_VERSION = "constellations_v1"
+CONSTELLATIONS_VERSION = "constellations_v2"
 CONSTELLATIONS_HEAD = (
-    "Constellations on the owner's map that hold what was found. A constellation is a "
-    "group of concepts the map draws together: a way of arranging the atlas, not "
+    "Constellations in the owner's atlas that hold what was found. A constellation is a "
+    "group of concepts the atlas draws together: a way of arranging it, not "
     "something anybody said. A name or a note marked as the owner's is the owner's own "
     "words about the group. Each has a handle such as [K1]. You need not mention them. "
     "If your reply speaks of one, put the handle in `cited` and never in `text`, and "

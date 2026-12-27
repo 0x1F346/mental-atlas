@@ -102,8 +102,8 @@ PROFILES: dict[str, Profile] = {
         ),
         _profile(
             "whole_map",
-            "The whole map",
-            "Every kind of thing on your map.",
+            "The whole atlas",
+            "Every kind of thing in your atlas.",
             *(t for t in NodeType if t not in DERIVED_TYPES and t is not NodeType.UNSORTED),
         ),
     )
@@ -327,7 +327,7 @@ def render(document: Document) -> str:
             words = link["type"].replace("_", " ").lower()
             lines.append(f"- {names[link['from']]} {words} {names[link['to']]} ({link['status']})")
     if not document.concepts:
-        lines += ["", "Nothing on the map fits this profile yet."]
+        lines += ["", "Nothing in the atlas fits this profile yet."]
     return "\n".join(lines) + "\n"
 
 

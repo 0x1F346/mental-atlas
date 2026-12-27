@@ -2,6 +2,7 @@
 
 python -m atlas.cli set-password    set the seeded user's password
 python -m atlas.cli dev-password    development only: give a locked seed user a password
+python -m atlas.cli phone-check     whether the password will do for a network (D-181)
 python -m atlas.cli reembed         embed every statement and node again with the configured
                                     embedding model (D-062). Paid when the model is hosted.
 python -m atlas.cli reembed --dry-run   only count the rows that would be embedded
@@ -13,7 +14,7 @@ import sys
 
 from sqlalchemy import create_engine, text
 
-from atlas.api.security import hash_password
+from atlas.api.security import hash_password, verify_password
 from atlas.db.seed import LOCKED_PASSWORD_HASH
 from atlas.settings import Settings, get_settings
 
@@ -21,6 +22,7 @@ DEV_PASSWORD = "atlas-dev"
 
 
 def _set_password(email: str, password: str, only_if_locked: bool = False) -> int:
+    """Sets it, and signs out every browser and phone."""
     engine = create_engine(get_settings().database_owner_url.get_secret_value())
     sql = "UPDATE users SET password_hash = :hash WHERE email = :email"
     if only_if_locked:
@@ -30,8 +32,27 @@ def _set_password(email: str, password: str, only_if_locked: bool = False) -> in
             text(sql),
             {"hash": hash_password(password), "email": email, "locked": LOCKED_PASSWORD_HASH},
         ).rowcount
+        if changed:
+            # A new password is also how to be rid of whoever had the old one.
+            connection.execute(
+                text(
+                    "DELETE FROM sessions WHERE user_id = "
+                    "(SELECT id FROM users WHERE email = :email)"
+                ),
+                {"email": email},
+            )
     engine.dispose()
     return int(changed)
+
+
+def _has_password(email: str, password: str) -> bool:
+    engine = create_engine(get_settings().database_owner_url.get_secret_value())
+    with engine.connect() as connection:
+        kept = connection.execute(
+            text("SELECT password_hash FROM users WHERE email = :email"), {"email": email}
+        ).scalar()
+    engine.dispose()
+    return kept is not None and verify_password(kept, password)
 
 
 def _reembed(settings: Settings, dry_run: bool) -> int:
@@ -89,6 +110,7 @@ def main() -> int:
         choices=[
             "set-password",
             "dev-password",
+            "phone-check",
             "bucket-versioning",
             "ensure-bucket",
             "reembed",
@@ -128,6 +150,15 @@ def main() -> int:
         configured = settings.seed_user_password
         password = configured.get_secret_value() if configured else DEV_PASSWORD
         _set_password(email, password, only_if_locked=True)
+        return 0
+
+    if args.command == "phone-check":
+        if _has_password(email, DEV_PASSWORD):
+            sys.stderr.write(
+                "your atlas still has the password from the instructions. Choose your own first:\n"
+                "  cd backend && uv run python -m atlas.cli set-password\n"
+            )
+            return 1
         return 0
 
     configured = settings.seed_user_password

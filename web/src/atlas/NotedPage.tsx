@@ -139,7 +139,7 @@ export default function NotedPage() {
                   {statement.note && <p>Ljós noted: {statement.note}</p>}
                   {statement.concepts.length > 0 && (
                     <p className="noted-concepts">
-                      On the map under{' '}
+                      In your atlas under{' '}
                       {statement.concepts.map((concept, index) => (
                         <span key={concept.id}>
                           {index > 0 && ', '}

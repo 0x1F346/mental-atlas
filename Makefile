@@ -1,4 +1,4 @@
-.PHONY: audit demo eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: phone-ios phone-android phone-serve audit demo eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -69,6 +69,17 @@ e2e-scratch: e2e
 # ports, with fake providers. `make demo FRESH=1` begins it again. Never the owner's data.
 demo: infra
 	FRESH=$(FRESH) ./scripts/demo.sh
+
+# The phone app (docs/PHONE.md): built and opened in Xcode or Android Studio.
+phone-ios:
+	./scripts/phone.sh ios
+
+phone-android:
+	./scripts/phone.sh android
+
+# Answers phones on the home network over https, beside `make dev`.
+phone-serve:
+	./scripts/phone.sh serve
 
 # Live extraction scorecard, on the scratch database (D-090). Calls the paid model: ask
 # the owner first. `make eval NOTES=1` also lists what was missed.

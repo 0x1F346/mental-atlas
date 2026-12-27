@@ -60,6 +60,7 @@ def _response(
 
 
 MAX_BODY_BYTES = 32 * 1024 * 1024
+FILES_PATH = "/api/v1/files"
 # On every answer (D-172). What the atlas holds is never written to a browser's cache on
 # disk, never shown inside another site's page, and no address of it is told to one.
 PRIVATE_HEADERS = {
@@ -104,7 +105,10 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.middleware("http")
     async def refuse_oversized(request: Request, call_next: Any) -> Any:
         # Recordings and files go straight to storage: nothing sent here is this large.
+        # The phone app's files come through here, and are counted as they come (D-181).
         length = request.headers.get("content-length", "0")
+        if request.url.path.startswith(f"{FILES_PATH}/"):
+            return await call_next(request)
         if not length.isdigit() or int(length) > MAX_BODY_BYTES:
             return _response(413, "too_large", "That is too large to send.")
         return await call_next(request)

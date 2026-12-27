@@ -1,11 +1,15 @@
-import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
 import { Icon } from '../icons'
 import { keepsEscape } from './escape'
 import { type Guard, GuardContext } from './leaving'
+import { usePhone } from './usePhone'
+import { useSwipeBack } from './useSwipeBack'
 
 /** How long a page takes to leave, in step with `over-leave` in the stylesheet. */
 const LEAVE_MS = 180
+/** The row at the top of a page on a phone. */
+const BAR_PX = 52
 
 /**
  * A page laid over the atlas (D-135). The atlas stays where it was underneath, dimmed, and
@@ -46,6 +50,13 @@ export default function Over({ onClose, back = null, children }: Props) {
   const step = back ? back.go : close
   const dismiss = useCallback(() => through(step), [through, step])
 
+  // On a phone a page fills the screen. It has a way back at the top left, where a thumb
+  // looks for one, and by a pull from the left edge. Its title moves up into that row once
+  // it has been read past (D-182).
+  const phone = usePhone()
+  const title = usePassedTitle(body, phone)
+  useSwipeBack(body, phone, dismiss)
+
   // Listened for from the moment the page is on screen, not a little later: a key pressed
   // while the atlas under it is still being drawn is not lost.
   useLayoutEffect(() => {
@@ -74,7 +85,15 @@ export default function Over({ onClose, back = null, children }: Props) {
       >
         <GuardContext value={register}>{children}</GuardContext>
         {/* In the corner of the page, and it stays there: it does not follow what is read (D-173). */}
-        <button
+        {phone && (
+          <div className={`over-bar no-print${title ? ' passed' : ''}`}>
+            <button type="button" className="icon-button" aria-label={back ? `Back to ${back.to}` : 'Return to your atlas'} onClick={dismiss}>
+              <Icon name="chevron" size={24} />
+            </button>
+            <span aria-hidden="true">{title}</span>
+          </div>
+        )}
+        {!phone && <button
           type="button"
           className="icon-button over-close no-print"
           aria-label={back ? `Back to ${back.to}` : 'Return to your atlas'}
@@ -82,7 +101,32 @@ export default function Over({ onClose, back = null, children }: Props) {
           onClick={dismiss}
         >
           <Icon name="close" size={20} />
-        </button>
+        </button>}
       </div>
   )
+}
+
+/** The page's own title, once it has been scrolled out of sight. */
+function usePassedTitle(body: RefObject<HTMLElement | null>, on: boolean): string {
+  const [title, setTitle] = useState('')
+  useEffect(() => {
+    const page = body.current
+    if (!on || !page) return
+    let due = 0
+    const look = () => {
+      due = 0
+      const heading = page.querySelector('main h1')
+      const passed = heading !== null && heading.getBoundingClientRect().bottom < page.getBoundingClientRect().top + BAR_PX
+      setTitle(passed ? (heading.textContent ?? '') : '')
+    }
+    const scrolled = () => {
+      due ||= window.requestAnimationFrame(look)
+    }
+    page.addEventListener('scroll', scrolled, { passive: true })
+    return () => {
+      page.removeEventListener('scroll', scrolled)
+      window.cancelAnimationFrame(due)
+    }
+  }, [body, on])
+  return title
 }

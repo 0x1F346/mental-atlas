@@ -61,13 +61,9 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   // Today's check-in is no longer offered.
   await page.getByRole('link', { name: 'Home', exact: true }).click()
   await expect(page).toHaveURL(/\/atlas$/)
-  await expect(async () => {
-    const today = page.getByRole('navigation', { name: 'Main' }).getByRole('button', { name: /^For today/ })
-    // The button goes once nothing is left for today, perhaps between these two looks: then look again.
-    const soon = { timeout: 2_000 }
-    if ((await today.count()) > 0 && (await today.getAttribute('aria-expanded', soon)) !== 'true') await today.click(soon)
-    await expect(page.getByRole('link', { name: /How are you today\?/ })).toHaveCount(0)
-  }).toPass()
+  const today = await openToday(page)
+  await expect(today.getByRole('link', { name: /^Review/ })).toBeVisible()
+  await expect(today.getByRole('link', { name: /How are you today\?/ })).toHaveCount(0)
 
   // The note waits in review; nothing of it is in the atlas until the owner commits.
   await page.setViewportSize({ width: 1280, height: 800 })
@@ -84,7 +80,7 @@ test('a check-in on a phone, and its note on the map after review', async ({ pag
   await page.getByRole('link', { name: /Check-in note/ }).click()
   await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
   await openAtlas(page)
-  const map = page.getByRole('group', { name: 'Map of your atlas' })
+  const map = page.getByRole('group', { name: 'Your universe' })
   await page.getByRole('button', { name: /^Filters/ }).click()
   await page.getByRole('combobox', { name: 'Source' }).selectOption({ label: 'Check-in note' })
   await expect(map.getByRole('button', { name: /^Sensation: stomach in knots/ })).toHaveCount(1)

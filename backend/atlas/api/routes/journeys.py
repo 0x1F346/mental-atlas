@@ -9,23 +9,20 @@ import datetime
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from atlas.api.deps import AuthDep, DbDep, SettingsDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep, SettingsDep
 from atlas.api.errors import ApiError
 from atlas.db.models import Journey, JourneyEntry, Source
 from atlas.journeys import library
 from atlas.journeys.errors import JourneyError
 from atlas.logging import get_logger
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 
 router = APIRouter(tags=["journeys"])
 log = get_logger("atlas.api.journeys")
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 JourneyStage = Literal["preparing", "ready", "in_session", "integrating", "closed"]
 Phase = Literal["preparation", "session", "integration"]

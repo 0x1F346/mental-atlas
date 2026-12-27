@@ -1,5 +1,5 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, useNavigate } from 'react-router-dom'
 import { expect, test, vi } from 'vitest'
 
 import { NODE_TYPES } from '../api/generated/vocabulary'
@@ -86,7 +86,7 @@ function renderMap(props: Partial<Parameters<typeof CosmosMapRenderer>[0]> = {})
 }
 
 function mapGroup() {
-  return screen.getByRole('group', { name: 'Map of your atlas' })
+  return screen.getByRole('group', { name: 'Your universe' })
 }
 
 test('every landmark is a button at its saved position, outlined by its status', () => {
@@ -780,8 +780,8 @@ test('arriving from a commit, the map waits for the worker and then loads again'
       <MapPage />
     </MemoryRouter>,
   )
-  expect(await screen.findByRole('status')).toHaveTextContent('Ljós is putting what you told him on the map.')
-  expect(screen.queryByText(/Nothing on the map yet/)).toBeNull()
+  expect(await screen.findByRole('status')).toHaveTextContent('Ljós is placing what you told him in your atlas.')
+  expect(screen.queryByText(/Your universe begins here/)).toBeNull()
   await vi.advanceTimersByTimeAsync(2_100)
   expect(screen.getByRole('status')).toBeInTheDocument()
   expect(maps).toBe(1)
@@ -800,4 +800,38 @@ test('under a page the atlas is not a second main part, even while it is still l
   rerender(<MapPage />)
   expect(screen.getByRole('main')).toHaveAttribute('aria-busy', 'true')
   vi.unstubAllGlobals()
+})
+
+test('after everything is deleted the atlas is read again, says so, and offers the two ways to begin', async () => {
+  const empty = withConstellations({ ...MAP, landmarks: [], links: [], territories: [], routes: [], markers: [] })
+  const full = withConstellations({ ...empty, landmarks: [landmark('dread')] })
+  let maps = 0
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      const { pathname } = new URL(request.url)
+      const body = pathname.endsWith('/map') ? (maps++ === 0 ? full : empty) : pathname.endsWith('/overlays') ? { frameworks: [] } : []
+      return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
+    }),
+  )
+  const onTalk = vi.fn()
+  const onAdd = vi.fn()
+  function Away() {
+    const navigate = useNavigate()
+    return <button onClick={() => navigate('/atlas', { state: { emptied: true } })}>gone</button>
+  }
+  render(
+    <MemoryRouter initialEntries={['/atlas']}>
+      <Away />
+      <MapPage onTalk={onTalk} onAdd={onAdd} />
+    </MemoryRouter>,
+  )
+  expect(await screen.findByRole('button', { name: /dread/ })).toBeInTheDocument()
+  expect(screen.queryByText('Your universe begins here')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'gone' }))
+  expect(await screen.findByRole('heading', { name: 'Your universe begins here' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Everything is deleted.')
+  fireEvent.click(screen.getByRole('button', { name: 'Say hello to Ljós' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Add something yourself' }))
+  expect([onTalk.mock.calls.length, onAdd.mock.calls.length]).toEqual([1, 1])
 })

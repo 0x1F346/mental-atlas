@@ -123,7 +123,7 @@ async function open(at = '/atlas') {
       <Address />
     </MemoryRouter>,
   )
-  return screen.findByRole('group', { name: 'Map of your atlas' })
+  return screen.findByRole('group', { name: 'Your universe' })
 }
 
 const names = (sky: HTMLElement) =>
@@ -248,7 +248,7 @@ test('everything without a time can be placed from one list', async () => {
   fireEvent.click(within(row).getByRole('button', { name: 'Childhood' }))
   fireEvent.click(within(row).getByRole('button', { name: 'Adolescence' }))
   fireEvent.click(within(card).getByRole('button', { name: 'Save 1' }))
-  expect(await within(card).findByText('Everything on the map has its time.')).toBeInTheDocument()
+  expect(await within(card).findByText('Everything in your atlas has its time.')).toBeInTheDocument()
   expect(sent[0]?.body).toMatchObject({ changes: { chapters: ['childhood', 'adolescence'] } })
 })
 
@@ -300,7 +300,7 @@ test('music can be turned off when the map does not load', async () => {
   const { rerender } = render(page(false))
   fireEvent.click(screen.getByRole('button', { name: 'Quiet music' }))
   rerender(page(true))
-  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load the map.')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not load your atlas.')
   fireEvent.click(screen.getByRole('button', { name: 'Quiet music' }))
   await waitFor(() => expect(screen.queryByRole('button', { name: 'Quiet music' })).toBeNull())
 })

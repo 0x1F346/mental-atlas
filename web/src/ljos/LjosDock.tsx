@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import type { Home } from '../api/client'
 import { keepsEscape } from '../shell/escape'
+import { usePhone } from '../shell/usePhone'
 import type { Subject } from './ask'
 import Ljos from './Ljos'
 import { Talk } from './TalkPage'
@@ -23,6 +24,7 @@ interface Props {
  */
 export default function LjosDock({ home, open, onOpen, subject = null, onSubjectOff }: Props) {
   const pane = useRef<HTMLDivElement>(null)
+  const phone = usePhone()
 
   // He is over the atlas and over any page, so Escape puts him away before anything under
   // him is undone (D-158), wherever on the page the keyboard is. Another window, a menu
@@ -52,6 +54,8 @@ export default function LjosDock({ home, open, onOpen, subject = null, onSubject
       </div>
     )
   }
+  // On a phone he is in the middle of the tabs, and the conversation fills the screen.
+  if (phone) return null
   return (
     <button
       type="button"
@@ -62,8 +66,8 @@ export default function LjosDock({ home, open, onOpen, subject = null, onSubject
       title={`${met ? 'Talk with Ljós' : 'Meet Ljós'} (Alt+L)`}
       onClick={() => onOpen(true)}
     >
-      <span className="ljos-bubble" aria-hidden="true">
-        {met ? '…' : 'Shall we meet?'}
+      <span className={`ljos-bubble${met ? '' : ' says'}`} aria-hidden="true">
+        {met ? '…' : 'Hello there'}
       </span>
       <Ljos state={home?.ljos?.state ?? 'listening'} glow={home?.ljos?.glow ?? 0.3} size={104} decorative />
     </button>

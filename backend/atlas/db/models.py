@@ -73,13 +73,15 @@ class User(Row):
 
 
 class Session(Row):
-    """Server-side sign-in session. Only a hash of the cookie token is stored."""
+    """Server-side sign-in session. Only a hash of its token is stored."""
 
     __tablename__ = "sessions"
 
     token_hash: Mapped[str] = mapped_column(unique=True)
     csrf_token: Mapped[str]
     expires_at: Mapped[datetime.datetime]
+    # What the phone is called, for a sign-in from the app (D-181). None in a browser.
+    device: Mapped[str | None]
 
 
 # --- Run log ----------------------------------------------------------------

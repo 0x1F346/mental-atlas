@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
-import { api, unwrap, type SignalImport } from '../api/client'
+import { api, fileUrl, unwrap, type SignalImport } from '../api/client'
 import Dialog from '../shell/Dialog'
 import { useSaving } from './useSaving'
 
@@ -42,7 +42,7 @@ export default function BringFile({ onSent, onClose }: { onSent: () => void; onC
     const sent = await run(async () => {
       const created = unwrap(await api.POST('/api/v1/signal-imports', { body: { importer: kind, content_type: typeOf(file, kind) } }))
       // The signed link belongs to object storage, not to the API, so it is not in the client.
-      const put = await fetch(created.upload.url, { method: created.upload.method, headers: created.upload.headers, body: file })
+      const put = await fetch(fileUrl(created.upload.url), { method: created.upload.method, headers: created.upload.headers, body: file })
       if (!put.ok) throw new Error('The file did not arrive.')
       unwrap(
         await api.POST('/api/v1/signal-imports/{import_id}/complete', {

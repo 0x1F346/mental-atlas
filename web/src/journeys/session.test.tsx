@@ -149,7 +149,7 @@ function recording(upload: number) {
   vi.stubGlobal('MediaRecorder', FakeRecorder)
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
-    value: { getUserMedia: async () => ({ getTracks: () => [{ stop: () => undefined }] }) },
+    value: { getUserMedia: async () => ({ getTracks: () => [Object.assign(new EventTarget(), { stop: () => undefined })] }) },
   })
   vi.stubGlobal(
     'fetch',

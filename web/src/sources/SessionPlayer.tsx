@@ -1,6 +1,6 @@
 import { useImperativeHandle, useRef, useState, type KeyboardEvent, type MouseEvent, type Ref } from 'react'
 
-import { api, unwrap } from '../api/client'
+import { api, fileUrl, unwrap } from '../api/client'
 import { Icon } from '../icons'
 import { formatTime } from './labels'
 
@@ -48,7 +48,7 @@ export default function SessionPlayer({ mediaId, durationMs, turns, onTime, ref 
     try {
       if (Date.now() / 1000 > linkEnds.current) {
         const link = unwrap(await api.GET('/api/v1/media/{media_id}/link', { params: { path: { media_id: mediaId } } }))
-        element.src = link.url
+        element.src = fileUrl(link.url)
         linkEnds.current = Date.now() / 1000 + link.expires_in - LINK_MARGIN_S
       }
       element.currentTime = start / 1000

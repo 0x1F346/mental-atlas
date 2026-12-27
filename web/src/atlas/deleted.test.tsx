@@ -6,6 +6,8 @@ import type { DeletedItem } from '../api/client'
 import SettingsPage from '../settings/SettingsPage'
 import DeletedPage from './DeletedPage'
 
+vi.mock('../auth', () => ({ useAuth: () => ({ me: null, signOut: vi.fn() }) }))
+
 const DREAD: DeletedItem = {
   kind: 'nodes',
   id: 'dread',
@@ -66,6 +68,7 @@ test('settings switch review per kind and purge only after a confirmation', asyn
       return [200, { review_modes: { ...modes, journal: 'off' } }]
     }
     if (request.url.endsWith('/settings')) return [200, { review_modes: modes }]
+    if (request.url.endsWith('/auth/devices')) return [200, []]
     if (request.url.endsWith('/topics')) return [200, { areas: [], others: [] }]
     if (request.url.endsWith('/exports') || request.url.endsWith('/export-profiles')) return [200, []]
     if (request.url.endsWith('/purge')) return [202, { job_id: 'job', items: 1 }]

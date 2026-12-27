@@ -7,25 +7,20 @@ wrote into a source of its own, which goes through the pipeline and the review.
 
 import datetime
 import uuid
-from typing import Annotated
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.db.models import FollowUpQuestion, Source
 from atlas.domain.generated.vocabulary import NodeType, SourceKind, Status
 from atlas.logging import get_logger
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 from atlas.questions import answers, store
 
 router = APIRouter(tags=["questions"])
 log = get_logger("atlas.api.questions")
-
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 
 class QuestionConcept(BaseModel):

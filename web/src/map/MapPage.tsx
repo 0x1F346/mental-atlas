@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
 
 import { api, unwrap, type Source } from '../api/client'
 import { areaCss } from '../cosmos/areas'
+import { useSky } from '../cosmos/context'
 import { Icon } from '../icons'
 import ChapterCard, { type Ticked } from './ChapterCard'
 import { CHAPTER_NAMES, CHAPTERS, chapterFrom, chaptersOf, leadsTo, nearest, shownIn, viewChapter, withoutTime } from './chapters'
@@ -35,7 +36,10 @@ import type {
 import { useClear } from './useClear'
 import { keepsEscape } from '../shell/escape'
 import { MusicButton } from '../sound/Music'
-import { PHONE, samePlace } from './view'
+import { samePlace } from './view'
+import { usePhone } from '../shell/usePhone'
+import { usePull } from '../shell/useSheet'
+import Welcome from './Welcome'
 
 // The one place the renderer is chosen.
 const Renderer: MapRenderer = CosmosMapRenderer
@@ -57,13 +61,16 @@ interface Props {
   away?: boolean
   /** Told what the atlas holds each time it is loaded. */
   onLoaded?: (map: MapDocument) => void
+  /** The two ways to begin, for an atlas with nothing in it: Ljós, and the sheet that adds. */
+  onTalk?: () => void
+  onAdd?: () => void
 }
 
 /**
  * The atlas. It is always there (D-135): while another page lies over it (`away`) it keeps
  * its place, what is open and its address, and is out of reach of pointer and keyboard.
  */
-export default function MapPage({ away = false, onLoaded }: Props) {
+export default function MapPage({ away = false, onLoaded, onTalk, onAdd }: Props) {
   // The address the atlas was last at. A page laid over it has its own, which is not the atlas's.
   const location = useLocation()
   const [at, setAt] = useState(location)
@@ -102,6 +109,10 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   // beside the plain ones while it is switched on. Off each time the map is opened.
   const [frameworks, setFrameworks] = useState<Framework[]>([])
   const [lensKey, setLensKey] = useState<string | null>(null)
+  // Everything was deleted: the stars are going out, and then they have gone.
+  const sky = useSky()
+  const [emptying, setEmptying] = useState(false)
+  const [emptied, setEmptied] = useState(false)
   // Bumped after an owner's change, to load the map and the panel again.
   const [version, setVersion] = useState(0)
   // `?arriving=<source id>`: the owner has just committed that source and came straight
@@ -144,7 +155,11 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   // A constellation asked for by its address, as from under one of Ljós's replies (D-137).
   const [wanted, setWanted] = useState<string | null>(params.get('constellation'))
   // On a phone the panel is a sheet over the lower part of the sky, which can be put away.
-  const [folded, setFolded] = useState(() => window.innerWidth <= PHONE)
+  const phone = usePhone()
+  const [folded, setFolded] = useState(phone)
+  // The card of what is chosen can be pushed up there, over most of the sky.
+  const [tall, setTall] = useState(false)
+  const sidePane = useRef<HTMLDivElement>(null)
   const showFound = useCallback((hits: SearchHit[] | null) => {
     setFound(hits)
     // What was found is listed in the panel, so a search brings it up.
@@ -152,6 +167,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   }, [])
   const body = useRef<HTMLElement>(null)
   const clear = useClear(body, away)
+  usePull(sidePane, phone && map !== null, { down: () => setFolded(true), up: () => setFolded(false) })
 
   useEffect(() => {
     let cancelled = false
@@ -174,6 +190,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
         setMap(loaded)
         onLoaded?.(loaded)
         setSources(unwrap(sourceResult))
+        setEmptying(false)
       })
       .catch(() => !cancelled && setFailed(true))
     return () => {
@@ -392,17 +409,24 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   // replies in his window, opens that concept here.
   const visit = at.key
   const opened = useRef(visit)
-  const live = useRef({ openQuotes, back, escape, arrive, away, setWanted, go })
-  live.current = { openQuotes, back, escape, arrive, away, setWanted, go }
+  const emptiedAt = useRef<string | null>(null)
+  const live = useRef({ openQuotes, back, escape, arrive, letGo, away, setWanted, go })
+  live.current = { openQuotes, back, escape, arrive, letGo, away, setWanted, go }
   useEffect(() => {
     if (opened.current === visit) return
     opened.current = visit
     const asked = params.get('node')
     if (asked) live.current.openQuotes(asked, params.get('edge'))
+    const state = at.state as { universe?: boolean; emptied?: boolean } | null
+    if (state?.emptied && emptiedAt.current !== visit) {
+      emptiedAt.current = visit
+      void live.current.letGo()
+      return
+    }
     live.current.arrive(params.get('arriving'))
     live.current.setWanted(params.get('constellation'))
     // The name of the app, pressed: out to the whole Universe, from wherever this was (D-139).
-    if ((at.state as { universe?: boolean } | null)?.universe) live.current.go({ level: 'universe' })
+    if (state?.universe) live.current.go({ level: 'universe' })
     // Only a new visit is news.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visit])
@@ -411,6 +435,33 @@ export default function MapPage({ away = false, onLoaded }: Props) {
   function arrive(source: string | null) {
     if (source) setArriving(source)
     setVersion((v) => v + 1)
+  }
+
+  /**
+   * Everything has just been deleted (D-180). The whole universe is looked at once more, its
+   * stars go out, and only then is the atlas read again and found empty.
+   */
+  async function letGo() {
+    setEmptying(true)
+    selectNode(null)
+    setTrail([])
+    setFound(null)
+    setFilters(noFilters())
+    setPlace({ level: 'universe' })
+    setDestination({ level: 'universe' })
+    await sky?.fade()
+    setEmptied(true)
+    setVersion((v) => v + 1)
+  }
+  // The stars may come again once the atlas that has none of the old ones is there.
+  useEffect(() => sky?.wake(), [map, failed, sky])
+
+  /** The card, pulled down on a phone: whatever was open in it is put away. */
+  function closeCard() {
+    setArranging(false)
+    setCompareId(null)
+    setDerived(null)
+    selectNode(null)
   }
 
   /** Escape undoes the last step: a choice being made, then the view, then whatever is open. */
@@ -435,7 +486,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
     return (
       <main className="page">
         <p role="alert" className="error">
-          Could not load the map.
+          Could not load your atlas.
         </p>
         {/* The map holds this button, and there is no map. */}
         <MusicButton whilePlaying className="glass music-corner no-print" />
@@ -471,9 +522,9 @@ export default function MapPage({ away = false, onLoaded }: Props) {
       : undefined
 
   return (
-    <main className={`map-page${away ? ' away' : ''}`} ref={body} inert={away} aria-hidden={away || undefined}>
+    <main className={`map-page${away ? ' away' : ''}${emptying ? ' emptying' : ''}`} ref={body} inert={away} aria-hidden={away || undefined}>
       <h1 className="visually-hidden">Your atlas</h1>
-      <div className={`map-side glass${folded ? ' folded' : ''}`} data-clear="side">
+      <div ref={sidePane} className={`map-side glass${folded ? ' folded' : ''}`} data-clear="side">
         <button
           type="button"
           className="sheet-handle"
@@ -481,6 +532,19 @@ export default function MapPage({ away = false, onLoaded }: Props) {
           aria-label={folded ? 'Show the panel' : 'Put the panel away'}
           onClick={() => setFolded(!folded)}
         />
+        {phone && folded && (
+          <button
+            type="button"
+            className="icon-button peek-search"
+            aria-label="Search the atlas"
+            onClick={() => {
+              setFolded(false)
+              sidePane.current?.querySelector('input')?.focus({ preventScroll: true })
+            }}
+          >
+            <Icon name="search" size={20} />
+          </button>
+        )}
         <div className="map-tools">
           <MapSearch onResults={showFound} onSelect={(id) => selectNode(id)} colourOf={colourOf} />
           <button
@@ -563,7 +627,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
 
       {/* What is chosen opens on the right, so the list on the left keeps its room (D-132). */}
       {card && (
-        <div className="map-detail glass" data-clear="detail">
+        <Detail tall={tall} onTall={setTall} onClose={closeCard}>
           {arranging && (
             <ChapterCard
               map={map}
@@ -616,7 +680,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
               }}
             />
           )}
-        </div>
+        </Detail>
       )}
 
       {trail.length > 0 && (
@@ -661,6 +725,7 @@ export default function MapPage({ away = false, onLoaded }: Props) {
         onArrive={setPlace}
         clear={clear}
         controls={<MusicButton className="glass" />}
+        welcome={concepts === 0 && !arriving ? <Welcome emptied={emptied} onTalk={onTalk} onAdd={onAdd} /> : undefined}
         onSelectNode={selectNode}
         onSelectEdge={(id) => {
           if (comparing && connections) {
@@ -674,23 +739,34 @@ export default function MapPage({ away = false, onLoaded }: Props) {
       />
       {picking && (
         <p className="map-hint glass" role="status">
-          Choose a second rune in the sky.{' '}
+          Choose a second rune in your universe.{' '}
           <button type="button" className="linklike" onClick={() => setPicking(false)}>
             Cancel
           </button>
         </p>
       )}
-      {arriving ? (
-        <p className="map-empty glass" role="status">
-          Ljós is putting what you told him on the map.
+      {arriving && (
+        <p className="map-hint map-arriving glass" role="status">
+          <span className="arriving-star" aria-hidden="true" />
+          Ljós is placing what you told him in your atlas.
         </p>
-      ) : (
-        concepts === 0 && (
-          <p className="map-empty glass">
-            Nothing on the map yet. <Link to="/sources">Add a source</Link> to begin.
-          </p>
-        )
       )}
     </main>
+  )
+}
+
+/** The card of what is chosen. On a phone it is a sheet that is pulled down, or pushed up to read. */
+function Detail({ tall, onTall, onClose, children }: { tall: boolean; onTall: (tall: boolean) => void; onClose: () => void; children: ReactNode }) {
+  const pane = useRef<HTMLDivElement>(null)
+  const phone = usePhone()
+  useEffect(() => () => onTall(false), [onTall])
+  usePull(pane, phone, { down: onClose, leaves: true, up: tall ? undefined : () => onTall(true) })
+  return (
+    <div ref={pane} className={`map-detail glass${phone && tall ? ' tall' : ''}`} data-clear="detail">
+      {phone && (
+        <button type="button" className="sheet-grip" aria-expanded={tall} aria-label={tall ? 'Make the card smaller' : 'Make the card larger'} onClick={() => onTall(!tall)} />
+      )}
+      {children}
+    </div>
   )
 }

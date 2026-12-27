@@ -607,6 +607,7 @@ export class MapView implements Painter {
       const [x, y] = along(this.bend({ from: a, to: b }, 0.2), 0.5)
       this.put(`route:${route.id}`, x, y)
     }
+    this.put('welcome', this.sx(0), this.sy(0))
     this.placeThreads(scene)
     this.placeWords()
   }

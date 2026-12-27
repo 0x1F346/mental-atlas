@@ -8,7 +8,7 @@ export const STATUS_LABELS: Record<Source['status'], string> = {
   needs_speaker_check: 'Needs you: which voice is yours?',
   extracting: 'Extracting',
   needs_review: 'Needs you: review what was found',
-  placing: 'Placing on the map',
+  placing: 'Placing in your atlas',
   ready: 'Ready',
   failed: 'Failed',
 }
@@ -62,7 +62,7 @@ export const STAGE_LABELS: Record<string, string> = {
   concepts: 'Extract concepts',
   commit: 'Save to the atlas',
   embed: 'Index',
-  place: 'Place on the map',
+  place: 'Place in the atlas',
 }
 
 export function isSettled(status: Source['status']): boolean {

@@ -1,0 +1,1000 @@
+/* The app on a phone (D-182): the atlas fills the screen, what moves you through it is at the
+   foot where a thumb is, and everything else comes up from there as a sheet. All of it is
+   below 760px; a wide screen never sees any of this. */
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* In the app nothing pulls the whole screen about, and a long press on a button is a press. */
+[data-app] body {
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+[data-app] :is(button, a, nav, label, summary) {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.unlocked {
+  display: contents;
+}
+
+/* --- Where the atlas is, signing in, and the lock --------------------------- */
+
+.door {
+  min-height: 100dvh;
+  margin-top: 0;
+  padding: calc(var(--safe-top) + 14vh) 1.5rem calc(var(--safe-bottom) + 1.5rem);
+  text-align: center;
+}
+
+.door form {
+  margin-top: 1.75rem;
+  text-align: left;
+}
+
+.door h1 {
+  margin-top: 1.25rem;
+  font-size: 2rem;
+}
+
+/* Signing in and finding the atlas look the same on every screen. */
+.door .door-address {
+  margin-top: 1.5rem;
+  font-size: 0.86rem;
+}
+
+.app-lock {
+  position: fixed;
+  z-index: 100;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: radial-gradient(circle at 50% 38%, #1c1440, var(--void) 62%);
+  text-align: center;
+}
+
+.app-lock h1 {
+  margin: 0;
+  font-size: 2rem;
+}
+
+.app-lock button {
+  align-self: center;
+}
+
+.door form button[type='submit'] {
+  width: 100%;
+  margin-top: 0.4rem;
+}
+
+.app-lock p {
+  margin: 0;
+  color: var(--text-2);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --bar-h: 52px;
+    --topbar-h: calc(var(--safe-top) + var(--bar-h));
+    --tabbar-h: calc(var(--safe-bottom) + 62px);
+    /* How much of the panel shows above the tabs while it is folded. The same number is PEEK in useClear.ts. */
+    --peek: 58px;
+    --sheet: rgba(17, 14, 36, 0.97);
+  }
+
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    touch-action: manipulation;
+  }
+
+  /* A smaller letter than this and an iPhone moves the whole page closer while it is typed in. */
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  h1 {
+    font-size: 2.1rem;
+  }
+
+  /* --- The top ---------------------------------------------------------------- */
+
+  .phone-top {
+    position: fixed;
+    z-index: 11;
+    inset: 0 0 auto;
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    padding: var(--safe-top) 0.75rem 0 1.1rem;
+    pointer-events: none;
+  }
+
+  /* The names of the sky pass under it, so the sky darkens a little towards the top. */
+  .phone-top:not(.slim) {
+    background: linear-gradient(rgba(5, 4, 13, 0.82), rgba(5, 4, 13, 0));
+  }
+
+  .phone-name {
+    font-family: var(--title);
+    font-size: 1.3rem;
+  }
+
+  .phone-top-end {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    pointer-events: auto;
+  }
+
+  .phone-plan {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    min-width: 44px;
+    min-height: 38px;
+    padding: 0 0.85rem 0 0.65rem;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--glass);
+    color: var(--text);
+    font-size: 0.86rem;
+    text-decoration: none;
+  }
+
+  .phone-top.slim .phone-plan {
+    min-height: 44px;
+    padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--text-2);
+  }
+
+  /* --- The tabs --------------------------------------------------------------- */
+
+  .tabbar {
+    position: fixed;
+    z-index: 12;
+    inset: auto 0 0;
+    height: var(--tabbar-h);
+    display: grid;
+    grid-template-columns: 1fr 1fr 1.15fr 1fr 1fr;
+    padding: 0 0.35rem var(--safe-bottom);
+    border-top: 1px solid var(--line);
+    background: rgba(10, 8, 24, 0.94);
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    transition: transform 0.2s ease;
+  }
+
+  .tabbar .tab {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    color: var(--text-3);
+    font-size: 0.7rem;
+    font-weight: 500;
+    text-decoration: none;
+    transition: color 0.2s ease;
+  }
+
+  .tabbar .tab:active .tab-icon,
+  .tabbar .tab:active .ljos {
+    transform: scale(0.92);
+  }
+
+  .tab-icon {
+    position: relative;
+    display: flex;
+    transition: transform 0.15s ease;
+  }
+
+  .tabbar .tab[data-here] {
+    color: var(--accent);
+  }
+
+  /* Something is there. Not how much, and never how often. */
+  .tab-mark {
+    position: absolute;
+    top: -2px;
+    right: -5px;
+    width: 9px;
+    height: 9px;
+    border: 2px solid #0a0818;
+    border-radius: 50%;
+    background: var(--pollen);
+  }
+
+  /* Ljós stands a little above the rest, on a light of his own. */
+  .tabbar .tab-ljos::before {
+    content: '';
+    position: absolute;
+    top: -21px;
+    left: 50%;
+    width: 74px;
+    height: 74px;
+    border: 1px solid var(--line-2);
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, rgba(98, 66, 190, 0.75), rgba(17, 13, 38, 0.98) 72%);
+    transform: translateX(-50%);
+  }
+
+  .tab-ljos .ljos {
+    position: absolute;
+    top: -15px;
+    left: 50%;
+    margin-left: -31px;
+  }
+
+  .tab-ljos .ljos-bubble {
+    position: absolute;
+    z-index: 1;
+    bottom: calc(100% + 28px);
+    left: 50%;
+    margin: 0;
+    border-radius: 16px;
+    transform: translateX(-50%);
+  }
+
+  .tab-ljos .ljos-bubble::after {
+    content: '';
+    position: absolute;
+    bottom: -6px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border: solid var(--line-2);
+    border-width: 0 1px 1px 0;
+    background: rgb(20, 16, 42);
+    transform: translateX(-50%) rotate(45deg);
+  }
+
+  /* While something is typed the keys have the foot of the screen. */
+  [data-keyboard] .tabbar {
+    transform: translateY(150%);
+  }
+
+  /* --- Sheets ------------------------------------------------------------------ */
+
+  .sheet-veil,
+  .add-veil {
+    position: fixed;
+    z-index: 40;
+    inset: 0;
+    display: flex;
+    align-items: flex-end;
+    padding: 0;
+    background: rgba(3, 2, 10, 0.6);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    animation: veil-in 0.2s ease-out;
+  }
+
+  .sheet,
+  .add-sheet {
+    position: relative;
+    width: 100%;
+    max-height: calc(100dvh - var(--safe-top) - 2.5rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 1.1rem calc(var(--safe-bottom) + 1.25rem);
+    border: solid var(--line-2);
+    border-width: 1px 0 0;
+    border-radius: 26px 26px 0 0;
+    background: var(--sheet);
+    box-shadow: 0 -20px 60px rgba(0, 0, 0, 0.5);
+    animation: sheet-come 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .sheet:focus {
+    outline: none;
+  }
+
+  @keyframes sheet-come {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  button.sheet-grip,
+  button.sheet-handle {
+    position: sticky;
+    z-index: 3;
+    top: 0;
+    flex: none;
+    display: block;
+    width: 100%;
+    height: 26px;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  button.sheet-grip::before,
+  button.sheet-handle::before {
+    content: '';
+    display: block;
+    width: 38px;
+    height: 5px;
+    margin: 0 auto;
+    border-radius: 3px;
+    background: rgba(203, 192, 255, 0.34);
+  }
+
+  .sheet h2 {
+    margin: 0.1rem 0 0.9rem;
+    font-size: 1.65rem;
+  }
+
+  .sheet h3 {
+    margin: 1.2rem 0 0.55rem;
+    color: var(--text-3);
+    font-family: var(--sans);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .sheet ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .sheet svg {
+    color: var(--accent);
+  }
+
+  .sheet-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: 64px;
+    padding: 0.7rem 0.3rem;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .sheet-list li + li {
+    border-top: 1px solid var(--line);
+  }
+
+  .sheet-row-name {
+    display: block;
+    font-size: 1.02rem;
+    font-weight: 500;
+  }
+
+  .sheet-row-says {
+    display: block;
+    margin-top: 0.15rem;
+    color: var(--text-3);
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .sheet-tiles {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.6rem;
+  }
+
+  .sheet-tiles a {
+    display: block;
+    height: 100%;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    background: var(--fill-1);
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .sheet-tiles a[aria-current] {
+    border-color: var(--accent-line);
+    background: var(--accent-soft);
+  }
+
+  .sheet-tiles .sheet-row-name {
+    margin-top: 0.45rem;
+  }
+
+  .sheet-tiles a:active,
+  .sheet-row:active,
+  a.add-way:active {
+    background: var(--fill-2);
+  }
+
+  .sheet-round {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .sheet-round a {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.4rem;
+    color: var(--text-2);
+    font-size: 0.8rem;
+    text-decoration: none;
+  }
+
+  .sheet-round-icon {
+    width: 52px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: var(--fill-2);
+  }
+
+  .sheet-foot {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 1.1rem;
+    padding-top: 0.7rem;
+    border-top: 1px solid var(--line);
+  }
+
+  .sheet-foot button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    width: auto;
+    min-height: 44px;
+    padding: 0 0.4rem;
+    border: 0;
+    background: none;
+    color: var(--text-2);
+    font-size: 0.92rem;
+  }
+
+  .add-ljos {
+    gap: 0.6rem;
+    min-height: 0;
+    margin: 0 0 1rem;
+  }
+
+  .add-ljos .ljos {
+    width: 76px !important;
+    height: 76px !important;
+  }
+
+  .add-says {
+    font-size: 1.1rem;
+  }
+
+  .add-ways {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  a.add-way {
+    padding: 1rem 0.5rem 0.95rem;
+  }
+
+  a.add-way:hover {
+    transform: none;
+  }
+
+  /* --- The atlas --------------------------------------------------------------- */
+
+  .chapters {
+    top: calc(var(--topbar-h) + 0.15rem);
+    left: 0.6rem;
+    right: 0.6rem;
+    width: auto;
+    max-width: none;
+    justify-content: space-between;
+    gap: 0.15rem;
+    min-height: 50px;
+    padding: 0.2rem 0.3rem;
+  }
+
+  .chapters-rail {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  .chapters button.chapters-all {
+    padding: 0 0.7rem;
+    font-size: 0.8rem;
+  }
+
+  .chapters button.chapters-stop {
+    font-size: 0.86rem;
+  }
+
+  .chapters button.chapters-arrange {
+    padding: 0 0.55rem;
+  }
+
+  @media (max-width: 413px) {
+    .chapters button.chapters-all {
+      padding: 0 0.5rem;
+      font-size: 0.76rem;
+    }
+
+    .chapters button.chapters-stop {
+      font-size: 0.78rem;
+    }
+
+    .chapters button.chapters-arrange {
+      padding: 0 0.35rem;
+    }
+  }
+
+  @media (max-width: 374px) {
+    .chapters button.chapters-all {
+      padding: 0 0.4rem;
+      font-size: 0.7rem;
+    }
+
+    .chapters button.chapters-stop {
+      font-size: 0.68rem;
+    }
+  }
+
+  @media (max-width: 340px) {
+    .chapters button.chapters-all {
+      font-size: 0.62rem;
+    }
+
+    .chapters button.chapters-stop {
+      font-size: 0.6rem;
+    }
+  }
+
+  /* That some have no time yet is said by a dot; how many is in the card it opens. */
+  .chapters-undated {
+    width: 7px;
+    height: 7px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: var(--accent);
+    color: transparent;
+  }
+
+  .map-side,
+  .map-detail {
+    top: auto;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    padding-bottom: var(--tabbar-h);
+    border: solid var(--line-2);
+    border-width: 1px 0 0;
+    border-radius: 22px 22px 0 0;
+    background: var(--sheet);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 -12px 40px rgba(0, 0, 0, 0.4);
+  }
+
+  .map-side {
+    height: 66dvh;
+    transition: transform 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .map-side.folded {
+    transform: translateY(calc(100% - var(--peek) - var(--tabbar-h)));
+  }
+
+  /* Folded, all that shows is where the view is, and a way to search. */
+  .map-side button.sheet-handle {
+    height: 20px;
+    padding-top: 8px;
+  }
+
+  .map-side.folded :is(.map-tools, .map-scroll) {
+    visibility: hidden;
+    transition: visibility 0s 0.3s;
+  }
+
+  .crumbs {
+    order: 0;
+    flex-wrap: nowrap;
+    min-height: 38px;
+    padding: 0 3.6rem 0 1.1rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+    border: 0;
+  }
+
+  .crumbs button {
+    flex: none;
+    min-height: 38px;
+    font-size: 0.95rem;
+  }
+
+  button.icon-button.peek-search {
+    position: absolute;
+    top: 9px;
+    right: 0.6rem;
+    margin: 0;
+    color: var(--text-2);
+  }
+
+  .map-tools {
+    order: 1;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 0.4rem 1.1rem 0.8rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .map-scroll {
+    order: 2;
+  }
+
+  .map-tools .map-search {
+    flex: 1 1 9rem;
+  }
+
+  .map-page button.chip .filters-count {
+    display: none;
+  }
+
+  .map-detail {
+    z-index: 7;
+    height: 64dvh;
+    animation: sheet-come 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .map-detail.tall {
+    height: calc(100dvh - var(--safe-top) - 1rem);
+    z-index: 11;
+  }
+
+  .map-detail > button.sheet-grip {
+    padding-top: 8px;
+    background: rgb(17, 14, 36);
+  }
+
+  .map-page button.map-back {
+    top: calc(var(--topbar-h) + 3.75rem);
+    right: auto;
+    left: 0.6rem;
+    min-height: 40px;
+  }
+
+  .map-back kbd {
+    display: none;
+  }
+
+  /* Two fingers do this here, and the words above the tabs lead out again. */
+  .map-corner {
+    display: none;
+  }
+
+  .map-page .map-hint {
+    bottom: calc(var(--tabbar-h) + var(--peek) + 2.1rem);
+    width: max-content;
+    max-width: calc(100vw - 2rem);
+    border-radius: 22px;
+  }
+
+  .map-page.away :is(.map-side, .map-detail) {
+    transform: translateY(calc(100% + 1rem));
+  }
+
+  /* --- Pages ------------------------------------------------------------------- */
+
+  .over {
+    inset: 0;
+    padding: var(--topbar-h) 0 var(--tabbar-h);
+    scrollbar-gutter: auto;
+    background: rgb(13, 11, 29);
+    animation: page-rise 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @keyframes page-rise {
+    from {
+      opacity: 0;
+      transform: translateY(28px);
+    }
+  }
+
+  .over :is(.page, .journal-page, .checkin-page, .plan) {
+    min-height: 100%;
+    margin: 0;
+    padding: 0.35rem 1.15rem 2.5rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  .over > main > .mood-chart-head:first-child {
+    padding-right: 0;
+  }
+
+  .over-bar {
+    position: fixed;
+    z-index: 10;
+    inset: 0 0 auto;
+    height: var(--topbar-h);
+    display: flex;
+    align-items: center;
+    padding: var(--safe-top) 3.6rem 0 0.35rem;
+    border-bottom: 1px solid transparent;
+    background: linear-gradient(rgb(13, 11, 29) 55%, rgba(13, 11, 29, 0.6));
+    transition: border-color 0.2s ease;
+  }
+
+  .over-bar.passed {
+    border-color: var(--line);
+    background: rgb(13, 11, 29);
+  }
+
+  .over-bar button.icon-button {
+    flex: none;
+    align-self: center;
+    margin: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--text);
+  }
+
+  .over-bar button svg {
+    transform: rotate(90deg);
+  }
+
+  .over-bar span {
+    flex: 1;
+    overflow: hidden;
+    font-family: var(--title);
+    font-size: 1.1rem;
+    text-align: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateY(6px);
+    transition:
+      opacity 0.2s ease,
+      transform 0.2s ease;
+  }
+
+  .over-bar.passed span {
+    opacity: 1;
+    transform: none;
+  }
+
+  /* --- Ljós -------------------------------------------------------------------- */
+
+  .ljos-window {
+    z-index: 30;
+    inset: 0;
+    width: auto;
+    height: auto;
+    padding: var(--safe-top) 0 var(--safe-bottom);
+    border: 0;
+    border-radius: 0;
+    background: radial-gradient(120% 40% at 50% 0, #1b1440, #0d0b1d 70%) #0d0b1d;
+    animation: sheet-come 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  [data-keyboard] .ljos-window {
+    padding-bottom: 0;
+  }
+
+  .talk.talk-window {
+    padding: 0.35rem 1rem 0.6rem;
+  }
+
+  .talk-head .talk-window-tool {
+    width: 44px;
+    height: 44px;
+  }
+
+  .over .talk {
+    height: calc(100dvh - var(--topbar-h) - var(--tabbar-h));
+    margin: 0;
+    padding: 0 1rem 1.6rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+
+  [data-keyboard] .over .talk {
+    height: calc(100dvh - var(--topbar-h));
+    padding-bottom: 0.6rem;
+  }
+
+  .talk-form {
+    flex-wrap: nowrap;
+    align-items: center;
+  }
+
+  .talk-form:has(.talk-subject) {
+    flex-wrap: wrap;
+  }
+
+  .talk-form textarea {
+    min-width: 0;
+    border-radius: 22px;
+  }
+
+  /* The conversation fills the screen already. */
+  .talk-expand {
+    display: none !important;
+  }
+
+  .talk-form button[type='submit'] {
+    flex: none;
+    width: 44px;
+    height: 44px;
+    min-height: 0;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: flex-end;
+  }
+
+  .talk-form button[type='submit'] span {
+    display: none;
+  }
+
+  .talk-form button[type='submit'] svg {
+    display: block;
+    transform: rotate(-90deg);
+  }
+
+  /* --- What pages are made of ----------------------------------------------------- */
+
+  /* A row that is ticked is as high as a finger, and what is on or off is a switch. */
+  .over label.inline {
+    min-height: 44px;
+  }
+
+  .settings-list label.inline {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .settings-list {
+    gap: 0;
+  }
+
+  .settings-list li {
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .settings-list input[type='checkbox'] {
+    appearance: none;
+    position: relative;
+    flex: none;
+    width: 46px;
+    height: 28px;
+    margin: 0;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    background: var(--fill-1);
+    transition: background 0.2s ease;
+  }
+
+  .settings-list input[type='checkbox']::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--text-2);
+    transition:
+      transform 0.2s ease,
+      background 0.2s ease;
+  }
+
+  .settings-list input[type='checkbox']:checked {
+    border-color: transparent;
+    background: var(--accent);
+  }
+
+  .settings-list input[type='checkbox']:checked::before {
+    background: var(--on-accent);
+    transform: translateX(18px);
+  }
+
+  /* Deciding is most of what is done in a review: its buttons are for a thumb. */
+  .review-actions > .row:first-child {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .review-actions > .row:first-child button {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 0.4rem;
+    font-size: 0.92rem;
+  }
+
+  .over button.small {
+    min-height: 38px;
+  }
+
+  /* Drawn at a size its names can be read at, and moved about under the finger. */
+  .network-area {
+    max-height: 70dvh;
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .network-svg {
+    width: 820px;
+    max-width: none;
+    max-height: none;
+  }
+
+  .quality-table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  /* There is no shift key here. */
+  .by-mouse {
+    display: none;
+  }
+
+  /* --- Hints --------------------------------------------------------------------- */
+
+  .teach {
+    max-width: calc(100vw - 1.5rem);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .sheet,
+    .add-sheet,
+    .map-side,
+    .map-detail,
+    .over,
+    .ljos-window,
+    .tabbar {
+      animation: none;
+      transition: none;
+    }
+  }
+}

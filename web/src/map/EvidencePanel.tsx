@@ -145,7 +145,7 @@ export default function EvidencePanel({
             <button type="button" className="linklike" onClick={onCompare}>
               Trace a connection
             </button>{' '}
-            <span className="muted">or shift-click another rune</span>
+            <span className="muted by-mouse">or shift-click another rune</span>
           </p>
         )}
       </div>
