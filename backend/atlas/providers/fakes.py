@@ -43,6 +43,9 @@ class FakeBlobStore:
     def get(self, key: str) -> bytes:
         return self.objects[key][0]
 
+    def read(self, key: str, start: int, end: int) -> Iterator[bytes]:
+        yield self.objects[key][0][start : end + 1]
+
     def head(self, key: str) -> BlobInfo | None:
         if key not in self.objects:
             return None

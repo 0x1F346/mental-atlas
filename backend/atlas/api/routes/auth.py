@@ -1,10 +1,11 @@
-"""Session sign-in for the single seeded user."""
+"""Session sign-in for the single seeded user, in a browser or from the phone app."""
 
 import datetime
 import uuid
+from typing import Annotated
 
 from fastapi import APIRouter, Request, Response
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 from sqlalchemy import delete, func, select, text
 
 from atlas.api.deps import AuthDep, DbDep, SettingsDep
@@ -35,6 +36,31 @@ class Me(BaseModel):
     name: str | None = None
 
 
+class AppLoginRequest(LoginRequest):
+    # What the phone calls itself, so that the owner can tell their phones apart.
+    device: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=1, max_length=60, pattern=r"^[^\x00-\x1f\x7f]+$"
+        ),
+    ]
+
+
+class AppSignIn(BaseModel):
+    """A sign-in from the phone app. The token is shown once and kept by the phone."""
+
+    token: str
+    me: Me
+
+
+class Device(BaseModel):
+    id: uuid.UUID
+    device: str
+    added_at: datetime.datetime
+    # The phone this was asked from.
+    this_one: bool
+
+
 def _set_cookie(response: Response, settings: Settings, token: str, max_age: int) -> None:
     response.set_cookie(
         settings.session_cookie_name,
@@ -47,8 +73,9 @@ def _set_cookie(response: Response, settings: Settings, token: str, max_age: int
     )
 
 
-@router.post("/login")
-def login(body: LoginRequest, request: Request, response: Response, settings: SettingsDep) -> Me:
+def _sign_in(
+    body: LoginRequest, request: Request, ttl: datetime.timedelta, device: str | None = None
+) -> tuple[str, Me]:
     client = request.client.host if request.client else "unknown"
     if login_limiter.blocked(client):
         log.warning("auth.login_rate_limited")
@@ -65,7 +92,6 @@ def login(body: LoginRequest, request: Request, response: Response, settings: Se
 
     login_limiter.forgive(client)
     token, csrf_token = new_token(), new_token()
-    ttl = datetime.timedelta(hours=settings.session_ttl_hours)
     with user_session(row.user_id) as session:
         session.execute(delete(SessionRow).where(SessionRow.expires_at < func.now()))
         session.add(
@@ -74,12 +100,60 @@ def login(body: LoginRequest, request: Request, response: Response, settings: Se
                 token_hash=hash_token(token),
                 csrf_token=csrf_token,
                 expires_at=datetime.datetime.now(datetime.UTC) + ttl,
+                device=device,
             )
         )
         name = owner_name(session)
+    log.info("auth.login", user_id=row.user_id, app=device is not None)
+    return token, Me(id=row.user_id, email=email, csrf_token=csrf_token, name=name)
+
+
+@router.post("/login")
+def login(body: LoginRequest, request: Request, response: Response, settings: SettingsDep) -> Me:
+    ttl = datetime.timedelta(hours=settings.session_ttl_hours)
+    token, me = _sign_in(body, request, ttl)
     _set_cookie(response, settings, token, int(ttl.total_seconds()))
-    log.info("auth.login", user_id=row.user_id)
-    return Me(id=row.user_id, email=email, csrf_token=csrf_token, name=name)
+    return me
+
+
+@router.post("/app/login")
+def app_login(body: AppLoginRequest, request: Request, settings: SettingsDep) -> AppSignIn:
+    """Sign in from the phone app, which keeps the token itself and is given no cookie."""
+    ttl = datetime.timedelta(hours=settings.app_session_ttl_hours)
+    token, me = _sign_in(body, request, ttl, body.device)
+    return AppSignIn(token=token, me=me)
+
+
+@router.get("/devices")
+def list_devices(auth: AuthDep, db: DbDep) -> list[Device]:
+    """The phones that are signed in."""
+    rows = db.scalars(
+        select(SessionRow)
+        .where(SessionRow.device.is_not(None), SessionRow.expires_at > func.now())
+        .order_by(SessionRow.created_at)
+    )
+    return [
+        Device(
+            id=row.id,
+            device=row.device or "",
+            added_at=row.created_at,
+            this_one=row.id == auth.session_id,
+        )
+        for row in rows
+    ]
+
+
+@router.delete("/devices/{device_id}", status_code=204)
+def sign_out_device(device_id: uuid.UUID, auth: AuthDep, db: DbDep) -> None:
+    """End a phone's sign-in from anywhere, as when it is lost."""
+    ended = db.scalar(
+        delete(SessionRow)
+        .where(SessionRow.id == device_id, SessionRow.device.is_not(None))
+        .returning(SessionRow.id)
+    )
+    if ended is None:
+        raise ApiError(404, "device_not_found", "That phone is not signed in.")
+    log.info("auth.device_signed_out", user_id=auth.user_id)
 
 
 @router.post("/logout", status_code=204)

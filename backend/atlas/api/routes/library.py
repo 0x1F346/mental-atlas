@@ -7,12 +7,12 @@ and goes nowhere else. Titles, reasons and passages are never logged.
 
 import datetime
 import uuid
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field, model_validator
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.api.routes.map import NodeSummary, summary_of
 from atlas.db.models import Highlight, LibraryItem, Recommendation
@@ -20,12 +20,9 @@ from atlas.graph.store import GraphStore, load_graph
 from atlas.library import recommend, shelf
 from atlas.library.errors import LibraryError
 from atlas.logging import get_logger
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 
 router = APIRouter(tags=["library"])
 log = get_logger("atlas.api.library")
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 Kind = Literal["book", "article", "podcast", "video", "other"]
 State = Literal["want", "reading", "finished", "set_aside"]

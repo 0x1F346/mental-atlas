@@ -5,14 +5,14 @@ import json
 import tempfile
 import uuid
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.api.deps import AuthDep, DbDep, SettingsDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep, SettingsDep
 from atlas.api.errors import ApiError
 from atlas.db.live import with_trials
 from atlas.db.models import MediaFile, ProviderCall, Run, Segment, Source, Speaker
@@ -28,15 +28,12 @@ from atlas.pipeline.sources import DuplicateSource
 from atlas.pipeline.speakers import apply_roles, valid_assignment
 from atlas.pipeline.stages import STATUS_DURING, Stage
 from atlas.pipeline.test_data import BlobError, parse_test_data
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 from atlas.questions.store import question_answered_by
 from atlas.settings import Settings, get_settings
 
 router = APIRouter(tags=["sources"])
 log = get_logger("atlas.api.sources")
 
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 UPLOAD_TYPES = ("audio/", "video/", "text/plain")
 # The commit, embed and place stages only replay the concepts stage's output.
 REPROCESSABLE = frozenset(

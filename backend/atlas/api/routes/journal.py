@@ -11,11 +11,11 @@ import datetime
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.db.models import JournalEntry, Source
 from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
@@ -23,13 +23,11 @@ from atlas.journal import entries, pages, prompt
 from atlas.journal.entries import MAX_TITLE_CHARS, JournalError
 from atlas.logging import get_logger
 from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 from atlas.settings import get_settings
 
 router = APIRouter(tags=["journal"])
 log = get_logger("atlas.api.journal")
 
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 Way = Literal["written", "guided", "spoken", "page", "file"]
 Title = Annotated[str, Field(max_length=MAX_TITLE_CHARS)]
 

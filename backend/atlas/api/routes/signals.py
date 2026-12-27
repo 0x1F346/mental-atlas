@@ -9,15 +9,13 @@ import datetime
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Path, Query
+from fastapi import APIRouter, Path, Query
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.db.models import SignalImport, SignalPoint
 from atlas.logging import get_logger
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 from atlas.settings import get_settings
 from atlas.signals import imports
 from atlas.signals import series as signals
@@ -25,7 +23,6 @@ from atlas.signals.errors import SignalError
 
 router = APIRouter(tags=["signals"])
 log = get_logger("atlas.api.signals")
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 Origin = Literal["manual", "import"]
 Value = Annotated[float, Field(allow_inf_nan=False)]

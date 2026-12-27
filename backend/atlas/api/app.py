@@ -1,6 +1,7 @@
 """FastAPI application factory. All routes sit under /api/v1."""
 
 from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from atlas.api.errors import ErrorResponse, install_error_handlers
 from atlas.api.routes import (
@@ -12,6 +13,7 @@ from atlas.api.routes import (
     drawn,
     experiments,
     exports,
+    files,
     home,
     insights,
     items,
@@ -38,6 +40,7 @@ from atlas.api.routes import (
     views,
 )
 from atlas.api.routes import map as map_routes
+from atlas.settings import get_settings
 
 API_PREFIX = "/api/v1"
 
@@ -59,8 +62,19 @@ def create_app() -> FastAPI:
         responses={"4XX": {"model": ErrorResponse}},
     )
     install_error_handlers(app)
+    # The phone app is a page of its own and calls from there (D-181). It signs in with a
+    # token it sends itself. Cookies are not allowed across, so no other sign-in is lent to it.
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=get_settings().app_origins,
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["authorization", "content-type"],
+        max_age=600,
+    )
     app.include_router(health_router, prefix=API_PREFIX, tags=["health"])
     app.include_router(auth.router, prefix=API_PREFIX)
+    app.include_router(files.router, prefix=API_PREFIX)
     app.include_router(sources.router, prefix=API_PREFIX)
     app.include_router(trials.router, prefix=API_PREFIX)
     app.include_router(drawn.router, prefix=API_PREFIX)

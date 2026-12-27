@@ -15,7 +15,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from atlas.analysis import derived
-from atlas.api.deps import AuthDep, SettingsDep
+from atlas.api.deps import AuthDep, ProvidersDep, SettingsDep
 from atlas.api.errors import ApiError
 from atlas.companion import conversations, curiosity, greeting, journeys, topics
 from atlas.companion.conversations import MAX_TURN_CHARS, ConversationError
@@ -39,13 +39,10 @@ from atlas.domain.generated.vocabulary import SourceKind, SourceStatus
 from atlas.graph.store import load_graph
 from atlas.logging import get_logger
 from atlas.pipeline import chat
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 
 router = APIRouter(tags=["conversations"])
 log = get_logger("atlas.api.conversations")
 
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 LjosState = Literal["listening", "curious", "playful", "quiet"]
 # How Ljós meets the owner in one conversation: the mirror, or one of the two extra
 # stances the owner can pick (M29-T1).

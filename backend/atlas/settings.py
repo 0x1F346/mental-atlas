@@ -145,6 +145,13 @@ class Settings(BaseSettings):
     session_cookie_name: str = "atlas_session"
     session_ttl_hours: int = 24 * 14
     cookie_secure: bool = False
+    # The phone app (D-181). It is locked behind the phone's own lock, so a sign-in lasts
+    # longer there; the owner can end it from Settings. These are the only two pages that
+    # may call the API from another address: the app on an iPhone, and on Android.
+    app_session_ttl_hours: int = 24 * 90
+    app_origins: list[str] = ["capacitor://localhost", "https://localhost"]
+    # The largest file the app may send through the API: about nine hours of recording.
+    file_max_bytes: int = 1024 * 1024 * 1024
     login_rate_limit_per_minute: int = 5
     seed_user_email: str = "owner@example.com"
     seed_user_password: SecretStr | None = None

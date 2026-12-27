@@ -8,22 +8,19 @@ import datetime
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.db.models import Practice, PracticeSession
 from atlas.graph.store import load_graph
 from atlas.logging import get_logger
 from atlas.practices import built_in, generate, library, sessions
 from atlas.practices.errors import PracticeError
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 
 router = APIRouter(tags=["practices"])
 log = get_logger("atlas.api.practices")
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 PracticeKind = Literal["meditation", "breathwork", "guided", "other"]
 Origin = Literal["built_in", "generated", "link"]

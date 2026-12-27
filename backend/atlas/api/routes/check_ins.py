@@ -8,24 +8,21 @@ import datetime
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Query
 from pydantic import AwareDatetime, BaseModel, Field
 from sqlalchemy import func, select
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.companion import conversations
 from atlas.db.models import CheckIn
 from atlas.logging import get_logger
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 from atlas.signals import check_ins
 from atlas.signals.check_ins import SCALE_MAX, SCALE_MIN
 
 router = APIRouter(tags=["check-ins"])
 log = get_logger("atlas.api.check_ins")
 
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 Scale = Annotated[int, Field(ge=SCALE_MIN, le=SCALE_MAX)]
 
 

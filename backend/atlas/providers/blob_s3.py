@@ -1,5 +1,6 @@
 """S3-compatible blob store (MinIO locally, a private bucket when deployed)."""
 
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -11,6 +12,7 @@ from atlas.providers.base import BlobInfo
 from atlas.settings import Settings
 
 NONCURRENT_DAYS = 30
+READ_BYTES = 256 * 1024
 
 
 class S3BlobStore:
@@ -62,6 +64,15 @@ class S3BlobStore:
     def get(self, key: str) -> bytes:
         body: bytes = self._client.get_object(Bucket=self._bucket, Key=key)["Body"].read()
         return body
+
+    def read(self, key: str, start: int, end: int) -> Iterator[bytes]:
+        body = self._client.get_object(Bucket=self._bucket, Key=key, Range=f"bytes={start}-{end}")[
+            "Body"
+        ]
+        try:
+            yield from body.iter_chunks(READ_BYTES)
+        finally:
+            body.close()
 
     def head(self, key: str) -> BlobInfo | None:
         try:

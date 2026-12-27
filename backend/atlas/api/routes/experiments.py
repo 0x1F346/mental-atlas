@@ -6,13 +6,13 @@ are the owner's and are never logged.
 
 import datetime
 import uuid
-from typing import Annotated, Any, Literal
+from typing import Any, Literal
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter
 from pydantic import BaseModel, Field, model_validator
 from sqlalchemy.orm import Session
 
-from atlas.api.deps import AuthDep, DbDep
+from atlas.api.deps import AuthDep, DbDep, ProvidersDep
 from atlas.api.errors import ApiError
 from atlas.api.routes.map import NodeSummary, summary_of
 from atlas.db.models import Experiment
@@ -20,12 +20,9 @@ from atlas.experiments import library
 from atlas.experiments.errors import ExperimentError
 from atlas.graph.store import GraphStore, load_graph
 from atlas.logging import get_logger
-from atlas.providers.base import Providers
-from atlas.providers.registry import get_providers
 
 router = APIRouter(tags=["experiments"])
 log = get_logger("atlas.api.experiments")
-ProvidersDep = Annotated[Providers, Depends(get_providers)]
 
 ExperimentState = Literal["running", "closed"]
 SERIES_KEY = r"^(check_in\.)?[a-z0-9][a-z0-9_]{0,59}$"
