@@ -14,7 +14,7 @@ export default function Pager({ page, pages, onPage, of }: Props) {
   if (pages < 2) return null
   return (
     <nav className="pager" aria-label={`Pages of ${of}`}>
-      <button type="button" className="icon-button" aria-label={`Previous ${of}`} disabled={page === 0} onClick={() => onPage(page - 1)}>
+      <button type="button" className="icon-button" aria-label={`Previous page of ${of}`} disabled={page === 0} onClick={() => onPage(page - 1)}>
         <Icon name="back" size={16} />
       </button>
       <span aria-live="polite">
@@ -23,7 +23,7 @@ export default function Pager({ page, pages, onPage, of }: Props) {
       <button
         type="button"
         className="icon-button"
-        aria-label={`Next ${of}`}
+        aria-label={`Next page of ${of}`}
         disabled={page >= pages - 1}
         onClick={() => onPage(page + 1)}
       >

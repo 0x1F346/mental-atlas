@@ -8411,6 +8411,21 @@
             "title": "Group",
             "type": "string"
           },
+          "keys": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keys"
+          },
           "node_type": {
             "anyOf": [
               {

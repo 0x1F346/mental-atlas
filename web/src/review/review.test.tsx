@@ -152,6 +152,7 @@ test('a connection is said as a sentence, and what approving it does is said too
     }),
   )
   renderPage()
+  fireEvent.click(await screen.findByRole('button', { name: /^Connections/ }))
   const card = await screen.findByRole('article', { name: '“dread” led to “going quiet”' })
   expect(within(card).getByText(/a line joins the two runes/)).toBeInTheDocument()
   expect(screen.getByRole('article', { name: 'You hold “I am too much”' })).toBeInTheDocument()
@@ -308,7 +309,7 @@ test('a new person asks who they are, and the answer is saved as an edit', async
   // Who he is sits beside the type, and a name that only restates it is left out.
   expect(within(card).getByText(/Person\s+· father · Family/)).toBeInTheDocument()
   expect(within(card).getByText('Also called Pabbi')).toBeInTheDocument()
-  expect(within(screen.getByRole('article', { name: 'dread' })).queryByRole('form')).toBeNull()
+  expect(within(card).getByRole('form', { name: 'Who is my dad?' })).toBeInTheDocument()
 
   const form = within(card).getByRole('form', { name: 'Who is my dad?' })
   fireEvent.change(within(form).getByLabelText('The name you use'), { target: { value: 'Jón' } })
@@ -345,4 +346,58 @@ test('from the first meeting a commit leads on to the map, which waits for it', 
   renderPage('/review/src?then=atlas')
   fireEvent.click(await screen.findByRole('button', { name: 'Commit to the atlas' }))
   expect(await screen.findByText('/atlas?arriving=src')).toBeInTheDocument()
+})
+
+/** What the server would answer: it keeps what is approved. */
+function keeping(names: string[]) {
+  const taken = new Set<string>()
+  const doc = () => {
+    const concepts = [
+      ...names.map((name) => concept(name)),
+      concept('Ana', { type: 'person', needed_by: [] }),
+    ].map((c) => (taken.has(c.key) ? { ...c, decision: DECIDED } : c))
+    return windowDoc({ concepts, total: concepts.length, decided: taken.size, can_commit: taken.size === concepts.length })
+  }
+  const asked: { group: string; node_type: string | null; keys: string[] | null }[] = []
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (request: Request) => {
+      if (request.method === 'POST') {
+        const body = (await request.json()) as (typeof asked)[number]
+        asked.push(body)
+        for (const key of body.keys ?? []) taken.add(key)
+      }
+      return Response.json(doc())
+    }),
+  )
+  return asked
+}
+
+test('a review goes one kind at a time, ten to a page, and approving a page leads on', async () => {
+  const asked = keeping(Array.from({ length: 13 }, (_, index) => `invented ${index}`))
+  renderPage()
+  // People come first: who is who is needed for the rest.
+  expect(await screen.findByRole('article', { name: 'Ana' })).toBeInTheDocument()
+  expect(screen.getAllByRole('article')).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Approve these 1 and go on' }))
+  await screen.findByRole('article', { name: 'invented 0' })
+  expect(asked[0]).toEqual({ group: 'concepts', node_type: 'person', keys: ['node:Ana'] })
+  expect(screen.getAllByRole('article')).toHaveLength(10)
+  expect(screen.getByTestId('where')).toHaveTextContent('/review/src?step=feeling&page=1')
+  fireEvent.click(screen.getByRole('button', { name: 'Approve these 10 and go on' }))
+  await screen.findByRole('article', { name: 'invented 12' })
+  expect(asked[1]?.keys).toHaveLength(10)
+  expect(screen.getAllByRole('article')).toHaveLength(3)
+  fireEvent.click(await screen.findByRole('button', { name: 'Approve these 3' }))
+  expect(await screen.findByText(/Everything is decided/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Commit to the atlas' })).toBeEnabled()
+})
+
+test('the address says where in the review the owner is, and any kind can be gone to', async () => {
+  keeping(Array.from({ length: 13 }, (_, index) => `invented ${index}`))
+  renderPage('/review/src?step=feeling&page=2')
+  expect(await screen.findByRole('article', { name: 'invented 10' })).toBeInTheDocument()
+  expect(screen.getAllByRole('article')).toHaveLength(3)
+  fireEvent.click(screen.getByRole('button', { name: /^People/ }))
+  expect(screen.getByRole('article', { name: 'Ana' })).toBeInTheDocument()
 })

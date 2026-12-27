@@ -123,6 +123,12 @@ export async function openWay(page: Page, name: 'Check-in' | 'Journal' | 'Therap
     .click()
 }
 
+/** The form that adds a recording, a text or test data, on its own page (D-171). */
+export async function openAddSource(page: Page) {
+  await openWay(page, 'Sources')
+  await page.getByRole('link', { name: 'Add a source' }).click()
+}
+
 /** A place in one of the top bar's two menus. */
 export async function openPlace(page: Page, menu: 'Understand' | 'Act', name: string) {
   const main = page.getByRole('navigation', { name: 'Main' })

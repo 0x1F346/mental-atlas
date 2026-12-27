@@ -5,8 +5,8 @@
 - Plan: `docs/plan/IMPLEMENTATION_PLAN_V2.md` (adopted 2026-12-05, D-026). v1 stays the specification for the atlas internals.
 - Stage: A. Prove the atlas. Milestone: M6 First real session. Built ahead of its gate on the owner's word: M13 Check-in, M14 Journal and M15 Curiosity (Stage C), M16 to M19 (Stage D, D-102), and M20 (Stage E), allowed on 2026-12-09 before the Stage D gate opens (D-106). Stages F and G (M21 to M25) are being built in one unattended night, allowed before the Stage D and Stage E gates open (D-107).
 - Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`. On 2026-12-23 the owner began the user journeys with four notes, all built: Ljós is the owner's picture (D-129); the atlas is home, the top bar is a few words, one button adds to the atlas and medication is off on screen (D-130); Ljós waits in the corner and the conversation opens in a window (D-131); on the atlas a card opens on the right, Back and Escape unwind, and the filters say what they are (D-132).
-- Next step for Claude Code: fix what the owner finds while testing with their own sessions. Items 3 to 11 of `docs/plan/ROADMAP_2026-12.md` were built on the night of 2026-12-26 (D-144 to D-155), on the owner's word. Section 3 of the roadmap (a soft launch) waits for the owner. Their first seven notes are done (D-156 to D-159), and two more from their second round (D-160, D-161). All of it, D-129 to D-161, was merged into `main` on 2026-12-26 on their word; next they send notes on cleaning up the screens. That round has begun with the two things already seen: the greeting's "their therapist" (D-162) and Ljós over the text of a page (D-163).
-- Next step for the owner: `make migrate` (to 0056), then items 212 to 223 below, then your own sessions. Nothing of the night has met a real model: item 212 does that first. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 211, and 116 to 185.
+- Next step for Claude Code: fix what the owner finds while testing with their own sessions. Items 3 to 11 of `docs/plan/ROADMAP_2026-12.md` were built on the night of 2026-12-26 (D-144 to D-155), on the owner's word. Section 3 of the roadmap (a soft launch) waits for the owner. Their first seven notes are done (D-156 to D-159), and two more from their second round (D-160, D-161). All of it, D-129 to D-161, was merged into `main` on 2026-12-26 on their word; next they send notes on cleaning up the screens. That round has begun with the two things already seen: the greeting's "their therapist" (D-162) and Ljós over the text of a page (D-163). On 2026-12-27 the owner's long list, sections 1 to 5, was built (D-164 to D-171), and the code updated, hardened and made faster (D-172). Next: what they find in it, then section 6 of their list, the pages under Understand and Act, and Settings.
+- Next step for the owner: `make install` and `make migrate` (to 0057), then items 226 to 229 below, then 212 to 223, then your own sessions. Nothing of the night has met a real model: item 212 does that first. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 211, and 116 to 185.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -247,6 +247,10 @@ In order. Nothing below has been done unless marked.
 223. Ask Ljós a real question from the card of a rune, on your own stack (D-159). Then read `backend/atlas/companion/prompts/answering_v1.md`, which is how he is told to answer. It is a draft, and no real model has met it yet.
 224. Done 2026-12-26: the owner had the limit of the safety check raised from 200 to 16000 tokens (D-160).
 225. Read `backend/atlas/companion/prompts/summary_v2.md` (D-162): what a conversation left open is now worded to you. A draft; no real model has met it yet.
+226. After `make install` and `make migrate` (to 0057): open Profile under your rune and say what you are called. Until then you are "Me". Nothing is saved unasked (D-166).
+227. Read `backend/atlas/pipeline/prompts/concepts_v4.md` (D-166): no pronouns as names, a person's own name first, descriptions that last. A draft; no real model has met it yet, and `make eval` would score it.
+228. Quotes that "her" tied to the wrong woman are still on her rune. Move or remove them from the card (D-166).
+229. Go through one real review of a therapy session in its new form (D-169). Say if ten to a page is too many or too few, and if People first is right.
 
 ## Milestones
 
@@ -929,6 +933,14 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 ## Session log (newest first, keep the last 10)
 
+### 2026-12-27 (The owner's long list, sections 1 to 5, D-162 to D-172)
+
+- Done: the first look, people by name, the card, the conversation, adding, the review by pages, the sources, and then packages, security headers and the layout's arithmetic. One entry in `DECISIONS.md` for each.
+- Verified by: every part of `make verify` (1,753 backend and 481 web tests) on the tree as committed, and the whole browser suite on a scratch stack (52 passed, the two for medication skipped). Looked at on the demo at 1440 px, with an invented review of 706 things. Not looked at on a phone.
+- Live runs: none. The new wording for the model (`concepts_v4.md`, `summary_v2.md`) has not met a real one.
+- Not done, on purpose: section 6 of the list (the pages under Understand and Act, and Settings), which the owner keeps for later.
+- Next: what the owner finds, then section 6.
+
 ### 2026-12-26 (The owner's first testing notes, D-156 to D-159)
 
 - Done: the Self star is about 30% dimmer. What is pointed at lights up and fades, and a rune up close clearly more than a star. One box names it, with its kind and a line about it, and the browser's own tooltips are gone from the sky. A card opens with the click and the sky moves once. Escape puts Ljós away before it undoes anything. Asked a question, Ljós is told to answer it.
@@ -1012,15 +1024,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Not verified: anything against a live model; any page by eye; the backup schedule with the real script.
 - Unfinished: M29-T4 waits for the owner's decision on Neo4j.
 - Next: the owner reads items 168 to 185, merges in order, runs `make migrate`, decides on Neo4j. Then testing and refinement, or Stage I once its choices are made.
-
-### 2026-12-10 (Review of M21 to M25, D-113)
-
-- Done: the owner's review of the unattended night. 22 findings, all fixed, with tests (all but R-20, itself a test, and R-22, a line removed): on `review-m21-m23` from `main` (pull request #6), on `m24-practices` (#4) and on `m25-journeys` (#5). Two of Ljós's checks narrowed on the owner's word. The records (D-113). Nothing merged. M26 not started.
-- Verified by: `make verify` in one full run before each commit (last: 1400 backend, 304 web). `make e2e` on the scratch stack on #6's branch (32 passed) and on this one (34 passed); the four replayed scorecards on both. Test and scratch databases only. The development database and the running dev stack were not touched.
-- Live runs: none.
-- Seen: the first narrowing of the dosing-question check let through "Can I take my Inventol with wine?", where the medicine has a name the check does not know. Found by comparing the check before and after on invented questions, and fixed before the branch was merged. `deleted.test.tsx` failed once in `make verify` while type checks ran beside it; it passed alone and on the next full run. The guided journal browser test failed once on a slow run of `make e2e` and passed on the next.
-- Unfinished: nothing of the 22. Not verified: see the report.
-- Next: the owner merges #6, #4 and #5 in that order. Then M26 Experiments, on the owner's word.
 
 ## Known issues
 

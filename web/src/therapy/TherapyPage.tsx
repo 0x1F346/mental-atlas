@@ -73,7 +73,7 @@ export default function TherapyPage() {
                 </li>
               ))}
             </ul>
-            <Link to="/sources" className="button-link">
+            <Link to="/sources/new?kind=therapy_session" className="button-link">
               Add a session
             </Link>
           </section>

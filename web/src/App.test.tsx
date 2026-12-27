@@ -154,3 +154,22 @@ test('the name of the app goes out to the whole Universe from wherever the atlas
   expect(await within(atlas).findByRole('heading', { level: 2, name: 'Your Universe' })).toBeInTheDocument()
   window.history.pushState(null, '', '/')
 })
+
+test('the cross goes back the way the owner came: to the sheet that adds, then to the atlas', async () => {
+  window.history.pushState(null, '', '/atlas')
+  signedIn()
+  render(<App />)
+  fireEvent.click(await screen.findByRole('button', { name: 'Add to your atlas' }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: /^Record/ }))
+  expect(await screen.findByRole('heading', { level: 1, name: 'Record' })).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Back to what you can add' }))
+  expect(await screen.findByRole('dialog', { name: 'Add to your atlas' })).toBeInTheDocument()
+  expect(window.location.pathname).toBe('/atlas')
+  // Escape on a page does the same.
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('link', { name: /^Record/ }))
+  await screen.findByRole('heading', { level: 1, name: 'Record' })
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(await screen.findByRole('dialog', { name: 'Add to your atlas' })).toBeInTheDocument()
+  fireEvent.keyDown(document.body, { key: 'Escape' })
+  expect(screen.queryByRole('dialog', { name: 'Add to your atlas' })).toBeNull()
+})

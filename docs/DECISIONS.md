@@ -2488,3 +2488,40 @@ more were not reached.
   - The chips were only the display. The server still asks for a citation behind every claim about the owner and still refuses one that does not hold (rule 14).
   - How he meets the owner is a small list beside his name, each choice explained when pointed at.
 - Approved by owner: yes, their own words.
+
+## D-169 (2026-12-27) A review is gone through a page at a time
+
+- Context: The owner opened the review of a therapy session and met 742 items at once.
+- Decision:
+  - One kind of thing at a time, People first, because who is who helps with the rest. The kinds stand at the left, each with how many are left, and any of them can be gone to.
+  - Ten to a page. At the foot of a page, "Approve these 10 and go on" approves what is still undecided on it and opens the next page that has something to decide. So a review is: read ten, reject or edit what is wrong, go on.
+  - The bulk call takes the `keys` of a page. A suggested change is still approved only on its own or under its own heading.
+  - The step and the page are in the address. Leaving and coming back returns there.
+  - "Approve all remaining", "Approve all feelings" and the commit work as before, and rule 18 is untouched.
+- Approved by owner: the need.
+
+## D-170 (2026-12-27) The cross is in the page, and goes back the way the owner came
+
+- Decision:
+  - The cross stands in the top right corner of the page itself, whatever its width, and stays there while the page scrolls. A browser that cannot place it by the page puts it at the right of the window.
+  - The cross and Escape go one step back: to the page before, or, from a page chosen under Add, to the sheet of Add. A page opened from the atlas, from a card or from the top bar goes back to the atlas. This changes D-135, where they always led to the atlas.
+  - A press on the dimmed atlas beside a page still goes straight to the atlas.
+  - A form that was sent is not gone back into.
+- Approved by owner: yes, their own words.
+
+## D-171 (2026-12-27) Sources: a list, a page to read, and adding apart
+
+- Context: A third of the screen was the upload form while the owner read a transcript, and "Add a session" under Therapy led to the list of sources.
+- Decision:
+  - Three places. The list, found in by title and kind, twelve to a page. One source, alone on its page. Adding, on a page of its own; Therapy opens it for a session and asks only for the recording.
+  - One source has Transcript, Summary (a therapy session) and "About this source", which holds its title and date, voices, cost, extracting again and retracting. What a source needs from the owner is said above these.
+  - A transcript is 25 lines at a time, gone to by its minutes, by the timeline of the recording, or by looking for a word. The line that is playing is lit and the page turns with it. A link to a quote opens the part it is in.
+- Approved by owner: the need; the layout was left to us.
+
+## D-172 (2026-12-27) Updated, hardened and faster
+
+- Every package is updated within its major version. Held back: Playwright (its version is tied to the browser CI installs) and python-dateutil 4, TypeScript 7, the fonts' version 6 and Node 26's types, which are major changes with nothing in them we need. No known hole is left; four were in development tools of the web app. `make audit` asks again, and sends only package names and versions.
+- Every answer of the API says `no-store`: until now a browser could keep pages of the atlas in its cache on disk, readable after signing out. Every answer and page also refuses to be framed by another site and sends no address to one. A request over 32 MB is refused; recordings go to storage and not through here.
+- Opening any page drew twelve small galaxies first, softening each of their 1,500 specks one by one, and nothing was asked of the server until that was done. They are now softened once, all together, and look the same: 0.1 seconds in place of 2.6 where there is no graphics card, so a page there opens in 1.5 seconds and not 4.1. It was not measured with one.
+- Placing a rune asks many times which part of life a point lies in. Points that no coastline can reach are answered without working one out, which takes less than half the time. Every point is where it was: 960,000 were compared with the old code, half of them on or near the borders.
+- Approved by owner: the need.

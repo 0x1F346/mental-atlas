@@ -39,8 +39,7 @@ export default function RecordPage() {
     <main className="page record-page">
       <h1>Record</h1>
       {idle ? (
-        <fieldset className="record-kinds">
-          <legend>What is it?</legend>
+        <fieldset className="record-kinds" aria-label="What is it?">
           {CHOICES.map((choice) => (
             <label key={choice.kind} className="record-kind">
               <input

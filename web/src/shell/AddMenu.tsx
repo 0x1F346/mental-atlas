@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import { Icon, type IconName } from '../icons'
 import Ljos from '../ljos/Ljos'
+import { FROM_ADD } from './trail'
 
 interface Way {
   to: string
@@ -130,6 +131,7 @@ export default function AddMenu({ onClose }: { onClose: () => void }) {
             <li key={way.to}>
               <Link
                 to={way.to}
+                state={FROM_ADD}
                 className="add-way"
                 onClick={onClose}
                 onMouseEnter={() => setSays(way.says)}

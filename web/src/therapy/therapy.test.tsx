@@ -107,7 +107,7 @@ test('an empty hub says so and offers each way in', async () => {
   expect(await screen.findByText('Nothing is coming up.')).toBeInTheDocument()
   expect(screen.getByText('Nothing on the list.')).toBeInTheDocument()
   expect(screen.getByText('No session has been added yet.')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Add a session' })).toHaveAttribute('href', '/sources')
+  expect(screen.getByRole('link', { name: 'Add a session' })).toHaveAttribute('href', '/sources/new?kind=therapy_session')
 })
 
 test('an appointment is added with the time in this device’s zone', async () => {

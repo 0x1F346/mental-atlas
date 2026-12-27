@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { fromPersonMenu, PASSWORD, REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openAtlas, openWay } from './helpers.ts'
+import { PASSWORD, REVIEW_OFF, TITLE_PREFIX, fromPersonMenu, openAddSource, openAtlas, removeTestSources, setReviewModes, signIn, waitForApi } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -41,7 +41,7 @@ async function holding(page: Page) {
 test('an export restores into the space it was deleted from', async ({ page }, testInfo) => {
   test.setTimeout(180_000)
   await signIn(page)
-  await openWay(page, 'Sources')
+  await openAddSource(page)
   await page.getByRole('radio', { name: 'Text' }).check()
   await page.getByLabel('Title').fill(`${TITLE_PREFIX}journal to export`)
   await page.getByRole('textbox', { name: 'Text' }).fill(fixture.paragraphs.join('\n\n'))

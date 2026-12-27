@@ -30,7 +30,8 @@ def upload(
 
 
 def concept(doc: dict[str, Any], name: str) -> dict[str, Any]:
-    return next(c for c in doc["concepts"] + doc["unsorted"] if c["name"] == name)
+    found: dict[str, Any] = next(c for c in doc["concepts"] + doc["unsorted"] if c["name"] == name)
+    return found
 
 
 def decide(client: TestClient, source_id: str, key: str, **body: Any) -> Any:
@@ -165,8 +166,17 @@ def test_commit_needs_every_decision_then_queues_the_commit(
     decide(signed_in, source_id, dread["key"], verdict="rejected")
     decide(signed_in, source_id, shame["key"], verdict="edited", edited={"name": "old shame"})
 
+    doc_decided = signed_in.get(f"{API}/sources/{source_id}/review").json()["decided"]
     early = signed_in.post(f"{API}/sources/{source_id}/review/commit")
     assert early.status_code == 409 and early.json()["error"]["code"] == "review_incomplete"
+    # A page of the window: only what was on it, and a change is never among the rest.
+    page = [c["key"] for c in doc["concepts"] if c["name"] not in ("shame", "dread")][:2]
+    by_page = signed_in.post(
+        f"{API}/sources/{source_id}/review/bulk", json={"group": "all", "keys": page}
+    ).json()
+    decided = {c["key"] for c in by_page["concepts"] if c["decision"]}
+    assert decided == {*page, dread["key"], shame["key"]}
+    assert by_page["decided"] == doc_decided + 2
     by_type = signed_in.post(
         f"{API}/sources/{source_id}/review/bulk", json={"group": "concepts", "node_type": "person"}
     ).json()

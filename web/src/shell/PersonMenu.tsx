@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom'
 
 import { useAuth } from '../auth'
 import { Icon } from '../icons'
+import { FROM_TOP } from './trail'
 import SignOut from '../recording/SignOut'
 import { useMenu } from './NavMenu'
 
@@ -36,7 +37,7 @@ export default function PersonMenu() {
         <ul id={id} className="nav-menu-list person-list glass">
           {PLACES.map((place) => (
             <li key={place.to}>
-              <NavLink to={place.to} onClick={() => setOpen(false)}>
+              <NavLink to={place.to} state={FROM_TOP} onClick={() => setOpen(false)}>
                 {place.label}
               </NavLink>
             </li>

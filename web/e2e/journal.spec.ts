@@ -210,9 +210,9 @@ test('a dropped text file becomes a draft to look over, and reaches the map', as
   await onTheMap(page, /^Sensation: stomach in knots/)
 })
 
-test('the upload card on Sources takes a dropped file', async ({ page }) => {
+test('adding a source takes a dropped file', async ({ page }) => {
   await signIn(page)
-  await page.goto('/sources')
+  await page.goto('/sources/new')
   await dropFile(page, 'form[aria-label="Add a source"]', 'E2E dropped page.txt', 'text/plain', ENTRY)
   await expect(page.getByRole('radio', { name: 'Text' })).toBeChecked()
   await expect(page.getByRole('textbox', { name: 'Text' })).toHaveValue(ENTRY)

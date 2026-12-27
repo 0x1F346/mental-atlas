@@ -624,7 +624,7 @@ test('quotes come a page at a time, and one kind of source at a time', () => {
   const quotes = within(screen.getByRole('region', { name: 'Quotes' }))
   expect(quotes.getAllByRole('listitem')).toHaveLength(5)
   expect(quotes.getByText('1 of 2')).toBeInTheDocument()
-  fireEvent.click(quotes.getByRole('button', { name: 'Next quotes' }))
+  fireEvent.click(quotes.getByRole('button', { name: 'Next page of quotes' }))
   expect(quotes.getAllByRole('listitem').map((item) => item.querySelector('blockquote')?.textContent)).toEqual([
     '“line 1”',
     '“line 0”',
@@ -653,7 +653,7 @@ test('a quote can be taken to Ljós', () => {
       </AskContext>
     </MemoryRouter>,
   )
-  fireEvent.click(nth(screen.getAllByRole('button', { name: 'Ask Ljós about this' }), 1))
+  fireEvent.click(nth(screen.getAllByRole('button', { name: 'Ask Ljós about this quote' }), 0))
   expect(ask).toHaveBeenCalledWith({
     kind: 'statement',
     id: 'st-1',

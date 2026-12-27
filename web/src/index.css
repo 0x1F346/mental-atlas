@@ -542,25 +542,53 @@ textarea.code {
 
 /* --- Sources ------------------------------------------------------------- */
 
-.sources-layout {
+.sources-page {
+  max-width: 60rem;
+}
+
+.sources-head {
   display: grid;
-  grid-template-columns: minmax(18rem, 21.5rem) minmax(0, 1fr);
-  gap: 2rem;
-  max-width: 92rem;
-  margin: 0 auto;
-  padding: 2rem 1.75rem 3rem;
-  min-height: calc(100dvh - var(--topbar-h));
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 0.25rem 2rem;
 }
 
-.sources-side {
+.sources-head h1 {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.sources-head .button-link {
+  gap: 0.4rem;
+}
+
+.sources-group {
+  margin-top: 2rem;
+}
+
+.sources-tools {
   display: flex;
-  flex-direction: column;
-  gap: 1.6rem;
-  min-width: 0;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 0.9rem;
 }
 
-.sources-side h1 {
-  margin: 0 0 0.6rem;
+.sources-tools input {
+  flex: 1 1 14rem;
+  max-width: 24rem;
+}
+
+.sources-tools .pager {
+  margin-left: auto;
+}
+
+.add-source-page {
+  max-width: 44rem;
+}
+
+.add-source-page .upload-card {
+  margin-top: 1.5rem;
 }
 
 .lede {
@@ -644,12 +672,13 @@ textarea.code {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(24rem, 100%), 1fr));
+  gap: 0.6rem;
 }
 
 .source-card {
+  height: 100%;
   display: flex;
   align-items: center;
   gap: 0.8rem;
@@ -664,11 +693,6 @@ textarea.code {
 .source-card:hover {
   color: var(--text);
   background: var(--card);
-}
-
-.source-card[aria-current='page'] {
-  border-color: rgba(203, 184, 255, 0.45);
-  background: rgba(203, 184, 255, 0.09);
 }
 
 .source-icon {
@@ -700,34 +724,112 @@ textarea.code {
   color: var(--text-2);
 }
 
-.sources-main {
-  min-width: 0;
+/* One source: a page to read, and nothing beside it. */
+.source-page {
+  max-width: 60rem;
 }
 
-.source-detail,
-.source-placeholder {
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: rgba(14, 12, 30, 0.85);
-}
-
-.source-detail {
-  display: flex;
-  flex-direction: column;
-  gap: 1.5rem;
-  padding: 2rem;
-}
-
-.source-placeholder {
-  display: flex;
-  flex-direction: column;
+.source-back {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 0.4rem;
+  margin-bottom: 1.25rem;
+  color: var(--text-2);
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+
+.source-back:hover {
+  color: var(--text);
+}
+
+.source-tabs {
+  display: flex;
+  gap: 0.35rem;
+  margin: 1.5rem 0;
+  border-bottom: 1px solid var(--line-2);
+}
+
+.source-tabs button {
+  min-height: 42px;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 8px 8px 0 0;
+  background: none;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.source-tabs button:hover:not(:disabled) {
+  filter: none;
+  background: var(--fill-1);
+  color: var(--text);
+}
+
+.source-tabs button[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.source-about:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.source-about h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.15rem;
+}
+
+.source-about p {
+  margin: 0 0 0.75rem;
+}
+
+/* Finding a place in a long conversation stays in reach while it is read. */
+.transcript-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
   gap: 0.75rem;
-  min-height: 20rem;
-  padding: 2rem;
-  color: var(--text-3);
-  text-align: center;
+  margin: 0 0 0.75rem;
+  /* Tall enough for the cross, which stands beside it once the page is scrolled. */
+  padding: 1.15rem 3.5rem 1.15rem 0;
+  background: rgb(13, 11, 29);
+  border-bottom: 1px solid var(--line);
+  font-size: 0.9rem;
+  color: var(--text-2);
+}
+
+.transcript-tools input {
+  flex: 1 1 12rem;
+  max-width: 19rem;
+}
+
+.transcript-tools select {
+  min-width: 10rem;
+}
+
+.transcript-tools .pager {
+  margin-left: auto;
+}
+
+.transcript-foot {
+  display: flex;
+  justify-content: center;
+  margin-top: 1.25rem;
+}
+
+.transcript-note {
+  font-size: 0.9rem;
+}
+
+.transcript .segment.heard {
+  background: var(--fill-1);
 }
 
 .source-head h1 {
@@ -735,7 +837,11 @@ textarea.code {
 }
 
 .source-meta {
-  margin: 0 0 1rem;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin: 0;
   color: var(--text-2);
 }
 
@@ -945,19 +1051,6 @@ a.button-link:hover {
 }
 
 @media (max-width: 900px) {
-  .sources-layout {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 1.25rem 1rem 2.5rem;
-  }
-
-  .sources-layout.has-open .sources-main {
-    order: -1;
-  }
-
-  .source-detail {
-    padding: 1.25rem;
-  }
-
   .segment,
   .timed .segment {
     grid-template-columns: minmax(0, 1fr);
@@ -2537,6 +2630,11 @@ button.fold-toggle:hover:not(:disabled) {
   font-weight: 400;
 }
 
+/* One under the other, from the same edge. */
+.quote-with button.ask-ljos {
+  align-self: flex-start;
+}
+
 .panel-bring button.bring-button.flagged,
 .quote-with button.bring-button.flagged {
   background: var(--accent-soft);
@@ -3077,41 +3175,186 @@ button.play:hover:not(:disabled) {
 /* --- Review window (M6R) -------------------------------------------------- */
 
 .review-page {
+  max-width: 72rem;
+}
+
+.period-review {
   max-width: 56rem;
 }
 
-.review-head {
+/* Stays in reach while a page is read. The room at its right is the cross's. */
+.review-bar {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 1rem 0 0.75rem;
-  /* The page's own surface, made solid for what is scrolled under it. */
-  background: rgb(10, 8, 24);
-  border-bottom: 1px solid var(--line);
-}
-
-.review-bar {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem;
+  margin: 1rem 0 0;
+  /* Tall enough for the cross, which stands beside it once the page is scrolled. */
+  padding: 1.15rem 3.5rem 1.15rem 0;
+  background: rgb(13, 11, 29);
+  border-bottom: 1px solid var(--line);
 }
 
-.review-bar > span {
+.review-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
   margin-right: auto;
   color: var(--text-2);
 }
 
-.review-group {
-  margin-top: 2rem;
+.review-progress progress {
+  width: 9rem;
+  height: 5px;
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--fill-2);
 }
 
-.review-subgroup {
-  margin-top: 1rem;
+.review-progress progress::-webkit-progress-bar {
+  background: var(--fill-2);
 }
 
-.review-subgroup h3 {
-  font-size: 1.05rem;
+.review-progress progress::-webkit-progress-value {
+  background: var(--accent);
+}
+
+.review-progress progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+.review-body {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 2rem;
+  align-items: start;
+  margin-top: 1.25rem;
+}
+
+.review-steps {
+  position: sticky;
+  top: 6rem;
+}
+
+.review-steps ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+}
+
+.review-steps button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text-2);
+  font-weight: 500;
+  text-align: left;
+}
+
+.review-steps button:hover:not(:disabled) {
+  filter: none;
+  background: var(--fill-1);
+  color: var(--text);
+}
+
+.review-steps button[aria-current] {
+  background: rgba(203, 184, 255, 0.13);
+  color: var(--text);
+}
+
+.review-step-left {
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+
+.review-step-done {
+  display: inline-flex;
+  color: var(--accent);
+}
+
+.review-bar button,
+.review-step-head button,
+.review-foot button {
+  align-self: center;
+}
+
+/* How a thing is known, on one line: a page of ten is read, not only scrolled past. */
+.review-item .status-line:not(.hypothesis) {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 0.88rem;
+}
+
+.review-step:focus {
+  outline: none;
+}
+
+.review-step-head,
+.review-foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.review-step-head h2 {
+  margin: 0;
+}
+
+.review-step-head h2 .muted {
+  font-family: var(--sans);
+  font-size: 0.85rem;
+}
+
+.review-step-head .linklike {
+  margin-left: auto;
+}
+
+.review-foot {
+  justify-content: space-between;
+  margin-top: 1.25rem;
+}
+
+.review-foot p {
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .review-body {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .review-steps {
+    position: static;
+  }
+
+  .review-steps ul {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .review-steps button {
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+  }
 }
 
 .review-items {
@@ -3873,7 +4116,7 @@ button.ljos-dock:hover:not(:disabled) {
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable both-edges;
-  /* Room on both sides, so nothing of the page is under the cross in the corner. */
+  /* The strip beside a page is where Ljós stands (D-163). */
   padding: 0 4.25rem;
   animation: over-come 0.32s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
@@ -3887,17 +4130,10 @@ button.ljos-dock:hover:not(:disabled) {
 .over .page,
 .over .journal-page,
 .over .checkin-page,
-.over .plan,
-.over .sources-layout {
+.over .plan {
   border: 1px solid var(--line-2);
-  background: rgba(13, 11, 29, 0.94);
+  background: rgba(13, 11, 29, 0.985);
   box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
-}
-
-.over .sources-layout {
-  min-height: 0;
-  margin: 1.25rem auto 2.5rem;
-  border-radius: 24px;
 }
 
 @keyframes over-come {
@@ -3919,12 +4155,17 @@ button.ljos-dock:hover:not(:disabled) {
   transition: opacity 0.18s ease;
 }
 
-/* Always in the same corner, whatever the page under it is. */
+/* The page that is open, for the cross to find its corner by. */
+.over > main {
+  anchor-name: --page;
+}
+
+/* In the top right corner of the page itself, whatever its width, and there while it scrolls (D-170). */
 button.icon-button.over-close {
   position: fixed;
   z-index: 10;
-  top: calc(var(--topbar-h) + 0.85rem);
-  right: 1.5rem;
+  top: calc(var(--topbar-h) + 2rem);
+  right: 5.5rem;
   width: 42px;
   height: 42px;
   margin: 0;
@@ -3933,7 +4174,17 @@ button.icon-button.over-close {
   border-radius: 999px;
   background: rgba(20, 16, 42, 0.94);
   color: var(--text);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+/* What stands at the right of a page's own head leaves the cross its room. */
+.over > main > .mood-chart-head:first-child {
+  padding-right: 3rem;
+}
+
+@supports (right: anchor(--page right)) {
+  button.icon-button.over-close {
+    right: calc(anchor(--page right, 4.25rem) + 1rem);
+  }
 }
 
 button.icon-button.over-close:hover:not(:disabled) {
@@ -3983,12 +4234,12 @@ button.icon-button.over-close:hover:not(:disabled) {
   }
 
   .over {
-    padding: 2.9rem 0 0;
+    padding: 0;
     scrollbar-gutter: auto;
   }
 
   button.icon-button.over-close {
-    top: calc(var(--topbar-h) + 0.45rem);
+    top: calc(var(--topbar-h) + 1.75rem);
     right: 0.6rem;
     width: 38px;
     height: 38px;
@@ -6545,10 +6796,6 @@ button.bring-button.flagged {
   margin: 0;
   padding: 0;
   border: 0;
-}
-
-.record-kinds legend {
-  margin-bottom: 0.7rem;
 }
 
 .record-kind {

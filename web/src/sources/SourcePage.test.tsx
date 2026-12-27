@@ -50,7 +50,7 @@ const DRAWN = {
   ],
 }
 
-function stub(source: object = SOURCE, drawn: object = DRAWN) {
+function stub(source: object = SOURCE, drawn: object = DRAWN, transcript: object = TRANSCRIPT) {
   const asked: string[] = []
   vi.stubGlobal(
     'fetch',
@@ -61,7 +61,7 @@ function stub(source: object = SOURCE, drawn: object = DRAWN) {
         path === '/sources/s1'
           ? source
           : path === '/sources/s1/transcript'
-            ? TRANSCRIPT
+            ? transcript
             : path === '/sources/s1/drawn'
               ? drawn
               : path === '/media/m1/link'
@@ -152,7 +152,7 @@ test('a link to a quote opens the page at it, and holds it there until the owner
   stub()
   const { container } = show('/sources/s1?quote=t1#segment-g1')
   // The top of the page is not shown on the way there.
-  await waitFor(() => expect(container.querySelector('[aria-busy="true"].source-detail')).toBeInTheDocument())
+  await waitFor(() => expect(container.querySelector('main[aria-busy="true"]')).toBeInTheDocument())
   const quote = await waitFor(() => {
     const found = document.getElementById('opened-quote')
     if (!found) throw new Error('not there yet')
@@ -285,4 +285,76 @@ test('a source that is not ready asks for nothing drawn and shows no counts', as
   expect(asked).not.toContain('/sources/s1/drawn')
   expect(screen.queryByTestId('drawn-counts')).toBeNull()
   expect(document.querySelector('mark')).toBeNull()
+})
+
+/** A long invented session: a line a minute, turn about. */
+const LONG = {
+  ...TRANSCRIPT,
+  segments: Array.from({ length: 60 }, (_, index) => ({
+    id: `l${index}`,
+    idx: index,
+    speaker_id: index % 2 ? 'v2' : 'v1',
+    start_ms: index * 60_000,
+    end_ms: (index + 1) * 60_000,
+    start_char: 0,
+    end_char: 9,
+    text: index === 40 ? 'The invented lighthouse.' : `Invented line ${index}.`,
+  })),
+}
+const LONG_SOURCE = { ...SOURCE, duration_ms: 3_600_000 }
+const lines = () => within(screen.getByRole('region', { name: 'Transcript' })).getAllByRole('listitem')
+
+test('a long transcript is read a part at a time, and gone to by its minutes', async () => {
+  stub(LONG_SOURCE, DRAWN, LONG)
+  show()
+  await screen.findByText('Invented line 0.')
+  expect(lines()).toHaveLength(25)
+  expect(screen.getAllByText('1 of 3')).toHaveLength(2)
+  fireEvent.click(screen.getAllByRole('button', { name: 'Next page of the transcript' })[0] as HTMLElement)
+  expect(screen.getByText('Invented line 25.')).toBeInTheDocument()
+  expect(screen.queryByText('Invented line 0.')).toBeNull()
+  fireEvent.change(screen.getByLabelText('Go to'), { target: { value: '2' } })
+  expect(lines()).toHaveLength(10)
+  expect(screen.getByRole('option', { name: '50:00 to 60:00' })).toBeInTheDocument()
+})
+
+test('a word is looked for in all of it, and shown where it stands', async () => {
+  stub(LONG_SOURCE, DRAWN, LONG)
+  show()
+  await screen.findByText('Invented line 0.')
+  const find = screen.getByRole('searchbox', { name: 'Find in this transcript' })
+  fireEvent.change(find, { target: { value: 'LIGHTHOUSE' } })
+  await screen.findByText('1 line found')
+  expect(lines()).toHaveLength(1)
+  fireEvent.click(screen.getByRole('button', { name: 'Show in the conversation' }))
+  await waitFor(() => expect(lines()).toHaveLength(25))
+  expect(find).toHaveValue('')
+  expect(screen.getByText('The invented lighthouse.')).toBeInTheDocument()
+  expect(screen.getByText('Invented line 39.')).toBeInTheDocument()
+})
+
+test('a link to a line opens the part it is in, and so does a moment of the recording', async () => {
+  stub(LONG_SOURCE, DRAWN, LONG)
+  show('/sources/s1#segment-l40')
+  expect(await screen.findByText('Opened from the atlas')).toBeInTheDocument()
+  expect(screen.getAllByText('2 of 3')).toHaveLength(2)
+  const line = screen.getByRole('slider', { name: 'Position in the recording' })
+  vi.spyOn(line, 'getBoundingClientRect').mockReturnValue({ left: 0, width: 100 } as DOMRect)
+  fireEvent.click(line, { clientX: 95 })
+  expect(await screen.findByText('Invented line 57.')).toBeInTheDocument()
+  expect(screen.getByText('Invented line 57.').closest('li')).toHaveClass('heard')
+})
+
+test('the summary and what is about the source have places of their own', async () => {
+  stub()
+  show()
+  await screen.findByRole('button', { name: 'Play' })
+  expect(screen.getByRole('tab', { name: 'Transcript' })).toHaveAttribute('aria-selected', 'true')
+  expect(screen.queryByRole('button', { name: 'Retract this source' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'About this source' }))
+  expect(screen.getByRole('button', { name: 'Retract this source' })).toBeInTheDocument()
+  // The recording is under it still, and plays on.
+  expect(screen.queryByRole('button', { name: 'Play' })).toBeNull()
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'About this source' }), { key: 'ArrowRight' })
+  expect(screen.getByRole('button', { name: 'Play' })).toBeInTheDocument()
 })

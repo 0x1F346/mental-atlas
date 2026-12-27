@@ -51,12 +51,14 @@ import SignalsPage from './signals/SignalsPage'
 import { musicWanted } from './sound/choice'
 import { DroneContext } from './sound/context'
 import { MusicButton, MusicProvider } from './sound/Music'
+import AddSourcePage from './sources/AddSourcePage'
 import LoginPage from './sources/LoginPage'
 import SourcePage from './sources/SourcePage'
 import TrialsPage from './sources/TrialsPage'
-import SourcesPage, { NoSourceOpen } from './sources/SourcesPage'
+import SourcesPage from './sources/SourcesPage'
 import BriefPage from './therapy/BriefPage'
 import { formatWhen, localToday } from './therapy/labels'
+import { FROM_TOP, useTrail } from './shell/trail'
 import Hints from './teach/Hints'
 import HowPage from './teach/HowPage'
 import TherapyPage from './therapy/TherapyPage'
@@ -111,6 +113,16 @@ function Shell() {
     const text = kept.toString()
     navigate({ pathname: '/atlas', search: text ? `?${text}` : '' })
   }, [atlasSearch, navigate])
+  // The cross and Escape go back one step the way the owner came: to the page before this
+  // one, or to the sheet that adds (D-170).
+  const step = useTrail()
+  const goBack = () => {
+    if (!step) return
+    if (step.step === 'add') {
+      toAtlas()
+      setAdding(true)
+    } else navigate(step.step)
+  }
   const sky = useSky()
   // In session there is one still screen: no navigation, no Ljós, no sky, nothing else to tap.
   const inSession = me !== null && IN_SESSION.test(pathname)
@@ -216,7 +228,7 @@ function Shell() {
         </button>
         <nav aria-label="Main">
           {today.length > 0 && <NavMenu label="For today" links={today} count={today.length} />}
-          <NavLink to="/review" className="nav-review" title="What was found in what you added, for you to check before it reaches your atlas">
+          <NavLink to="/review" state={FROM_TOP} className="nav-review" title="What was found in what you added, for you to check before it reaches your atlas">
             Review
             {waiting > 0 && (
               <span className="nav-count" aria-label={`${waiting} waiting`}>
@@ -229,7 +241,7 @@ function Shell() {
         </nav>
         <div className="topbar-end">
           <RecordingLight />
-          <NavLink to="/plan" className="plan-link">
+          <NavLink to="/plan" state={FROM_TOP} className="plan-link">
             Bad Day Plan
           </NavLink>
           <PersonMenu />
@@ -241,7 +253,7 @@ function Shell() {
       {onAtlas && !talking && !adding && atlas && <Hints atlas={atlas} waiting={waiting} />}
       <div className={`over-veil${onAtlas ? '' : ' on'}`} aria-hidden="true" />
       {!onAtlas && (
-        <Over onClose={toAtlas}>
+        <Over onClose={toAtlas} back={step && { to: step.to, go: goBack }}>
           <Outlet />
         </Over>
       )}
@@ -294,11 +306,10 @@ export default function App() {
                 <Route path="/therapy/brief/:appointmentId" element={<BriefPage />} />
                 {/* The atlas itself is drawn by the shell, under every page. */}
                 <Route path="/atlas" element={null} />
-                <Route path="/sources" element={<SourcesPage />}>
-                  <Route index element={<NoSourceOpen />} />
-                  <Route path=":sourceId" element={<SourcePage />} />
-                  <Route path=":sourceId/trials" element={<TrialsPage />} />
-                </Route>
+                <Route path="/sources" element={<SourcesPage />} />
+                <Route path="/sources/new" element={<AddSourcePage />} />
+                <Route path="/sources/:sourceId" element={<SourcePage />} />
+                <Route path="/sources/:sourceId/trials" element={<TrialsPage />} />
                 <Route path="/review" element={<ReviewQueuePage />} />
                 <Route path="/review/quality" element={<QualityPage />} />
                 <Route path="/review/:sourceId" element={<ReviewPage />} />

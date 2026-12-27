@@ -20,7 +20,8 @@ const TEST_DATA_HINT = `{
   "relationships": [{ "type": "ABOUT", "from": "dread", "to": "Dana" }]
 }`
 
-export default function UploadForm() {
+/** `session`: only the recording of a therapy session is asked for. */
+export default function UploadForm({ session = false }: { session?: boolean }) {
   const navigate = useNavigate()
   const [mode, setMode] = useState<Mode>('file')
   const [kind, setKind] = useState<Kind>('therapy_session')
@@ -48,6 +49,9 @@ export default function UploadForm() {
     if (chosen.type.startsWith('audio/') || chosen.type.startsWith('video/')) {
       if (mode !== 'file') chooseMode('file')
       setFile(chosen)
+    } else if (session) {
+      setError(new Error('A session is added as a recording. For a text, open Add, then Sources.'))
+      return
     } else if (chosen.type.startsWith('text/') || /\.(txt|md)$/i.test(chosen.name)) {
       chooseMode('text')
       setText(await chosen.text())
@@ -130,9 +134,11 @@ export default function UploadForm() {
         <span className="upload-mark">
           <Icon name="upload" size={18} />
         </span>
-        <h2>Add a recording, voice note or journal page</h2>
+        <p className="muted upload-drop-hint">
+          {session ? 'Drop the recording here, or choose it below.' : 'Drop a recording or a text file here, or fill it in below.'}
+        </p>
       </div>
-      <p className="muted upload-drop-hint">Drop a recording or a text file here, or fill it in below.</p>
+      {!session && (
       <div className="segmented" role="radiogroup" aria-label="Input">
         <label className="inline">
           <input type="radio" checked={mode === 'file'} onChange={() => chooseMode('file')} />
@@ -147,7 +153,8 @@ export default function UploadForm() {
           Test data
         </label>
       </div>
-      {mode === 'file' && (
+      )}
+      {mode === 'file' && !session && (
         <label>
           Kind
           <select value={kind} onChange={(e) => setKind(e.target.value as Kind)}>

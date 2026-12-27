@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test, type Page } from '@playwright/test'
 
-import { REVIEW_OFF, removeTestSources, setReviewModes, signIn, TITLE_PREFIX, waitForApi, openAtlas, openWay } from './helpers.ts'
+import { REVIEW_OFF, TITLE_PREFIX, openAddSource, openAtlas, removeTestSources, setReviewModes, signIn, waitForApi } from './helpers.ts'
 
 const here = path.dirname(fileURLToPath(import.meta.url))
 const fixture = JSON.parse(
@@ -41,7 +41,7 @@ async function openMapForThisSource(page: Page) {
 // and a deleted landmark leaves the map, is listed under Deleted, and comes back on restore.
 test('review, commit, delete and restore', async ({ page }, testInfo) => {
   await signIn(page)
-  await openWay(page, 'Sources')
+  await openAddSource(page)
   await page.getByRole('radio', { name: 'Text' }).check()
   await page.getByLabel('Title').fill(TITLE)
   await page.getByRole('textbox', { name: 'Text' }).fill(fixture.paragraphs.join('\n\n'))
@@ -63,7 +63,9 @@ test('review, commit, delete and restore', async ({ page }, testInfo) => {
   await page.screenshot({ path: testInfo.outputPath('review-390.png'), fullPage: true })
   await page.setViewportSize({ width: 1280, height: 800 })
 
-  // Reject one concept, with a reason.
+  // One kind of thing at a time (D-169). Reject one concept, with a reason.
+  const kinds = page.getByRole('navigation', { name: 'What there is to review' })
+  await kinds.getByRole('button', { name: /^Behaviours/ }).click()
   const rejected = page.getByRole('article', { name: 'rewriting the same thing' })
   await rejected.getByRole('button', { name: 'Reject rewriting the same thing' }).click()
   await rejected.getByRole('combobox').selectOption('over_reach')
@@ -71,6 +73,7 @@ test('review, commit, delete and restore', async ({ page }, testInfo) => {
   await expect(rejected.getByTestId('verdict')).toHaveText('Rejected · Reads too much into it')
 
   // Edit another: a new name.
+  await kinds.getByRole('button', { name: /^Sensations/ }).click()
   const edited = page.getByRole('article', { name: 'stomach in knots' })
   await edited.getByRole('button', { name: 'Edit stomach in knots' }).click()
   await edited.getByRole('textbox', { name: 'Name', exact: true }).fill('knotted stomach')

@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -229,6 +229,8 @@ class ReviewBulkIn(BaseModel):
     group: Literal["all", "concepts", "unsorted", "relationships", "statements", "changes"] = "all"
     # With group "concepts": only this type's heading.
     node_type: NodeType | None = None
+    # Only these items of the group: what is on the page the owner has just read (D-169).
+    keys: list[str] | None = Field(default=None, max_length=100)
 
 
 # --- Building the window --------------------------------------------------------
@@ -880,9 +882,12 @@ def bulk_approve(source_id: uuid.UUID, body: ReviewBulkIn, db: DbDep) -> ReviewW
     """Approve every undecided item under one heading, or every new one left."""
     loaded = load(db, _source(db, source_id))
     nodes = {n["node_id"]: n for n in loaded.proposal["nodes"]}
+    wanted = None if body.keys is None else set(body.keys)
     approved = 0
     for kind, key in loaded.fingerprints:
         if (kind, key) in loaded.decisions:
+            continue
+        if wanted is not None and api_key(kind, key) not in wanted:
             continue
         if (kind is ItemKind.CHANGE) != (body.group == "changes"):
             continue

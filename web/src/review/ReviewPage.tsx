@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 
 import {
@@ -6,7 +6,6 @@ import {
   ApiFailure,
   unwrap,
   type ReviewConcept,
-  type Schemas,
   type ReviewQuote,
   type ReviewRelationship,
   type ReviewStatement,
@@ -28,17 +27,26 @@ import { namesToShow, relationshipOf } from '../map/people'
 import StatusLine from '../map/StatusLine'
 import { formatDate, KIND_LABELS } from '../sources/labels'
 import AskedAs from '../questions/AskedAs'
+import Pager from '../shell/Pager'
+import { FROM_DONE } from '../shell/trail'
 import ChangeCard from './ChangeCard'
 import { Actions, DecisionBadge, type Decide, type DecisionBody } from './decide'
 import { REASON_LABELS, SPEAKERS, VERDICT_LABELS, relationshipLabel } from './labels'
+import { left, nextPlace, onPage, pagesOf, stepsOf, type BulkGroup, type Place } from './steps'
 
-type BulkGroup = Schemas['ReviewBulkIn']['group']
-
-/** The review window: every item a source proposes, decided one by one, then committed. */
+/**
+ * The review window: what a source proposes, one kind of thing at a time and a page of it
+ * at a time (D-169), decided and then committed. Where the owner is stands in the address,
+ * so leaving and coming back returns to the same page.
+ */
 export default function ReviewPage() {
   const { sourceId = '' } = useParams()
   const navigate = useNavigate()
-  const then = useSearchParams()[0].get('then')
+  const [params, setParams] = useSearchParams()
+  const then = params.get('then')
+  // Where the review opens when the address does not say: the first page with something to decide.
+  const [opened, setOpened] = useState<Place | null>(null)
+  const items = useRef<HTMLElement>(null)
   const [doc, setDoc] = useState<ReviewWindow | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -47,7 +55,11 @@ export default function ReviewPage() {
   useEffect(() => {
     api
       .GET('/api/v1/sources/{source_id}/review', { params: { path: { source_id: sourceId } } })
-      .then((result) => setDoc(unwrap(result)))
+      .then((result) => {
+        const loaded = unwrap(result)
+        setDoc(loaded)
+        setOpened(nextPlace(stepsOf(loaded), null))
+      })
       .catch((failure: unknown) =>
         setError(failure instanceof ApiFailure ? failure.message : 'Could not load the review.'),
       )
@@ -72,17 +84,33 @@ export default function ReviewPage() {
     [sourceId],
   )
 
-  async function bulk(group: BulkGroup, nodeType?: NodeType) {
+  function goTo(place: Place) {
+    const next = new URLSearchParams(params)
+    next.set('step', place.step)
+    next.set('page', String(place.page + 1))
+    setParams(next, { replace: true })
+    // A new page is read from its top, by eye and by a screen reader.
+    items.current?.closest('.over')?.scrollTo?.({ top: 0 })
+    items.current?.focus({ preventScroll: true })
+  }
+
+  /** Approve what is still undecided under one heading, or only what is on this page of it. */
+  async function bulk(group: BulkGroup, more: { nodeType?: NodeType; keys?: string[] } = {}) {
     setBusy(true)
     setError(null)
     try {
+      // Decisions still on their way go first: an older answer would undo this one on the screen.
+      await sending.current
       const result = await api.POST('/api/v1/sources/{source_id}/review/bulk', {
         params: { path },
-        body: { group, node_type: nodeType ?? null },
+        body: { group, node_type: more.nodeType ?? null, keys: more.keys ?? null },
       })
-      setDoc(unwrap(result))
+      const after = unwrap(result)
+      setDoc(after)
+      return after
     } catch (failure) {
       setError(failure instanceof ApiFailure ? failure.message : 'Could not save the decisions.')
+      return null
     } finally {
       setBusy(false)
     }
@@ -94,7 +122,7 @@ export default function ReviewPage() {
     try {
       unwrap(await api.POST('/api/v1/sources/{source_id}/review/commit', { params: { path } }))
       // From the first meeting the way leads on to the map, which waits for the commit.
-      navigate(then === 'atlas' ? `/atlas?arriving=${sourceId}` : `/sources/${sourceId}`)
+      navigate(then === 'atlas' ? `/atlas?arriving=${sourceId}` : `/sources/${sourceId}`, { state: FROM_DONE })
     } catch (failure) {
       setError(failure instanceof ApiFailure ? failure.message : 'Could not commit.')
       setBusy(false)
@@ -118,11 +146,33 @@ export default function ReviewPage() {
   }
 
   const newLeft = [...doc.concepts, ...doc.unsorted, ...doc.relationships, ...doc.statements].some((item) => !item.decision)
-  const byType = new Map<string, ReviewConcept[]>()
-  for (const concept of doc.concepts) byType.set(concept.type, [...(byType.get(concept.type) ?? []), concept])
   const names = new Map<string, string>()
   for (const c of [...doc.concepts, ...doc.unsorted]) names.set(c.key, c.name)
   for (const r of doc.relationships) names.set(r.key, relationshipLabel(r))
+
+  const steps = stepsOf(doc)
+  const step = steps.find((one) => one.id === (params.get('step') ?? opened?.step)) ?? steps[0]
+  const pages = step ? pagesOf(step) : 1
+  const asked = params.has('step') ? Number(params.get('page') ?? 1) - 1 : (opened?.page ?? 0)
+  const page = Math.min(Math.max(Number.isInteger(asked) ? asked : 0, 0), pages - 1)
+  const shown = step ? onPage(step.items, page) : []
+  const keys = new Set(shown.map((item) => item.key))
+  const here = <T extends { key: string }>(all: readonly T[]) => all.filter((item) => keys.has(item.key))
+  const undecided = left(shown)
+  const at = step ? { step: step.id, page } : null
+  const next = nextPlace(steps, at)
+  const elsewhere = next && !(next.step === at?.step && next.page === at.page) ? next : null
+  const nextTitle = steps.find((one) => one.id === elsewhere?.step)?.title
+
+  async function approvePage() {
+    if (!step) return
+    const after = await bulk(step.group, {
+      nodeType: step.nodeType,
+      keys: shown.filter((item) => !item.decided).map((item) => item.key),
+    })
+    const onward = after && nextPlace(stepsOf(after), at)
+    if (onward) goTo(onward)
+  }
 
   return (
     <main className="page review-page">
@@ -132,45 +182,47 @@ export default function ReviewPage() {
         </p>
         <h1>{doc.source.title}</h1>
         {doc.source.question && <AskedAs question={doc.source.question} />}
-        {doc.total === 0 ? (
-          <>
-            {/* Nothing to decide: one press puts it away (D-141). */}
-            <p className="lede">Nothing was found in this for your atlas. There is nothing to decide.</p>
-            <div className="review-bar" role="status">
-              <button type="button" disabled={busy} onClick={commit}>
-                Put it away
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="lede">
-              Nothing from this source is in your atlas yet. Approve, edit or reject each item, then commit.
-              Leaving keeps your decisions.
-            </p>
-            <div className="review-bar" role="status">
-              <span>
-                {doc.decided} of {doc.total} decided
-              </span>
-              <button type="button" className="quiet small" disabled={busy || !newLeft} onClick={() => bulk('all')}>
-                {doc.changes.length > 0 ? 'Approve all that is new' : 'Approve all remaining'}
-              </button>
-              <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
-                Commit to the atlas
-              </button>
-            </div>
-          </>
-        )}
-        {error && (
-          <p role="alert" className="error">
-            {error}
-          </p>
-        )}
+        <p className="lede">
+          {doc.total === 0
+            ? 'Nothing was found in this for your atlas. There is nothing to decide.'
+            : 'Nothing from this source is in your atlas yet. Go through it a page at a time, in any order. Your decisions are kept when you leave.'}
+        </p>
       </header>
 
+      {/* Nothing to decide: one press puts it away (D-141). */}
+      {doc.total === 0 ? (
+        <div className="review-bar" role="status">
+          <button type="button" disabled={busy} onClick={commit}>
+            Put it away
+          </button>
+        </div>
+      ) : (
+        <div className="review-bar">
+          <span className="review-progress" role="status">
+            {doc.decided} of {doc.total} decided
+            <progress value={doc.decided} max={doc.total} aria-hidden="true" />
+          </span>
+          <button type="button" className="quiet small" disabled={busy || !newLeft} onClick={() => bulk('all')}>
+            {doc.changes.length > 0 ? 'Approve all that is new' : 'Approve all remaining'}
+          </button>
+          <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
+            Commit to the atlas
+          </button>
+        </div>
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
+
       {doc.unmatched.length > 0 && (
-        <section className="card review-unmatched" aria-label="Earlier decisions that no longer match">
-          <h2>Earlier decisions that match nothing now</h2>
+        <details className="card review-unmatched">
+          <summary>
+            {doc.unmatched.length === 1
+              ? '1 earlier decision matches nothing now'
+              : `${doc.unmatched.length} earlier decisions match nothing now`}
+          </summary>
           <p className="muted">This source was extracted again. These decisions found no item to apply to.</p>
           <ul>
             {doc.unmatched.map((u, index) => (
@@ -180,116 +232,93 @@ export default function ReviewPage() {
               </li>
             ))}
           </ul>
-        </section>
+        </details>
       )}
 
-      {doc.changes.length > 0 && (
-        <Group
-          title="Suggested changes"
-          says="Something you said may mean that these, already in your atlas, are no longer right. Nothing changes unless you approve it."
-          count={doc.changes.length}
-          onApprove={() => bulk('changes')}
-          busy={busy}
-          undecided={doc.changes.some((c) => !c.decision)}
-        >
-          {doc.changes.map((c) => (
-            <ChangeCard key={c.key} change={c} decide={decide} />
-          ))}
-        </Group>
-      )}
+      {step && (
+        <div className="review-body">
+          <nav className="review-steps" aria-label="What there is to review">
+            <ul>
+              {steps.map((one) => {
+                const waiting = left(one.items)
+                return (
+                  <li key={one.id}>
+                    <button
+                      type="button"
+                      aria-current={one.id === step.id ? 'step' : undefined}
+                      // Opened at the first page of it that still wants a decision.
+                      onClick={() => goTo(nextPlace([one], null) ?? { step: one.id, page: 0 })}
+                    >
+                      <span>{one.title}</span>
+                      {waiting === 0 ? (
+                        <span className="review-step-done">
+                          <Icon name="supports" size={13} />
+                          <span className="visually-hidden">all decided</span>
+                        </span>
+                      ) : (
+                        <span className="review-step-left">
+                          {waiting}
+                          <span className="visually-hidden"> to decide</span>
+                        </span>
+                      )}
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </nav>
 
-      <Group
-        title="Concepts"
-        count={doc.concepts.length}
-        onApprove={() => bulk('concepts')}
-        busy={busy}
-        undecided={doc.concepts.some((c) => !c.decision)}
-      >
-        {[...byType.entries()].map(([type, concepts]) => (
-          <Group
-            key={type}
-            sub
-            title={TYPE_LABELS[type as NodeType]}
-            count={concepts.length}
-            onApprove={() => bulk('concepts', type as NodeType)}
-            busy={busy}
-            undecided={concepts.some((c) => !c.decision)}
-          >
-            {concepts.map((c) => (
-              <ConceptCard key={c.key} concept={c} decide={decide} names={names} />
-            ))}
-          </Group>
-        ))}
-      </Group>
-
-      <Group
-        title="Connections"
-        count={doc.relationships.length}
-        onApprove={() => bulk('relationships')}
-        busy={busy}
-        undecided={doc.relationships.some((r) => !r.decision)}
-      >
-        {doc.relationships.map((r) => (
-          <RelationshipCard key={r.key} relationship={r} decide={decide} />
-        ))}
-      </Group>
-
-      <Group
-        title="Statements"
-        count={doc.statements.length}
-        onApprove={() => bulk('statements')}
-        busy={busy}
-        undecided={doc.statements.some((s) => !s.decision)}
-      >
-        {doc.statements.map((s) => (
-          <StatementCard key={s.key} statement={s} decide={decide} names={names} />
-        ))}
-      </Group>
-
-      {doc.unsorted.length > 0 && (
-        <Group
-          title="Unsorted"
-          count={doc.unsorted.length}
-          onApprove={() => bulk('unsorted')}
-          busy={busy}
-          undecided={doc.unsorted.some((c) => !c.decision)}
-        >
-          {doc.unsorted.map((c) => (
-            <ConceptCard key={c.key} concept={c} decide={decide} names={names} />
-          ))}
-        </Group>
+          <section className="review-step" aria-label={step.title} ref={items} tabIndex={-1}>
+            <div className="review-step-head">
+              <h2>
+                {step.title} <span className="muted">({step.items.length})</span>
+              </h2>
+              <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
+              {pages > 1 && left(step.items) > 0 && (
+                <button
+                  type="button"
+                  className="linklike"
+                  disabled={busy}
+                  onClick={() => bulk(step.group, { nodeType: step.nodeType })}
+                >
+                  Approve all {step.title.toLowerCase()}
+                </button>
+              )}
+            </div>
+            {step.says && <p className="muted">{step.says}</p>}
+            <div className="review-items">
+              {here(doc.changes).map((c) => (
+                <ChangeCard key={c.key} change={c} decide={decide} />
+              ))}
+              {[...here(doc.concepts), ...here(doc.unsorted)].map((c) => (
+                <ConceptCard key={c.key} concept={c} decide={decide} names={names} />
+              ))}
+              {here(doc.relationships).map((r) => (
+                <RelationshipCard key={r.key} relationship={r} decide={decide} />
+              ))}
+              {here(doc.statements).map((s) => (
+                <StatementCard key={s.key} statement={s} decide={decide} names={names} />
+              ))}
+            </div>
+            <div className="review-foot">
+              {undecided > 0 ? (
+                <button type="button" disabled={busy} onClick={approvePage}>
+                  {undecided === shown.length ? `Approve these ${undecided}` : `Approve the other ${undecided}`}
+                  {elsewhere ? ' and go on' : ''}
+                </button>
+              ) : elsewhere ? (
+                <button type="button" onClick={() => goTo(elsewhere)}>
+                  {elsewhere.step === step.id ? 'Next page' : `On to ${nextTitle?.toLowerCase()}`}
+                </button>
+              ) : (
+                <p className="muted">Everything is decided. Commit it when you are ready.</p>
+              )}
+              <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
+            </div>
+          </section>
+        </div>
       )}
     </main>
-  )
-}
-
-function Group(props: {
-  title: string
-  /** What the items under this heading are, when the heading does not say it. */
-  says?: string
-  count: number
-  sub?: boolean
-  busy: boolean
-  undecided: boolean
-  onApprove: () => void
-  children: ReactNode
-}) {
-  const Heading = props.sub ? 'h3' : 'h2'
-  return (
-    <section className={props.sub ? 'review-subgroup' : 'review-group'} aria-label={props.title}>
-      <div className="section-head">
-        <Heading>
-          {props.title} <span className="muted">({props.count})</span>
-        </Heading>
-        {props.undecided && (
-          <button type="button" className="quiet small" disabled={props.busy} onClick={props.onApprove}>
-            Approve all {props.sub ? props.title : props.title.toLowerCase()}
-          </button>
-        )}
-      </div>
-      {props.says && <p className="muted">{props.says}</p>}
-      <div className="review-items">{props.children}</div>
-    </section>
   )
 }
 

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type RefObject } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 
 import { Icon } from '../icons'
+import { FROM_TOP } from './trail'
 
 export interface MenuLink {
   to: string
@@ -67,7 +68,7 @@ export default function NavMenu({ label, links, count }: Props) {
         <ul id={id} className="nav-menu-list glass">
           {links.map((link, index) => (
             <li key={`${link.to}:${index}`}>
-              <NavLink to={link.to} onClick={() => setOpen(false)}>
+              <NavLink to={link.to} state={FROM_TOP} onClick={() => setOpen(false)}>
                 <span className="nav-menu-name">{link.label}</span>
                 {link.says && <span className="nav-menu-says">{link.says}</span>}
               </NavLink>

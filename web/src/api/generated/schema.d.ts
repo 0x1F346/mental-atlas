@@ -5723,6 +5723,8 @@ export interface components {
              * @enum {string}
              */
             group: "all" | "concepts" | "unsorted" | "relationships" | "statements" | "changes";
+            /** Keys */
+            keys?: string[] | null;
             node_type?: components["schemas"]["NodeType"] | null;
         };
         /**
