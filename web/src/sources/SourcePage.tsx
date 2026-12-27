@@ -16,6 +16,7 @@ import {
 import { FROM_DONE } from '../shell/trail'
 import ModelPicker from './ModelPicker'
 import { modelName, overrides, type ModelChoice } from './models'
+import Missed from '../review/Missed'
 import SessionSummary from './SessionSummary'
 import AskedAs from '../questions/AskedAs'
 import SourceEdit from './SourceEdit'
@@ -291,6 +292,7 @@ export default function SourcePage() {
             )}
           </section>
         )}
+        {source.status === 'ready' && <Missed sourceId={source.id} />}
         {source.status === 'ready' && stages.length > 0 && (
           <section aria-label="Processing steps">
             <details className="steps-details">

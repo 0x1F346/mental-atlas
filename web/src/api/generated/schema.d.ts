@@ -1643,6 +1643,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/review/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Review Feedback
+         * @description The report on the pipeline's work, for the owner to read and share if they choose.
+         *     It names no source and holds no quote and no text of the atlas (D-179).
+         */
+        get: operations["review_feedback_api_v1_review_feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/review/quality": {
         parameters: {
             query?: never;
@@ -2099,6 +2120,64 @@ export interface paths {
          * @description Approve, edit or reject one item. Returns the whole window, cascades applied.
          */
         put: operations["decide_item_api_v1_sources__source_id__review_items__item_key__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/review/missed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Missed
+         * @description What the owner says was not found in this source, reviewed already or not.
+         */
+        get: operations["list_missed_api_v1_sources__source_id__review_missed_get"];
+        put?: never;
+        /** Add Missed */
+        post: operations["add_missed_api_v1_sources__source_id__review_missed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/review/missed/{note_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Missed */
+        delete: operations["remove_missed_api_v1_sources__source_id__review_missed__note_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sources/{source_id}/review/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Note Item
+         * @description Keep the owner's words on one finding. It decides nothing about it.
+         */
+        put: operations["note_item_api_v1_sources__source_id__review_notes_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3701,6 +3780,11 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** FeedbackReport */
+        FeedbackReport: {
+            /** Markdown */
+            markdown: string;
+        };
         /** FlagEdit */
         FlagEdit: {
             /** Note */
@@ -4697,6 +4781,28 @@ export interface components {
              */
             into: string;
             reason?: components["schemas"]["Reason"] | null;
+        };
+        /**
+         * MissedIn
+         * @description Something that should have been found: what kind of thing, and what.
+         */
+        MissedIn: {
+            /** About */
+            about: string;
+            /** Text */
+            text: string;
+        };
+        /** MissedOut */
+        MissedOut: {
+            /** About */
+            about: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Text */
+            text: string;
         };
         /**
          * ModelChoices
@@ -5743,6 +5849,8 @@ export interface components {
             decision: components["schemas"]["ReviewDecisionOut"] | null;
             /** Key */
             key: string;
+            /** Note */
+            note: string | null;
             /** Quotes */
             quotes: components["schemas"]["ReviewSaidOut"][];
             relationship: components["schemas"]["ReviewRelationshipEndsOut"] | null;
@@ -5776,6 +5884,8 @@ export interface components {
             needed_by: string[];
             /** Node Id */
             node_id: string;
+            /** Note */
+            note: string | null;
             /** Quotes */
             quotes: components["schemas"]["ReviewQuoteOut"][];
             /** Removed On */
@@ -5844,6 +5954,16 @@ export interface components {
          * @enum {string}
          */
         ReviewMode: "always" | "off";
+        /**
+         * ReviewNoteIn
+         * @description The owner's words on one finding. Empty takes the note away.
+         */
+        ReviewNoteIn: {
+            /** Key */
+            key: string;
+            /** Text */
+            text: string;
+        };
         /** ReviewQueueItem */
         ReviewQueueItem: {
             /** Decided */
@@ -5895,6 +6015,8 @@ export interface components {
             is_hypothesis: boolean;
             /** Key */
             key: string;
+            /** Note */
+            note: string | null;
             /** Quotes */
             quotes: components["schemas"]["ReviewQuoteOut"][];
             status: components["schemas"]["Status"];
@@ -5932,6 +6054,8 @@ export interface components {
             /** Key */
             key: string;
             kind: components["schemas"]["StatementKind"];
+            /** Note */
+            note: string | null;
             /** Quote */
             quote: string;
             speaker_role: components["schemas"]["SpeakerRole"];
@@ -10842,6 +10966,35 @@ export interface operations {
             };
         };
     };
+    review_feedback_api_v1_review_feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedbackReport"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     review_quality_api_v1_review_quality_get: {
         parameters: {
             query?: never;
@@ -11872,6 +12025,139 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReviewDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewWindow"];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_missed_api_v1_sources__source_id__review_missed_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissedOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_missed_api_v1_sources__source_id__review_missed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MissedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissedOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_missed_api_v1_sources__source_id__review_missed__note_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                note_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MissedOut"][];
+                };
+            };
+            /** @description Client Error */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    note_item_api_v1_sources__source_id__review_notes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewNoteIn"];
             };
         };
         responses: {

@@ -2575,3 +2575,14 @@ more were not reached.
   - "Series" is "measure" on screen. What a file brings still waits unshown until the owner wants it (D-109).
   - As before: no average, no target, no good or bad, and no count of days. The small line has no scale and says nothing.
 - Approved by owner: the need; the layout was left to us.
+
+## D-179 (2026-12-27) Notes on findings, what was missed, and a report
+
+- Context: The owner is about to wipe their data and judge real therapy sessions one at a time, to refine the pipeline. Review held a verdict and one of six reasons. It could not hold why in words, nor that something was not found, and there was no way to pass any of it on without passing on their life. Claude Code never reads their data (rule 10).
+- Decision:
+  - Any finding can carry a note. It decides nothing. It is kept by the finding's fingerprint, so it is found again when the source is extracted anew.
+  - "Something was missed", at the foot of a review and under "About this source" once it is committed: a kind of thing and a few words. The kinds are the core concept types, a connection, a change, or something else.
+  - Review quality makes a report: per source, counts, prompt versions and models; each finding that was changed, refused or noted, by its type; the notes; what was missed. Sources are numbered and named by kind only. No title, name, quote or edited value is in it. The owner's notes are, word for word, so the page has them read it before they can download it. Nothing is sent anywhere.
+  - Notes live in `review_notes` (migration 0059), go with their source, and are in the full export. They are about the pipeline, never evidence; no model reads them and the companion's role has no access.
+  - A mistake in a shared report becomes an invented fixture, never a copy of what was said.
+- Approved by owner: yes.

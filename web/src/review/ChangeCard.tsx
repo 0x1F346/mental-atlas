@@ -109,7 +109,7 @@ export default function ChangeCard({ change, decide }: { change: ReviewChange; d
           </li>
         ))}
       </ul>
-      <Actions itemKey={change.key} label={said} decide={decide} does={DOES[action]} />
+      <Actions itemKey={change.key} label={said} decide={decide} note={change.note} does={DOES[action]} />
     </article>
   )
 }

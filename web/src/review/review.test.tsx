@@ -4,6 +4,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 
 import type { ReviewChange, ReviewConcept, ReviewWindow } from '../api/client'
 import { sentence } from './ChangeCard'
+import FeedbackReport from './FeedbackReport'
 import QualityPage from './QualityPage'
 import ReviewPage from './ReviewPage'
 
@@ -30,7 +31,7 @@ function concept(name: string, more: Partial<ReviewConcept> = {}): ReviewConcept
       { statement_key: 'statement:s1', quote: 'An invented quote.', speaker_role: 'self', stance: 'supports', basis: 'explicit' },
     ],
     needed_by: [],
-    decision: null,
+    decision: null, note: null,
     removed_on: null,
     ...more,
   }
@@ -142,7 +143,7 @@ test('rejecting a concept warns about its relationships, then sends the decision
 
 test('a connection is said as a sentence, and what approving it does is said too', async () => {
   const end = (name: string, type: ReviewConcept['type']) => ({ key: null, node_id: name, type, name })
-  const connection = { key: 'edge:1', context: null, valid_from: null, valid_to: null, attributes: {}, status: 'stated' as const, status_line: '', is_hypothesis: false, quotes: [], decision: null }
+  const connection = { key: 'edge:1', context: null, valid_from: null, valid_to: null, attributes: {}, status: 'stated' as const, status_line: '', is_hypothesis: false, quotes: [], decision: null, note: null }
   stub(() =>
     windowDoc({
       relationships: [
@@ -172,7 +173,7 @@ function change(more: Partial<ReviewChange>): ReviewChange {
     after: 'resolved',
     why: 'You said it is behind you.',
     quotes: SAID,
-    decision: null,
+    decision: null, note: null,
     ...more,
   }
 }
@@ -400,4 +401,48 @@ test('the address says where in the review the owner is, and any kind can be gon
   expect(screen.getAllByRole('article')).toHaveLength(3)
   fireEvent.click(screen.getByRole('button', { name: /^People/ }))
   expect(screen.getByRole('article', { name: 'Ana' })).toBeInTheDocument()
+})
+
+test('a note is written on a finding, and shown there', async () => {
+  let note: string | null = null
+  const calls = stub(() => windowDoc({ concepts: [concept('dread', { note })] }))
+  renderPage()
+  const dread = await screen.findByRole('article', { name: 'dread' })
+  fireEvent.click(within(dread).getByRole('button', { name: 'Add a note on dread' }))
+  fireEvent.change(within(dread).getByRole('textbox'), { target: { value: 'Too strong.' } })
+  note = 'Too strong.'
+  fireEvent.click(within(dread).getByRole('button', { name: 'Save note' }))
+  expect(await within(dread).findByText('Your note')).toBeInTheDocument()
+  expect(within(dread).getByRole('button', { name: 'Change the note on dread' })).toBeInTheDocument()
+  // It decides nothing.
+  expect(within(dread).getByText('Not decided')).toBeInTheDocument()
+  const sent = calls.find((call) => call.method === 'PUT')
+  expect(sent?.url).toMatch(/review\/notes$/)
+  expect(await sent?.json()).toEqual({ key: 'node:dread', text: 'Too strong.' })
+})
+
+test('something missed is kept with its kind, and can be removed', async () => {
+  const kept = { id: 'm1', about: 'need', text: 'Rest.' }
+  const calls = stub((request) =>
+    request.method === 'POST' ? [kept] : request.url.includes('/missed') ? [] : windowDoc(),
+  )
+  renderPage()
+  const form = await screen.findByRole('form', { name: 'Something was missed', hidden: true })
+  const keep = within(form).getByRole('button', { name: 'Keep this', hidden: true })
+  expect(keep).toBeDisabled()
+  fireEvent.change(within(form).getByLabelText('What kind of thing'), { target: { value: 'need' } })
+  fireEvent.change(within(form).getByLabelText('What was missed'), { target: { value: 'Rest.' } })
+  fireEvent.click(keep)
+  fireEvent.click(await screen.findByRole('button', { name: 'Remove “Rest.”', hidden: true }))
+  await vi.waitFor(() => expect(screen.queryByText('Rest.')).not.toBeInTheDocument())
+  expect(calls.some((call) => call.method === 'DELETE' && call.url.endsWith('/review/missed/m1'))).toBe(true)
+})
+
+test('the report is read before it can be downloaded', async () => {
+  stub(() => ({ markdown: '# An invented report' }))
+  render(<FeedbackReport />)
+  expect(screen.queryByRole('button', { name: 'Download' })).not.toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: 'Read the report' }))
+  expect(await screen.findByRole('region', { name: 'The report' })).toHaveTextContent('# An invented report')
+  expect(screen.getByRole('button', { name: 'Download' })).toBeInTheDocument()
 })

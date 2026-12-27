@@ -41,6 +41,11 @@ export default function HowPage() {
           that is over now. Unless you switched Review off in Settings, nothing is added or changed until you say so.
         </p>
         <p>
+          Anything found can carry a note from you, such as “too strong”, and at the foot of a review you can say what
+          was missed. <Link to="/review/quality">Review quality</Link> puts these in a report, without quotes, for whoever
+          works on the pipeline.
+        </p>
+        <p>
           Sometimes there are questions afterwards, under “For today”. Answer the ones you like. Putting one away is
           fine.
         </p>

@@ -31,6 +31,8 @@ import Pager from '../shell/Pager'
 import { FROM_DONE } from '../shell/trail'
 import ChangeCard from './ChangeCard'
 import { Actions, DecisionBadge, type Decide, type DecisionBody } from './decide'
+import Missed from './Missed'
+import { NoteContext, type SaveNote } from './Note'
 import { REASON_LABELS, SPEAKERS, VERDICT_LABELS, relationshipLabel } from './labels'
 import { left, nextPlace, onPage, pagesOf, stepsOf, type BulkGroup, type Place } from './steps'
 
@@ -68,20 +70,35 @@ export default function ReviewPage() {
   // One decision at a time, in the order they were made. Each answer is the whole
   // window: with two on their way, the older answer could land last and be the one shown.
   const sending = useRef<Promise<unknown>>(Promise.resolve())
+  const send = useCallback((action: () => Promise<ReviewWindow>) => {
+    const sent = sending.current.then(async () => setDoc(await action()))
+    // A decision that failed is reported where it was made; the next one still goes.
+    sending.current = sent.catch(() => undefined)
+    return sent
+  }, [])
   const decide: Decide = useCallback(
-    (key, body) => {
-      const sent = sending.current.then(async () => {
-        const result = await api.PUT('/api/v1/sources/{source_id}/review/items/{item_key}', {
-          params: { path: { source_id: sourceId, item_key: key } },
-          body: { as_new: false, confirm: false, ...body },
-        })
-        setDoc(unwrap(result))
-      })
-      // A decision that failed is reported where it was made; the next one still goes.
-      sending.current = sent.catch(() => undefined)
-      return sent
-    },
-    [sourceId],
+    (key, body) =>
+      send(async () =>
+        unwrap(
+          await api.PUT('/api/v1/sources/{source_id}/review/items/{item_key}', {
+            params: { path: { source_id: sourceId, item_key: key } },
+            body: { as_new: false, confirm: false, ...body },
+          }),
+        ),
+      ),
+    [sourceId, send],
+  )
+  const saveNote: SaveNote = useCallback(
+    (key, text) =>
+      send(async () =>
+        unwrap(
+          await api.PUT('/api/v1/sources/{source_id}/review/notes', {
+            params: { path: { source_id: sourceId } },
+            body: { key, text },
+          }),
+        ),
+      ),
+    [sourceId, send],
   )
 
   function goTo(place: Place) {
@@ -175,150 +192,153 @@ export default function ReviewPage() {
   }
 
   return (
-    <main className="page review-page">
-      <header className="review-head">
-        <p className="eyebrow">
-          Review · {KIND_LABELS[doc.source.kind]} · {formatDate(doc.source.occurred_at)}
-        </p>
-        <h1>{doc.source.title}</h1>
-        {doc.source.question && <AskedAs question={doc.source.question} />}
-        <p className="lede">
-          {doc.total === 0
-            ? 'Nothing was found in this for your atlas. There is nothing to decide.'
-            : 'Nothing from this source is in your atlas yet. Go through it a page at a time, in any order. Your decisions are kept when you leave.'}
-        </p>
-      </header>
+    <NoteContext.Provider value={saveNote}>
+      <main className="page review-page">
+        <header className="review-head">
+          <p className="eyebrow">
+            Review · {KIND_LABELS[doc.source.kind]} · {formatDate(doc.source.occurred_at)}
+          </p>
+          <h1>{doc.source.title}</h1>
+          {doc.source.question && <AskedAs question={doc.source.question} />}
+          <p className="lede">
+            {doc.total === 0
+              ? 'Nothing was found in this for your atlas. There is nothing to decide.'
+              : 'Nothing from this source is in your atlas yet. Go through it a page at a time, in any order. Your decisions are kept when you leave.'}
+          </p>
+        </header>
 
-      {/* Nothing to decide: one press puts it away (D-141). */}
-      {doc.total === 0 ? (
-        <div className="review-bar" role="status">
-          <button type="button" disabled={busy} onClick={commit}>
-            Put it away
-          </button>
-        </div>
-      ) : (
-        <div className="review-bar">
-          <span className="review-progress" role="status">
-            {doc.decided} of {doc.total} decided
-            <progress value={doc.decided} max={doc.total} aria-hidden="true" />
-          </span>
-          <button type="button" className="quiet small" disabled={busy || !newLeft} onClick={() => bulk('all')}>
-            {doc.changes.length > 0 ? 'Approve all that is new' : 'Approve all remaining'}
-          </button>
-          <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
-            Commit to the atlas
-          </button>
-        </div>
-      )}
-      {error && (
-        <p role="alert" className="error">
-          {error}
-        </p>
-      )}
+        {/* Nothing to decide: one press puts it away (D-141). */}
+        {doc.total === 0 ? (
+          <div className="review-bar" role="status">
+            <button type="button" disabled={busy} onClick={commit}>
+              Put it away
+            </button>
+          </div>
+        ) : (
+          <div className="review-bar">
+            <span className="review-progress" role="status">
+              {doc.decided} of {doc.total} decided
+              <progress value={doc.decided} max={doc.total} aria-hidden="true" />
+            </span>
+            <button type="button" className="quiet small" disabled={busy || !newLeft} onClick={() => bulk('all')}>
+              {doc.changes.length > 0 ? 'Approve all that is new' : 'Approve all remaining'}
+            </button>
+            <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
+              Commit to the atlas
+            </button>
+          </div>
+        )}
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
 
-      {doc.unmatched.length > 0 && (
-        <details className="card review-unmatched">
-          <summary>
-            {doc.unmatched.length === 1
-              ? '1 earlier decision matches nothing now'
-              : `${doc.unmatched.length} earlier decisions match nothing now`}
-          </summary>
-          <p className="muted">This source was extracted again. These decisions found no item to apply to.</p>
-          <ul>
-            {doc.unmatched.map((u, index) => (
-              <li key={index}>
-                {VERDICT_LABELS[u.verdict]}: {u.label}
-                {u.reason ? ` (${REASON_LABELS[u.reason]})` : ''} · {formatDate(u.decided_at)}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-
-      {step && (
-        <div className="review-body">
-          <nav className="review-steps" aria-label="What there is to review">
+        {doc.unmatched.length > 0 && (
+          <details className="card review-unmatched">
+            <summary>
+              {doc.unmatched.length === 1
+                ? '1 earlier decision matches nothing now'
+                : `${doc.unmatched.length} earlier decisions match nothing now`}
+            </summary>
+            <p className="muted">This source was extracted again. These decisions found no item to apply to.</p>
             <ul>
-              {steps.map((one) => {
-                const waiting = left(one.items)
-                return (
-                  <li key={one.id}>
-                    <button
-                      type="button"
-                      aria-current={one.id === step.id ? 'step' : undefined}
-                      // Opened at the first page of it that still wants a decision.
-                      onClick={() => goTo(nextPlace([one], null) ?? { step: one.id, page: 0 })}
-                    >
-                      <span>{one.title}</span>
-                      {waiting === 0 ? (
-                        <span className="review-step-done">
-                          <Icon name="supports" size={13} />
-                          <span className="visually-hidden">all decided</span>
-                        </span>
-                      ) : (
-                        <span className="review-step-left">
-                          {waiting}
-                          <span className="visually-hidden"> to decide</span>
-                        </span>
-                      )}
-                    </button>
-                  </li>
-                )
-              })}
+              {doc.unmatched.map((u, index) => (
+                <li key={index}>
+                  {VERDICT_LABELS[u.verdict]}: {u.label}
+                  {u.reason ? ` (${REASON_LABELS[u.reason]})` : ''} · {formatDate(u.decided_at)}
+                </li>
+              ))}
             </ul>
-          </nav>
+          </details>
+        )}
 
-          <section className="review-step" aria-label={step.title} ref={items} tabIndex={-1}>
-            <div className="review-step-head">
-              <h2>
-                {step.title} <span className="muted">({step.items.length})</span>
-              </h2>
-              <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
-              {pages > 1 && left(step.items) > 0 && (
-                <button
-                  type="button"
-                  className="linklike"
-                  disabled={busy}
-                  onClick={() => bulk(step.group, { nodeType: step.nodeType })}
-                >
-                  Approve all {step.title.toLowerCase()}
-                </button>
-              )}
-            </div>
-            {step.says && <p className="muted">{step.says}</p>}
-            <div className="review-items">
-              {here(doc.changes).map((c) => (
-                <ChangeCard key={c.key} change={c} decide={decide} />
-              ))}
-              {[...here(doc.concepts), ...here(doc.unsorted)].map((c) => (
-                <ConceptCard key={c.key} concept={c} decide={decide} names={names} />
-              ))}
-              {here(doc.relationships).map((r) => (
-                <RelationshipCard key={r.key} relationship={r} decide={decide} />
-              ))}
-              {here(doc.statements).map((s) => (
-                <StatementCard key={s.key} statement={s} decide={decide} names={names} />
-              ))}
-            </div>
-            <div className="review-foot">
-              {undecided > 0 ? (
-                <button type="button" disabled={busy} onClick={approvePage}>
-                  {undecided === shown.length ? `Approve these ${undecided}` : `Approve the other ${undecided}`}
-                  {elsewhere ? ' and go on' : ''}
-                </button>
-              ) : elsewhere ? (
-                <button type="button" onClick={() => goTo(elsewhere)}>
-                  {elsewhere.step === step.id ? 'Next page' : `On to ${nextTitle?.toLowerCase()}`}
-                </button>
-              ) : (
-                <p className="muted">Everything is decided. Commit it when you are ready.</p>
-              )}
-              <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
-            </div>
-          </section>
-        </div>
-      )}
-    </main>
+        {step && (
+          <div className="review-body">
+            <nav className="review-steps" aria-label="What there is to review">
+              <ul>
+                {steps.map((one) => {
+                  const waiting = left(one.items)
+                  return (
+                    <li key={one.id}>
+                      <button
+                        type="button"
+                        aria-current={one.id === step.id ? 'step' : undefined}
+                        // Opened at the first page of it that still wants a decision.
+                        onClick={() => goTo(nextPlace([one], null) ?? { step: one.id, page: 0 })}
+                      >
+                        <span>{one.title}</span>
+                        {waiting === 0 ? (
+                          <span className="review-step-done">
+                            <Icon name="supports" size={13} />
+                            <span className="visually-hidden">all decided</span>
+                          </span>
+                        ) : (
+                          <span className="review-step-left">
+                            {waiting}
+                            <span className="visually-hidden"> to decide</span>
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
+            </nav>
+
+            <section className="review-step" aria-label={step.title} ref={items} tabIndex={-1}>
+              <div className="review-step-head">
+                <h2>
+                  {step.title} <span className="muted">({step.items.length})</span>
+                </h2>
+                <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
+                {pages > 1 && left(step.items) > 0 && (
+                  <button
+                    type="button"
+                    className="linklike"
+                    disabled={busy}
+                    onClick={() => bulk(step.group, { nodeType: step.nodeType })}
+                  >
+                    Approve all {step.title.toLowerCase()}
+                  </button>
+                )}
+              </div>
+              {step.says && <p className="muted">{step.says}</p>}
+              <div className="review-items">
+                {here(doc.changes).map((c) => (
+                  <ChangeCard key={c.key} change={c} decide={decide} />
+                ))}
+                {[...here(doc.concepts), ...here(doc.unsorted)].map((c) => (
+                  <ConceptCard key={c.key} concept={c} decide={decide} names={names} />
+                ))}
+                {here(doc.relationships).map((r) => (
+                  <RelationshipCard key={r.key} relationship={r} decide={decide} />
+                ))}
+                {here(doc.statements).map((s) => (
+                  <StatementCard key={s.key} statement={s} decide={decide} names={names} />
+                ))}
+              </div>
+              <div className="review-foot">
+                {undecided > 0 ? (
+                  <button type="button" disabled={busy} onClick={approvePage}>
+                    {undecided === shown.length ? `Approve these ${undecided}` : `Approve the other ${undecided}`}
+                    {elsewhere ? ' and go on' : ''}
+                  </button>
+                ) : elsewhere ? (
+                  <button type="button" onClick={() => goTo(elsewhere)}>
+                    {elsewhere.step === step.id ? 'Next page' : `On to ${nextTitle?.toLowerCase()}`}
+                  </button>
+                ) : (
+                  <p className="muted">Everything is decided. Commit it when you are ready.</p>
+                )}
+                <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
+              </div>
+            </section>
+          </div>
+        )}
+        <Missed sourceId={sourceId} />
+      </main>
+    </NoteContext.Provider>
   )
 }
 
@@ -378,6 +398,7 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
         itemKey={c.key}
         label={c.name}
         decide={decide}
+        note={c.note}
         does={
           c.is_new
             ? 'Approve: it becomes a new rune, with these words behind it.'
@@ -623,6 +644,7 @@ function RelationshipCard({ relationship: r, decide }: { relationship: ReviewRel
         itemKey={r.key}
         label={label}
         decide={decide}
+        note={r.note}
         does="Approve: a line joins the two runes, and these words are what it rests on."
         onEdit={() => setEditing(!editing)}
       />
@@ -695,6 +717,7 @@ function StatementCard({ statement: s, decide, names }: { statement: ReviewState
         itemKey={s.key}
         label={`statement “${s.text}”`}
         decide={decide}
+        note={s.note}
         does="Approve: these words are kept, as what the runes and connections above rest on."
         onEdit={() => setEditing(!editing)}
         rejectWarning={
