@@ -14,7 +14,10 @@ LATER = "2026-05-20T12:00:00+00:00"
 
 def _first_landmark(client: TestClient) -> dict[str, object]:
     landmarks = client.get(f"{API}/map").json()["landmarks"]
-    return next(item for item in landmarks if not item["is_self"] and item["first_seen_at"])
+    found: dict[str, object] = next(
+        item for item in landmarks if not item["is_self"] and item["first_seen_at"]
+    )
+    return found
 
 
 def test_the_title_changes_at_once(signed_in: TestClient, providers: Providers) -> None:

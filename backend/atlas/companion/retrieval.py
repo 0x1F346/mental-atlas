@@ -143,6 +143,7 @@ def retrieve(
                 Node.state == RecordState.ACTIVE.value,
             )
         )
+        if embedding is not None
     ]
     graph = load_graph(session)
     opened = open_subject(session, graph, about) if about is not None else None

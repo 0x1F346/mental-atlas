@@ -406,16 +406,23 @@ export class Void {
       const arms = [2, 2, 3, 4][Math.floor(random() * 4)] ?? 2
       const wind = 3 + random() * 2
       const inner = kind === 'bar' ? 12 : 2
-      g.filter = 'blur(1.6px)' // Without canvas filters the arms are only a little crisper.
+      // The specks are drawn together and softened once. Softened one by one they held the
+      // page up for seconds where there is no graphics card (D-172).
+      const [arm, specks] = canvasOf(160)
+      if (!specks) return canvas
+      specks.globalCompositeOperation = 'lighter'
+      specks.translate(80, 80)
       for (let i = 0; i < 1500; i++) {
         const k = Math.pow(random(), 0.7)
         const spread = (random() + random() + random() - 1.5) * (0.5 + 0.5 * k)
         const angle = (Math.floor(random() * arms) / arms) * TAU + k * wind + spread
         const radius = inner + k * 68
-        g.fillStyle = rgba(blend(Math.min(1, k * 1.3)), (0.2 * (1 - k) + 0.05) * (0.5 + random()))
+        specks.fillStyle = rgba(blend(Math.min(1, k * 1.3)), (0.2 * (1 - k) + 0.05) * (0.5 + random()))
         const size = 1.6 + random() * 3
-        g.fillRect(Math.cos(angle) * radius, Math.sin(angle) * radius, size, size)
+        specks.fillRect(Math.cos(angle) * radius, Math.sin(angle) * radius, size, size)
       }
+      g.filter = 'blur(1.6px)' // Without canvas filters the arms are only a little crisper.
+      g.drawImage(arm, -80, -80)
       g.filter = 'none'
     }
     pool(26, hot, 0.7)

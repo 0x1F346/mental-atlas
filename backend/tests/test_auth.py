@@ -110,3 +110,16 @@ def test_unknown_routes_use_the_error_shape(client: TestClient) -> None:
     response = client.get("/api/v1/nope")
     assert response.status_code == 404
     assert response.json()["error"]["code"] == "not_found"
+
+
+def test_no_answer_is_kept_framed_or_oversized(client: TestClient) -> None:
+    # A refusal says it too: it is on every answer, not on some (D-172).
+    for path in ("/api/v1/health", "/api/v1/auth/me", "/api/v1/nowhere"):
+        headers = client.get(path).headers
+        assert headers["cache-control"] == "no-store"
+        assert headers["x-frame-options"] == "DENY"
+        assert headers["x-content-type-options"] == "nosniff"
+        assert headers["referrer-policy"] == "no-referrer"
+    sent = {"content-length": str(33 * 1024 * 1024), "content-type": "application/json"}
+    large = client.post("/api/v1/auth/login", content=b"{}", headers=sent)
+    assert large.status_code == 413 and large.json()["error"]["code"] == "too_large"

@@ -28,7 +28,10 @@ def committed(providers: Providers, user_id: uuid.UUID, name: str = "session_one
 
 
 def landmark(client: TestClient, name: str) -> dict[str, Any]:
-    return next(m for m in client.get(f"{API}/map").json()["landmarks"] if m["name"] == name)
+    found: dict[str, Any] = next(
+        m for m in client.get(f"{API}/map").json()["landmarks"] if m["name"] == name
+    )
+    return found
 
 
 def names(client: TestClient) -> set[str]:

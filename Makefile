@@ -1,4 +1,4 @@
-.PHONY: demo eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: audit demo eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -95,6 +95,12 @@ import:
 # Place every landmark under the current layout version (M6F-T8). No outside call.
 relayout:
 	cd $(BACKEND) && uv run python -m atlas.cli relayout
+
+# Known security holes in the packages used. Asks the npm and PyPI registries, sending only
+# the names and versions of packages.
+audit:
+	cd $(WEB) && pnpm audit
+	cd $(BACKEND) && uv export --no-hashes --no-emit-project -q -o /tmp/atlas-packages.txt && uvx pip-audit -r /tmp/atlas-packages.txt --no-deps --disable-pip
 
 # The same scorecard with each fixture's expected output replayed. No outside call.
 eval-fake:
