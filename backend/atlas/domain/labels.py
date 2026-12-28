@@ -11,6 +11,8 @@ from atlas.domain.generated.vocabulary import OWNER_ONLY_FIELDS, NodeType
 
 TIME_STATUS = "time_status"
 _FROM_OCCURRENCE = {"happened": "past", "planned": "tentative"}
+TURNING_POINT = "turning_point"
+_TURNING_POINT_READ = {"said": "turning_point_said", "suggested": "turning_point_suggested"}
 
 # How something the owner no longer lives with came to be over.
 type Over = Literal["past", "resolved", "reached", "dropped"]
@@ -34,6 +36,12 @@ def labels_of(node_type: str, attributes: Mapping[str, Any]) -> dict[str, str]:
         derived = _FROM_OCCURRENCE.get(str(attributes.get("occurrence")))
         if derived:
             labels[TIME_STATUS] = derived
+        # Until the owner has said, what the reader thought is shown as what it is.
+        read = _TURNING_POINT_READ.get(str(attributes.get("life_turned")))
+        if read and not attributes.get(TURNING_POINT):
+            labels[TURNING_POINT] = read
+        if labels.get(TURNING_POINT) == "not_a_turning_point":
+            del labels[TURNING_POINT]
     return labels
 
 

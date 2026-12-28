@@ -425,6 +425,30 @@ function AlsoSaidAs({ folded, type, canOwn, onOwn }: {
   )
 }
 
+/** What the reader thought about an event, shown as a question until the owner answers. */
+function TurningPoint({ said, answer, onAnswer }: { said: boolean; answer: string; onAnswer?: (answer: string) => void }) {
+  if (answer) {
+    return <p className="review-asks">{answer === 'turning_point' ? 'You said this was a turning point.' : 'You said this was not a turning point.'}</p>
+  }
+  return (
+    <div className="review-turning row">
+      <p className="review-asks">
+        {said ? 'Read as a turning point, from your own words. Was it one?' : 'This may have been a turning point for you. Was it one?'}
+      </p>
+      {onAnswer && (
+        <>
+          <button type="button" className="small quiet" onClick={() => onAnswer('turning_point')}>
+            It was
+          </button>
+          <button type="button" className="small quiet" onClick={() => onAnswer('not_a_turning_point')}>
+            It was not
+          </button>
+        </>
+      )}
+    </div>
+  )
+}
+
 function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; decide: Decide; names: Map<string, string> }) {
   const [editing, setEditing] = useState(false)
   const editable = c.is_new || c.decision?.as_new === true
@@ -444,6 +468,16 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       setError(failure instanceof ApiFailure ? failure.message : 'Could not save that.')
     }
   }
+  /** Whether life went another way after this is the owner's to say (D-192). */
+  async function sayTurningPoint(answer: string) {
+    setError(null)
+    try {
+      const edited = { attributes: { ...c.attributes, turning_point: answer } }
+      await decide(c.key, { verdict: 'edited', edited, as_new: c.decision?.as_new ?? false })
+    } catch (failure) {
+      setError(failure instanceof ApiFailure ? failure.message : 'Could not save that.')
+    }
+  }
   const without = (all: string[], key: string, on: boolean) => (on ? [...all, key] : all.filter((one) => one !== key))
   const leftOut = c.quotes.filter((q) => q.left_out).map((q) => q.statement_key)
   const own = c.folded.filter((f) => f.made_own)
@@ -457,7 +491,7 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       <div className="review-item-head">
         <span className="kind">
           <Icon name={typeIcon(c.type)} size={15} /> {TYPE_LABELS[c.type]}
-          {c.kind ? ` · ${c.kind.replace('_', ' ')}` : ''}
+          {c.kind ? ` · ${c.kind.replace(/_/g, ' ')}` : ''}
           {relationship ? ` · ${relationship}` : ''} · {LIFE_AREA_LABELS[c.life_area]}
         </span>
         <DecisionBadge decision={c.decision} />
@@ -465,6 +499,13 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       <h4>{c.name}</h4>
       {otherNames.length > 0 && <p className="muted">Also called {otherNames.join(', ')}</p>}
       {c.description && <p className="description">{c.description}</p>}
+      {c.type === 'event' && typeof c.attributes.life_turned === 'string' && (
+        <TurningPoint
+          said={c.attributes.life_turned === 'said'}
+          answer={typeof c.attributes.turning_point === 'string' ? c.attributes.turning_point : ''}
+          onAnswer={editable && !refused ? (answer) => void sayTurningPoint(answer) : undefined}
+        />
+      )}
       {!c.is_new && (
         <p className="review-asks">
           {c.joins?.name === c.name

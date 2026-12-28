@@ -271,6 +271,23 @@ test('a rune shows what else was said for it, and either can be taken out of it'
   expect(await puts()[3]?.json()).toMatchObject({ edited: { made_own: [] } })
 })
 
+test('an event read as a turning point asks, and the answer is the owner\'s', async () => {
+  let shown = concept('Handing in the keys', { type: 'event', kind: 'life_event', attributes: { life_turned: 'suggested' } })
+  const calls = stub(() => windowDoc({ concepts: [shown] }))
+  renderPage()
+  const card = await screen.findByRole('article', { name: 'Handing in the keys' })
+  expect(within(card).getByText(/Event · life event/)).toBeInTheDocument()
+  expect(within(card).getByText('This may have been a turning point for you. Was it one?')).toBeInTheDocument()
+  shown = { ...shown, attributes: { ...shown.attributes, turning_point: 'turning_point' } }
+  fireEvent.click(within(card).getByRole('button', { name: 'It was' }))
+  expect(await within(card).findByText('You said this was a turning point.')).toBeInTheDocument()
+  const put = calls.find((call) => call.method === 'PUT')
+  expect(await put?.json()).toMatchObject({
+    verdict: 'edited',
+    edited: { attributes: { life_turned: 'suggested', turning_point: 'turning_point' } },
+  })
+})
+
 test('the only words behind a rune cannot be taken out: it is rejected instead', async () => {
   // A rune that was only given a lasting name shows what it was read as, and stays whole.
   const renamed = concept('dread', {

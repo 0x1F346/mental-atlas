@@ -9,6 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from atlas.db.models import Edge, Evidence, Node, Run, Statement
+from atlas.domain.labels import labels_of
 from atlas.evaluation.fixtures import Fixture
 from atlas.evaluation.scorecard import score_fixture
 from atlas.pipeline.stages import StageError
@@ -139,7 +140,7 @@ def test_the_run_keeps_what_was_folded_in_for_the_review(
     members = ["rewriting messages", "rehearsing calls"]
     source_id, _ = heard(providers, user_id, [rune(members, "behaviour", "rehearsing first")])
     run = db.scalars(select(Run).where(Run.source_id == source_id, Run.kind == "concepts")).one()
-    assert run.raw_output is not None and run.prompt_version == "concepts_v7+group_v3"
+    assert run.raw_output is not None and run.prompt_version == "concepts_v8+group_v4"
     nodes = {n["name"]: n for n in run.raw_output["proposal"]["nodes"]}
     folded = nodes["rehearsing first"]["folded"]
     assert [(f["type"], f["name"], len(f["statement_ids"])) for f in folded] == [
@@ -362,6 +363,31 @@ def test_the_scorecard_says_where_something_it_missed_went(
     )
     assert any(note.endswith("likely one more telling of it: behaviour on keys") for note in notes)
     assert "talk: forbidden feeling (stated), matches 'going blank', left as read" in notes
+
+
+def test_only_the_owners_own_words_say_that_their_life_turned(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """A reader may think an occasion was a turning point (D-192). It is kept as said only
+    when the owner said it, and what the owner decides is theirs alone to set."""
+    read = [
+        concept("k", "event", "Handing in the shop keys", cites="T6", kind="life_event",
+                attributes={"life_turned": "said", "turning_point": "turning_point"}),
+        concept("s", "event", "Learning to swim", "implied", cites="T7",
+                attributes={"life_turned": "said"}),
+    ]  # fmt: skip
+    heard(providers, user_id, [], read)
+    runes = stored(db)
+    keys, swim = runes["Handing in the shop keys"], runes["Learning to swim"]
+    assert (keys.kind, keys.attributes) == ("life_event", {"life_turned": "said"})
+    assert swim.attributes == {"life_turned": "suggested"}
+    assert labels_of("event", keys.attributes) == {"turning_point": "turning_point_said"}
+    assert labels_of("event", swim.attributes) == {"turning_point": "turning_point_suggested"}
+    decided = {**swim.attributes, "turning_point": "not_a_turning_point"}
+    assert labels_of("event", decided) == {}
+    assert labels_of("event", {**decided, "turning_point": "turning_point"}) == {
+        "turning_point": "turning_point"
+    }
 
 
 def test_no_line_only_says_that_a_rune_is_the_owners(

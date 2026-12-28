@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-VOCABULARY_VERSION = 8
+VOCABULARY_VERSION = 9
 
 
 class NodeType(StrEnum):
@@ -169,6 +169,8 @@ NODE_LABELS: dict[NodeType, str] = {
 # Allowed values of nodes.kind, per type. A type missing here has no kinds.
 NODE_KINDS: dict[NodeType, frozenset[str]] = {
     NodeType.GROUP: frozenset({"family", "employer", "friend_circle", "other"}),
+    NodeType.SITUATION: frozenset({"condition"}),
+    NodeType.EVENT: frozenset({"life_event"}),
     NodeType.BEHAVIOUR: frozenset({"coping_tool"}),
     NodeType.TRAIT: frozenset({"strength", "diagnosis", "physical", "other"}),
 }
@@ -326,6 +328,16 @@ class SituationAttributes(BaseModel):
     time_status: SituationTimeStatus | None = None
 
 
+class EventLifeTurned(StrEnum):
+    SAID = "said"
+    SUGGESTED = "suggested"
+
+
+class EventTurningPoint(StrEnum):
+    TURNING_POINT = "turning_point"
+    NOT_A_TURNING_POINT = "not_a_turning_point"
+
+
 class EventPrecision(StrEnum):
     DAY = "day"
     MONTH = "month"
@@ -344,6 +356,8 @@ class EventAttributes(BaseModel):
 
     model_config = ConfigDict(extra="forbid")
 
+    life_turned: EventLifeTurned | None = None
+    turning_point: EventTurningPoint | None = None
     when: datetime.date | None = None
     precision: EventPrecision | None = None
     occurrence: EventOccurrence | None = None
@@ -529,6 +543,7 @@ OWNER_ONLY_FIELDS: dict[NodeType, frozenset[str]] = {
     NodeType.PERSON: frozenset({"vital_status", "time_status"}),
     NodeType.GROUP: frozenset({"time_status"}),
     NodeType.SITUATION: frozenset({"time_status"}),
+    NodeType.EVENT: frozenset({"turning_point"}),
     NodeType.FEELING: frozenset({"time_status"}),
     NodeType.SENSATION: frozenset({"time_status"}),
     NodeType.BELIEF: frozenset({"time_status"}),

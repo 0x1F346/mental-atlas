@@ -4,6 +4,7 @@ import { OWNER_FIELDS, type GoalAttributes, type NodeType } from '../api/generat
 export const LABEL_NAMES: Record<string, string> = {
   vital_status: 'Living or deceased',
   time_status: 'In your life',
+  turning_point: 'Turning point',
   category: 'Part of life',
 }
 
@@ -14,6 +15,12 @@ export const LABEL_VALUES: Record<string, string> = {
   current: 'Present',
   past: 'Past',
   resolved: 'Resolved',
+  turning_point: 'Turning point',
+  not_a_turning_point: 'Not a turning point',
+  turning_point_said: 'Turning point, in your words',
+  turning_point_suggested: 'Possible turning point',
+  life_event: 'Life event',
+  condition: 'Condition',
   tentative: 'Future',
   open: 'Open',
   reached: 'Reached',

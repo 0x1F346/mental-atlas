@@ -1,7 +1,7 @@
 # What kind of rune is it?
 
-A draft for the owner to mark up (D-187). Nothing here is in the vocabulary yet. Every
-example is invented.
+The guide the reading follows, agreed with the owner (D-187, D-192). Every example is
+invented.
 
 ## First: is it a rune at all?
 
@@ -18,10 +18,10 @@ If not, it is something said about a rune. It goes behind that rune as a quote.
 | **Sensation** | "In my body, I feel …" | tight chest; heavy legs | "stressed": a Feeling |
 | **Belief** | "I believe …", and it stays true however today's situation ends | "Asking for help makes me a burden"; "A promise has to be kept" | "I could never leave this house", said while deciding whether to sell it: a quote behind the question. "I hope it works out": a Feeling |
 | **Behaviour** | "I tend to …" | rehearsing before I speak; going quiet when voices rise | "I handed in the shop keys": an Event. "I will call her on Friday": a Goal |
-| **Need** | "I need …", and going without it hurts | to be asked how I am; quiet after work | "I need to call the bank": nothing, or a Goal |
-| **Value** | "It matters to me that …", also when it costs me something | honesty; keeping my word | "rest", when I am short of it: a Need |
+| **Need** | "I need …", and going without it harms me | to be asked how I am; quiet after work; to be safe at home | "I need to call the bank": nothing, or a Goal |
+| **Value** | "It matters to me that …", also when it costs me something | honesty; keeping my word; an adventurous life | "rest", when I am short of it: a Need |
 | **Goal** | "I am working towards …", and I could say when it is reached | running ten kilometres; one honest talk with my brother | "to be happier": a Need or a Value. "maybe I will move": a quote behind the question |
-| **Situation** | "Right now, …", and one day it will be over. An open question is one: "whether …" | working nights; whether to sell the house | "the day we got the keys": an Event |
+| **Situation** | "Right now, …", and one day it will be over. An open question is one: "whether …" | working nights; whether to sell the house | "the day we got the keys": an Event. A broken leg is one too, of the kind "condition" |
 | **Event** | "That time when …". It happened once, and I would refer back to it | my first day at the bakery; Grandfather's funeral | "we argued on the phone on Monday": a quote, unless it mattered in itself |
 | **Trait** | "I am someone who is …", for years | patient; left-handed | "tired lately": a Feeling or a Situation |
 | **Role** | "I am a …" | older sister; volunteer firefighter | "the one who always gives in": a Belief about myself, or a Behaviour |
@@ -34,8 +34,11 @@ If not, it is something said about a rune. It goes behind that rune as a quote.
 - **Belief or open question?** Ask whether I would still say it once the matter is settled.
   If not, it is a position, and the question is the rune.
 - **Behaviour or Event?** Often, or once.
-- **Need or Value?** Going without a need hurts. Going against a value makes me ashamed, or
-  sorry.
+- **Need or Value?** What decides is how much hangs on it. Going without a need harms me.
+  A value is about the life I want, and going against it makes me ashamed, or sorry. A wish
+  for more adventure is a Value. A wish to be safe is a Need.
+- **Belief or Value?** "I believe in astrology" claims something, so it is a Belief, named in
+  my own words. "I believe in honesty" says what matters to me, so it is a Value.
 - **Need or Goal?** A goal can be finished. A need comes back.
 - **Two things that pull against each other** are two runes with a line between them that
   says so. They are never one rune.
@@ -46,25 +49,30 @@ A rune lives in the part of life where it is felt. When it comes from somewhere 
 says so: "wanting to be left alone" (Friendships) comes from "working nights" (Work). You can
 still show one in a second place by hand.
 
-## What would change in the vocabulary
+## Kinds and marks
 
-These need your yes. The words after the arrow would replace the ones before it.
+- **A condition** is a kind of Situation: something physical that has a course, such as a
+  broken leg, hair loss or an illness being treated. A diagnosis that was made and named is
+  a Trait of kind "diagnosis", and the AI never creates one.
+- **A life event** is a kind of Event: one of the large occasions of a life. Finishing school,
+  a move to another city or country, a marriage or a separation, a birth, the death of
+  someone close, a serious illness, a job begun or lost. The reader may recognise these.
+- **A turning point** is a mark on an Event, large or small: your life went another way after
+  it. The reader says so only when your own words do. Otherwise it may suggest it, with
+  care, and it is a turning point when you say it was. A death or a loss is not suggested as
+  one unless you say what it changed.
 
-1. **Belief.** "A standing conviction about oneself, a person or the world. Judgements of
-   people are Beliefs." → the same, and: "It holds whichever way the present situation ends."
-2. **Behaviour.** "Something a person does." → "Something a person tends to do. A thing done
-   once is an Event."
-3. **Situation.** "An ongoing circumstance that could change or end." → the same, and: "An
-   open question is one; the positions taken on it are its evidence."
-4. **Feeling.** "An emotion." → "An emotion, with what it is lastingly about."
-5. **Event, a new kind: turning point.** For something after which your life went another way,
-   such as moving abroad. It is set only when you say it was one, and you can set it yourself. It
-   could later stand out on the time slider.
-6. **The line "about".** Its note says a belief about yourself points at your own rune. That
-   sentence would go, because those lines are no longer drawn (D-186).
+## What was decided
 
-## Three things only you can answer
+Agreed with the owner on 2026-12-28 and in the vocabulary from version 9 (D-192).
 
-1. A wish for something you do not have, such as more adventure: is that a Need, or a Value?
-2. Is "turning point" the word you would use, or another?
-3. Is there a type here you would never use, or one you miss?
+1. **Belief** holds whichever way the present situation ends.
+2. **Behaviour** is something a person tends to do. A thing done once is an Event.
+3. **Situation**: an open question is one, and the positions taken on it are its evidence.
+4. **Feeling** is an emotion with what it is lastingly about.
+5. **Situation** has the kind "condition". **Event** has the kind "life event" and the mark
+   "turning point".
+6. **The line "about"** no longer says that a belief about yourself points at your own rune.
+7. **No type for a desire**, for now. A want is a Goal when it can be finished, a Need when
+   going without it harms you, and a Value when it is about the life you want. Open: a stage
+   for a goal that is only wished for.

@@ -3459,6 +3459,16 @@ button.play:hover:not(:disabled) {
   color: var(--text-1);
 }
 
+.review-turning {
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.review-turning .review-asks {
+  margin: 0;
+}
+
 .review-reject {
   gap: 0.6rem;
 }

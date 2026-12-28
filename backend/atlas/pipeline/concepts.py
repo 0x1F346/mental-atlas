@@ -60,10 +60,11 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 7
+PROMPT_VERSION = 8
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 2
 SHORTLIST_SIZE = 20
+TURNING_POINT_READ = "life_turned"
 MAX_NAME_CHARS = 200
 OWNER_NAMES = frozenset({"me", "i", "myself", "the owner", "owner", "the client", "client", "self"})
 EXPLICIT_STEM = 4
@@ -399,6 +400,15 @@ def validate_concept(
         )
     except ValidationError:
         return "invalid_attributes"
+
+    if attributes.get(TURNING_POINT_READ) == "said" and not any(
+        link.basis == EvidenceBasis.EXPLICIT.value
+        and link.stance == EvidenceStance.SUPPORTS.value
+        and by_id[link.statement_id].speaker_role == SpeakerRole.SELF.value
+        for link in evidence
+    ):
+        # Only the owner's own words say that their life turned. Anything else is a guess.
+        attributes[TURNING_POINT_READ] = "suggested"
 
     if node_type is NodeType.PERSON:
         description = person_description(description, attributes.get("relationship_to_owner"))

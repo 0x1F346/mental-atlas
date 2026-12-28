@@ -58,6 +58,27 @@ def finish(client: TestClient, providers: Providers, source_id: str) -> None:
     run_pipeline(providers)
 
 
+def test_the_owner_says_in_the_review_whether_it_was_a_turning_point(
+    signed_in: TestClient, providers: Providers, account: tuple[uuid.UUID, str], db: Session
+) -> None:
+    with user_session(account[0]) as session:
+        set_review_modes(session, account[0], dict.fromkeys(SourceKind, ReviewMode.ALWAYS))
+    keys = {**CONCEPTS[5], "type": "event", "attributes": {"life_turned": "suggested"}}
+    source_id = str(heard(providers, account[0], [], [keys])[0])
+    shown = concept(window(signed_in, source_id), "handing in the shop keys")
+    assert shown["attributes"] == {"life_turned": "suggested"}
+    answer = {"attributes": {**shown["attributes"], "turning_point": "turning_point"}}
+    assert (
+        decide(signed_in, source_id, shown["key"], verdict="edited", edited=answer).status_code
+        == 200
+    )
+    finish(signed_in, providers, source_id)
+    assert stored(db)["handing in the shop keys"].attributes == {
+        "life_turned": "suggested",
+        "turning_point": "turning_point",
+    }
+
+
 def test_the_window_says_what_was_folded_in(signed_in: TestClient, waiting: str) -> None:
     doc = window(signed_in, waiting)
     shown = concept(doc, REHEARSING)

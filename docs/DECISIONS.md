@@ -2730,3 +2730,21 @@ more were not reached.
 - Approved: a kind "condition" under Situation, for something physical that has a course (a broken leg, hair loss, an illness being treated). Trait of kind "diagnosis" stays for a diagnosis that is stated and named, under its rule.
 - Decided for now: no Desire type. A want is a Goal when it can be finished, a Need when going without it hurts, and a Value when it is about the life one wants. Open: a stage before "open" for a goal that is only wished for.
 - Approved: the scorecard may print what was stored for invented sessions. To be built for the invented sessions in the scratch database only, as an exception to rule 9 that never covers the owner's own data.
+
+## D-192 (2026-12-28) Vocabulary version 9: the type guide, applied
+
+- Context: The owner read `docs/TYPES.md` (D-187), tested its edges in conversation (D-191) and said to apply all of it, with one change: where the guide proposed a kind "turning point" for an Event, they wanted two things. A large occasion of a life is a kind the reader may recognise. Whether life went another way after an occasion is a mark the reader may suggest, with care, and that is theirs to settle.
+- Approved by the owner, and now in `ontology/atlas.yaml` version 9 (migration 0061):
+  - Belief holds whichever way the present situation ends. Behaviour is something a person tends to do, and a thing done once is an Event. A Situation includes an open question, with the positions taken on it as its evidence. A Feeling is an emotion with what it is lastingly about. The meaning of ABOUT no longer says that a belief about oneself points at the owner's own rune (D-186 removed those lines).
+  - Situation has the kind `condition` (D-191).
+  - Event has the kind `life_event`: finishing school, a move to another city or country, a marriage or a separation, a birth, the death of someone close, a serious illness, a job begun or lost. A model may give it.
+  - An Event has two fields for a turning point. `life_turned` is what the reader thought: `said` when the owner's own words say so, `suggested` when it is a careful guess. `turning_point` is the owner's answer and only the owner sets it (`turning_point` or `not_a_turning_point`).
+- How the turning point is kept honest:
+  - Code lowers `said` to `suggested` unless the event rests on an explicit statement of the owner's own. A model cannot set the owner's answer: the field is owner-only, so it is dropped if returned.
+  - The prompt asks for `suggested` sparingly: a life event that plainly changed where or how they live, or one they tell at length as having changed things. A death, a loss or a parting is not suggested unless they say what it changed.
+  - Until the owner answers, the rune's card shows "Possible turning point" or "Turning point, in your words". After, it shows "Turning point" or nothing. Review asks "Was it one?" on such an event with the two answers, and the rune's own controls can change it later.
+- The owner's question, whether a wish is a Need or a Value by how severe it is: yes, in effect. What decides is how much hangs on it. Going without a need harms the person; a value is about the life they want. A wish for more adventure is a Value ("an adventurous life"). A wish to leave a home where one is not safe is a Goal, since it can be finished, and it rests on a Need for safety. The guide and the prompts now say "harms" where they said "hurts".
+- Also in the prompts (`concepts_v8`, `group_v4`): the sentence each type must fit, and the three questions that sort a want. "I believe in honesty" is a Value; "I believe in astrology" is a Belief.
+- No Desire type, and no new type at all: twelve types stay (D-191). Still open: a stage for a goal that is only wished for.
+- The invented long session expects its death as a life event, and knows more names for it.
+- Not measured live yet. The runs that follow are the ones held to three out of three (D-090).
