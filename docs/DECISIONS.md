@@ -2723,3 +2723,10 @@ more were not reached.
   - In the long session two or three Events were judged unsupported in every run, and one expected Event was not found under any name the fixture knows. Events are not grouped, so this comes from the reading of each part. Why is not known: the notes cannot show a stored name (rule 9).
   - In the last run the judge also refused four expected runes in the short sessions that rest on the statements the fixture gives for them. The judge is a model too, and differs between runs.
 - Not tuned further on these numbers. The prompts change again when the owner has answered `docs/TYPES.md`, and the runs after that are the ones to hold to three out of three.
+
+## D-191 (2026-12-28) Said by the owner while reading the type guide
+
+- Context: The owner is marking up `docs/TYPES.md` (D-187) and asked about its edges in conversation. These are their answers so far. Nothing here is in the vocabulary yet: it is applied together with the rest of the guide, as version 9.
+- Approved: a kind "condition" under Situation, for something physical that has a course (a broken leg, hair loss, an illness being treated). Trait of kind "diagnosis" stays for a diagnosis that is stated and named, under its rule.
+- Decided for now: no Desire type. A want is a Goal when it can be finished, a Need when going without it hurts, and a Value when it is about the life one wants. Open: a stage before "open" for a goal that is only wished for.
+- Approved: the scorecard may print what was stored for invented sessions. To be built for the invented sessions in the scratch database only, as an exception to rule 9 that never covers the owner's own data.
