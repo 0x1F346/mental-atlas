@@ -136,6 +136,8 @@ class Working:
     to_unsorted: int = 0
     # Concepts kept under their type after a field or kind that did not fit was left out.
     trimmed: int = 0
+    # Windows read a second time because the first answer passed over most of them.
+    asked_again: int = 0
     repaired: int = 0
 
     def drop(self, code: str) -> None:
@@ -813,6 +815,34 @@ def trial_run(session: Session, trial_id: uuid.UUID, stage: Stage) -> Run:
     return run
 
 
+# A window this small can honestly hold one concept.
+THIN_FROM = 4
+THIN_ANSWER = (
+    "That answer rests on few of the statements above. Read every statement again and "
+    "return the whole answer: every concept and relationship the statements support, "
+    "including those you already gave."
+)
+
+
+def _cited(data: dict[str, Any], window: dict[str, StatementDraft]) -> set[str]:
+    """The statements of the window that an answer's concepts rest on."""
+    found: set[str] = set()
+    for section in ("concepts", "unsorted"):
+        items = data.get(section)
+        for item in items if isinstance(items, list) else []:
+            evidence = item.get("evidence") if isinstance(item, dict) else None
+            for link in evidence if isinstance(evidence, list) else []:
+                if isinstance(link, dict) and link.get("statement") in window:
+                    found.add(str(link["statement"]))
+    return found
+
+
+def _is_thin(data: dict[str, Any], window: dict[str, StatementDraft]) -> bool:
+    """Whether an answer leaves most of the window unused. Every statement was kept
+    because it says something, so most should stand behind a concept."""
+    return len(window) >= THIN_FROM and len(_cited(data, window)) * 2 < len(window)
+
+
 def concepts_stage(ctx: StageContext) -> Outcome:
     batch = batch_of(ctx.run)
     if ctx.trial is not None:
@@ -875,6 +905,28 @@ def concepts_stage(ctx: StageContext) -> Outcome:
             )
         )
         add_usage(usage, result.usage)
+        if _is_thin(result.data, window):
+            # An answer that passes over most of what was said is asked for once more,
+            # and the fuller of the two is kept (D-195).
+            again = ctx.providers.extraction.call(
+                ToolCall(
+                    model,
+                    system,
+                    [TextBlock(ask), TextBlock(THIN_ANSWER)],
+                    tool,
+                    purpose="concepts",
+                    context=context,
+                    effort=effort,
+                    fallbacks=fallbacks,
+                )
+            )
+            add_usage(usage, again.usage)
+            work.asked_again += 1
+            if len(_cited(again.data, window)) > len(_cited(result.data, window)):
+                raw_calls.append({"window": [span.start, span.end], "thin": result.data})
+                result = again
+            else:
+                raw_calls.append({"window": [span.start, span.end], "thin": again.data})
         raw_calls.append({"window": [span.start, span.end], "output": result.data})
         refs: dict[str, tuple[str, str]] = {}
         failed = fold(work, result.data, window, refs, final=False)
@@ -945,6 +997,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                 "changes_dropped": changes.dropped,
                 "sent_to_unsorted": work.to_unsorted,
                 "kept_without_a_field": work.trimmed,
+                "asked_again": work.asked_again,
                 "repaired": work.repaired,
                 "dropped": work.dropped,
             },

@@ -1,5 +1,6 @@
 """Extraction end to end with scripted model output. Invented data only."""
 
+import dataclasses
 import json
 import uuid
 from dataclasses import replace
@@ -398,6 +399,33 @@ def test_a_field_or_kind_that_does_not_fit_costs_the_field_and_not_the_type(
     )
     counted = run_counts(db, source_id, "concepts")
     assert (counted["kept_without_a_field"], counted["sent_to_unsorted"]) == (2, 0)
+
+
+def test_an_answer_that_passes_over_most_of_what_was_said_is_asked_for_again(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen live: a reading that returned one concept for a whole entry (D-195)."""
+    quotes = ["I could not sit still all day", "I felt dread about the review",
+              "My hands were cold", "I want to ask for more time"]  # fmt: skip
+    entry = dataclasses.replace(JOURNAL, turns=[("self", ". ".join(quotes) + ".")])
+    said = [statement(q) for q in quotes]
+    thin = [concept("c1", "behaviour", "pacing")]
+    full = [
+        *thin,
+        concept("c2", "feeling", "dread", cites="T2"),
+        concept("c3", "feeling", "unease", cites="T4"),
+    ]
+    answers = iter([thin, full])
+    scripted(providers, said, {})
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers["concepts"] = lambda _: {
+        "concepts": next(answers), "relationships": [], "unsorted": []
+    }  # fmt: skip
+    source_id = process(user_id, providers, entry)
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"pacing", "dread", "unease"} <= names
+    assert run_counts(db, source_id, "concepts")["asked_again"] == 1
 
 
 def test_misfits_go_to_unsorted_and_broken_items_are_dropped(

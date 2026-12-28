@@ -179,7 +179,7 @@ def _returned(name: str, output: dict[str, Any]) -> list[str]:
     counted. Shows whether something was never read or was lost afterwards."""
     lines = []
     for call in output.get("calls", []):
-        step = next((k for k in ("output", "repair", "group") if k in call), None)
+        step = next((k for k in ("output", "thin", "repair", "group") if k in call), None)
         data = call.get(step) if step else None
         if step is None or not isinstance(data, dict):
             continue
@@ -199,7 +199,12 @@ def _returned(name: str, output: dict[str, Any]) -> list[str]:
                     if isinstance(item, dict)
                 )
                 parts.append(f"{len(items)} {section}: {named}")
-        what = {"output": "the reading", "repair": "the repair", "group": "grouping"}[step]
+        what = {
+            "output": "the reading",
+            "thin": "a thinner reading, not used,",
+            "repair": "the repair",
+            "group": "grouping",
+        }[step]
         lines.append(f"{name}: {what} returned {'; '.join(parts) or 'nothing'}")
     counts = output.get("counts")
     if isinstance(counts, dict):

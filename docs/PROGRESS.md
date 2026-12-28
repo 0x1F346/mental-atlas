@@ -273,6 +273,7 @@ In order. Nothing below has been done unless marked.
 246. Still open from the type guide: whether a goal that is only wished for gets a stage of its own before "open".
 247. Three runs made on 2026-12-28 ($2.44; $7.29 of the $30 spent). One met every target. The names showed a fault: an event or situation with a time that is no date ("at nineteen") was stored as unsorted. Fixed in D-194. Three more runs, same commands as item 245, after `git pull --ff-only`.
 248. Three more runs made on 2026-12-28 ($2.35; $9.64 of the $30 spent). The unsorted fault is gone and one run met every target. In the other two the invented journal entry left one rune only; why is not known. To find out, cheaply (a few cents each): `for i in 1 2 3 4; do make eval FIXTURE=journal_one NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done`, and give Claude Code what it prints.
+249. Four runs of the journal alone on 2026-12-28 ($0.16; $9.80 of the $30 spent) showed the reading itself returning one concept in two of them. D-195 asks again in that case. Next: three full runs, `for i in 1 2 3; do make eval NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done`, after `git pull --ff-only`.
 
 ## Milestones
 
