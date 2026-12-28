@@ -60,7 +60,7 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 8
+PROMPT_VERSION = 9
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 2
 SHORTLIST_SIZE = 20
@@ -134,6 +134,8 @@ class Working:
     edges: list[EdgeDraft] = field(default_factory=list)
     dropped: dict[str, int] = field(default_factory=dict)
     to_unsorted: int = 0
+    # Concepts kept under their type after a field or kind that did not fit was left out.
+    trimmed: int = 0
     repaired: int = 0
 
     def drop(self, code: str) -> None:
@@ -286,6 +288,31 @@ def _clean_attributes(model: Any, value: object, drop: tuple[str, ...] = ()) -> 
         if key in model.model_fields and key not in drop and item not in (None, "")
     }
     return dict(model(**known).model_dump(mode="json", exclude_none=True))
+
+
+def _without_misfits(item: dict[str, Any], code: str) -> dict[str, Any] | None:
+    """The same concept without what did not fit its type, or None when nothing can go.
+
+    A date given as "when I was nineteen" is no date, and a kind the type does not have is
+    no kind. Neither says the type was wrong.
+    """
+    if code == "kind_not_allowed":
+        return {**item, "kind": None}
+    if code != "invalid_attributes":
+        return None
+    try:
+        model = NODE_ATTRIBUTE_MODELS[NodeType(str(item.get("type")))]
+    except (ValueError, KeyError):
+        return None
+    raw = item.get("attributes")
+    kept = {}
+    for key, value in (raw if isinstance(raw, dict) else {}).items():
+        try:
+            _clean_attributes(model, {key: value})
+        except ValidationError:
+            continue
+        kept[key] = value
+    return {**item, "attributes": kept}
 
 
 _WORD = re.compile(r"[a-z0-9']+")
@@ -604,6 +631,16 @@ def fold(
     concepts = data.get("concepts")
     for item in concepts if isinstance(concepts, list) else []:
         checked = validate_concept(item, window, by_id)
+        if isinstance(checked, str) and final and isinstance(item, dict):
+            # A field or a kind that does not fit costs that field, not the type (D-194).
+            # Never a diagnosis: without its kind it would be another thing.
+            trimmed = (
+                None if item.get("kind") == DIAGNOSIS_KIND else _without_misfits(item, checked)
+            )
+            again = validate_concept(trimmed, window, by_id) if trimmed else checked
+            if isinstance(again, Pending):
+                checked = again
+                work.trimmed += 1
         if isinstance(checked, str):
             fail("concepts", item, checked)
             continue
@@ -907,6 +944,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                 "changes": len(changes.changes),
                 "changes_dropped": changes.dropped,
                 "sent_to_unsorted": work.to_unsorted,
+                "kept_without_a_field": work.trimmed,
                 "repaired": work.repaired,
                 "dropped": work.dropped,
             },

@@ -271,6 +271,7 @@ In order. Nothing below has been done unless marked.
 244. Vocabulary version 9 is applied (D-192). On your computer: `git pull --ff-only`, `make install`, `make migrate` (0061). New: a Situation can be a "condition", an Event can be a "life event", and an event may be read as a turning point, which Review asks you to confirm.
 245. Three confirmation runs on the branch, on invented sessions only: `for i in 1 2 3; do make eval NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done`. About $2.50; $4.85 of the $30 is spent. Give Claude Code what they print. All three should meet every target.
 246. Still open from the type guide: whether a goal that is only wished for gets a stage of its own before "open".
+247. Three runs made on 2026-12-28 ($2.44; $7.29 of the $30 spent). One met every target. The names showed a fault: an event or situation with a time that is no date ("at nineteen") was stored as unsorted. Fixed in D-194. Three more runs, same commands as item 245, after `git pull --ff-only`.
 
 ## Milestones
 

@@ -2756,3 +2756,15 @@ more were not reached.
 - Why this is safe: a scorecard reads only the fixtures in `evals/fixtures/synthetic/`, which are invented and public in this repository, and refuses to run on anything but a scratch database. Nothing of the owner's can pass through it.
 - Rule 9 in `CLAUDE.md` now names this one exception. It stands for everything else: logs, tests, the app, and the owner's own data.
 - Off unless asked for. `make eval-fake NAMES=1` is not wired, since a replay stores what the fixture says.
+
+## D-194 (2026-12-28) A field that does not fit costs the field, not the type
+
+- Context: The owner ran D-192 live three times with names shown ($2.44; $7.29 of the $30 in all). One run met every target. One brought two beliefs together (two things in one rune: 1). One had 5.6% duplicates against 5%. Recall 86.2% in all three, precision 90.8%, 90.1%, 93.0%, type accuracy 90.9%, 92.6%, 94.3%.
+- What the names showed: in every run the long invented session left four or five runes as unsorted that the reading had typed correctly: the death, the sale of the instrument, leaving the island, working nights, and one telling of the open question. All are Events or Situations with a time that is no calendar date ("the spring I turned seventeen", "at nineteen").
+- Cause: a concept whose fields fail their type was sent whole to unsorted (`invalid_attributes`), and so was one with a kind its type does not have. The date fields had no stated format. An unsorted rune is not grouped, matched as its type or scored as it, which explains the expected Event never found (D-190), the question stored twice with one half a hypothesis, and part of the low type accuracy.
+- Decision:
+  - After the repair attempt, a field that still fails is left out and the concept keeps its type. A kind the type does not have is left out the same way. Counted in the run as `kept_without_a_field`. A diagnosis is never trimmed this way: without its kind it would be another thing, so it goes the old way.
+  - `concepts_v9` says a date is YYYY-MM-DD and only when the statements give one; otherwise the time goes in the name or description.
+  - A type the vocabulary does not have still goes to unsorted.
+- Also seen, not changed: three fears about health stay three runes where the fixture expects one (fear of the illness, of the clinic's finding, of the heart stopping). The reading may be right and the fixture too coarse; to look at with the owner. Something done once is now read as an Event even when the fixture expects the habit ("rewriting one slide eleven times"): that follows the approved meaning of Behaviour, and the two fixtures may need to follow it.
+- Not measured live yet.

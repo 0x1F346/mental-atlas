@@ -365,6 +365,41 @@ def test_a_diagnosis_nobody_stated_is_never_stored(
     assert dropped == {"diagnosis_without_explicit_statement": 1}
 
 
+def test_a_field_or_kind_that_does_not_fit_costs_the_field_and_not_the_type(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """An occasion dated "at seventeen" is still an Event (D-194)."""
+    scripted(
+        providers,
+        [statement("I could not sit still all day"), statement("I felt dread about the review", "feeling")],
+        {
+            "concepts": [
+                concept("c1", "event", "losing the house", kind="life_event",
+                        attributes={"when": "spring, age seventeen", "occurrence": "happened"}),
+                concept("c2", "situation", "working nights", cites="T2", kind="job",
+                        attributes={"start": "2026-01-05"}),
+            ],
+            "relationships": [],
+            "unsorted": [],
+        },
+    )  # fmt: skip
+    source_id = process(user_id, providers, JOURNAL)
+    nodes = {n.name: n for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    house, nights = nodes["losing the house"], nodes["working nights"]
+    assert (house.type, house.kind, house.attributes) == (
+        "event",
+        "life_event",
+        {"occurrence": "happened"},
+    )
+    assert (nights.type, nights.kind, nights.attributes) == (
+        "situation",
+        None,
+        {"start": "2026-01-05"},
+    )
+    counted = run_counts(db, source_id, "concepts")
+    assert (counted["kept_without_a_field"], counted["sent_to_unsorted"]) == (2, 0)
+
+
 def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:
