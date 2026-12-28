@@ -51,10 +51,6 @@
     {"type": "INVOLVES", "from": "dinner", "to": "father", "evidence": [["s7a", "explicit", "supports"]]},
     {"type": "LED_TO", "from": "dread", "to": "going_quiet", "evidence": [["s5b", "implied", "supports"]]},
     {"type": "OCCURRED_IN", "from": "breath", "to": "dinner", "attributes": {"order": 1}, "evidence": [["s7b", "explicit", "supports"]]},
-    {"type": "HOLDS", "from": "me", "to": "not_good_enough", "evidence": [["s9b", "explicit", "supports"]]},
-    {"type": "ABOUT", "from": "not_good_enough", "to": "me", "evidence": [["s9b", "explicit", "supports"]]},
-    {"type": "HAS", "from": "me", "to": "gad", "evidence": [["s10", "explicit", "supports"]]},
-    {"type": "HOLDS", "from": "me", "to": "answer_goal", "evidence": [["s13b", "explicit", "supports"]]},
     {"type": "ABOUT", "from": "answer_goal", "to": "dana", "evidence": [["s13b", "explicit", "supports"]]}
   ],
   "silent_segments": [0, 1, 2, 14, 15],

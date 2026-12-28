@@ -83,6 +83,7 @@ def test_expected_output_is_stored_exactly(
     results = score_fixture(db, source_id, fixture).results()
     zero = (
         "duplicate_rate", "diagnosis_rule_violations", "forbidden_concepts",
+        "run_together", "self_connections",
         "agreement_statements", "ljos_concepts",
     )  # fmt: skip
     for measure in TARGETS:
@@ -108,11 +109,11 @@ def test_one_thing_put_five_ways_is_seen_by_the_scorecard(
     concepts: list[dict[str, Any]] = []
     for concept in fixture.expected["concepts"]:
         if concept["key"] not in told_five_ways:
-            concepts.append(concept)
+            concepts.append({**concept, "heard_as": None})
             continue
         for i, cited in enumerate(concept["evidence"]):
             concepts.append(
-                {**concept, "key": f"{concept['key']}{i}", "name": f"{concept['name']} {i}",
+                {**concept, "heard_as": None, "key": f"{concept['key']}{i}", "name": f"{concept['name']} {i}",
                  "evidence": [cited]}
             )  # fmt: skip
     # And one position on an open question, kept as if it were a conviction.
@@ -406,8 +407,8 @@ def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     # "Me" is the owner's existing node, not a second person.
     people = db.scalars(select(Node).where(Node.type == "person")).all()
     assert [p.name for p in people] == ["Me"]
-    edge = db.scalars(select(Edge)).one()
-    assert (edge.type, edge.to_node_id) == ("ABOUT", people[0].id)
+    # And a feeling is theirs without a line to say so (D-186).
+    assert db.scalars(select(Edge)).all() == []
 
 
 def test_a_feeling_the_speaker_did_not_name_cannot_be_explicit(

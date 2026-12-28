@@ -24,7 +24,6 @@
      "evidence": [["p3", "explicit", "supports"]]}
   ],
   "relationships": [
-    {"type": "HOLDS", "from": "me", "to": "questions_goal", "evidence": [["p3", "explicit", "supports"]]},
     {"type": "ABOUT", "from": "questions_goal", "to": "dana", "evidence": [["p3", "explicit", "supports"]]}
   ],
   "silent_segments": [],

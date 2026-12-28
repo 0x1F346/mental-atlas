@@ -383,6 +383,11 @@ def fake_changes(request: ToolCall) -> dict[str, Any]:
     }
 
 
+def fake_groups(request: ToolCall) -> dict[str, Any]:
+    """Brings nothing together. Tests script groups, and a fixture's come from the oracle."""
+    return {"runes": []}
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
         "changes": fake_changes,
@@ -397,5 +402,6 @@ def default_handlers() -> dict[str, Handler]:
         "statements_repair": fake_empty_repair,
         "concepts": fake_concepts,
         "concepts_repair": fake_empty_repair,
+        "concepts_group": fake_groups,
         "match_decision": fake_match_decision,
     }

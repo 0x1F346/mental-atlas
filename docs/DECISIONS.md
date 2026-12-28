@@ -2649,3 +2649,30 @@ more were not reached.
   - `make eval FIXTURE=session_three` runs one fixture.
 - Not run: the live baseline. The cloud container has no provider key and cannot be given one safely, so live scorecards are run by the owner on their own computer, within the $30 they allowed on 2026-12-28.
 - Approved by owner: the plan, 2026-12-28.
+
+## D-185 (2026-12-28) What comes from the same place is one rune, before the owner sees it
+
+- Context: A source is read in windows of about twenty turns, and both prompts said "when unsure, keep them apart; they can be merged later". Nobody merges two hundred runes.
+- Decision:
+  - A grouping step (`pipeline/grouping.py`, prompt `group_v1`) after the last window: one model call sees every candidate of the inner types together (feeling, sensation, belief, behaviour, need, value, goal, situation) and says which come from the same place, and what the rune is. It may also give one candidate a better type or a name that lasts.
+  - Where somebody stands on an open question is evidence for the question, a Situation named "whether ...", and not a belief (the owner's answer, 2026-12-28).
+  - Code decides what is done about it. A group that names something it was not shown, has a candidate already used, has no name or is of a type not allowed is refused, and its candidates stay as they were read. People, groups, traits and so every diagnosis are never shown or formed. A guess folded with a guess is still a hypothesis. When the model declines, nothing changes.
+  - A group may join a rune already in the atlas. Its name, type and description are not touched (rule 4).
+  - Connections follow. One that would now go from a rune to itself is gone, and the same one is kept once. A belief ABOUT somebody that is now part of a question becomes: the question INVOLVES them.
+  - What was folded in is kept on the run (`folded`), for the review to show and undo. Names of the same type become other names of the rune, so the next source finds it by them.
+  - The model is shown the statements the candidates rest on, and not the whole transcript as planned: a different prompt and tool cannot reuse the cached transcript, and the statements are what it needs.
+  - `concepts_v5` and `match_v2` ask for one rune where v4 and v1 asked for two, for the inner types only. People, groups, events and traits are as strict as before. The model is asked about a possible match from a similarity of 0.60 for the inner types (0.75 for the rest); 0.60 is a starting value.
+  - A new measure, "Two things in one rune" (target 0), so that tuning cannot succeed by folding too much.
+- Not yet measured with a live model.
+- Approved by owner: the plan, 2026-12-28.
+
+## D-186 (2026-12-28) No line from a rune to the owner
+
+- Context: Every belief, need, trait and goal had a line to the owner's own rune. Nothing in the app reads them, and they hid the lines that say something.
+- Decision:
+  - Relationships with the owner at one end are left out, in the prompt and in code. A rune is the owner's unless a line says whose it is.
+  - Kept: belonging to a group; what they once held and no longer do (HOLDS with an end date), because that is the only place it is written; and what they hold together with somebody else, because otherwise it would read as only the other's.
+  - The vocabulary still says "A belief about oneself points at the owner's Person node", on ABOUT. That is for the owner to change, with D-187.
+  - Lines already in an atlas are left alone. The owner starts again from an empty one.
+- Measure: "Connections to the owner", target 0.
+- Approved by owner: the plan, 2026-12-28. The three exceptions, not yet.

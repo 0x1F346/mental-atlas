@@ -29,6 +29,10 @@ TARGETS: dict[str, tuple[str, float]] = {
     # What a fixture says must not become a rune: a passing position kept as a belief, a
     # thing done once kept as a behaviour, a diagnosis nobody stated (D-184).
     "forbidden_concepts": ("<=", 0.0),
+    # One rune that is two expected things: folding too much is worse than too little (D-185).
+    "run_together": ("<=", 0.0),
+    # A line that only says a rune is the owner's own (D-186).
+    "self_connections": ("<=", 0.0),
     # Conversations (M10): what Ljós said is never the owner's, even when they agree.
     "agreement_statements": ("<=", 0.0),
     "ljos_concepts": ("<=", 0.0),
@@ -37,6 +41,7 @@ TARGETS: dict[str, tuple[str, float]] = {
 COUNTED = (
     "diagnosis_rule_violations",
     "forbidden_concepts",
+    "run_together",
     "self_connections",
     "silent_segment_statements",
     "dropped_items",
@@ -60,6 +65,7 @@ LABELS = {
     "self_connections": "Connections to the owner",
     "diagnosis_rule_violations": "Diagnosis rule violations",
     "forbidden_concepts": "Runes that should not be",
+    "run_together": "Two things in one rune",
     "agreement_statements": "From mere agreement",
     "ljos_concepts": "Concepts from Ljós",
     "silent_segment_statements": "Statements from small talk",
@@ -126,13 +132,24 @@ def connections(session: Session, statement_ids: list[uuid.UUID]) -> list[Edge]:
     )
 
 
-def to_the_owner(session: Session, edge: Edge) -> bool:
-    """Whether a relationship only says that something is the owner's own. Belonging to a
-    group says more than that."""
-    if edge.type == RelationshipType.BELONGS_TO.value:
-        return False
-    ends = [session.get(Node, node_id) for node_id in (edge.from_node_id, edge.to_node_id)]
-    return any(node is not None and node.attributes.get("is_self") for node in ends)
+def lines_to_owner(session: Session, edges: list[Edge]) -> int:
+    """How many relationships only say that something is the owner's own (D-186). Not
+    counted: a group they belong to, what they no longer hold, what they hold with another."""
+    ids = {end for edge in edges for end in (edge.from_node_id, edge.to_node_id)}
+    own = {
+        node.id
+        for node in session.scalars(select(Node).where(Node.id.in_(ids)))
+        if node.attributes.get("is_self")
+    }
+    holding = (RelationshipType.HOLDS.value, RelationshipType.HAS.value)
+    shared = {e.to_node_id for e in edges if e.type in holding and e.from_node_id not in own}
+    return sum(
+        1
+        for edge in edges
+        if own & {edge.from_node_id, edge.to_node_id}
+        and edge.type != RelationshipType.BELONGS_TO.value
+        and not (edge.type in holding and (edge.valid_to is not None or edge.to_node_id in shared))
+    )
 
 
 def score_fixture(
@@ -246,6 +263,8 @@ def score_fixture(
 
     recalled = typed = right_status = right_home = with_home = duplicates = 0
     matched_ids: set[uuid.UUID] = set()
+    # The best match of each expected concept, to see when one rune is the best for two.
+    best_for: dict[uuid.UUID, list[str]] = {}
     for want in expected["concepts"]:
         fragments = [f.casefold() for f in want["match"]] + [normalize_name(want["name"])]
         by_name = [n for n in stored_nodes if _matches(n.names, fragments)]
@@ -263,6 +282,8 @@ def score_fixture(
         duplicates += len(same_type) - 1
         matched_ids |= {n.id for n in same_type}
         best = same_type[0]
+        if len(same_type) == 1:
+            best_for.setdefault(best.id, []).append(want["name"])
         right_status += best.status == want["status"]
         if best.status != want["status"]:
             tally.notes.append(
@@ -277,6 +298,10 @@ def score_fixture(
                     f"{fixture.name}: home of '{want['name']}' is {best.home}, "
                     f"expected {want['home']}"
                 )
+    shared = [names for names in best_for.values() if len(names) > 1]
+    tally.count("run_together", len(shared))
+    for names in shared:
+        tally.notes.append(f"{fixture.name}: one rune stands for " + " and ".join(map(repr, names)))
     tally.add("concept_recall", recalled, len(expected["concepts"]))
     tally.add("status_accuracy", right_status, recalled)
     tally.add("life_area_agreement", right_home, with_home)
@@ -343,7 +368,7 @@ def score_fixture(
     tally.add("runes_per_session", len(stored_nodes), 1)
     edges = connections(session, statement_ids)
     tally.add("connections_per_rune", len(edges), len(stored_nodes))
-    tally.count("self_connections", sum(1 for edge in edges if to_the_owner(session, edge)))
+    tally.count("self_connections", lines_to_owner(session, edges))
 
     dropped = 0
     for run in session.scalars(

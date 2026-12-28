@@ -21,7 +21,9 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     assert outcome.notes == [] and outcome.judge_cost_usd == 0
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
-    assert line["prompt_versions"] == ["concepts_v4", "statements_chat_v1", "statements_v2"]
+    assert line["prompt_versions"] == [
+        "concepts_v5+group_v1", "statements_chat_v1", "statements_v2",
+    ]  # fmt: skip
     # The conversation fixture went the way a real one does, and nothing of Ljós's
     # stuck: no statement from an owner turn that only agrees, no concept from his words.
     assert "chat_one" in outcome.per_fixture
@@ -44,7 +46,8 @@ def test_a_statement_from_mere_agreement_fails_the_scorecard() -> None:
          "concept_precision", "type_accuracy", "status_accuracy", "life_area_agreement"),
         1.0,
     )  # fmt: skip
-    base |= {"duplicate_rate": 0.0, "diagnosis_rule_violations": 0.0, "forbidden_concepts": 0.0}
+    base |= {"duplicate_rate": 0.0, "diagnosis_rule_violations": 0.0, "forbidden_concepts": 0.0,
+             "run_together": 0.0, "self_connections": 0.0}  # fmt: skip
     assert render(base | good)[1] is True
     assert render(base | good | {"agreement_statements": 1.0})[1] is False
     assert render(base | good | {"ljos_concepts": 1.0})[1] is False

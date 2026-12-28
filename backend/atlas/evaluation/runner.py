@@ -258,6 +258,7 @@ def run_eval(
             "thresholds": {
                 "accept": settings.match_accept_threshold,
                 "review": settings.match_review_threshold,
+                "review_inner": settings.match_review_threshold_inner,
             },
             "fixtures": fixture_names,
             "failed": failed,

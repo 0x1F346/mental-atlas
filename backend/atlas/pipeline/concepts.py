@@ -40,6 +40,7 @@ from atlas.domain.people import PRONOUNS, is_pronoun, lasting, own_name, real_na
 from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import collapse_whitespace, normalize_name
 from atlas.pipeline import changes as changing
+from atlas.pipeline import grouping
 from atlas.pipeline.matching import Candidate, Decision, Proposed, cosine, resolve
 from atlas.pipeline.prompts import load_prompt, prompt_version
 from atlas.pipeline.review import pause_for_review, reviewing
@@ -59,9 +60,9 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 4
+PROMPT_VERSION = 5
 MATCH_PROMPT = "match"
-MATCH_PROMPT_VERSION = 1
+MATCH_PROMPT_VERSION = 2
 SHORTLIST_SIZE = 20
 MAX_NAME_CHARS = 200
 OWNER_NAMES = frozenset({"me", "i", "myself", "the owner", "owner", "the client", "client", "self"})
@@ -104,6 +105,8 @@ class Pending:
     node_id: str | None = None  # Set when it is an existing node.
     names: list[str] = field(default_factory=list)
     evidence: list[EvidenceDraft] = field(default_factory=list)
+    # The candidates that became part of it, as they were read (D-185).
+    folded: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -861,9 +864,14 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                     # The repair left it out: settle the original as it stands.
                     fold(work, {failure["in"]: [failure["item"]]}, window, refs, final=True)
 
+    grouped = grouping.consolidate(ctx, work, usage)
+    drop_lines_to_owner(work)
     decisions = match_pending(ctx, work, usage)
     proposal = build_proposal(work, decisions)
     versions = prompt_version(PROMPT, PROMPT_VERSION)
+    if grouped.output is not None:
+        raw_calls.append({"group": grouped.output})
+        versions += f"+{prompt_version(grouping.PROMPT, grouping.PROMPT_VERSION)}"
     changes = changing.Suggested([])
     if ctx.trial is None and reviewing(ctx.session, ctx.source):
         # Only the owner's yes makes a change, so none is proposed when nobody will be asked.
@@ -884,6 +892,8 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                 "unsorted": sum(
                     1 for n in proposal["nodes"] if n["type"] == NodeType.UNSORTED.value
                 ),
+                "folded": grouped.folded,
+                "groups_refused": grouped.counts,
                 "changes": len(changes.changes),
                 "changes_dropped": changes.dropped,
                 "sent_to_unsorted": work.to_unsorted,
@@ -929,6 +939,25 @@ def _item_keys(data: dict[str, Any]) -> set[tuple[str, ...]]:
 def load_vocabulary_block() -> str:
     path = Path(__file__).resolve().parents[1] / "domain/generated/vocabulary_prompt.md"
     return path.read_text().strip()
+
+
+def drop_lines_to_owner(work: Working) -> None:
+    """Leave out the relationships that only say a concept is the owner's own (D-186).
+
+    Everything in the atlas is theirs unless it says whose it is, so a line from each
+    concept to the owner says nothing and hides the lines that do. Kept are belonging to a
+    group, what the owner once held and no longer does, and what they hold with someone else.
+    """
+    own = {f"node:{n.id}" for n in work.existing.values() if n.attributes.get("is_self")}
+    holding = (RelationshipType.HOLDS.value, RelationshipType.HAS.value)
+    shared = {e.to_key for e in work.edges if e.type in holding and e.from_key not in own}
+    work.edges = [
+        edge
+        for edge in work.edges
+        if not own & {edge.from_key, edge.to_key}
+        or edge.type == RelationshipType.BELONGS_TO.value
+        or (edge.type in holding and (edge.valid_to is not None or edge.to_key in shared))
+    ]
 
 
 # --- Matching and the proposal ----------------------------------------------
@@ -1000,6 +1029,7 @@ def match_pending(ctx: StageContext, work: Working, usage: dict[str, int]) -> li
             vector,
             accept=settings.match_accept_threshold,
             review=settings.match_review_threshold,
+            review_inner=settings.match_review_threshold_inner,
             decide=decide,
         )
         pending.node_id = decision.matched_node_id
@@ -1036,7 +1066,9 @@ def build_proposal(work: Working, decisions: list[Decision]) -> dict[str, Any]:
                 "attributes": pending.attributes,
                 "names": [],
                 "evidence": [],
+                "folded": [],
             }
+        entry["folded"] += pending.folded
         entry["names"] += [n for n in pending.names if n not in entry["names"]]
         seen = {(e["statement_id"], e["stance"]) for e in entry["evidence"]}
         entry["evidence"] += [

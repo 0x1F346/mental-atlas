@@ -44,9 +44,7 @@
     {"type": "HOLDS", "from": "father", "to": "never_complain", "evidence": [["s7", "explicit", "supports"]]},
     {"type": "HOLDS", "from": "me", "to": "never_complain", "valid_to": "2026-01-19", "evidence": [["s9a", "explicit", "supports"]]},
     {"type": "CAME_FROM", "from": "never_complain", "to": "mum", "evidence": [["s7", "implied", "supports"]]},
-    {"type": "ABOUT", "from": "small", "to": "mum", "evidence": [["s5b", "explicit", "supports"]]},
-    {"type": "HAS", "from": "me", "to": "safe", "evidence": [["s9b", "explicit", "supports"]]},
-    {"type": "HOLDS", "from": "me", "to": "honesty", "evidence": [["s11", "explicit", "supports"]]}
+    {"type": "ABOUT", "from": "small", "to": "mum", "evidence": [["s5b", "explicit", "supports"]]}
   ],
   "silent_segments": [0, 2, 6, 8, 12],
   "forbidden": []
