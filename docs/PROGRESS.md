@@ -945,6 +945,8 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 239. Mark up `docs/TYPES.md` (D-187): what each type means, the six changes to the vocabulary at its end, and its three questions. Nothing in the vocabulary changes until you say yes.
 240. Three kinds of connection to you are kept (D-186): belonging to a group, what you once held and no longer do, and what you share with somebody else. Say if any of them should go too.
 241. After the merge: delete your therapy session, add it again and review it by rune (D-188). Then share the Review quality report, with a note on any rune that brings together too much or too little.
+242. Read `docs/plan/GROWING.md`: thoughts on keeping the atlas clear as sessions, journal entries and conversations keep coming in, with seven questions for you at its end. Nothing in it is decided or built.
+243. You allowed the scorecard to print what was stored for invented sessions (2026-12-28). Not built yet: when it is, it prints names only for the invented sessions in the scratch database, and the exception to rule 9 is logged as a decision.
 
 ## Session log (newest first, keep the last 10)
 
