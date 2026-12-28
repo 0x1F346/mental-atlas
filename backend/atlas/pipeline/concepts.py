@@ -60,7 +60,7 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 5
+PROMPT_VERSION = 6
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 2
 SHORTLIST_SIZE = 20

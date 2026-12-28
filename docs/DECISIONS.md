@@ -2693,3 +2693,15 @@ more were not reached.
   - "Not this one" takes one quote out of that rune only. The plan said to reject the statement, but that would take it out of every other rune too. The statement itself is kept.
   - Both are kept in the decision's `edited_payload` (`left_out`, `made_own`), also for a rune that joins one already in the atlas, so no migration. Approving the rune afterwards does not undo them. A rune cannot be left with no words: it is rejected instead.
 - Approved by owner: the plan, 2026-12-28.
+
+## D-189 (2026-12-28) Only things of one type are one thing
+
+- Context: The owner made the first two live runs (item 238, $1.23 of the $30). On the long invented session the old pipeline stored 43 runes with 14% duplicates and 7 lines to the owner. The new one, over all five sessions: 4.8% duplicates, 0 lines to the owner, 0 positions stored as beliefs. It also failed in a new way. A rune stood for two different beliefs, and in the short sessions a sensation, a calm and two guessed feelings were gone. One guessed feeling came out as something said outright.
+- Likely cause: the grouping step put candidates of different types into one rune. The evidence of a sensation then counted as words that name the feeling, which breaks rule 11.
+- Decision:
+  - Code now holds it, whatever the model answers. A group takes in only candidates of the type it forms. What is of another type stays as it was read, and the rest of the group is still formed (`other_type` in the run's counts).
+  - Two cases file a candidate under another type. A position goes behind an open question, a Situation, and its evidence there is implied: a question nobody named is a hypothesis. A Behaviour done once becomes an Event, keeps its name as another name, and keeps what was said outright.
+  - A candidate that was only given a lasting name or another type is kept in `folded` too, so the review shows what it was read as. "Make its own rune" is offered only where the rune keeps some words.
+  - `group_v2` says this, and that two convictions which could each be true without the other are two beliefs. `concepts_v6` says that the two tests are against recording a thing twice, and no reason to leave out something said once.
+  - The scorecard's notes now say, per source, how many runes and connections there are and what grouping did, and for something missed whether grouping made it part of a rune of another type. Types, counts and the fixture's own names only.
+- Not yet measured with a live model.

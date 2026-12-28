@@ -390,7 +390,13 @@ function Quotes({ quotes, goesTo, onLeave }: {
 type Folded = ReviewConcept['folded'][number]
 
 /** What else was said that the pipeline took to be this rune, each with a way out of it. */
-function AlsoSaidAs({ folded, type, onOwn }: { folded: Folded[]; type: NodeType; onOwn?: (key: string, own: boolean) => void }) {
+function AlsoSaidAs({ folded, type, canOwn, onOwn }: {
+  folded: Folded[]
+  type: NodeType
+  /** Whether the rune would still have words behind it without this one. */
+  canOwn: (one: Folded) => boolean
+  onOwn?: (key: string, own: boolean) => void
+}) {
   return (
     <div className="review-folded">
       <p className="filter-label">Also said as</p>
@@ -402,7 +408,7 @@ function AlsoSaidAs({ folded, type, onOwn }: { folded: Folded[]; type: NodeType;
               {f.type !== type && <span className="muted"> · {TYPE_LABELS[f.type].toLowerCase()}</span>}
             </span>
             {f.made_own && <span className="tag">Its own rune</span>}
-            {onOwn && (
+            {onOwn && (f.made_own || canOwn(f)) && (
               <button
                 type="button"
                 className="linklike"
@@ -488,6 +494,7 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
         <AlsoSaidAs
           folded={c.folded}
           type={c.type}
+          canOwn={(one) => c.quotes.some((q) => !q.left_out && !one.statement_keys.includes(q.statement_key))}
           onOwn={refused ? undefined : (key, on) => regroup({ made_own: without(own.map((f) => f.key), key, on) })}
         />
       )}

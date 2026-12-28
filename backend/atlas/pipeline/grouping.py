@@ -5,6 +5,11 @@ two candidates. This step looks at every candidate of the whole source at once a
 those that come from the same place into one rune. What was folded in is kept beside it:
 its statements become the rune's evidence, and the review shows its name.
 
+Only things of one type are the same thing. A sensation is not the feeling it comes with.
+Two cases file something under another type: a position on an open question goes behind
+the question, a Situation, and there it is only implied; and something done once, that
+was read as a Behaviour, is an Event.
+
 The model says what belongs together. Code decides what is done about it: a group that
 names something it was not shown, or that would touch what is already in the atlas, is
 left as separate candidates. Nothing said is ever lost here.
@@ -16,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 
 from atlas.domain.generated.vocabulary import (
     ENDPOINTS,
+    EvidenceBasis,
     EvidenceStance,
     NodeType,
     RelationshipType,
@@ -36,7 +42,8 @@ if TYPE_CHECKING:
 log = get_logger("atlas.pipeline.grouping")
 
 PROMPT = "group"
-PROMPT_VERSION = 1
+EXPLICIT, IMPLIED = EvidenceBasis.EXPLICIT.value, EvidenceBasis.IMPLIED.value
+PROMPT_VERSION = 2
 PURPOSE = "concepts_group"
 # How many runes already in the atlas one question shows, nearest first.
 MOST_NEAR = 60
@@ -45,6 +52,20 @@ MAX_TOKENS = 16000
 # What a rune formed here may be. An Event only for something done once: people, groups
 # and traits, and with them every diagnosis, are never formed or folded here.
 FORMED_TYPES = INNER_TYPES | {NodeType.EVENT.value}
+# Left out of a group, and not a reason to refuse the rest of it.
+OTHER_TYPE = "other_type"
+_DONE_ONCE = (NodeType.BEHAVIOUR.value, NodeType.EVENT.value)
+
+
+def _same_thing(was: str, now: str) -> bool:
+    """Whether a candidate of one type is the very thing a rune of another names. Then its
+    names are the rune's names, and what was said outright of it was said of the rune."""
+    return was == now or (was, now) == _DONE_ONCE
+
+
+def _may_become(was: str, now: str) -> bool:
+    return _same_thing(was, now) or now == NodeType.SITUATION.value
+
 
 TOOL: dict[str, Any] = {
     "name": "group_candidates",
@@ -191,18 +212,28 @@ def apply(
             grouped.refuse(members)
             continue
         joins = str(item.get("joins") or "").strip().strip("[]")
+        name = collapse_whitespace(str(item.get("name") or ""))[:MAX_NAME_CHARS]
+        formed = near[joins].type if joins in near else str(item.get("type") or "")
+        if joins and joins not in near:
+            grouped.refuse("unknown_rune")
+            continue
+        if not joins and (not name or is_pronoun(name) or formed not in FORMED_TYPES):
+            grouped.refuse("not_a_rune")
+            continue
+        # What is of another type is another thing, and stays as it was read.
+        fitting = [member for member in members if _may_become(member.type, formed)]
+        if len(fitting) < len(members):
+            grouped.counts[OTHER_TYPE] = (
+                grouped.counts.get(OTHER_TYPE, 0) + len(members) - len(fitting)
+            )
+        members = fitting
+        if not members:
+            grouped.refused += 1
+            continue
         if joins:
-            if joins not in near:
-                grouped.refuse("unknown_rune")
-                continue
             target = work.existing_pending(near[joins].id)
             folding = members
         else:
-            name = collapse_whitespace(str(item.get("name") or ""))[:MAX_NAME_CHARS]
-            formed = str(item.get("type") or "")
-            if not name or is_pronoun(name) or formed not in FORMED_TYPES:
-                grouped.refuse("not_a_rune")
-                continue
             target, folding = members[0], members[1:]
             _become(work, target, members, formed, name, str(item.get("description") or ""))
         for member in folding:
@@ -253,11 +284,15 @@ def _become(
     description: str,
 ) -> None:
     """Turn the first member into the rune the group forms, before the others join it."""
-    if len(members) > 1:
+    renamed = normalize_name(name) != normalize_name(target.name)
+    if len(members) > 1 or renamed or target.type != formed:
         target.folded = [_folded(target)]
-    # Another way of saying the same thing is one of its names. A position on a question,
-    # or a thing filed as something else, is not.
-    names = [name, *(n for n in target.names if target.type == formed)]
+    # Another way of saying the same thing is one of its names. A position on a question
+    # is not, and it does not name the question outright either.
+    names = [name, *(n for n in target.names if _same_thing(target.type, formed))]
+    if not _same_thing(target.type, formed):
+        for link in target.evidence:
+            link.basis = IMPLIED
     kinds = {member.kind for member in members if member.type == formed}
     target.kind = kinds.pop() if len(kinds) == 1 else None
     if target.type != formed:
@@ -273,16 +308,19 @@ def _fold_into(target: "Pending", member: "Pending", *, joining: bool) -> None:
     if joining and not target.folded:
         target.folded = []
     target.folded.append(_folded(member))
-    if member.type == target.type:
+    same = _same_thing(member.type, target.type)
+    if same:
         target.names = _unlike([*target.names, *member.names])
-        if not joining:
+        if not joining and member.type == target.type:
             target.attributes = {**member.attributes, **target.attributes}
     seen = {(e.statement_id, e.stance) for e in target.evidence}
     for link in member.evidence:
+        if not same:
+            link.basis = IMPLIED
         # One basis for one statement: named outright by any of them is named outright.
         if (link.statement_id, link.stance) not in seen:
             target.evidence.append(link)
-        elif link.basis == "explicit":
+        elif link.basis == EXPLICIT:
             for known in target.evidence:
                 if (known.statement_id, known.stance) == (link.statement_id, link.stance):
                     known.basis = link.basis

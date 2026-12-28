@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from atlas.db.models import Edge, Evidence, Node, Run, Statement
 from atlas.evaluation.fixtures import Fixture
+from atlas.evaluation.scorecard import score_fixture
 from atlas.pipeline.stages import StageError
 from atlas.providers.base import Providers, ToolCall
 from tests.test_extraction import FIXTURES, concept, process, run_counts, scripted, statement
@@ -119,6 +120,11 @@ def test_what_comes_from_the_same_place_becomes_one_rune(
     # Everything that was said is behind the rune it belongs to.
     assert said_for(db, runes["rehearsing first"]) == set(SAID[0:2])
     assert said_for(db, runes["whether to sell the house"]) == set(SAID[3:5])
+    # Nobody named the question: positions on it do not say it outright.
+    assert runes["whether to sell the house"].status == "hypothesis"
+    # Done once: the act is the event, under either name, and it was said outright.
+    keys = runes["Handing in the shop keys"]
+    assert keys.status == "stated"
     assert runes["rehearsing first"].evidence_count == 2
     # People and traits, and so every diagnosis, are never shown to be grouped.
     types = {entry["type"] for entry in asked[0].context["candidates"].values()}
@@ -133,7 +139,7 @@ def test_the_run_keeps_what_was_folded_in_for_the_review(
     members = ["rewriting messages", "rehearsing calls"]
     source_id, _ = heard(providers, user_id, [rune(members, "behaviour", "rehearsing first")])
     run = db.scalars(select(Run).where(Run.source_id == source_id, Run.kind == "concepts")).one()
-    assert run.raw_output is not None and run.prompt_version == "concepts_v5+group_v1"
+    assert run.raw_output is not None and run.prompt_version == "concepts_v6+group_v2"
     nodes = {n["name"]: n for n in run.raw_output["proposal"]["nodes"]}
     folded = nodes["rehearsing first"]["folded"]
     assert [(f["type"], f["name"], len(f["statement_ids"])) for f in folded] == [
@@ -143,6 +149,37 @@ def test_the_run_keeps_what_was_folded_in_for_the_review(
     assert nodes["fear of going blank"]["folded"] == []
     # The old names are names of the rune, so that the next source finds it by them.
     assert set(nodes["rehearsing first"]["names"]) == {"rehearsing first", *members}
+
+
+def test_only_things_of_one_type_are_one_thing(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """What the body does is not the feeling it comes with: a group across types takes in
+    what fits, and a guess does not become something said because of what was left out."""
+    read = [
+        concept("s", "sensation", "tight chest", cites="T1"),
+        concept("g", "feeling", "unease", "implied", cites="T1"),
+        concept("w", "feeling", "worry", "implied", cites="T2"),
+        concept("b", "behaviour", "rehearsing calls", cites="T2"),
+        concept("n", "need", "quiet", cites="T3"),
+    ]
+    source_id, _ = heard(
+        providers,
+        user_id,
+        [
+            rune(["unease", "tight chest", "worry"], "feeling", "fear of failing"),
+            rune(["rehearsing calls", "quiet"], "need", "to be ready"),
+        ],
+        read,
+    )
+    runes = stored(db)
+    assert {"tight chest", "fear of failing", "rehearsing calls"} <= set(runes)
+    assert runes["fear of failing"].status == "hypothesis"
+    assert said_for(db, runes["tight chest"]) == {SAID[0]}
+    # A need alone in its group is only given its name.
+    assert said_for(db, runes["to be ready"]) == {SAID[2]}
+    counts = run_counts(db, source_id, "concepts")
+    assert (counts["folded"], counts["groups_refused"]) == (1, {"other_type": 2})
 
 
 @pytest.mark.parametrize(
@@ -247,6 +284,43 @@ def test_more_of_the_same_joins_the_rune_that_is_there_and_changes_nothing_in_it
     kept = runes["rehearsing first"]
     assert (kept.type, kept.description) == ("behaviour", "As it was.")
     assert said_for(db, kept) == set(SAID[0:2])
+
+
+def test_the_scorecard_says_where_something_it_missed_went(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """In types and counts, and in the fixture's own names: never in what a model wrote."""
+    source_id, _ = heard(
+        providers,
+        user_id,
+        [
+            rune(
+                ["I could never leave this house", "selling the house next summer"],
+                "situation",
+                "whether to sell the house",
+            ),
+            rune(["rewriting messages", "rehearsing calls"], "behaviour", "rehearsing first"),
+        ],
+    )
+    wanted = [("belief", "I could never leave this house"), ("behaviour", "rewriting messages")]
+    wanted += [("behaviour", "rehearsing calls")]
+    expected = {
+        "statements": [],
+        "concepts": [
+            {"type": t, "name": n, "match": [n.casefold()], "status": "stated", "skip_home": True}
+            for t, n in wanted
+        ],
+    }
+    notes = score_fixture(db, source_id, Fixture(**{**vars(TALK), "expected": expected})).notes
+    assert notes[0].startswith("talk: 6 runes, 0 connections; grouping made 2 candidates part")
+    assert (
+        "talk: missed belief 'I could never leave this house' (found as nothing; "
+        "read as a belief, then made part of a situation by grouping)"
+    ) in notes
+    assert (
+        "talk: one rune stands for 'rewriting messages' and 'rehearsing calls' "
+        "(brought together by grouping)"
+    ) in notes
 
 
 def test_no_line_only_says_that_a_rune_is_the_owners(

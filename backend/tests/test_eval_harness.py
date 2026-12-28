@@ -17,12 +17,13 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     assert outcome.results["statement_recall"] == 1.0
     assert outcome.results["diagnosis_rule_violations"] == 0
     assert set(outcome.per_fixture) == set(fixture_names())
-    # Nothing was missed, so there is nothing to note, and no judge was paid.
-    assert outcome.notes == [] and outcome.judge_cost_usd == 0
+    # Nothing was missed, so each fixture has only its line of counts, and no judge was paid.
+    assert len(outcome.notes) == len(fixture_names()) and outcome.judge_cost_usd == 0
+    assert all(" runes, " in note and "grouping made" in note for note in outcome.notes)
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
     assert line["prompt_versions"] == [
-        "concepts_v5+group_v1", "statements_chat_v1", "statements_v2",
+        "concepts_v6+group_v2", "statements_chat_v1", "statements_v2",
     ]  # fmt: skip
     # The conversation fixture went the way a real one does, and nothing of Ljós's
     # stuck: no statement from an owner turn that only agrees, no concept from his words.

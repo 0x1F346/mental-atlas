@@ -253,22 +253,35 @@ test('a rune shows what else was said for it, and either can be taken out of it'
   const puts = () => calls.filter((call) => call.method === 'PUT')
   expect(await puts()[0]?.json()).toMatchObject({ verdict: 'edited', edited: { left_out: ['s1'] } })
 
+  // With those words out, taking the other out too would leave the rune nothing.
+  expect(within(card).queryByRole('button', { name: 'Make its own rune: I must not slip' })).toBeNull()
+  shown = REHEARSING
+  fireEvent.click(within(card).getByRole('button', { name: 'Put back: Invented words s1.' }))
+  await vi.waitFor(() => expect(within(card).queryByText('Not in this rune')).toBeNull())
+  expect(await puts()[1]?.json()).toMatchObject({ edited: { left_out: [] } })
+
   shown = { ...REHEARSING, folded: REHEARSING.folded.map((f, i) => ({ ...f, made_own: i === 1 })) }
   fireEvent.click(within(card).getByRole('button', { name: 'Make its own rune: I must not slip' }))
   expect(await within(card).findByText('Its own rune')).toBeInTheDocument()
   expect(within(card).getByText('Goes to “I must not slip”')).toBeInTheDocument()
-  expect(await puts()[1]?.json()).toMatchObject({ edited: { made_own: ['belief|I must not slip'] } })
+  expect(await puts()[2]?.json()).toMatchObject({ edited: { made_own: ['belief|I must not slip'] } })
 
   fireEvent.click(within(card).getByRole('button', { name: 'Put back: I must not slip' }))
-  await vi.waitFor(() => expect(puts()).toHaveLength(3))
-  expect(await puts()[2]?.json()).toMatchObject({ edited: { made_own: [] } })
+  await vi.waitFor(() => expect(puts()).toHaveLength(4))
+  expect(await puts()[3]?.json()).toMatchObject({ edited: { made_own: [] } })
 })
 
 test('the only words behind a rune cannot be taken out: it is rejected instead', async () => {
-  stub(() => windowDoc())
+  // A rune that was only given a lasting name shows what it was read as, and stays whole.
+  const renamed = concept('dread', {
+    folded: [{ key: 'feeling|a bad feeling', type: 'feeling', name: 'a bad feeling', statement_keys: ['statement:s1'], made_own: false }],
+  })
+  stub(() => windowDoc({ concepts: [renamed] }))
   renderPage()
   const dread = await screen.findByRole('article', { name: 'dread' })
   expect(within(dread).queryByRole('button', { name: /^Not this one/ })).toBeNull()
+  expect(within(dread).getByText('a bad feeling')).toBeInTheDocument()
+  expect(within(dread).queryByRole('button', { name: /^Make its own rune/ })).toBeNull()
 })
 
 const SPOKEN: ReviewWindow['statements'][number] = {

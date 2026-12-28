@@ -51,5 +51,6 @@ test('the name is saved on the rune of the owner, and sentences know it is them'
   fireEvent.click(screen.getByRole('button', { name: 'Save' }))
   expect(await screen.findByRole('status')).toHaveTextContent('Saved.')
   expect(sent).toEqual([{ changes: { name: 'Robin' }, confirm: false, reason: null }])
-  expect(sentenceOf('Robin', 'HOLDS', 'I am too much')).toBe('You hold “I am too much”')
+  // The name reaches the sentences when the account has been read again.
+  await vi.waitFor(() => expect(sentenceOf('Robin', 'HOLDS', 'I am too much')).toBe('You hold “I am too much”'))
 })

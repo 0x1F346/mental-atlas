@@ -152,6 +152,30 @@ def lines_to_owner(session: Session, edges: list[Edge]) -> int:
     )
 
 
+def _concepts_run(session: Session, source_id: uuid.UUID) -> dict[str, Any]:
+    """What the source's last reading kept on its run: the proposal and its counts."""
+    run = session.scalars(
+        select(Run)
+        .where(Run.source_id == source_id, Run.status == "succeeded", Run.kind == "concepts")
+        .order_by(Run.started_at.desc(), Run.id.desc())
+    ).first()
+    return (run.raw_output if run else None) or {}
+
+
+def _folded(output: dict[str, Any]) -> list[tuple[str, str, str, str]]:
+    """What grouping made part of a rune: its type and name as read, and the rune's type and id."""
+    return [
+        (
+            str(folded["type"]),
+            normalize_name(str(folded["name"])),
+            str(node["type"]),
+            node["node_id"],
+        )
+        for node in output.get("proposal", {}).get("nodes", [])
+        for folded in node.get("folded", [])
+    ]
+
+
 def score_fixture(
     session: Session,
     source_id: uuid.UUID,
@@ -261,6 +285,8 @@ def score_fixture(
         for node in leaked:
             tally.notes.append(f"{fixture.name}: a {node.type} ({node.status}) from Ljós's words")
 
+    output = _concepts_run(session, source_id)
+    folded = _folded(output)
     recalled = typed = right_status = right_home = with_home = duplicates = 0
     matched_ids: set[uuid.UUID] = set()
     # The best match of each expected concept, to see when one rune is the best for two.
@@ -274,8 +300,17 @@ def score_fixture(
         tally.add("type_accuracy", 1 if same_type else 0, 1 if by_name else 0)
         if not same_type:
             found_as = ", ".join(sorted({n.type for n in by_name})) or "nothing"
+            # Where it went, when a window did read it: types only, never a stored name.
+            went = sorted(
+                {
+                    f"; read as a {was}, then made part of a {now} by grouping"
+                    for was, name, now, _ in folded
+                    if _matches({name}, fragments) and (was, now) != (want["type"], want["type"])
+                }
+            )
             tally.notes.append(
-                f"{fixture.name}: missed {want['type']} '{want['name']}' (found as {found_as})"
+                f"{fixture.name}: missed {want['type']} '{want['name']}' "
+                f"(found as {found_as}{''.join(went)})"
             )
             continue
         recalled += 1
@@ -298,10 +333,14 @@ def score_fixture(
                     f"{fixture.name}: home of '{want['name']}' is {best.home}, "
                     f"expected {want['home']}"
                 )
-    shared = [names for names in best_for.values() if len(names) > 1]
+    shared = {node_id: names for node_id, names in best_for.items() if len(names) > 1}
     tally.count("run_together", len(shared))
-    for names in shared:
-        tally.notes.append(f"{fixture.name}: one rune stands for " + " and ".join(map(repr, names)))
+    grouped_ids = {node_id for *_, node_id in folded}
+    for node_id, names in shared.items():
+        how = "brought together by grouping" if str(node_id) in grouped_ids else "read as one"
+        tally.notes.append(
+            f"{fixture.name}: one rune stands for {' and '.join(map(repr, names))} ({how})"
+        )
     tally.add("concept_recall", recalled, len(expected["concepts"]))
     tally.add("status_accuracy", right_status, recalled)
     tally.add("life_area_agreement", right_home, with_home)
@@ -369,6 +408,14 @@ def score_fixture(
     edges = connections(session, statement_ids)
     tally.add("connections_per_rune", len(edges), len(stored_nodes))
     tally.count("self_connections", lines_to_owner(session, edges))
+    grouped = output.get("counts", {})
+    left = ", ".join(f"{n} {code}" for code, n in sorted(grouped.get("groups_refused", {}).items()))
+    tally.notes.insert(
+        0,
+        f"{fixture.name}: {len(stored_nodes)} runes, {len(edges)} connections; grouping made "
+        f"{grouped.get('folded', 0)} candidates part of another"
+        + (f"; refused: {left}" if left else ""),
+    )
 
     dropped = 0
     for run in session.scalars(
