@@ -2715,5 +2715,11 @@ more were not reached.
   - A circumstance takes in other Situations, or the one candidate that was it under another type. That candidate keeps its names and what was said of it. Anything else in such a group stays as it was read.
   - `group_v3` asks for a second pass over beliefs, needs and goals once a question is formed, and names the circumstance case. `concepts_v7` says the statement that says what is being decided names the question, and that a circumstance is a Situation.
   - The scorecard's notes now say, for what is stored beyond the fixture, how much of it rests on one statement and how much rests only on statements an expected rune of its type rests on (one more telling that the name did not give away). A forbidden rune is shown with the fixture's own fragment it matched and whether grouping formed it. A wrong status says what grouping made the rune from.
-- Open: whether something said once in a long session should be a rune at all. The next run's notes show how many there are.
-- Not yet measured with a live model.
+- Open: whether something said once in a long session should be a rune at all.
+- Result, three live runs by the owner ($2.44; $4.85 of the $30 in all):
+  - In all three: no position stored as a belief, no line to the owner, no rune standing for two things, type accuracy 96% to 98%, status accuracy 96% to 98%, recall 88% to 90%.
+  - Duplicates 5.3%, 4.0%, 5.0% against a target of 5%. Precision 93.4%, 92.0%, 85.0% against 90%. So one run of three met every target, and each of the others missed one. The bar of three out of three (D-090) is not met.
+  - The long session gave 35, 35 and 39 runes. Of the 16 to 18 beyond the fixture, 12 to 15 rest on one statement, and none rests only on what an expected rune rests on. So what is left over is mostly things said once, not repeats.
+  - In the long session two or three Events were judged unsupported in every run, and one expected Event was not found under any name the fixture knows. Events are not grouped, so this comes from the reading of each part. Why is not known: the notes cannot show a stored name (rule 9).
+  - In the last run the judge also refused four expected runes in the short sessions that rest on the statements the fixture gives for them. The judge is a model too, and differs between runs.
+- Not tuned further on these numbers. The prompts change again when the owner has answered `docs/TYPES.md`, and the runs after that are the ones to hold to three out of three.
