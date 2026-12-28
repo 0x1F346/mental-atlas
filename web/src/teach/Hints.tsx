@@ -22,7 +22,7 @@ const HINTS: Hint[] = [
     says: (
       <>
         What was found in what you added waits for you in <Link to="/review">Review</Link>. Nothing reaches your atlas
-        until you have looked at it.
+        until you have looked at it. Go through the runes; the words behind them come along.
       </>
     ),
     when: (_, waiting) => waiting > 0,

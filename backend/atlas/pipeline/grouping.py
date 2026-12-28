@@ -232,10 +232,14 @@ def _members(
 
 
 def _folded(member: "Pending") -> dict[str, Any]:
-    """What the review shows of a candidate that became part of a rune."""
+    """What the review shows of a candidate that became part of a rune, and what it is
+    made a rune of its own from, if the owner says so."""
     return {
         "type": member.type,
         "name": member.name,
+        "description": member.description,
+        "kind": member.kind,
+        "attributes": dict(member.attributes),
         "statement_ids": list(dict.fromkeys(e.statement_id for e in member.evidence)),
     }
 

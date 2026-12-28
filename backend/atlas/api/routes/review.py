@@ -47,14 +47,18 @@ from atlas.pipeline.review import (
 from atlas.review import feedback
 from atlas.review.changes import ChangeAction, value_now
 from atlas.review.items import (
+    REGROUPING,
     ItemKind,
     Reason,
     Verdict,
     apply_rulings,
     change_key,
     edge_key,
+    folded_in,
+    folded_key,
     is_reviewed,
     proposed_items,
+    staying,
 )
 from atlas.review.quality import Tally, quality
 from atlas.review.validate import (
@@ -88,6 +92,19 @@ class ReviewQuoteOut(BaseModel):
     speaker_role: SpeakerRole
     stance: EvidenceStance
     basis: EvidenceBasis
+    # The owner said these words do not belong to this rune.
+    left_out: bool = False
+
+
+class ReviewFoldedOut(BaseModel):
+    """Something else that was said, which the pipeline took to be the same rune."""
+
+    key: str
+    type: NodeType
+    name: str
+    statement_keys: list[str]
+    # The owner said it is a rune of its own.
+    made_own: bool
 
 
 class ReviewEndOut(BaseModel):
@@ -129,6 +146,7 @@ class ReviewConceptOut(BaseModel):
     # The concept already in the atlas that this one joins, when it is not new.
     joins: ReviewEndOut | None
     quotes: list[ReviewQuoteOut]
+    folded: list[ReviewFoldedOut]
     # Relationships that need this concept: rejecting it rejects them too.
     needed_by: list[str]
     decision: ReviewDecisionOut | None
@@ -204,6 +222,8 @@ class ReviewWindow(BaseModel):
     statements: list[ReviewStatementOut]
     changes: list[ReviewChangeOut]
     unmatched: list[ReviewUnmatchedOut]
+    # Over what there is to decide on. Statements are not among it: approving a rune
+    # approves the words behind it (D-188).
     total: int
     decided: int
     can_commit: bool
@@ -280,6 +300,18 @@ class Loaded:
     def note(self, kind: ItemKind, key: str) -> str | None:
         note = self.notes.get((kind.value, self.fingerprints.get((kind, key), "")))
         return note.text if note else None
+
+    @property
+    def to_decide(self) -> list[tuple[ItemKind, str]]:
+        """What the owner goes through. Statements can be looked at, and need not be."""
+        return [k for k in self.fingerprints if k[0] is not ItemKind.STATEMENT]
+
+    @property
+    def can_commit(self) -> bool:
+        """Every rune and every suggested change is decided. A connection or a statement
+        left alone is written as it was proposed: the commit is the owner's yes to it."""
+        waits = (ItemKind.NODE, ItemKind.CHANGE)
+        return all(k in self.decisions for k in self.fingerprints if k[0] in waits)
 
 
 def api_key(kind: ItemKind, key: str) -> str:
@@ -393,6 +425,12 @@ def _effective_node(node: dict[str, Any], decision: ReviewDecision | None) -> di
     return edited
 
 
+def _regrouped(decision: ReviewDecision | None) -> dict[str, list[str]]:
+    """What the owner took out of a rune, if anything."""
+    payload = (decision.edited_payload if decision else None) or {}
+    return {name: list(payload[name]) for name in REGROUPING if payload.get(name)}
+
+
 def window(db: Session, loaded: Loaded) -> ReviewWindow:
     source, drafts_list, proposal = loaded.source, loaded.drafts, loaded.proposal
     drafts = {d["id"]: d for d in drafts_list}
@@ -458,7 +496,13 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
             )
         decided = node_decisions.get(node_id)
         node = _effective_node(original, decided)
-        computed = rules.compute(_facts(original["evidence"], drafts, source.occurred_at))
+        regrouped = _regrouped(decided)
+        stay = staying(original, regrouped)
+        computed = rules.compute(_facts(stay, drafts, source.occurred_at))
+        own = set(regrouped.get("made_own", []))
+        quotes = _quotes(original["evidence"], drafts)
+        for quote in quotes:
+            quote.left_out = parse_key(quote.statement_key)[1] in regrouped.get("left_out", [])
         joins = None
         if not original["is_new"]:
             row = db.get(Node, uuid.UUID(node_id))
@@ -483,7 +527,21 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
             is_hypothesis=computed.status is Status.HYPOTHESIS,
             is_new=original["is_new"],
             joins=joins,
-            quotes=_quotes(original["evidence"], drafts),
+            quotes=quotes,
+            folded=[
+                ReviewFoldedOut(
+                    key=folded_key(folded),
+                    type=NodeType(folded["type"]),
+                    name=folded["name"],
+                    statement_keys=[
+                        api_key(ItemKind.STATEMENT, statement_id)
+                        for statement_id in folded["statement_ids"]
+                        if statement_id in drafts
+                    ],
+                    made_own=folded_key(folded) in own,
+                )
+                for folded in folded_in(original)
+            ],
             needed_by=needed_by.get(node_id, []),
             decision=_decision(decided),
             note=loaded.note(ItemKind.NODE, node_id),
@@ -511,8 +569,6 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
             )
         )
 
-    total = len(loaded.fingerprints)
-    decided_count = sum(1 for k in loaded.fingerprints if k in loaded.decisions)
     concepts.sort(key=lambda c: (c.type.value, c.name.casefold()))
     return ReviewWindow(
         source=_out(db, source),
@@ -523,9 +579,9 @@ def window(db: Session, loaded: Loaded) -> ReviewWindow:
         statements=statements,
         changes=[_change(db, loaded, change) for change in proposal.get("changes", [])],
         unmatched=[_unmatched(db, d) for d in unmatched_decisions(db, source, loaded.run)],
-        total=total,
-        decided=decided_count,
-        can_commit=decided_count == total,
+        total=len(loaded.to_decide),
+        decided=sum(1 for k in loaded.to_decide if k in loaded.decisions),
+        can_commit=loaded.can_commit,
     )
 
 
@@ -659,12 +715,55 @@ def _node_type(loaded: Loaded, node_id: str) -> str:
     return str(_effective_node(node, loaded.decisions.get((ItemKind.NODE, node_id)))["type"])
 
 
+def _approve_words(
+    db: Session, loaded: Loaded, node: dict[str, Any], regrouped: dict[str, list[str]]
+) -> None:
+    """Approving a rune approves the words behind it (D-188). An answer already given on
+    them stands, and words left out of this rune are not answered for."""
+    for link in node["evidence"]:
+        item = (ItemKind.STATEMENT, link["statement_id"])
+        if item[1] in regrouped.get("left_out", []):
+            continue
+        if item in loaded.fingerprints and item not in loaded.decisions:
+            _store(db, loaded, *item, Verdict.APPROVED)
+
+
+def _clean_regrouping(node: dict[str, Any], edited: dict[str, Any]) -> dict[str, list[str]]:
+    """The owner's word on what does not belong to a rune, checked against what it holds."""
+    known = {
+        "left_out": {link["statement_id"] for link in node["evidence"]},
+        "made_own": {folded_key(folded) for folded in folded_in(node)},
+    }
+    out: dict[str, list[str]] = {}
+    for name in REGROUPING:
+        if name not in edited:
+            continue
+        given = edited[name]
+        if not isinstance(given, list) or any(
+            not isinstance(one, str) or one not in known[name] for one in given
+        ):
+            raise ApiError(422, "not_in_this_rune", "That is not part of this rune.")
+        out[name] = list(dict.fromkeys(given))
+    return out
+
+
 def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) -> None:
     node = next(n for n in loaded.proposal["nodes"] if n["node_id"] == key)
+    regrouped = _regrouped(loaded.decisions.get((ItemKind.NODE, key)))
+    if body.verdict is Verdict.EDITED:
+        regrouped |= _clean_regrouping(node, body.edited or {})
+        regrouped = {name: given for name, given in regrouped.items() if given}
+        if regrouped and not staying(node, regrouped):
+            raise ApiError(
+                422,
+                "nothing_left",
+                "That would leave this rune with no words behind it. Reject it instead.",
+            )
     if body.as_new and node["is_new"]:
         raise ApiError(422, "already_new", "This concept is already new.")
     edited = None
-    if body.verdict is Verdict.EDITED:
+    own_fields = {k: v for k, v in (body.edited or {}).items() if k not in REGROUPING}
+    if body.verdict is Verdict.EDITED and own_fields:
         if not node["is_new"] and not body.as_new:
             raise ApiError(
                 409,
@@ -681,7 +780,7 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
             for (kind, k), d in loaded.decisions.items()
             if kind is ItemKind.STATEMENT and d.verdict == Verdict.REJECTED.value
         }
-        live = [link for link in node["evidence"] if link["statement_id"] not in rejected]
+        live = [link for link in staying(node, regrouped) if link["statement_id"] not in rejected]
         # Each relationship with the ends the owner gave it, not the ones first proposed.
         shown = [(edge_key(e), _effective_edge(loaded, e)) for e in loaded.proposal["edges"]]
         ends = [
@@ -699,7 +798,7 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
         try:
             change = clean_node_edit(
                 base,
-                body.edited or {},
+                own_fields,
                 _facts(live, drafts, loaded.source.occurred_at),
                 ends,
                 confirm=body.confirm,
@@ -712,17 +811,26 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
         for item in change.dropped_edges:
             _, edge = parse_key(item)
             _store(db, loaded, ItemKind.EDGE, edge, Verdict.REJECTED, reason=Reason.WRONG_TYPE)
+    elif body.verdict is Verdict.EDITED:
+        edited = _earlier_edit(loaded, ItemKind.NODE, key)
+    verdict = body.verdict
+    if verdict is not Verdict.REJECTED:
+        # What was taken out of a rune stays out of it, whatever else is decided later.
+        edited = {k: v for k, v in (edited or {}).items() if k not in REGROUPING} | regrouped
+        verdict = Verdict.EDITED if edited else Verdict.APPROVED
     _store(
         db,
         loaded,
         ItemKind.NODE,
         key,
-        body.verdict,
+        verdict,
         reason=body.reason,
         edited=edited,
         as_new=body.as_new,
     )
-    if body.verdict is Verdict.REJECTED:
+    if verdict is not Verdict.REJECTED:
+        _approve_words(db, loaded, node, regrouped)
+    else:
         # Rejecting a concept rejects the relationships that need it.
         for edge in loaded.proposal["edges"]:
             shown_edge = _effective_edge(loaded, edge)
@@ -897,8 +1005,8 @@ def review_queue(db: DbDep) -> list[ReviewQueueItem]:
                 title=source.title,
                 kind=SourceKind(source.kind),
                 occurred_at=source.occurred_at,
-                total=len(loaded.fingerprints),
-                decided=sum(1 for k in loaded.fingerprints if k in loaded.decisions),
+                total=len(loaded.to_decide),
+                decided=sum(1 for k in loaded.to_decide if k in loaded.decisions),
             )
         )
     return queue
@@ -1019,6 +1127,8 @@ def bulk_approve(source_id: uuid.UUID, body: ReviewBulkIn, db: DbDep) -> ReviewW
         ):
             continue
         _store(db, loaded, kind, key, Verdict.APPROVED)
+        if kind is ItemKind.NODE:
+            _approve_words(db, loaded, nodes[key], {})
         approved += 1
     db.flush()
     log.info("review.bulk_approved", source_id=source_id, group=body.group, count=approved)
@@ -1027,10 +1137,11 @@ def bulk_approve(source_id: uuid.UUID, body: ReviewBulkIn, db: DbDep) -> ReviewW
 
 @router.post("/sources/{source_id}/review/commit")
 def commit_review(source_id: uuid.UUID, db: DbDep) -> SourceOut:
-    """Once every item has a decision, queue the commit stage, which applies them."""
+    """Once every rune and suggested change has a decision, queue the commit stage, which
+    applies them. Connections and statements left alone go in as they were proposed."""
     loaded = load(db, _source(db, source_id))
-    if any(k not in loaded.decisions for k in loaded.fingerprints):
-        raise ApiError(409, "review_incomplete", "Decide on every item before committing.")
+    if not loaded.can_commit:
+        raise ApiError(409, "review_incomplete", "Decide on every rune and suggested change first.")
     # The commit-time rules run again on the result, so a refusal comes back here, not later.
     applied = apply_rulings(
         loaded.drafts,

@@ -3397,6 +3397,38 @@ button.play:hover:not(:disabled) {
   color: var(--text);
 }
 
+.review-leave {
+  margin-left: auto;
+  font-size: 0.8rem;
+}
+
+.review-folded ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin: 0.3rem 0 0;
+  padding: 0;
+}
+
+.review-folded li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem 0.7rem;
+  font-size: 0.92rem;
+}
+
+.review-folded .linklike {
+  font-size: 0.8rem;
+}
+
+.review-loose {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
 .review-actions {
   display: flex;
   flex-direction: column;

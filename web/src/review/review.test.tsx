@@ -28,8 +28,9 @@ function concept(name: string, more: Partial<ReviewConcept> = {}): ReviewConcept
     is_new: true,
     joins: null,
     quotes: [
-      { statement_key: 'statement:s1', quote: 'An invented quote.', speaker_role: 'self', stance: 'supports', basis: 'explicit' },
+      { statement_key: 'statement:s1', quote: 'An invented quote.', speaker_role: 'self', stance: 'supports', basis: 'explicit', left_out: false },
     ],
+    folded: [],
     needed_by: [],
     decision: null, note: null,
     removed_on: null,
@@ -215,6 +216,104 @@ test('every kind of change reads as a sentence', () => {
     'Delete “dread”',
     'No longer so: You hold “I am too much”',
   ])
+})
+
+const said = (id: string, more = {}) => ({
+  statement_key: `statement:${id}`,
+  quote: `Invented words ${id}.`,
+  speaker_role: 'self' as const,
+  stance: 'supports' as const,
+  basis: 'explicit' as const,
+  left_out: false,
+  ...more,
+})
+const REHEARSING = concept('rehearsing first', {
+  type: 'behaviour',
+  aliases: ['rewriting messages', 'practising'],
+  quotes: [said('s1'), said('s2')],
+  folded: [
+    { key: 'behaviour|rewriting messages', type: 'behaviour', name: 'rewriting messages', statement_keys: ['statement:s1'], made_own: false },
+    { key: 'belief|I must not slip', type: 'belief', name: 'I must not slip', statement_keys: ['statement:s2'], made_own: false },
+  ],
+})
+
+test('a rune shows what else was said for it, and either can be taken out of it', async () => {
+  let shown = REHEARSING
+  const calls = stub(() => windowDoc({ concepts: [shown] }))
+  renderPage()
+  const card = await screen.findByRole('article', { name: 'rehearsing first' })
+  expect(within(card).getByText('Also said as')).toBeInTheDocument()
+  // Named once: as something folded in, and not again among its other names.
+  expect(within(card).getByText('Also called practising')).toBeInTheDocument()
+  expect(within(card).getByText(/· belief/)).toBeInTheDocument()
+
+  shown = { ...REHEARSING, quotes: [said('s1', { left_out: true }), said('s2')], decision: { ...DECIDED, verdict: 'edited' } }
+  fireEvent.click(within(card).getByRole('button', { name: 'Not this one: Invented words s1.' }))
+  expect(await within(card).findByText('Not in this rune')).toBeInTheDocument()
+  const puts = () => calls.filter((call) => call.method === 'PUT')
+  expect(await puts()[0]?.json()).toMatchObject({ verdict: 'edited', edited: { left_out: ['s1'] } })
+
+  shown = { ...REHEARSING, folded: REHEARSING.folded.map((f, i) => ({ ...f, made_own: i === 1 })) }
+  fireEvent.click(within(card).getByRole('button', { name: 'Make its own rune: I must not slip' }))
+  expect(await within(card).findByText('Its own rune')).toBeInTheDocument()
+  expect(within(card).getByText('Goes to “I must not slip”')).toBeInTheDocument()
+  expect(await puts()[1]?.json()).toMatchObject({ edited: { made_own: ['belief|I must not slip'] } })
+
+  fireEvent.click(within(card).getByRole('button', { name: 'Put back: I must not slip' }))
+  await vi.waitFor(() => expect(puts()).toHaveLength(3))
+  expect(await puts()[2]?.json()).toMatchObject({ edited: { made_own: [] } })
+})
+
+test('the only words behind a rune cannot be taken out: it is rejected instead', async () => {
+  stub(() => windowDoc())
+  renderPage()
+  const dread = await screen.findByRole('article', { name: 'dread' })
+  expect(within(dread).queryByRole('button', { name: /^Not this one/ })).toBeNull()
+})
+
+const SPOKEN: ReviewWindow['statements'][number] = {
+  key: 'statement:s1',
+  quote: 'Invented words.',
+  speaker_role: 'self',
+  text: 'They spoke.',
+  kind: 'report',
+  about_time_text: null,
+  about_from: null,
+  about_to: null,
+  evidence_for: [],
+  decision: null,
+  note: null,
+}
+const LINE: ReviewWindow['relationships'][number] = {
+  key: 'edge:LED_TO|dread|shame|',
+  type: 'LED_TO',
+  from_end: { key: 'node:dread', node_id: 'dread', type: 'feeling', name: 'dread' },
+  to_end: { key: 'node:shame', node_id: 'shame', type: 'feeling', name: 'shame' },
+  context: null,
+  valid_from: null,
+  valid_to: null,
+  attributes: {},
+  status: 'stated',
+  status_line: 'Stated: you have said this yourself.',
+  is_hypothesis: false,
+  quotes: [],
+  decision: null,
+  note: null,
+}
+
+test('with the runes decided a review can be finished: what was said is optional, and connections left are named', async () => {
+  const runes = [concept('dread', { decision: DECIDED }), concept('shame', { decision: DECIDED })]
+  stub(() => windowDoc({ concepts: runes, relationships: [LINE], statements: [SPOKEN], total: 3, decided: 2, can_commit: true }))
+  renderPage()
+  // Opened at what is left to decide, and never at the list of everything said.
+  expect(await screen.findByRole('heading', { name: /^Connections/ })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Commit to the atlas' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Approve all remaining' })).toBeEnabled()
+  expect(screen.getByText('1 connection is not decided. If you commit now, it is added as proposed.')).toBeInTheDocument()
+  fireEvent.click(screen.getByRole('button', { name: /^Everything that was said\s*optional/ }))
+  expect(screen.getByRole('article', { name: 'Said: They spoke.' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /^Approve these/ })).toBeNull()
+  expect(screen.getByRole('button', { name: 'On to connections' })).toBeInTheDocument()
 })
 
 test('two decisions made quickly are sent one after the other, and the later answer is the one shown', async () => {

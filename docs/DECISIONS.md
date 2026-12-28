@@ -2676,3 +2676,20 @@ more were not reached.
   - Lines already in an atlas are left alone. The owner starts again from an empty one.
 - Measure: "Connections to the owner", target 0.
 - Approved by owner: the plan, 2026-12-28. The three exceptions, not yet.
+
+## D-187 (2026-12-28) A guide to the types, for the owner to mark up
+
+- `docs/TYPES.md` is a draft: for each type one sentence it must fit, examples that fit and that do not, and where those go. At its end it lists what would change in the vocabulary, a new kind of Event ("turning point") among it.
+- Nothing in `ontology/atlas.yaml` changes until the owner approves it (rule 6).
+- Approved by owner: not yet.
+
+## D-188 (2026-12-28) A review goes by rune
+
+- Context: A review held every rune, connection and statement, and each had to be decided before the commit. A real session could not be finished.
+- Decision:
+  - Approving a rune approves the statements behind it, unless the owner has already answered on one. "Everything that was said" is a list to look at, last and optional.
+  - A review can be committed once every rune, unsorted item and suggested change is decided. Connections left alone go in as proposed, and the page says how many before the button is pressed. Suggested changes still need the owner's own yes. Rule 18 holds: nothing goes in before the owner's commit.
+  - A rune shows what the grouping folded into it ("Also said as"). "Make its own rune" takes one out, with its statements. It comes without connections, because those were found for the whole. A statement that something else in the rune also rests on stays there too.
+  - "Not this one" takes one quote out of that rune only. The plan said to reject the statement, but that would take it out of every other rune too. The statement itself is kept.
+  - Both are kept in the decision's `edited_payload` (`left_out`, `made_own`), also for a rune that joins one already in the atlas, so no migration. Approving the rune afterwards does not undo them. A rune cannot be left with no words: it is rejected instead.
+- Approved by owner: the plan, 2026-12-28.
