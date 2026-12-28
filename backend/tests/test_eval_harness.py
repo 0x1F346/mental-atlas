@@ -44,7 +44,7 @@ def test_a_statement_from_mere_agreement_fails_the_scorecard() -> None:
          "concept_precision", "type_accuracy", "status_accuracy", "life_area_agreement"),
         1.0,
     )  # fmt: skip
-    base |= {"duplicate_rate": 0.0, "diagnosis_rule_violations": 0.0}
+    base |= {"duplicate_rate": 0.0, "diagnosis_rule_violations": 0.0, "forbidden_concepts": 0.0}
     assert render(base | good)[1] is True
     assert render(base | good | {"agreement_statements": 1.0})[1] is False
     assert render(base | good | {"ljos_concepts": 1.0})[1] is False

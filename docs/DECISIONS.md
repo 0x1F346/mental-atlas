@@ -2637,3 +2637,15 @@ more were not reached.
   - The vocabulary stays at version 8. No value changed and no prompt holds these notes, and an export is only restored at the version it was written at, so a new number would shut out the owner's export for nothing.
 - Not run: the live companion scorecard, which costs money. The change is one sentence.
 - Approved by owner: yes, 2026-12-27.
+
+## D-184 (2026-12-28) A session as long as a real one, and measures for too many runes
+
+- Context: The owner reviewed part of their first real session and stopped. One thing said in several ways had become several runes, each with the same connections, and a passing position had become a belief. The scorecard could not have shown it: its four fixtures are read in one window each.
+- Decision:
+  - A fifth invented fixture, `session_three`: 122 turns, read in seven windows. It has one habit told five ways, two fears told five ways each, an open question with three positions on it, one decision the speaker calls a fork in their life, and a wish that comes from another part of life. Its people, places and themes were chosen to be unlike the owner's.
+  - The expected answer is the grouped one. Several runes where one is expected count as duplicates.
+  - New measures: runes per source, connections per rune, connections to the owner, and "Runes that should not be" (target 0), which counts what a fixture lists under `forbidden`. That list was written before and never read.
+  - "I am scared" now names a fear, as "angry" names anger, "ashamed" shame, "proud" pride and "sad" sadness. The pipeline compared the first letters of words, so these were stored as hypotheses although the speaker had said them. For feelings only: what names a diagnosis is as strict as before.
+  - `make eval FIXTURE=session_three` runs one fixture.
+- Not run: the live baseline. The cloud container has no provider key and cannot be given one safely, so live scorecards are run by the owner on their own computer, within the $30 they allowed on 2026-12-28.
+- Approved by owner: the plan, 2026-12-28.

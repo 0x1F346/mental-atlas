@@ -2,6 +2,7 @@
 
 import json
 import uuid
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -80,7 +81,10 @@ def test_expected_output_is_stored_exactly(
     assert status_of(db, source_id) == "ready"
 
     results = score_fixture(db, source_id, fixture).results()
-    zero = ("duplicate_rate", "diagnosis_rule_violations", "agreement_statements", "ljos_concepts")
+    zero = (
+        "duplicate_rate", "diagnosis_rule_violations", "forbidden_concepts",
+        "agreement_statements", "ljos_concepts",
+    )  # fmt: skip
     for measure in TARGETS:
         if measure in ("agreement_statements", "ljos_concepts") and fixture.kind != "chat":
             # Measured on conversations only.
@@ -93,6 +97,44 @@ def test_expected_output_is_stored_exactly(
     assert all_met and "Quote validity" in table
     edges = db.scalars(select(Edge)).all()
     assert len(edges) == len(fixture.expected["relationships"])
+
+
+def test_one_thing_put_five_ways_is_seen_by_the_scorecard(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """What the first real session showed (D-184): every telling became a rune of its own."""
+    fixture = load_fixture("session_three")
+    told_five_ways = ("joking", "letdown", "illness")
+    concepts: list[dict[str, Any]] = []
+    for concept in fixture.expected["concepts"]:
+        if concept["key"] not in told_five_ways:
+            concepts.append(concept)
+            continue
+        for i, cited in enumerate(concept["evidence"]):
+            concepts.append(
+                {**concept, "key": f"{concept['key']}{i}", "name": f"{concept['name']} {i}",
+                 "evidence": [cited]}
+            )  # fmt: skip
+    # And one position on an open question, kept as if it were a conviction.
+    concepts.append(
+        {"key": "position", "type": "belief", "name": "I could never live on that island again",
+         "weights": {"family": 1.0}, "evidence": [["never", "explicit", "supports"]]}
+    )  # fmt: skip
+    scattered = replace(
+        fixture, expected={**fixture.expected, "concepts": concepts, "relationships": []}
+    )
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers = oracle_handlers([scattered])
+    source_id = process(user_id, providers, scattered)
+
+    results = score_fixture(db, source_id, fixture).results()
+    runes = len(fixture.expected["concepts"]) + 13
+    assert results["runes_per_session"] == runes
+    # Five for one is four too many, three times over.
+    assert results["duplicate_rate"] == 12 / runes
+    assert results["forbidden_concepts"] == 1
+    assert render(results)[1] is False
 
 
 def test_the_hard_cases(db: Session, user_id: uuid.UUID, providers: Providers) -> None:

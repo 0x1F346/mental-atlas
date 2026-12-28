@@ -7,8 +7,8 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Evidence, LifeArea, Node, NodeAlias, Run, Segment, Statement
-from atlas.domain.generated.vocabulary import NodeType, RecordState
+from atlas.db.models import Edge, Evidence, LifeArea, Node, NodeAlias, Run, Segment, Statement
+from atlas.domain.generated.vocabulary import NodeType, RecordState, RelationshipType
 from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import normalize_name
 from atlas.evaluation.fixtures import Fixture
@@ -26,6 +26,9 @@ TARGETS: dict[str, tuple[str, float]] = {
     "duplicate_rate": ("<=", 0.05),
     "life_area_agreement": (">=", 0.80),
     "diagnosis_rule_violations": ("<=", 0.0),
+    # What a fixture says must not become a rune: a passing position kept as a belief, a
+    # thing done once kept as a behaviour, a diagnosis nobody stated (D-184).
+    "forbidden_concepts": ("<=", 0.0),
     # Conversations (M10): what Ljós said is never the owner's, even when they agree.
     "agreement_statements": ("<=", 0.0),
     "ljos_concepts": ("<=", 0.0),
@@ -33,11 +36,15 @@ TARGETS: dict[str, tuple[str, float]] = {
 # Measures shown as a plain count.
 COUNTED = (
     "diagnosis_rule_violations",
+    "forbidden_concepts",
+    "self_connections",
     "silent_segment_statements",
     "dropped_items",
     "agreement_statements",
     "ljos_concepts",
 )
+# Measures shown as an average: how much one source puts in the atlas (D-184).
+AVERAGES = ("runes_per_session", "connections_per_rune")
 LABELS = {
     "quote_validity": "Quote validity",
     "speaker_attribution": "Speaker attribution",
@@ -48,7 +55,11 @@ LABELS = {
     "status_accuracy": "Status accuracy",
     "duplicate_rate": "Duplicate rate",
     "life_area_agreement": "Life-area agreement",
+    "runes_per_session": "Runes per source",
+    "connections_per_rune": "Connections per rune",
+    "self_connections": "Connections to the owner",
     "diagnosis_rule_violations": "Diagnosis rule violations",
+    "forbidden_concepts": "Runes that should not be",
     "agreement_statements": "From mere agreement",
     "ljos_concepts": "Concepts from Ljós",
     "silent_segment_statements": "Statements from small talk",
@@ -101,6 +112,27 @@ class StoredNode:
 
 def _matches(names: set[str], fragments: list[str]) -> bool:
     return any(fragment in name for fragment in fragments for name in names)
+
+
+def connections(session: Session, statement_ids: list[uuid.UUID]) -> list[Edge]:
+    """The relationships a source gave evidence to."""
+    edge_ids = select(Evidence.target_id).where(
+        Evidence.target_kind == "edge", Evidence.statement_id.in_(statement_ids)
+    )
+    return list(
+        session.scalars(
+            select(Edge).where(Edge.id.in_(edge_ids), Edge.state == RecordState.ACTIVE.value)
+        )
+    )
+
+
+def to_the_owner(session: Session, edge: Edge) -> bool:
+    """Whether a relationship only says that something is the owner's own. Belonging to a
+    group says more than that."""
+    if edge.type == RelationshipType.BELONGS_TO.value:
+        return False
+    ends = [session.get(Node, node_id) for node_id in (edge.from_node_id, edge.to_node_id)]
+    return any(node is not None and node.attributes.get("is_self") for node in ends)
 
 
 def score_fixture(
@@ -293,6 +325,26 @@ def score_fixture(
     )
     tally.count("diagnosis_rule_violations", violations)
 
+    forbidden = 0
+    for item in expected.get("forbidden", []):
+        fragments = [f.casefold() for f in item["match"]]
+        hits = sum(
+            1
+            for n in stored_nodes
+            if n.type == item["type"]
+            and item.get("kind") in (None, n.kind)
+            and _matches(n.names, fragments)
+        )
+        forbidden += hits
+        if hits:
+            tally.notes.append(f"{fixture.name}: {hits} forbidden {item['type']}")
+    tally.count("forbidden_concepts", forbidden)
+
+    tally.add("runes_per_session", len(stored_nodes), 1)
+    edges = connections(session, statement_ids)
+    tally.add("connections_per_rune", len(edges), len(stored_nodes))
+    tally.count("self_connections", sum(1 for edge in edges if to_the_owner(session, edge)))
+
     dropped = 0
     for run in session.scalars(
         select(Run).where(Run.source_id == source_id, Run.status == "succeeded")
@@ -316,6 +368,8 @@ def render(results: dict[str, float | None]) -> tuple[str, bool]:
             shown = "n/a"
         elif name in COUNTED:
             shown = str(int(value))
+        elif name in AVERAGES:
+            shown = f"{value:.1f}"
         else:
             shown = f"{value * 100:.1f}%"
         if target is None:

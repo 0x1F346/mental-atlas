@@ -287,6 +287,21 @@ def _clean_attributes(model: Any, value: object, drop: tuple[str, ...] = ()) -> 
 _WORD = re.compile(r"[a-z0-9']+")
 
 
+# Feelings that are said in a word with another opening than their name (D-184), by the
+# opening of the name. Only the same feeling in another form: "I am scared" names a fear,
+# "I am worried" does not.
+_SAID_AS = {
+    "fear": {
+        "afraid", "scared", "scares", "frightened", "frightens", "frightening",
+        "terrified", "terrifies",
+    },
+    "ange": {"angry"},
+    "sham": {"ashamed"},
+    "prid": {"proud"},
+    "sadn": {"sad", "saddened"},
+}  # fmt: skip
+
+
 def _names_it(name: str, statement: StatementDraft) -> bool:
     """Whether the speaker's own words (the verbatim quote) contain a word of the name.
 
@@ -296,6 +311,15 @@ def _names_it(name: str, statement: StatementDraft) -> bool:
     said = _WORD.findall(statement.quote.casefold())
     stems = [word[:EXPLICIT_STEM] for word in normalize_name(name).split() if len(word) > 2]
     return any(word.startswith(stem) for stem in stems for word in said)
+
+
+def _names_the_feeling(name: str, statement: StatementDraft) -> bool:
+    if _names_it(name, statement):
+        return True
+    said = set(_WORD.findall(statement.quote.casefold()))
+    return any(
+        said & _SAID_AS.get(word[:EXPLICIT_STEM], set()) for word in normalize_name(name).split()
+    )
 
 
 _RESTATES = re.compile(r"^(the owner's|their|his|her|my)\s+", re.IGNORECASE)
@@ -346,11 +370,10 @@ def validate_concept(
     # The AI never creates a diagnosis: it needs a statement in which the owner or the
     # therapist names it. A feeling is explicit only if the speaker actually named it.
     for link in evidence:
-        named = _names_it(name, by_id[link.statement_id])
         if (
             node_type is NodeType.FEELING
             and link.basis == EvidenceBasis.EXPLICIT.value
-            and not named
+            and not _names_the_feeling(name, by_id[link.statement_id])
         ):
             link.basis = EvidenceBasis.IMPLIED.value
     if node_type is NodeType.TRAIT and kind == DIAGNOSIS_KIND:
