@@ -49,7 +49,10 @@ def test_names_are_listed_only_when_asked_for(tmp_path: Path) -> None:
         line.startswith('session_three: situation (stated) "whether to move')
         for line in outcome.stored
     )
-    assert any("?" in line.rsplit("|", 1)[1] for line in outcome.stored)
+    # What the reading gave back is listed too, with what the checks counted.
+    assert any(line.startswith("session_three: the reading returned ") for line in outcome.stored)
+    assert any(line.startswith("session_three: counted {") for line in outcome.stored)
+    assert any("?" in line.rsplit("| turns", 1)[-1] for line in outcome.stored if "| turns" in line)
 
 
 def test_a_statement_from_mere_agreement_fails_the_scorecard() -> None:
