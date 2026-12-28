@@ -26,6 +26,7 @@ from atlas.domain.generated.vocabulary import (
     EvidenceStance,
     NodeType,
     RelationshipType,
+    SpeakerRole,
 )
 from atlas.domain.people import is_pronoun
 from atlas.domain.text import collapse_whitespace, normalize_name
@@ -255,6 +256,8 @@ def apply(
                 formed == NodeType.SITUATION.value and not question
             )
             description = str(item.get("description") or "")
+            if same:
+                name, description = _in_own_words(work, members, name, description)
             _become(target, members, formed, name, description, same=same)
         for member in folding:
             _fold_into(target, member, joining=bool(joins))
@@ -293,6 +296,35 @@ def _folded(member: "Pending") -> dict[str, Any]:
         "attributes": dict(member.attributes),
         "statement_ids": list(dict.fromkeys(e.statement_id for e in member.evidence)),
     }
+
+
+def _in_own_words(
+    work: "Working", members: "list[Pending]", name: str, description: str
+) -> tuple[str, str]:
+    """The name a rune takes when it brings together what the owner said and what was
+    only said of them (D-197).
+
+    An observation may stand behind something the owner said: that is evidence. The rune
+    is then named as the owner put it, never in words only someone else used, and never
+    in a blend of the two.
+    """
+    by_id = {statement.id: statement for statement in work.statements.values()}
+
+    def own(member: "Pending") -> bool:
+        return any(
+            link.basis == EvidenceBasis.EXPLICIT.value
+            and link.stance == EvidenceStance.SUPPORTS.value
+            and link.statement_id in by_id
+            and by_id[link.statement_id].speaker_role == SpeakerRole.SELF.value
+            for link in member.evidence
+        )
+
+    said = [member for member in members if own(member)]
+    if not said or len(said) == len(members):
+        return name, description
+    wanted = normalize_name(name)
+    kept = next((m for m in said if normalize_name(m.name) == wanted), said[0])
+    return kept.name, kept.description if kept.name != name else description
 
 
 def _become(

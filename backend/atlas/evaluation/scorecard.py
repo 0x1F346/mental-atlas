@@ -382,6 +382,8 @@ def score_fixture(
     matched_ids: set[uuid.UUID] = set()
     # The best match of each expected concept, to see when one rune is the best for two.
     best_for: dict[uuid.UUID, list[str]] = {}
+    best_of: dict[str, uuid.UUID] = {}
+    may_join: list[tuple[dict[str, Any], StoredNode]] = []
     for want in expected["concepts"]:
         fragments = [f.casefold() for f in want["match"]] + [normalize_name(want["name"])]
         by_name = [n for n in stored_nodes if _matches(n.names, fragments)]
@@ -417,8 +419,14 @@ def score_fixture(
         best = same_type[0]
         if len(same_type) == 1:
             best_for.setdefault(best.id, []).append(want["name"])
-        right_status += best.status == want["status"]
-        if best.status != want["status"]:
+        best_of[want.get("key", want["name"])] = best.id
+        # Read as one with the rune it may be part of, it has that rune's status: settled
+        # below, when every expected rune has its match.
+        alone = not want.get("or_part_of")
+        if not alone:
+            may_join.append((want, best))
+        right_status += alone and best.status == want["status"]
+        if alone and best.status != want["status"]:
             made_from = sorted({was for was, _, _, node_id in folded if node_id == str(best.id)})
             how = f" (grouping made it from: {', '.join(made_from)})" if made_from else ""
             tally.notes.append(
@@ -433,7 +441,24 @@ def score_fixture(
                     f"{fixture.name}: home of '{want['name']}' is {best.home}, "
                     f"expected {want['home']}"
                 )
-    shared = {node_id: names for node_id, names in best_for.items() if len(names) > 1}
+    part_of: dict[uuid.UUID, set[str]] = {}
+    for want, best in may_join:
+        if best_of.get(want["or_part_of"]) == best.id:
+            # One rune for both, as the fixture allows: an observation behind what was said.
+            right_status += 1
+            part_of.setdefault(best.id, set()).add(want["name"])
+            continue
+        right_status += best.status == want["status"]
+        if best.status != want["status"]:
+            tally.notes.append(
+                f"{fixture.name}: status of '{want['name']}' is {best.status}, "
+                f"expected {want['status']}"
+            )
+    shared = {
+        node_id: kept
+        for node_id, names in best_for.items()
+        if len(kept := [n for n in names if n not in part_of.get(node_id, ())]) > 1
+    }
     tally.count("run_together", len(shared))
     grouped_ids = {node_id for *_, node_id in folded}
     for node_id, names in shared.items():

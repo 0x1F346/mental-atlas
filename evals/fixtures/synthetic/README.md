@@ -35,3 +35,7 @@ The hard cases the plan asks for, and where they are:
 `audio/two_voice_session.m4a` is an invented dialogue read by two text-to-speech voices, used by the browser test.
 
 `archives/` holds invented samples of the formats the importers read (M16-T1): `text/` is a folder of written entries, with the date in a file's name or in its front matter and one file with no date; `claude/conversations.json` follows the layout of a claude.ai data export. Recordings for the audio importer are made by the tests.
+
+An expected concept may carry `or_part_of` with the key of another: the two may be stored as
+one rune, as when a therapist's observation stands behind what the person said themselves
+(D-197). Then it is not counted as two things in one rune, and takes that rune's status.

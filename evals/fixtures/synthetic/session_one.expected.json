@@ -34,7 +34,7 @@
      "evidence": [["s7b", "explicit", "supports"]]},
     {"key": "going_quiet", "type": "behaviour", "name": "going quiet and not replying", "match": ["quiet", "not reply", "stop replying", "stopped replying", "withdraw", "avoid"], "status": "stated", "home": "work", "weights": {"work": 0.8, "self": 0.2},
      "evidence": [["s5b", "explicit", "supports"]]},
-    {"key": "found_out", "type": "belief", "name": "I will be found out", "match": ["found out", "exposed"], "status": "observed", "home": "work", "weights": {"work": 0.6, "self": 0.4},
+    {"key": "found_out", "type": "belief", "name": "I will be found out", "match": ["found out", "exposed"], "status": "observed", "or_part_of": "not_good_enough", "home": "work", "weights": {"work": 0.6, "self": 0.4},
      "evidence": [["s6", "explicit", "supports"]]},
     {"key": "not_good_enough", "type": "belief", "name": "I am not good enough for this job", "match": ["not good enough"], "status": "stated", "home": "work", "weights": {"work": 0.8, "self": 0.2},
      "evidence": [["s9b", "explicit", "supports"], ["s9a", "explicit", "contradicts"]]},

@@ -2790,3 +2790,13 @@ more were not reached.
   - `group_v5`: what a feeling is about is the lasting matter, not the occasion that brings it up. `concepts_v10`: a wish or a want is not a Feeling (the wish to be left alone was read as a feeling in every run, where the guide makes it a Need).
 - Left for the owner: in the first short session two beliefs said in one breath ("not good enough", "will be found out") are brought together by grouping in two runs of three, and the fixture expects two. Either the fixture is too fine or grouping leans too far.
 - Not measured live yet.
+
+## D-197 (2026-12-28) A rune of the owner's words and someone else's is named in the owner's
+
+- Context: In the first short invented session a therapist says "you expect to be found out" and the person answers "maybe"; later the person says they are not good enough for the job. Grouping made one stated belief of the two, named in a blend of both, in two live runs of three. Asked whether such things may be joined at all, the owner pressed for the reason, and a ban did not hold up: an observation that says what the person also says is the commonest good case, and is evidence behind it.
+- Decision, agreed by the owner:
+  - Joining stays allowed. Each statement keeps its own speaker and basis, as before.
+  - When a group holds something the owner said outright and something only said of them, the rune takes the name the owner's own candidate had. Code does this; the model's blended name is not used. The other wording stays as one of the rune's names, shown in review under "Also said as".
+  - A group with nothing said by the owner is unchanged: it stays observed, a hypothesis.
+  - The fixture accepts one rune or two for that pair (`or_part_of`).
+- The limit: whether two things are the same is still the model's judgement. Review by rune can take one out again (D-188).
