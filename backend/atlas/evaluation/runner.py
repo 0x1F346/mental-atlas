@@ -26,7 +26,7 @@ from atlas.domain.generated.vocabulary import (
 )
 from atlas.evaluation.fixtures import Fixture, ingest, load_fixture
 from atlas.evaluation.oracle import oracle_handlers
-from atlas.evaluation.scorecard import Tally, render, score_fixture
+from atlas.evaluation.scorecard import Tally, render, score_fixture, stored_names
 from atlas.pipeline import models as model_choice
 from atlas.pipeline.handlers import HANDLERS
 from atlas.pipeline.runner import drain
@@ -79,6 +79,8 @@ class EvalResult:
     # The judge's calls, priced separately so a night's spending can be added up.
     judge_cost_usd: float = 0.0
     notes: list[str] = field(default_factory=list)
+    # What each invented source left, by name. Only filled when asked for (D-193).
+    stored: list[str] = field(default_factory=list)
 
 
 def oracle_providers(fixtures: list[Fixture]) -> Providers:
@@ -177,9 +179,18 @@ def delete_eval_users(settings: Settings) -> int:
 
 
 def run_eval(
-    settings: Settings, fixture_names: list[str], *, live: bool, history: Path | None = HISTORY
+    settings: Settings,
+    fixture_names: list[str],
+    *,
+    live: bool,
+    history: Path | None = HISTORY,
+    names: bool = False,
 ) -> EvalResult:
+    """Run the fixtures and score them. `names` also lists what was stored, by name: the
+    fixtures are the invented ones of this repository and the database is a scratch one,
+    and nothing else is ever read here (D-193)."""
     require_scratch(settings)
+    stored: list[str] = []
     # This scorecard measures extraction; the analysis jobs have their own (M17).
     settings = settings.model_copy(update={"analysis_jobs": False, "insight_jobs": False})
     fixtures = [load_fixture(name) for name in fixture_names]
@@ -228,6 +239,8 @@ def run_eval(
                         )
                     judge_uses += uses
                 tally = score_fixture(session, source_id, fixture, verdicts)
+                if names:
+                    stored += stored_names(session, source_id, fixture)
                 for run in session.scalars(select(Run).where(Run.source_id == source_id)):
                     for key, value in (run.usage or {}).items():
                         if key.endswith("_tokens"):
@@ -283,4 +296,5 @@ def run_eval(
         spend.unpriced_calls,
         judge_spend.cost_usd,
         total.notes,
+        stored,
     )

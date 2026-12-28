@@ -174,6 +174,43 @@ def _rests_on(session: Session, node_id: uuid.UUID, key_of: dict[uuid.UUID, str]
     return ", ".join(keys + ([f"{other} not in the fixture"] if other else [])) or "nothing"
 
 
+def stored_names(session: Session, source_id: uuid.UUID, fixture: Fixture) -> list[str]:
+    """What one invented source left in the atlas, by name (D-193).
+
+    The one place a scorecard shows what a model wrote. It is for the invented sessions
+    in a scratch database, which is all a scorecard ever reads; rule 9 stands for
+    everything else.
+    """
+    statements = session.scalars(select(Statement).where(Statement.source_id == source_id)).all()
+    turn = {s.id: session.get_one(Segment, s.segment_id).idx for s in statements}
+    cited: dict[uuid.UUID, list[str]] = {}
+    for target_id, statement_id, basis in session.execute(
+        select(Evidence.target_id, Evidence.statement_id, Evidence.basis).where(
+            Evidence.target_kind == "node", Evidence.statement_id.in_(list(turn))
+        )
+    ):
+        cited.setdefault(target_id, []).append(
+            f"{turn[statement_id]}{'' if basis == 'explicit' else '?'}"
+        )
+    nodes = session.scalars(
+        select(Node)
+        .where(Node.id.in_(list(cited)), Node.state == RecordState.ACTIVE.value)
+        .where(Node.is_system.is_(False))
+        .order_by(Node.type, Node.name)
+    )
+    lines = []
+    for node in nodes:
+        kind = f"/{node.kind}" if node.kind else ""
+        more = {k: v for k, v in node.attributes.items() if k in ("life_turned", "turning_point")}
+        turns = ", ".join(sorted(set(cited[node.id]), key=lambda t: int(t.rstrip("?"))))
+        lines.append(
+            f'{fixture.name}: {node.type}{kind} ({node.status}) "{node.name}"'
+            + (f" {more}" if more else "")
+            + f" | turns {turns}"
+        )
+    return lines
+
+
 def _counted(types: list[str]) -> str:
     return ", ".join(f"{types.count(t)} {t}" for t in sorted(set(types)))
 

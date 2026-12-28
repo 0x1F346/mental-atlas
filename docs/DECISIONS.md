@@ -2748,3 +2748,11 @@ more were not reached.
 - No Desire type, and no new type at all: twelve types stay (D-191). Still open: a stage for a goal that is only wished for.
 - The invented long session expects its death as a life event, and knows more names for it.
 - Not measured live yet. The runs that follow are the ones held to three out of three (D-090).
+
+## D-193 (2026-12-28) The scorecard may name what invented sessions left
+
+- Context: Three live runs could not explain why some Events in the long invented session were judged unsupported, or under what name an expected one was stored: the notes never print a stored name (rule 9). The owner allowed the scorecard to print what it needs (D-191).
+- Decision: `make eval NAMES=1` lists every rune each fixture left: type, kind, status, name, turning-point fields, and the turns of the transcript it rests on, with a mark on a guess. It prints no quote and no statement text.
+- Why this is safe: a scorecard reads only the fixtures in `evals/fixtures/synthetic/`, which are invented and public in this repository, and refuses to run on anything but a scratch database. Nothing of the owner's can pass through it.
+- Rule 9 in `CLAUDE.md` now names this one exception. It stands for everything else: logs, tests, the app, and the owner's own data.
+- Off unless asked for. `make eval-fake NAMES=1` is not wired, since a replay stores what the fixture says.

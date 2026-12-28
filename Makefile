@@ -84,7 +84,7 @@ phone-serve:
 # Live extraction scorecard, on the scratch database (D-090). Calls the paid model: ask
 # the owner first. `make eval NOTES=1` also lists what was missed.
 eval:
-	./scripts/eval_scratch.sh --providers live $(if $(MODELS),--models "$(MODELS)",) $(foreach name,$(FIXTURE),--fixture $(name)) $(if $(NOTES),--notes,)
+	./scripts/eval_scratch.sh --providers live $(if $(MODELS),--models "$(MODELS)",) $(foreach name,$(FIXTURE),--fixture $(name)) $(if $(NOTES),--notes,) $(if $(NAMES),--names,)
 
 # One live call per provider adapter, with invented material. Costs money: ask the owner first.
 # `make smoke RECORD=1` also saves the transcription response as the recorded test fixture.

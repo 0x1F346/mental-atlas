@@ -34,6 +34,11 @@ def main() -> int:
         action="store_true",
         help="list what was missed: expected names from the fixtures, stored types and statuses",
     )
+    parser.add_argument(
+        "--names",
+        action="store_true",
+        help="list what each invented session left in the atlas, by name (D-193)",
+    )
     args = parser.parse_args()
     settings = get_settings()
     try:
@@ -50,7 +55,8 @@ def main() -> int:
     if live:
         settings = settings.model_copy(update={"providers": "live"})
     names = args.fixture or fixture_names()
-    kwargs = {"history": None} if args.no_history else {}
+    kwargs: dict[str, object] = {"history": None} if args.no_history else {}
+    kwargs["names"] = args.names
     try:
         outcome = run_eval(settings, names, live=live, **kwargs)  # type: ignore[arg-type]
     except EvalRefused as refused:
@@ -69,6 +75,12 @@ def main() -> int:
         )
     if args.notes and outcome.notes:
         sys.stdout.write("\nNotes:\n" + "\n".join(f"- {note}" for note in outcome.notes) + "\n")
+    if outcome.stored:
+        sys.stdout.write(
+            "\nStored, from invented sessions (a ? marks a guess):\n"
+            + "\n".join(f"- {line}" for line in outcome.stored)
+            + "\n"
+        )
     if outcome.usage:
         tokens = ", ".join(f"{k}={v}" for k, v in sorted(outcome.usage.items()))
         sys.stdout.write(f"\nTokens: {tokens}\n")

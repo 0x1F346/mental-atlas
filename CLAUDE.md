@@ -58,6 +58,8 @@ disagree, v2 wins. Read the section you are working on before changing code.
 7. Every provider call goes through its interface. Tests use the fakes.
 8. Pipeline stages are idempotent and versioned.
 9. Never log, print or commit transcript text, quotes, or model input or output.
+   One exception, allowed by the owner (D-193): `make eval NAMES=1` lists what the
+   invented sessions left, in a scratch database. Never anything of the owner's.
 10. Never read data/ or .env. Use only invented fixtures.
 11. AI inferences are stored and shown as hypotheses. The AI never creates a diagnosis.
 12. The companion path reads the atlas and never writes it.

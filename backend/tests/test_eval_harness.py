@@ -20,6 +20,7 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     # Nothing was missed, so each fixture has only its line of counts, and no judge was paid.
     assert len(outcome.notes) == len(fixture_names()) and outcome.judge_cost_usd == 0
     assert all(" runes, " in note and "grouping made" in note for note in outcome.notes)
+    assert outcome.stored == []
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
     assert line["prompt_versions"] == [
@@ -36,6 +37,19 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
             text("SELECT count(*) FROM users WHERE email LIKE '%@eval.invalid'")
         )
         assert left.scalar_one() == 0
+
+
+def test_names_are_listed_only_when_asked_for(tmp_path: Path) -> None:
+    """For the invented sessions, a run may say what was stored, by name (D-193)."""
+    outcome = run_eval(get_settings(), ["session_three"], live=False, history=None, names=True)
+    assert 'session_three: event/life_event (stated) "Mum\'s death" | turns ' in " ".join(
+        line.rsplit("turns", 1)[0] + "turns " for line in outcome.stored
+    )
+    assert any(
+        line.startswith('session_three: situation (stated) "whether to move')
+        for line in outcome.stored
+    )
+    assert any("?" in line.rsplit("|", 1)[1] for line in outcome.stored)
 
 
 def test_a_statement_from_mere_agreement_fails_the_scorecard() -> None:
