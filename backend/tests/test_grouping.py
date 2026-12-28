@@ -139,7 +139,7 @@ def test_the_run_keeps_what_was_folded_in_for_the_review(
     members = ["rewriting messages", "rehearsing calls"]
     source_id, _ = heard(providers, user_id, [rune(members, "behaviour", "rehearsing first")])
     run = db.scalars(select(Run).where(Run.source_id == source_id, Run.kind == "concepts")).one()
-    assert run.raw_output is not None and run.prompt_version == "concepts_v6+group_v2"
+    assert run.raw_output is not None and run.prompt_version == "concepts_v7+group_v3"
     nodes = {n["name"]: n for n in run.raw_output["proposal"]["nodes"]}
     folded = nodes["rehearsing first"]["folded"]
     assert [(f["type"], f["name"], len(f["statement_ids"])) for f in folded] == [
@@ -180,6 +180,38 @@ def test_only_things_of_one_type_are_one_thing(
     assert said_for(db, runes["to be ready"]) == {SAID[2]}
     counts = run_counts(db, source_id, "concepts")
     assert (counts["folded"], counts["groups_refused"]) == (1, {"other_type": 2})
+
+
+def test_a_circumstance_read_as_something_else_keeps_what_was_said_of_it(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Only a position on a question is a guess at the question. A circumstance that was
+    read as a behaviour is the same thing under its right type, and takes in nothing else."""
+    read = [
+        concept("c", "behaviour", "driving two hours to work", cites="T1"),
+        concept("k", "behaviour", "taking the early ferry", cites="T2"),
+        concept("t", "feeling", "tiredness", cites="T3"),
+        concept("h", "situation", "the house standing empty", cites="T4"),
+    ]
+    source_id, _ = heard(
+        providers,
+        user_id,
+        [
+            rune(["driving two hours to work"], "situation", "the long commute"),
+            rune(["the house standing empty", "taking the early ferry", "tiredness"],
+                 "situation", "the empty house"),
+        ],
+        read,
+    )  # fmt: skip
+    runes = stored(db)
+    assert {"the long commute", "the empty house", "taking the early ferry", "tiredness"} <= set(
+        runes
+    )
+    commute = runes["the long commute"]
+    assert (commute.type, commute.status) == ("situation", "stated")
+    assert said_for(db, runes["the empty house"]) == {SAID[3]}
+    counts = run_counts(db, source_id, "concepts")
+    assert (counts["folded"], counts["groups_refused"]) == (0, {"other_type": 2})
 
 
 @pytest.mark.parametrize(
@@ -305,12 +337,14 @@ def test_the_scorecard_says_where_something_it_missed_went(
     wanted = [("belief", "I could never leave this house"), ("behaviour", "rewriting messages")]
     wanted += [("behaviour", "rehearsing calls")]
     expected = {
-        "statements": [],
+        "statements": [{"key": "keys", "segment": 5, "quote": SAID[5]}],
         "concepts": [
-            {"type": t, "name": n, "match": [n.casefold()], "status": "stated", "skip_home": True}
+            {"type": t, "name": n, "match": [n.casefold()], "status": "stated", "skip_home": True,
+             "evidence": [["keys", "explicit", "supports"]]}
             for t, n in wanted
         ],
-    }
+        "forbidden": [{"type": "feeling", "match": ["going blank"]}],
+    }  # fmt: skip
     notes = score_fixture(db, source_id, Fixture(**{**vars(TALK), "expected": expected})).notes
     assert notes[0].startswith("talk: 6 runes, 0 connections; grouping made 2 candidates part")
     assert (
@@ -321,6 +355,13 @@ def test_the_scorecard_says_where_something_it_missed_went(
         "talk: one rune stands for 'rewriting messages' and 'rehearsing calls' "
         "(brought together by grouping)"
     ) in notes
+    # What is beyond the fixture: said once, or one more telling under another name.
+    assert (
+        "talk: of those, resting on one statement: 1 behaviour, 1 feeling, 1 person, 1 trait"
+        in notes
+    )
+    assert any(note.endswith("likely one more telling of it: behaviour on keys") for note in notes)
+    assert "talk: forbidden feeling (stated), matches 'going blank', left as read" in notes
 
 
 def test_no_line_only_says_that_a_rune_is_the_owners(

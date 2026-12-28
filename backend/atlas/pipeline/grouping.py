@@ -6,9 +6,10 @@ those that come from the same place into one rune. What was folded in is kept be
 its statements become the rune's evidence, and the review shows its name.
 
 Only things of one type are the same thing. A sensation is not the feeling it comes with.
-Two cases file something under another type: a position on an open question goes behind
-the question, a Situation, and there it is only implied; and something done once, that
-was read as a Behaviour, is an Event.
+Three cases file something under another type. A position on an open question goes behind
+the question, a Situation named "whether ...", and there it is only implied. A circumstance
+that was read as something else is that Situation, and keeps what was said of it. Something
+done once, that was read as a Behaviour, is an Event.
 
 The model says what belongs together. Code decides what is done about it: a group that
 names something it was not shown, or that would touch what is already in the atlas, is
@@ -43,7 +44,7 @@ log = get_logger("atlas.pipeline.grouping")
 
 PROMPT = "group"
 EXPLICIT, IMPLIED = EvidenceBasis.EXPLICIT.value, EvidenceBasis.IMPLIED.value
-PROMPT_VERSION = 2
+PROMPT_VERSION = 3
 PURPOSE = "concepts_group"
 # How many runes already in the atlas one question shows, nearest first.
 MOST_NEAR = 60
@@ -63,8 +64,19 @@ def _same_thing(was: str, now: str) -> bool:
     return was == now or (was, now) == _DONE_ONCE
 
 
-def _may_become(was: str, now: str) -> bool:
-    return _same_thing(was, now) or now == NodeType.SITUATION.value
+def _open_question(name: str) -> bool:
+    """A Situation the person is still deciding. The prompt asks for it to be named so."""
+    return normalize_name(name).startswith("whether ")
+
+
+def _fitting(members: "list[Pending]", formed: str, question: bool) -> "list[Pending]":
+    """The members that may be part of a rune of this type."""
+    if formed != NodeType.SITUATION.value:
+        return [member for member in members if _same_thing(member.type, formed)]
+    if question:
+        return members
+    # A circumstance takes in more of itself, or the one candidate that was it all along.
+    return members if len(members) == 1 else [m for m in members if m.type == formed]
 
 
 TOOL: dict[str, Any] = {
@@ -220,8 +232,11 @@ def apply(
         if not joins and (not name or is_pronoun(name) or formed not in FORMED_TYPES):
             grouped.refuse("not_a_rune")
             continue
+        question = formed == NodeType.SITUATION.value and _open_question(
+            near[joins].name if joins else name
+        )
         # What is of another type is another thing, and stays as it was read.
-        fitting = [member for member in members if _may_become(member.type, formed)]
+        fitting = _fitting(members, formed, question)
         if len(fitting) < len(members):
             grouped.counts[OTHER_TYPE] = (
                 grouped.counts.get(OTHER_TYPE, 0) + len(members) - len(fitting)
@@ -235,7 +250,12 @@ def apply(
             folding = members
         else:
             target, folding = members[0], members[1:]
-            _become(work, target, members, formed, name, str(item.get("description") or ""))
+            # A circumstance under another type is the same thing. A position is not.
+            same = _same_thing(target.type, formed) or (
+                formed == NodeType.SITUATION.value and not question
+            )
+            description = str(item.get("description") or "")
+            _become(target, members, formed, name, description, same=same)
         for member in folding:
             _fold_into(target, member, joining=bool(joins))
             moved[member.key] = target.key
@@ -276,12 +296,13 @@ def _folded(member: "Pending") -> dict[str, Any]:
 
 
 def _become(
-    work: "Working",
     target: "Pending",
     members: "list[Pending]",
     formed: str,
     name: str,
     description: str,
+    *,
+    same: bool,
 ) -> None:
     """Turn the first member into the rune the group forms, before the others join it."""
     renamed = normalize_name(name) != normalize_name(target.name)
@@ -289,8 +310,8 @@ def _become(
         target.folded = [_folded(target)]
     # Another way of saying the same thing is one of its names. A position on a question
     # is not, and it does not name the question outright either.
-    names = [name, *(n for n in target.names if _same_thing(target.type, formed))]
-    if not _same_thing(target.type, formed):
+    names = [name, *(n for n in target.names if same)]
+    if not same:
         for link in target.evidence:
             link.basis = IMPLIED
     kinds = {member.kind for member in members if member.type == formed}

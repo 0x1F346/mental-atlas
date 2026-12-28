@@ -2705,3 +2705,15 @@ more were not reached.
   - `group_v2` says this, and that two convictions which could each be true without the other are two beliefs. `concepts_v6` says that the two tests are against recording a thing twice, and no reason to leave out something said once.
   - The scorecard's notes now say, per source, how many runes and connections there are and what grouping did, and for something missed whether grouping made it part of a rune of another type. Types, counts and the fixture's own names only.
 - Not yet measured with a live model.
+
+## D-190 (2026-12-28) A position is a guess at the question; a circumstance is not
+
+- Context: The owner ran D-189 live on all five invented sessions ($0.84; $2.41 of the $30 so far). Every target was met but one: recall 93.1%, precision 95.0%, type accuracy 98.2%, duplicates 3.8%, no line to the owner, no rune standing for two things. One position on the open question was stored as a belief. Two Situations came out as hypotheses that the speaker had named outright. The long session gave 35 runes: 16 of the 17 expected, and 16 beyond the fixture.
+- Likely cause of the two statuses: D-189 made everything of another type that became part of a Situation implied. That is right for a position on a question, and wrong for a circumstance that a window read under another type.
+- Decision:
+  - Evidence becomes implied only behind an open question, which is a Situation named "whether ...", as the prompts ask. The test is on that English word; the prompts and names are English.
+  - A circumstance takes in other Situations, or the one candidate that was it under another type. That candidate keeps its names and what was said of it. Anything else in such a group stays as it was read.
+  - `group_v3` asks for a second pass over beliefs, needs and goals once a question is formed, and names the circumstance case. `concepts_v7` says the statement that says what is being decided names the question, and that a circumstance is a Situation.
+  - The scorecard's notes now say, for what is stored beyond the fixture, how much of it rests on one statement and how much rests only on statements an expected rune of its type rests on (one more telling that the name did not give away). A forbidden rune is shown with the fixture's own fragment it matched and whether grouping formed it. A wrong status says what grouping made the rune from.
+- Open: whether something said once in a long session should be a rune at all. The next run's notes show how many there are.
+- Not yet measured with a live model.

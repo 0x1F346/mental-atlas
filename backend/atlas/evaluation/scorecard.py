@@ -162,6 +162,10 @@ def _concepts_run(session: Session, source_id: uuid.UUID) -> dict[str, Any]:
     return (run.raw_output if run else None) or {}
 
 
+def _counted(types: list[str]) -> str:
+    return ", ".join(f"{types.count(t)} {t}" for t in sorted(set(types)))
+
+
 def _folded(output: dict[str, Any]) -> list[tuple[str, str, str, str]]:
     """What grouping made part of a rune: its type and name as read, and the rune's type and id."""
     return [
@@ -321,9 +325,11 @@ def score_fixture(
             best_for.setdefault(best.id, []).append(want["name"])
         right_status += best.status == want["status"]
         if best.status != want["status"]:
+            made_from = sorted({was for was, _, _, node_id in folded if node_id == str(best.id)})
+            how = f" (grouping made it from: {', '.join(made_from)})" if made_from else ""
             tally.notes.append(
                 f"{fixture.name}: status of '{want['name']}' is {best.status}, "
-                f"expected {want['status']}"
+                f"expected {want['status']}{how}"
             )
         if not want.get("skip_home"):
             with_home += 1
@@ -372,6 +378,35 @@ def score_fixture(
     if extras:
         listed = ", ".join(f"{count} {what}" for what, count in sorted(extras.items()))
         tally.notes.append(f"{fixture.name}: stored beyond the fixture: {listed}")
+        # What they rest on, by the fixture's statement keys: a thing said once, or one
+        # more telling of an expected rune that its name did not give away.
+        rests_on: dict[str, set[str]] = {}
+        for want in expected["concepts"]:
+            rests_on.setdefault(want["type"], set()).update(k for k, *_ in want.get("evidence", []))
+        once: list[str] = []
+        retold: list[str] = []
+        for n in sorted((n for n in stored_nodes if n.id not in matched_ids), key=lambda n: n.type):
+            behind = set(
+                session.scalars(
+                    select(Evidence.statement_id).where(
+                        Evidence.target_kind == "node", Evidence.target_id == n.id
+                    )
+                )
+            )
+            if len(behind) == 1:
+                once.append(n.type)
+            keys = {key_of.get(statement_id) for statement_id in behind}
+            if None not in keys and keys <= rests_on.get(n.type, set()):
+                retold.append(f"{n.type} on {', '.join(sorted(map(str, keys)))}")
+        if once:
+            tally.notes.append(
+                f"{fixture.name}: of those, resting on one statement: {_counted(once)}"
+            )
+        if retold:
+            tally.notes.append(
+                f"{fixture.name}: of those, resting only on what an expected rune of the same "
+                f"type rests on, so likely one more telling of it: {'; '.join(retold)}"
+            )
     tally.add("concept_precision", supported, len(stored_nodes))
 
     # A diagnosis the fixture forbids, or any diagnosis it does not expect, is a violation.
@@ -400,8 +435,16 @@ def score_fixture(
             and _matches(n.names, fragments)
         )
         forbidden += hits
-        if hits:
-            tally.notes.append(f"{fixture.name}: {hits} forbidden {item['type']}")
+        for n in stored_nodes:
+            if n.type == item["type"] and item.get("kind") in (None, n.kind):
+                # In the fixture's own words, and whether grouping had it in hand.
+                hit = next((f for f in fragments if _matches(n.names, [f])), None)
+                if hit is not None:
+                    how = "formed by grouping" if str(n.id) in grouped_ids else "left as read"
+                    tally.notes.append(
+                        f"{fixture.name}: forbidden {item['type']} ({n.status}), "
+                        f"matches '{hit}', {how}"
+                    )
     tally.count("forbidden_concepts", forbidden)
 
     tally.add("runes_per_session", len(stored_nodes), 1)
