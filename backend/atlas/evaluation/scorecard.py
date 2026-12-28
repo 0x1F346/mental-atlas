@@ -174,6 +174,39 @@ def _rests_on(session: Session, node_id: uuid.UUID, key_of: dict[uuid.UUID, str]
     return ", ".join(keys + ([f"{other} not in the fixture"] if other else [])) or "nothing"
 
 
+def _returned(name: str, output: dict[str, Any]) -> list[str]:
+    """What each call of the reading gave back, before any check, and what the checks
+    counted. Shows whether something was never read or was lost afterwards."""
+    lines = []
+    for call in output.get("calls", []):
+        step = next((k for k in ("output", "repair", "group") if k in call), None)
+        data = call.get(step) if step else None
+        if step is None or not isinstance(data, dict):
+            continue
+        parts = []
+        for section in ("concepts", "runes", "unsorted", "relationships"):
+            items = data.get(section)
+            if items is None:
+                continue
+            if not isinstance(items, list):
+                parts.append(f"{section} is a {type(items).__name__}, not a list")
+            elif section == "relationships":
+                parts.append(f"{len(items)} relationships")
+            else:
+                named = ", ".join(
+                    f'{item.get("type", "")} "{item.get("name", "")}"'
+                    for item in items
+                    if isinstance(item, dict)
+                )
+                parts.append(f"{len(items)} {section}: {named}")
+        what = {"output": "the reading", "repair": "the repair", "group": "grouping"}[step]
+        lines.append(f"{name}: {what} returned {'; '.join(parts) or 'nothing'}")
+    counts = output.get("counts")
+    if isinstance(counts, dict):
+        lines.append(f"{name}: counted {counts}")
+    return lines
+
+
 def stored_names(session: Session, source_id: uuid.UUID, fixture: Fixture) -> list[str]:
     """What one invented source left in the atlas, by name (D-193).
 
@@ -198,7 +231,7 @@ def stored_names(session: Session, source_id: uuid.UUID, fixture: Fixture) -> li
         .where(Node.is_system.is_(False))
         .order_by(Node.type, Node.name)
     )
-    lines = []
+    lines = _returned(fixture.name, _concepts_run(session, source_id))
     for node in nodes:
         kind = f"/{node.kind}" if node.kind else ""
         more = {k: v for k, v in node.attributes.items() if k in ("life_turned", "turning_point")}
