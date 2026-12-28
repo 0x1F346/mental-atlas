@@ -428,6 +428,31 @@ def test_an_answer_that_passes_over_most_of_what_was_said_is_asked_for_again(
     assert run_counts(db, source_id, "concepts")["asked_again"] == 1
 
 
+def test_a_repair_adds_no_concept_it_was_not_asked_to_repair(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen live: asked to mend a relationship, a repair gave the concepts again under
+    other names, and each became a second rune (D-196)."""
+    scripted(
+        providers,
+        [statement("I could not sit still all day"), statement("I felt dread about the review", "feeling")],
+        {
+            "concepts": [concept("c1", "behaviour", "pacing"), concept("c2", "feeling", "dread", cites="T2")],
+            "relationships": [{"type": "SERVES", "from": "c2", "to": "c9",
+                "evidence": [{"statement": "T2", "stance": "supports", "basis": "implied"}]}],
+        },
+        concepts_repair=lambda _: {
+            "concepts": [concept("c1", "behaviour", "walking up and down"),
+                         concept("c2", "feeling", "dread of the review", cites="T2")],
+            "relationships": [], "unsorted": [],
+        },
+    )  # fmt: skip
+    process(user_id, providers, JOURNAL)
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"pacing", "dread"} <= names
+    assert not names & {"walking up and down", "dread of the review"}
+
+
 def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:

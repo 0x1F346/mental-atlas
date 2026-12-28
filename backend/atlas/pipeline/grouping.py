@@ -44,7 +44,7 @@ log = get_logger("atlas.pipeline.grouping")
 
 PROMPT = "group"
 EXPLICIT, IMPLIED = EvidenceBasis.EXPLICIT.value, EvidenceBasis.IMPLIED.value
-PROMPT_VERSION = 4
+PROMPT_VERSION = 5
 PURPOSE = "concepts_group"
 # How many runes already in the atlas one question shows, nearest first.
 MOST_NEAR = 60

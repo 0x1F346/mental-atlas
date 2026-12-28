@@ -60,7 +60,7 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 9
+PROMPT_VERSION = 10
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 2
 SHORTLIST_SIZE = 20
@@ -955,7 +955,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
             add_usage(usage, repair.usage)
             raw_calls.append({"window": [span.start, span.end], "repair": repair.data})
             returned = _item_keys(repair.data)
-            fold(work, repair.data, window, refs, final=True)
+            fold(work, _only_repairs(repair.data, failed), window, refs, final=True)
             for failure in failed:
                 if _item_key(failure["in"], failure["item"]) in returned:
                     work.repaired += 1
@@ -1027,6 +1027,22 @@ def _item_key(section: str, item: object) -> tuple[str, ...]:
     if section == "relationships":
         return (section, str(item.get("type")), str(item.get("from")), str(item.get("to")))
     return (section, normalize_name(str(item.get("name") or "")))
+
+
+def _only_repairs(data: dict[str, Any], failed: list[dict[str, Any]]) -> dict[str, Any]:
+    """A repair's answer without the concepts nobody asked it to repair (D-196).
+
+    A repair asked to mend a relationship has been seen to give the window's concepts
+    again under new names, and each became a second rune. Relationships are all kept:
+    one that was already read joins the one there.
+    """
+    asked = {_item_key(f["in"], f["item"]) for f in failed}
+    kept = dict(data)
+    for section in ("concepts", "unsorted"):
+        items = data.get(section)
+        if isinstance(items, list):
+            kept[section] = [item for item in items if _item_key(section, item) in asked]
+    return kept
 
 
 def _item_keys(data: dict[str, Any]) -> set[tuple[str, ...]]:

@@ -2776,3 +2776,17 @@ more were not reached.
 - Decision: when a window holds four statements or more and an answer's concepts rest on fewer than half of them, the window is read once more with a line saying so, and the answer resting on more statements is kept. Every statement was kept because it says something, so most should stand behind a concept. Counted in the run as `asked_again`; the unused answer is kept on the run as `thin`.
 - Cost: one more call for such a window only.
 - Not measured live yet.
+- Result of D-195, three full live runs by the owner ($2.42; $12.22 of the $30 in all): the journal entry gave eight or nine runes every time and the second reading was never needed. Recall 93.1%, 91.4%, 93.1%. None of the three met every target: duplicates 8.0%, 7.2%, 9.4%; precision 89.3%, 92.8%, 85.9%; two things in one rune 1, 0, 1. What each call returned explains most of it, in D-196.
+
+## D-196 (2026-12-28) A repair adds nothing it was not asked to repair
+
+- Context: with every call's answer listed (D-194), the duplicates in three live runs have three sources.
+  - The repair call. Asked to mend a relationship, it sometimes gave the window's concepts again under other names, and each became a second rune: a second offsite, a second audition, a second death, a second goal. Seen in three fixtures over the three runs.
+  - The long fixture's own fragments. "cello" also matched the promise about the cello money and a scene with the cello case, and "clinic" matched a planned talk about the clinic. Those are other events, counted as repeats.
+  - Fears left apart: the illness, what the clinic will find, the heart stopping, not reaching an age. Grouping kept them as two to four runes, since each has its own occasion.
+- Decision:
+  - Of a repair's answer, only the concepts that were sent for repair are taken. Its relationships are all taken, as before.
+  - `session_three` matches the sale by "selling" or "sold" with the instrument, and the appointment by its date.
+  - `group_v5`: what a feeling is about is the lasting matter, not the occasion that brings it up. `concepts_v10`: a wish or a want is not a Feeling (the wish to be left alone was read as a feeling in every run, where the guide makes it a Need).
+- Left for the owner: in the first short session two beliefs said in one breath ("not good enough", "will be found out") are brought together by grouping in two runs of three, and the fixture expects two. Either the fixture is too fine or grouping leans too far.
+- Not measured live yet.
