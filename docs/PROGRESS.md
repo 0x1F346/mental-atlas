@@ -254,6 +254,20 @@ In order. Nothing below has been done unless marked.
 227. Read `backend/atlas/pipeline/prompts/concepts_v4.md` (D-166): no pronouns as names, a person's own name first, descriptions that last. A draft; no real model has met it yet, and `make eval` would score it.
 228. Quotes that "her" tied to the wrong woman are still on her rune. Move or remove them from the card (D-166).
 229. Go through one real review of a therapy session in its new form (D-169). Say if ten to a page is too many or too few, and if People first is right.
+230. After `make migrate` (to 0058): try the second list (D-173 to D-178). Say if the question when leaving the journal is worded as you would, and if Body signals is now clear.
+231. Done 2026-12-27: verdicts are given in Review, with notes and what was missed (D-179).
+232. After `make migrate` (to 0059): in a review, add a note to a finding and say something was missed; then open Review quality, read the report and check that nothing in it is too private to share. Export before you wipe your data.
+233. The phone app: read `docs/PHONE.md`, `make install`, `make migrate` (to 0060), then `make phone-ios` (needs a Mac with Xcode) or `make phone-android` (needs Android Studio). First look: narrow a browser window below 760 px. Notes on anything are wanted; nothing of it has been on a real phone.
+234. The owner is thinking about it (2026-12-27): how the phone reaches the computer without a cable. `make phone-serve` at home, or Tailscale from anywhere, which is another company's service (D-181). Choose your own password first. Nothing is set up until they say.
+235. Decide later, when it is wanted: the paid Apple Developer Program (the app otherwise stops opening after 7 days until it is installed again), and whether the app may ever notify.
+236. Done 2026-12-27 on the owner's word: "atlas" for "map" in the persona (version 2) and in four notes of the vocabulary (D-183).
+237. Write real numbers in the Bad Day Plan: on a phone each is now one press from a call.
+238. Begun 2026-12-28: seven runs made, $4.85 spent; what they showed is in D-189 and D-190. One of the last three met every target; the other two each missed one by a little. Next runs come after `docs/TYPES.md` is answered (item 239), since the prompts change then. Before: run the scorecard on your computer, on invented sessions and its own database only (up to $30 in all, allowed 2026-12-28). The baseline first, at commit `3836250`: `make eval FIXTURE=session_three NOTES=1`. Then on the branch: `make eval NOTES=1`. Give Claude Code what each prints. Three runs of the final wording should agree.
+239. Mark up `docs/TYPES.md` (D-187): what each type means, the six changes to the vocabulary at its end, and its three questions. Nothing in the vocabulary changes until you say yes.
+240. Three kinds of connection to you are kept (D-186): belonging to a group, what you once held and no longer do, and what you share with somebody else. Say if any of them should go too.
+241. After the merge: delete your therapy session, add it again and review it by rune (D-188). Then share the Review quality report, with a note on any rune that brings together too much or too little.
+242. Read `docs/plan/GROWING.md`: thoughts on keeping the atlas clear as sessions, journal entries and conversations keep coming in, with seven questions for you at its end. Nothing in it is decided or built.
+243. You allowed the scorecard to print what was stored for invented sessions (2026-12-28). Not built yet: when it is, it prints names only for the invented sessions in the scratch database, and the exception to rule 9 is logged as a decision.
 
 ## Milestones
 
@@ -933,20 +947,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 - `make dev` on the working tree: `GET /api/v1/health` returned `{"status":"ok"}` on :8000 and through the web proxy on :5173; the page served with the title "Mental Atlas".
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
-230. After `make migrate` (to 0058): try the second list (D-173 to D-178). Say if the question when leaving the journal is worded as you would, and if Body signals is now clear.
-231. Done 2026-12-27: verdicts are given in Review, with notes and what was missed (D-179).
-233. The phone app: read `docs/PHONE.md`, `make install`, `make migrate` (to 0060), then `make phone-ios` (needs a Mac with Xcode) or `make phone-android` (needs Android Studio). First look: narrow a browser window below 760 px. Notes on anything are wanted; nothing of it has been on a real phone.
-234. The owner is thinking about it (2026-12-27): how the phone reaches the computer without a cable. `make phone-serve` at home, or Tailscale from anywhere, which is another company's service (D-181). Choose your own password first. Nothing is set up until they say.
-235. Decide later, when it is wanted: the paid Apple Developer Program (the app otherwise stops opening after 7 days until it is installed again), and whether the app may ever notify.
-236. Done 2026-12-27 on the owner's word: "atlas" for "map" in the persona (version 2) and in four notes of the vocabulary (D-183).
-237. Write real numbers in the Bad Day Plan: on a phone each is now one press from a call.
-232. After `make migrate` (to 0059): in a review, add a note to a finding and say something was missed; then open Review quality, read the report and check that nothing in it is too private to share. Export before you wipe your data.
-238. Begun 2026-12-28: seven runs made, $4.85 spent; what they showed is in D-189 and D-190. One of the last three met every target; the other two each missed one by a little. Next runs come after `docs/TYPES.md` is answered (item 239), since the prompts change then. Before: run the scorecard on your computer, on invented sessions and its own database only (up to $30 in all, allowed 2026-12-28). The baseline first, at commit `3836250`: `make eval FIXTURE=session_three NOTES=1`. Then on the branch: `make eval NOTES=1`. Give Claude Code what each prints. Three runs of the final wording should agree.
-239. Mark up `docs/TYPES.md` (D-187): what each type means, the six changes to the vocabulary at its end, and its three questions. Nothing in the vocabulary changes until you say yes.
-240. Three kinds of connection to you are kept (D-186): belonging to a group, what you once held and no longer do, and what you share with somebody else. Say if any of them should go too.
-241. After the merge: delete your therapy session, add it again and review it by rune (D-188). Then share the Review quality report, with a note on any rune that brings together too much or too little.
-242. Read `docs/plan/GROWING.md`: thoughts on keeping the atlas clear as sessions, journal entries and conversations keep coming in, with seven questions for you at its end. Nothing in it is decided or built.
-243. You allowed the scorecard to print what was stored for invented sessions (2026-12-28). Not built yet: when it is, it prints names only for the invented sessions in the scratch database, and the exception to rule 9 is logged as a decision.
 
 ## Session log (newest first, keep the last 10)
 
