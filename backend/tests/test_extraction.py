@@ -129,7 +129,12 @@ def test_one_thing_put_five_ways_is_seen_by_the_scorecard(
     model.handlers = oracle_handlers([scattered])
     source_id = process(user_id, providers, scattered)
 
-    results = score_fixture(db, source_id, fixture).results()
+    tally = score_fixture(db, source_id, fixture)
+    results = tally.results()
+    assert (
+        "session_three: 5 runes for 'joking when things get serious': one on clown; "
+        "one on laughoff; one on pirate; one on saves; one on story"
+    ) in tally.notes
     runes = len(fixture.expected["concepts"]) + 13
     assert results["runes_per_session"] == runes
     # Five for one is four too many, three times over.

@@ -162,6 +162,18 @@ def _concepts_run(session: Session, source_id: uuid.UUID) -> dict[str, Any]:
     return (run.raw_output if run else None) or {}
 
 
+def _rests_on(session: Session, node_id: uuid.UUID, key_of: dict[uuid.UUID, str]) -> str:
+    """The statements behind a stored rune, as the fixture calls them."""
+    cited = session.scalars(
+        select(Evidence.statement_id).where(
+            Evidence.target_kind == "node", Evidence.target_id == node_id
+        )
+    ).all()
+    keys = sorted(key_of[s] for s in cited if s in key_of)
+    other = sum(1 for s in cited if s not in key_of)
+    return ", ".join(keys + ([f"{other} not in the fixture"] if other else [])) or "nothing"
+
+
 def _counted(types: list[str]) -> str:
     return ", ".join(f"{types.count(t)} {t}" for t in sorted(set(types)))
 
@@ -319,6 +331,13 @@ def score_fixture(
             continue
         recalled += 1
         duplicates += len(same_type) - 1
+        if len(same_type) > 1:
+            # Which tellings were left apart, by the fixture's statement keys.
+            each = sorted(_rests_on(session, n.id, key_of) for n in same_type)
+            tally.notes.append(
+                f"{fixture.name}: {len(same_type)} runes for '{want['name']}': one on "
+                + "; one on ".join(each)
+            )
         matched_ids |= {n.id for n in same_type}
         best = same_type[0]
         if len(same_type) == 1:
