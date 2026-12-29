@@ -279,6 +279,7 @@ In order. Nothing below has been done unless marked.
 252. Three runs from before D-197 ($1.94; $14.16 of the $30 spent): duplicates are within target (3.0%, 0.0%, 4.5%). The journal fault is back in two of three and asking again did not help. Next, cheaply: `for i in 1 2 3 4; do make eval FIXTURE=journal_one NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done` after `git pull --ff-only`. It now shows which model answered each call.
 253. D-198: six journal runs ($0.41; $14.57 of the $30 spent) ruled out a fallback model and a difference in what was shown. A thin reading is now asked for again up to twice, naming the unused statements. Next: three full runs on the latest commit for the three-out-of-three bar.
 254. Done: three live runs on `3450561` met every target, three out of three ($2.32; $16.89 of the $30 spent). Next: merge into `main` on the owner's word, then the owner re-runs their own session (item 241).
+255. D-199: the owner asked Claude Code to review their own session's review. It cannot be reached from a cloud session. To hand it over: `git pull --ff-only`, then `make review-file`, and attach `review-file.json` from the project folder to the chat. Delete the file afterwards.
 
 ## Milestones
 

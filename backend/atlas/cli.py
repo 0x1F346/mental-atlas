@@ -6,6 +6,8 @@ python -m atlas.cli phone-check     whether the password will do for a network (
 python -m atlas.cli reembed         embed every statement and node again with the configured
                                     embedding model (D-062). Paid when the model is hosted.
 python -m atlas.cli reembed --dry-run   only count the rows that would be embedded
+python -m atlas.cli review-file --out PATH   write the newest source's review to one file,
+                                    for the owner to hand to someone they choose (D-199)
 """
 
 import argparse
@@ -103,6 +105,61 @@ def _relayout(settings: Settings) -> int:
     return 0
 
 
+def _review_file(settings: Settings, email: str, out: str | None, source: str | None) -> int:
+    """Writes the file and prints counts and the path, never content."""
+    import subprocess
+    import uuid
+    from pathlib import Path
+
+    from atlas.db.models import Source
+    from atlas.db.session import user_session
+    from atlas.review import handover
+
+    if not out:
+        sys.stderr.write("give the file to write with --out\n")
+        return 1
+    path = Path(out).expanduser().resolve()
+    # The file holds what was said. It must never be one that version control follows.
+    inside = subprocess.run(
+        ["git", "-C", str(path.parent), "rev-parse", "--is-inside-work-tree"],
+        capture_output=True,
+        check=False,
+    )
+    if inside.returncode == 0:
+        ignored = subprocess.run(
+            ["git", "-C", str(path.parent), "check-ignore", "-q", str(path)],
+            check=False,
+        )
+        if ignored.returncode != 0:
+            sys.stderr.write("that path is followed by git; choose one that is ignored\n")
+            return 1
+    engine = create_engine(settings.database_owner_url.get_secret_value())
+    with engine.connect() as connection:
+        user_id = connection.execute(
+            text("SELECT id FROM users WHERE email = :email"), {"email": email}
+        ).scalar()
+    engine.dispose()
+    if user_id is None:
+        sys.stderr.write("no such user\n")
+        return 1
+    with user_session(user_id) as session:
+        try:
+            found = (
+                session.get(Source, uuid.UUID(source))
+                if source
+                else handover.newest_source(session)
+            )
+        except ValueError:
+            found = None
+        if found is None:
+            sys.stderr.write("no source with a finished reading was found\n")
+            return 1
+        counts = handover.write(handover.build(session, found), path)
+    listed = " ".join(f"{name}={number}" for name, number in counts.items())
+    sys.stdout.write(f"wrote {path}\n{listed}\n")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -115,9 +172,12 @@ def main() -> int:
             "ensure-bucket",
             "reembed",
             "relayout",
+            "review-file",
         ],
     )
     parser.add_argument("--email", default=None)
+    parser.add_argument("--out", default=None)
+    parser.add_argument("--source", default=None)
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     settings = get_settings()
@@ -127,6 +187,8 @@ def main() -> int:
         return _reembed(settings, args.dry_run)
     if args.command == "relayout":
         return _relayout(settings)
+    if args.command == "review-file":
+        return _review_file(settings, email, args.out, args.source)
 
     if args.command == "ensure-bucket":
         from atlas.providers.blob_s3 import S3BlobStore
