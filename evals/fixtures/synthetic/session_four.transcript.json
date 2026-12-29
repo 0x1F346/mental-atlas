@@ -1,0 +1,95 @@
+{
+ "kind": "therapy_session",
+ "title": "Synthetic session four",
+ "occurred_at": "2026-03-02T10:00:00Z",
+ "turns": [
+  [
+   "therapist",
+   "Come in. Did you find parking all right?"
+  ],
+  [
+   "self",
+   "Yes, round the back this time."
+  ],
+  [
+   "therapist",
+   "Where would you like to start?"
+  ],
+  [
+   "self",
+   "With mornings. I need a quiet hour before anyone speaks to me. I am someone who needs more quiet than most people, I always have been."
+  ],
+  [
+   "therapist",
+   "What happens when you do not get it?"
+  ],
+  [
+   "self",
+   "My jaw goes tight and I snap at Imke. She is my sister, we share the flat."
+  ],
+  [
+   "therapist",
+   "A first step could be to notice the tightness for one breath before you answer her."
+  ],
+  [
+   "self",
+   "Maybe. I have been sorting boxes in the cellar most evenings this month, so we hardly talk anyway. Work is the usual. I check the rota three times before bed, and last week I rang the ward on my day off."
+  ],
+  [
+   "therapist",
+   "It sounds as if you don't trust the others to manage without you."
+  ],
+  [
+   "self",
+   "No, I don't think that is it."
+  ],
+  [
+   "therapist",
+   "All right. I wonder whether you resent Imke for the noise?"
+  ],
+  [
+   "self",
+   "No, not at all."
+  ],
+  [
+   "therapist",
+   "It sounds as if rest is something you have to earn."
+  ],
+  [
+   "self",
+   "Hm. There is something older I wanted to tell you. As a child I dreaded the school bus, every single morning. That is long gone."
+  ],
+  [
+   "therapist",
+   "What brought it to mind?"
+  ],
+  [
+   "self",
+   "Lifts. I am afraid of lifts, and that comes from the day I was stuck in one at the depot for two hours."
+  ],
+  [
+   "therapist",
+   "And how is your body holding up?"
+  ],
+  [
+   "self",
+   "Badly. I have been run down for weeks, one cold after another, and it is the double shifts since January that did it."
+  ],
+  [
+   "therapist",
+   "What would you want after this stretch?"
+  ],
+  [
+   "self",
+   "First a year on the boat with Imke. After that I will buy the workshop in Harlingen."
+  ],
+  [
+   "therapist",
+   "We are nearly at time. Same hour next week?"
+  ],
+  [
+   "self",
+   "Yes, Tuesday is fine."
+  ]
+ ]
+}

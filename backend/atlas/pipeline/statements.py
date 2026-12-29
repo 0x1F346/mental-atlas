@@ -28,7 +28,7 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.questions.store import question_answered_by
 
 PROMPT = "statements"
-PROMPT_VERSION = 2
+PROMPT_VERSION = 3
 # A conversation with Ljós has its own prompt: his turns are context, never evidence.
 CHAT_PROMPT = "statements_chat"
 CHAT_PROMPT_VERSION = 1
