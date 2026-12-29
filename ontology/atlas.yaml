@@ -5,7 +5,7 @@
 # To change it: get the owner's approval, edit this file, raise `version`,
 # run `make generate`, and add a migration.
 
-version: 9
+version: 10
 
 # ---------------------------------------------------------------------------
 # Node types
@@ -145,7 +145,7 @@ node_types:
 relationship_types:
   LED_TO:
     from: any_core
-    to: [feeling, sensation, belief, behaviour, event]
+    to: [feeling, sensation, belief, behaviour, event, situation]
     meaning: One thing came right before, or brought on, another. Records the Event it happened in when known.
     context_event: true
   OCCURRED_IN:
@@ -159,7 +159,7 @@ relationship_types:
     to: [person, group, situation, event, trait, role]
     meaning: What it concerns.
   CAME_FROM:
-    from: [belief, value, behaviour, need, trait]
+    from: [belief, value, behaviour, need, trait, feeling, sensation]
     to: [event, person, group, situation]
     meaning: Where it originated.
   HOLDS:

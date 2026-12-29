@@ -5,7 +5,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict
 
-VOCABULARY_VERSION = 9
+VOCABULARY_VERSION = 10
 
 
 class NodeType(StrEnum):
@@ -181,7 +181,7 @@ KIND_REQUIRED: frozenset[NodeType] = frozenset({NodeType.TRAIT})
 ENDPOINTS: dict[RelationshipType, tuple[frozenset[NodeType], frozenset[NodeType]]] = {
     RelationshipType.LED_TO: (
         frozenset({NodeType.PERSON, NodeType.GROUP, NodeType.SITUATION, NodeType.EVENT, NodeType.FEELING, NodeType.SENSATION, NodeType.BELIEF, NodeType.BEHAVIOUR, NodeType.NEED, NodeType.VALUE, NodeType.GOAL, NodeType.TRAIT, NodeType.ROLE}),
-        frozenset({NodeType.FEELING, NodeType.SENSATION, NodeType.BELIEF, NodeType.BEHAVIOUR, NodeType.EVENT}),
+        frozenset({NodeType.FEELING, NodeType.SENSATION, NodeType.BELIEF, NodeType.BEHAVIOUR, NodeType.EVENT, NodeType.SITUATION}),
     ),
     RelationshipType.OCCURRED_IN: (
         frozenset({NodeType.FEELING, NodeType.SENSATION, NodeType.BELIEF, NodeType.BEHAVIOUR}),
@@ -192,7 +192,7 @@ ENDPOINTS: dict[RelationshipType, tuple[frozenset[NodeType], frozenset[NodeType]
         frozenset({NodeType.PERSON, NodeType.GROUP, NodeType.SITUATION, NodeType.EVENT, NodeType.TRAIT, NodeType.ROLE}),
     ),
     RelationshipType.CAME_FROM: (
-        frozenset({NodeType.BELIEF, NodeType.VALUE, NodeType.BEHAVIOUR, NodeType.NEED, NodeType.TRAIT}),
+        frozenset({NodeType.BELIEF, NodeType.VALUE, NodeType.BEHAVIOUR, NodeType.NEED, NodeType.TRAIT, NodeType.FEELING, NodeType.SENSATION}),
         frozenset({NodeType.EVENT, NodeType.PERSON, NodeType.GROUP, NodeType.SITUATION}),
     ),
     RelationshipType.HOLDS: (

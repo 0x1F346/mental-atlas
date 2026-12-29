@@ -641,6 +641,36 @@ def test_an_event_nobody_said_happened_is_not_stored(
     assert run_counts(db, source_id, "concepts")["dropped"]["event_nobody_said"] == 1
 
 
+def test_where_a_feeling_came_from_and_what_led_to_a_situation_are_stored(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Vocabulary version 10 (D-205): both pass the reading and the database's own check."""
+    cited = [{"statement": "T1", "stance": "supports", "basis": "explicit"}]
+    entry = dataclasses.replace(
+        JOURNAL, turns=[("self", "The cold sweats came from the crash. The night shifts wore me out.")]
+    )  # fmt: skip
+    scripted(
+        providers,
+        [statement("The cold sweats came from the crash"), statement("The night shifts wore me out")],
+        {
+            "concepts": [
+                concept("c1", "sensation", "cold sweats"),
+                concept("c2", "event", "the crash"),
+                concept("c3", "situation", "working night shifts", cites="T2"),
+                concept("c4", "situation", "being worn out", cites="T2"),
+            ],
+            "relationships": [
+                {"type": "CAME_FROM", "from": "c1", "to": "c2", "evidence": cited},
+                {"type": "LED_TO", "from": "c3", "to": "c4",
+                 "evidence": [{"statement": "T2", "stance": "supports", "basis": "explicit"}]},
+            ],
+        },
+    )  # fmt: skip
+    process(user_id, providers, entry)
+    db.expire_all()
+    assert {edge.type for edge in db.scalars(select(Edge))} >= {"CAME_FROM", "LED_TO"}
+
+
 def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:

@@ -189,7 +189,7 @@ def test_a_connection_can_be_ended_on_the_day_it_was_said(
         {"action": "rename", "target": "dread", "to": ""},
         {"action": "retype", "target": "dread", "to": "pattern"},
         # It would take its connections with it, which only the owner can agree to.
-        {"action": "retype", "target": "going quiet", "to": "situation"},
+        {"action": "retype", "target": "going quiet", "to": "need"},
         {"action": "end", "target": "dread"},
         {"action": "invent", "target": "dread", "to": "x"},
     ],
