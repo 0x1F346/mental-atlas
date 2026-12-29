@@ -140,7 +140,7 @@ def test_the_run_keeps_what_was_folded_in_for_the_review(
     members = ["rewriting messages", "rehearsing calls"]
     source_id, _ = heard(providers, user_id, [rune(members, "behaviour", "rehearsing first")])
     run = db.scalars(select(Run).where(Run.source_id == source_id, Run.kind == "concepts")).one()
-    assert run.raw_output is not None and run.prompt_version == "concepts_v13+group_v5"
+    assert run.raw_output is not None and run.prompt_version == "concepts_v13+group_v6"
     nodes = {n["name"]: n for n in run.raw_output["proposal"]["nodes"]}
     folded = nodes["rehearsing first"]["folded"]
     assert [(f["type"], f["name"], len(f["statement_ids"])) for f in folded] == [

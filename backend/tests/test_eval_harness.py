@@ -24,7 +24,7 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
     assert line["prompt_versions"] == [
-        "concepts_v13+group_v5", "statements_chat_v1", "statements_v4",
+        "concepts_v13+group_v6", "statements_chat_v1", "statements_v4",
     ]  # fmt: skip
     # The conversation fixture went the way a real one does, and nothing of Ljós's
     # stuck: no statement from an owner turn that only agrees, no concept from his words.
