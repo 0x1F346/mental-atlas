@@ -8699,6 +8699,13 @@
             "title": "Description",
             "type": "string"
           },
+          "folded": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFoldedOut"
+            },
+            "title": "Folded",
+            "type": "array"
+          },
           "is_hypothesis": {
             "title": "Is Hypothesis",
             "type": "boolean"
@@ -8807,6 +8814,7 @@
           "is_new",
           "joins",
           "quotes",
+          "folded",
           "needed_by",
           "decision",
           "note",
@@ -8945,6 +8953,42 @@
         "title": "ReviewEndOut",
         "type": "object"
       },
+      "ReviewFoldedOut": {
+        "description": "Something else that was said, which the pipeline took to be the same rune.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "made_own": {
+            "title": "Made Own",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "statement_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Statement Keys",
+            "type": "array"
+          },
+          "type": {
+            "$ref": "#/components/schemas/NodeType"
+          }
+        },
+        "required": [
+          "key",
+          "type",
+          "name",
+          "statement_keys",
+          "made_own"
+        ],
+        "title": "ReviewFoldedOut",
+        "type": "object"
+      },
       "ReviewList": {
         "properties": {
           "building": {
@@ -9037,6 +9081,11 @@
         "properties": {
           "basis": {
             "$ref": "#/components/schemas/EvidenceBasis"
+          },
+          "left_out": {
+            "default": false,
+            "title": "Left Out",
+            "type": "boolean"
           },
           "quote": {
             "title": "Quote",
@@ -19279,7 +19328,7 @@
     },
     "/api/v1/sources/{source_id}/review/commit": {
       "post": {
-        "description": "Once every item has a decision, queue the commit stage, which applies them.",
+        "description": "Once every rune and suggested change has a decision, queue the commit stage, which\napplies them. Connections and statements left alone go in as they were proposed.",
         "operationId": "commit_review_api_v1_sources__source_id__review_commit_post",
         "parameters": [
           {

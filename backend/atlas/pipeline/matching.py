@@ -1,7 +1,9 @@
 """Matching new concepts against existing ones, so the same thing is not stored twice.
 
-When unsure, the pipeline creates a new node. Two nodes for one concept can be
-merged later; one node standing for two concepts corrupts every count built on it.
+A person or an event is the same only when it is one and the same. What is felt,
+believed, done or needed is the same when both come from the same place, in whatever
+words (D-185): kept apart, five ways of saying one thing become five concepts with the
+same relationships each, and nobody merges them by hand.
 """
 
 import math
@@ -11,6 +13,22 @@ from typing import Any
 
 from atlas.domain.generated.vocabulary import NodeType
 from atlas.domain.text import normalize_name
+
+# What is felt, believed, done, needed, or lived in. These are said in many ways, so they
+# are matched, and brought together, more readily than people, groups, events and traits.
+INNER_TYPES = frozenset(
+    t.value
+    for t in (
+        NodeType.FEELING,
+        NodeType.SENSATION,
+        NodeType.BELIEF,
+        NodeType.BEHAVIOUR,
+        NodeType.NEED,
+        NodeType.VALUE,
+        NodeType.GOAL,
+        NodeType.SITUATION,
+    )
+)
 
 
 @dataclass
@@ -79,6 +97,7 @@ def resolve(
     *,
     accept: float,
     review: float,
+    review_inner: float,
     decide: Decide,
     nearest: int = 5,
 ) -> Decision:
@@ -110,7 +129,7 @@ def resolve(
 
     if is_event and not events_agree(proposed, best):
         return Decision(summary, listed, "new", None, "event_date_or_people_differ", best_score)
-    if best_score < review:
+    if best_score < (review_inner if proposed.type in INNER_TYPES else review):
         return Decision(summary, listed, "new", None, None, best_score)
     # 3. At or above the accept threshold it is the same concept, except for people,
     #    who never match on similarity alone. In between, one model call decides.

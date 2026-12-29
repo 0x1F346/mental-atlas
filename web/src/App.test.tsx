@@ -54,7 +54,8 @@ test('shows the app when signed in', async () => {
   signedIn()
   render(<App />)
   // The atlas is home (D-130): the address is answered by it.
-  expect(await screen.findByRole('heading', { level: 1, name: 'Your atlas' })).toBeInTheDocument()
+  // The first screen is loaded on demand, which takes longer on a busy machine.
+  expect(await screen.findByRole('heading', { level: 1, name: 'Your atlas' }, { timeout: 5000 })).toBeInTheDocument()
   expect(window.location.pathname).toBe('/atlas')
   expect(screen.getByRole('link', { name: 'Mental Atlas: your atlas' })).toHaveAttribute('href', '/atlas')
 

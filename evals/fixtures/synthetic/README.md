@@ -8,9 +8,12 @@ Each fixture is a pair of files:
 - `<name>.expected.json`: what extraction should produce.
   - `statements`: `segment` is the index of the turn or paragraph, `quote` is a verbatim excerpt of it.
   - `concepts`: `match` lists lower-case fragments; a stored concept matches when its name or an alias contains any of them. `status` and `home` are the expected computed values. `evidence` refers to statement keys.
+    `heard_as` (optional) gives, for each piece of evidence, the type and name a window would give it on its own. The replay sends those, and the grouping step must bring them together.
   - `relationships`: `from` and `to` are concept keys; `me` is the owner's own Person node.
   - `silent_segments`: small talk and scheduling, which should produce nothing.
-  - `forbidden`: concepts that must not appear, such as a diagnosis nobody stated.
+  - `forbidden`: concepts that must not appear, such as a diagnosis nobody stated. Each is counted against "Runes that should not be".
+
+`session_three` is as long as a real session (122 turns, seven windows). The others fit in one window each, so only it shows whether one thing said in several places becomes one rune (D-184).
 
 The hard cases the plan asks for, and where they are:
 
@@ -22,9 +25,17 @@ The hard cases the plan asks for, and where they are:
 | Diagnosis stated by the therapist (allowed) | session_one | `gad` |
 | Description that might tempt a diagnosis (must not produce one) | session_one | `forbidden` |
 | One person referred to by two names | session_two | `mum` |
+| One habit told five ways, and two fears each told five ways: one rune each | session_three | `joking`, `letdown`, `illness` |
+| Three positions on an open question: evidence for the question, never beliefs | session_three | `move`, `forbidden` |
+| A thing done once that the speaker calls a fork in their life | session_three | `cello` |
+| A wish in one life area that comes from another | session_three | `alone_need`, `nights` |
 | Upcoming event and formative past event | session_one | `offsite`, `dinner` |
 | Small talk and scheduling produce nothing | all | `silent_segments` |
 
 `audio/two_voice_session.m4a` is an invented dialogue read by two text-to-speech voices, used by the browser test.
 
 `archives/` holds invented samples of the formats the importers read (M16-T1): `text/` is a folder of written entries, with the date in a file's name or in its front matter and one file with no date; `claude/conversations.json` follows the layout of a claude.ai data export. Recordings for the audio importer are made by the tests.
+
+An expected concept may carry `or_part_of` with the key of another: the two may be stored as
+one rune, as when a therapist's observation stands behind what the person said themselves
+(D-197). Then it is not counted as two things in one rune, and takes that rune's status.

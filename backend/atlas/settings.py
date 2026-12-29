@@ -140,6 +140,8 @@ class Settings(BaseSettings):
     turn_bridge_threshold: float = 0.8
     match_accept_threshold: float = 0.90
     match_review_threshold: float = 0.75
+    # The same for what is felt, believed, done or needed, which is said in many ways (D-185).
+    match_review_threshold_inner: float = 0.60
 
     # Sign-in.
     session_cookie_name: str = "atlas_session"

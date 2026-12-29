@@ -1,7 +1,9 @@
 """Extraction end to end with scripted model output. Invented data only."""
 
+import dataclasses
 import json
 import uuid
+from dataclasses import replace
 from typing import Any
 
 import pytest
@@ -80,7 +82,11 @@ def test_expected_output_is_stored_exactly(
     assert status_of(db, source_id) == "ready"
 
     results = score_fixture(db, source_id, fixture).results()
-    zero = ("duplicate_rate", "diagnosis_rule_violations", "agreement_statements", "ljos_concepts")
+    zero = (
+        "duplicate_rate", "diagnosis_rule_violations", "forbidden_concepts",
+        "run_together", "self_connections",
+        "agreement_statements", "ljos_concepts",
+    )  # fmt: skip
     for measure in TARGETS:
         if measure in ("agreement_statements", "ljos_concepts") and fixture.kind != "chat":
             # Measured on conversations only.
@@ -93,6 +99,49 @@ def test_expected_output_is_stored_exactly(
     assert all_met and "Quote validity" in table
     edges = db.scalars(select(Edge)).all()
     assert len(edges) == len(fixture.expected["relationships"])
+
+
+def test_one_thing_put_five_ways_is_seen_by_the_scorecard(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """What the first real session showed (D-184): every telling became a rune of its own."""
+    fixture = load_fixture("session_three")
+    told_five_ways = ("joking", "letdown", "illness")
+    concepts: list[dict[str, Any]] = []
+    for concept in fixture.expected["concepts"]:
+        if concept["key"] not in told_five_ways:
+            concepts.append({**concept, "heard_as": None})
+            continue
+        for i, cited in enumerate(concept["evidence"]):
+            concepts.append(
+                {**concept, "heard_as": None, "key": f"{concept['key']}{i}", "name": f"{concept['name']} {i}",
+                 "evidence": [cited]}
+            )  # fmt: skip
+    # And one position on an open question, kept as if it were a conviction.
+    concepts.append(
+        {"key": "position", "type": "belief", "name": "I could never live on that island again",
+         "weights": {"family": 1.0}, "evidence": [["never", "explicit", "supports"]]}
+    )  # fmt: skip
+    scattered = replace(
+        fixture, expected={**fixture.expected, "concepts": concepts, "relationships": []}
+    )
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers = oracle_handlers([scattered])
+    source_id = process(user_id, providers, scattered)
+
+    tally = score_fixture(db, source_id, fixture)
+    results = tally.results()
+    assert (
+        "session_three: 5 runes for 'joking when things get serious': one on clown; "
+        "one on laughoff; one on pirate; one on saves; one on story"
+    ) in tally.notes
+    runes = len(fixture.expected["concepts"]) + 13
+    assert results["runes_per_session"] == runes
+    # Five for one is four too many, three times over.
+    assert results["duplicate_rate"] == 12 / runes
+    assert results["forbidden_concepts"] == 1
+    assert render(results)[1] is False
 
 
 def test_the_hard_cases(db: Session, user_id: uuid.UUID, providers: Providers) -> None:
@@ -317,6 +366,129 @@ def test_a_diagnosis_nobody_stated_is_never_stored(
     assert dropped == {"diagnosis_without_explicit_statement": 1}
 
 
+def test_a_field_or_kind_that_does_not_fit_costs_the_field_and_not_the_type(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """An occasion dated "at seventeen" is still an Event (D-194)."""
+    scripted(
+        providers,
+        [statement("I could not sit still all day"), statement("I felt dread about the review", "feeling")],
+        {
+            "concepts": [
+                concept("c1", "event", "losing the house", kind="life_event",
+                        attributes={"when": "spring, age seventeen", "occurrence": "happened"}),
+                concept("c2", "situation", "working nights", cites="T2", kind="job",
+                        attributes={"start": "2026-01-05"}),
+            ],
+            "relationships": [],
+            "unsorted": [],
+        },
+    )  # fmt: skip
+    source_id = process(user_id, providers, JOURNAL)
+    nodes = {n.name: n for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    house, nights = nodes["losing the house"], nodes["working nights"]
+    assert (house.type, house.kind, house.attributes) == (
+        "event",
+        "life_event",
+        {"occurrence": "happened"},
+    )
+    assert (nights.type, nights.kind, nights.attributes) == (
+        "situation",
+        None,
+        {"start": "2026-01-05"},
+    )
+    counted = run_counts(db, source_id, "concepts")
+    assert (counted["kept_without_a_field"], counted["sent_to_unsorted"]) == (2, 0)
+
+
+def test_an_answer_that_passes_over_most_of_what_was_said_is_asked_for_again(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen live: a reading that returned one concept for a whole entry (D-195)."""
+    quotes = ["I could not sit still all day", "I felt dread about the review",
+              "My hands were cold", "I want to ask for more time"]  # fmt: skip
+    entry = dataclasses.replace(JOURNAL, turns=[("self", ". ".join(quotes) + ".")])
+    said = [statement(q) for q in quotes]
+    thin = [concept("c1", "behaviour", "pacing")]
+    full = [
+        *thin,
+        concept("c2", "feeling", "dread", cites="T2"),
+        concept("c3", "feeling", "unease", cites="T4"),
+    ]
+    answers = iter([thin, full])
+    scripted(providers, said, {})
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers["concepts"] = lambda _: {
+        "concepts": next(answers), "relationships": [], "unsorted": []
+    }  # fmt: skip
+    source_id = process(user_id, providers, entry)
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"pacing", "dread", "unease"} <= names
+    assert run_counts(db, source_id, "concepts")["asked_again"] == 1
+
+
+def test_a_second_thin_answer_is_asked_for_once_more_and_no_further(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen live: the second answer was as thin as the first (D-198)."""
+    quotes = ["I could not sit still all day", "I felt dread about the review",
+              "My hands were cold", "I want to ask for more time"]  # fmt: skip
+    entry = dataclasses.replace(JOURNAL, turns=[("self", ". ".join(quotes) + ".")])
+    thin = [concept("c1", "behaviour", "pacing")]
+    full = [*thin, concept("c2", "feeling", "dread", cites="T2"),
+            concept("c3", "feeling", "unease", cites="T4")]  # fmt: skip
+    asked: list[str] = []
+
+    def answer(request: ToolCall) -> dict[str, object]:
+        asked.append(request.user[-1].text)
+        found = full if len(asked) == 3 else thin
+        return {"concepts": found, "relationships": [], "unsorted": []}
+
+    scripted(providers, [statement(q) for q in quotes], {})
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers["concepts"] = answer
+    source_id = process(user_id, providers, entry)
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"pacing", "dread", "unease"} <= names
+    assert run_counts(db, source_id, "concepts")["asked_again"] == 2
+    # The later asks name what was left unused, and not what was used.
+    assert "[T2]" in asked[1] and "[T1]" not in asked[1].split("Nothing yet rests on")[1]
+
+    # Thin every time: three asks and no more.
+    asked.clear()
+    full = thin
+    model.handlers["concepts"] = answer
+    process(user_id, providers, dataclasses.replace(entry, title="Another evening"))
+    assert len(asked) == 3
+
+
+def test_a_repair_adds_no_concept_it_was_not_asked_to_repair(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen live: asked to mend a relationship, a repair gave the concepts again under
+    other names, and each became a second rune (D-196)."""
+    scripted(
+        providers,
+        [statement("I could not sit still all day"), statement("I felt dread about the review", "feeling")],
+        {
+            "concepts": [concept("c1", "behaviour", "pacing"), concept("c2", "feeling", "dread", cites="T2")],
+            "relationships": [{"type": "SERVES", "from": "c2", "to": "c9",
+                "evidence": [{"statement": "T2", "stance": "supports", "basis": "implied"}]}],
+        },
+        concepts_repair=lambda _: {
+            "concepts": [concept("c1", "behaviour", "walking up and down"),
+                         concept("c2", "feeling", "dread of the review", cites="T2")],
+            "relationships": [], "unsorted": [],
+        },
+    )  # fmt: skip
+    process(user_id, providers, JOURNAL)
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"pacing", "dread"} <= names
+    assert not names & {"walking up and down", "dread of the review"}
+
+
 def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:
@@ -364,8 +536,8 @@ def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     # "Me" is the owner's existing node, not a second person.
     people = db.scalars(select(Node).where(Node.type == "person")).all()
     assert [p.name for p in people] == ["Me"]
-    edge = db.scalars(select(Edge)).one()
-    assert (edge.type, edge.to_node_id) == ("ABOUT", people[0].id)
+    # And a feeling is theirs without a line to say so (D-186).
+    assert db.scalars(select(Edge)).all() == []
 
 
 def test_a_feeling_the_speaker_did_not_name_cannot_be_explicit(

@@ -49,9 +49,9 @@ def test_the_queue_and_the_window(
 
     doc = signed_in.get(f"{API}/sources/{source_id}/review").json()
     assert doc["source"]["status"] == "needs_review" and not doc["can_commit"]
-    assert doc["total"] == len(doc["concepts"]) + len(doc["unsorted"]) + len(
-        doc["relationships"]
-    ) + len(doc["statements"])
+    # Statements are there to look at, and are not among what there is to decide on (D-188).
+    assert doc["statements"]
+    assert doc["total"] == len(doc["concepts"]) + len(doc["unsorted"]) + len(doc["relationships"])
     assert all(c["type"] != "unsorted" for c in doc["concepts"])
     for c in doc["concepts"]:
         assert c["quotes"] and c["status_line"]

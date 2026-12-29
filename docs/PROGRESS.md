@@ -7,7 +7,9 @@
 - Current task: none in progress. On the night of 2026-12-22 to 23, on the owner's word, every open pull request was merged (#4 to #11: M24 to M29, the review of M21 to M23, and the cosmos prototype). Then the cosmos was built into the app (D-120), with chapters (D-121) and quiet music (D-122), and reviewed (D-123). The owner tried it on 2026-12-23 and gave three notes, all built: the sky comes into being when the app opens (D-124, D-127), the music is on unless turned off (D-125), and the camera glides (D-126). The owner looked again, asked for Self to come in with the other parts (D-127), and had all of it merged into `main`. On 2026-12-23 the owner began the user journeys with four notes, all built: Ljós is the owner's picture (D-129); the atlas is home, the top bar is a few words, one button adds to the atlas and medication is off on screen (D-130); Ljós waits in the corner and the conversation opens in a window (D-131); on the atlas a card opens on the right, Back and Escape unwind, and the filters say what they are (D-132).
 - Next step for Claude Code: fix what the owner finds while testing with their own sessions. Items 3 to 11 of `docs/plan/ROADMAP_2026-12.md` were built on the night of 2026-12-26 (D-144 to D-155), on the owner's word. Section 3 of the roadmap (a soft launch) waits for the owner. Their first seven notes are done (D-156 to D-159), and two more from their second round (D-160, D-161). All of it, D-129 to D-161, was merged into `main` on 2026-12-26 on their word; next they send notes on cleaning up the screens. That round has begun with the two things already seen: the greeting's "their therapist" (D-162) and Ljós over the text of a page (D-163). On 2026-12-27 the owner's long list, sections 1 to 5, was built (D-164 to D-171), and the code updated, hardened and made faster (D-172). Their second list of the same day, 18 points, is built too (D-173 to D-178), and so are notes on findings, "something was missed" and the report to share (D-179). All of it, D-162 to D-179, was merged into `main` on 2026-12-27 on their word. Next: with that the owner parks the look of things, wipes their data, and goes through real therapy sessions one at a time, to refine what is found and how it is joined. Section 6 of their first list (Understand, Act, Settings) waits.
 - On 2026-12-27 the owner's five notes after deleting everything were built (D-180), and the iPhone and Android app (D-181, D-182), which they gave full control over. It has not met a real phone. With D-183 ("atlas" in the persona and the vocabulary's notes) it was merged into `main` the same day, on their word.
-- Next step for the owner: `make install` and `make migrate` (to 0060), then items 226 to 237 below, then 212 to 223, then your own sessions. Nothing of the night has met a real model: item 212 does that first. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 211, and 116 to 185.
+- On 2026-12-28 the owner's first real therapy session showed too many runes and too many connections. The plan they approved was built and tuned over D-184 to D-198: a long invented session and measures, a grouping step, no lines to the owner, the type guide as vocabulary version 9 (D-192, migration 0061), a review by rune, and guards found in live runs (repairs add nothing new, a thin reading is asked for again). Three live runs met every target, three out of three ($16.89 of the $30 spent). Merged into `main` on 2026-12-29 on the owner's word.
+- Next step for the owner: pull `main`, `make install`, `make migrate` (to 0061), delete the therapy session, add it again, review it, and share the Review quality report (item 241). Open, not blocking: the seven questions at the end of `docs/plan/GROWING.md`; a stage for a goal only wished for; how the phone reaches the computer. From before: items 226 to 237, then 212 to 223. Read `docs/plan/LEGAL_AND_DATA.md`; its section 8 says what to do now. Earlier items still stand: 186 to 211, and 116 to 185.
+- Next step for Claude Code: fix what the owner's re-run shows. Each new kind of mistake becomes an invented fixture first. Already seen in the invented sessions and left for the re-run to judge: fears of one kind kept as two or three runes, a wish to be left alone read as a feeling and not a need, and grouping once folding a belief into a situation.
 - Blocked on: the owner's steps 24 to 28. Open, not blocking: the purge question in D-071; the default models after the scorecards below.
 - Order inside Stage A (plan v2 section 11): M6-T6, M6-T7, then all of M6R, then M6-T3 to T5.
 
@@ -252,6 +254,31 @@ In order. Nothing below has been done unless marked.
 227. Read `backend/atlas/pipeline/prompts/concepts_v4.md` (D-166): no pronouns as names, a person's own name first, descriptions that last. A draft; no real model has met it yet, and `make eval` would score it.
 228. Quotes that "her" tied to the wrong woman are still on her rune. Move or remove them from the card (D-166).
 229. Go through one real review of a therapy session in its new form (D-169). Say if ten to a page is too many or too few, and if People first is right.
+230. After `make migrate` (to 0058): try the second list (D-173 to D-178). Say if the question when leaving the journal is worded as you would, and if Body signals is now clear.
+231. Done 2026-12-27: verdicts are given in Review, with notes and what was missed (D-179).
+232. After `make migrate` (to 0059): in a review, add a note to a finding and say something was missed; then open Review quality, read the report and check that nothing in it is too private to share. Export before you wipe your data.
+233. The phone app: read `docs/PHONE.md`, `make install`, `make migrate` (to 0060), then `make phone-ios` (needs a Mac with Xcode) or `make phone-android` (needs Android Studio). First look: narrow a browser window below 760 px. Notes on anything are wanted; nothing of it has been on a real phone.
+234. The owner is thinking about it (2026-12-27): how the phone reaches the computer without a cable. `make phone-serve` at home, or Tailscale from anywhere, which is another company's service (D-181). Choose your own password first. Nothing is set up until they say.
+235. Decide later, when it is wanted: the paid Apple Developer Program (the app otherwise stops opening after 7 days until it is installed again), and whether the app may ever notify.
+236. Done 2026-12-27 on the owner's word: "atlas" for "map" in the persona (version 2) and in four notes of the vocabulary (D-183).
+237. Write real numbers in the Bad Day Plan: on a phone each is now one press from a call.
+238. Begun 2026-12-28: seven runs made, $4.85 spent; what they showed is in D-189 and D-190. One of the last three met every target; the other two each missed one by a little. Next runs come after `docs/TYPES.md` is answered (item 239), since the prompts change then. Before: run the scorecard on your computer, on invented sessions and its own database only (up to $30 in all, allowed 2026-12-28). The baseline first, at commit `3836250`: `make eval FIXTURE=session_three NOTES=1`. Then on the branch: `make eval NOTES=1`. Give Claude Code what each prints. Three runs of the final wording should agree.
+239. Done 2026-12-28: read and answered in conversation; applied as vocabulary version 9 (D-191, D-192). Before: mark up `docs/TYPES.md` (D-187): what each type means, the six changes to the vocabulary at its end, and its three questions. Nothing in the vocabulary changes until you say yes.
+240. Three kinds of connection to you are kept (D-186): belonging to a group, what you once held and no longer do, and what you share with somebody else. Say if any of them should go too.
+241. After the merge: delete your therapy session, add it again and review it by rune (D-188). Then share the Review quality report, with a note on any rune that brings together too much or too little.
+242. Read `docs/plan/GROWING.md`: thoughts on keeping the atlas clear as sessions, journal entries and conversations keep coming in, with seven questions for you at its end. Nothing in it is decided or built.
+243. Done 2026-12-28: `make eval NAMES=1` lists what the invented sessions left, by name, in the scratch database only (D-193).
+244. Vocabulary version 9 is applied (D-192). On your computer: `git pull --ff-only`, `make install`, `make migrate` (0061). New: a Situation can be a "condition", an Event can be a "life event", and an event may be read as a turning point, which Review asks you to confirm.
+245. Three confirmation runs on the branch, on invented sessions only: `for i in 1 2 3; do make eval NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done`. About $2.50; $4.85 of the $30 is spent. Give Claude Code what they print. All three should meet every target.
+246. Still open from the type guide: whether a goal that is only wished for gets a stage of its own before "open".
+247. Three runs made on 2026-12-28 ($2.44; $7.29 of the $30 spent). One met every target. The names showed a fault: an event or situation with a time that is no date ("at nineteen") was stored as unsorted. Fixed in D-194. Three more runs, same commands as item 245, after `git pull --ff-only`.
+248. Three more runs made on 2026-12-28 ($2.35; $9.64 of the $30 spent). The unsorted fault is gone and one run met every target. In the other two the invented journal entry left one rune only; why is not known. To find out, cheaply (a few cents each): `for i in 1 2 3 4; do make eval FIXTURE=journal_one NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done`, and give Claude Code what it prints.
+249. Four runs of the journal alone on 2026-12-28 ($0.16; $9.80 of the $30 spent) showed the reading itself returning one concept in two of them. D-195 asks again in that case. Next: three full runs, `for i in 1 2 3; do make eval NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done`, after `git pull --ff-only`.
+250. Three full runs on 2026-12-28 ($2.42; $12.22 of the $30 spent): the journal is whole again, none met every target (duplicates 7% to 9%). D-196 fixes a repair step that stored things twice. Three more runs, same commands as item 249. Your call: are "I am not good enough for this job" and "I will be found out" one rune or two?
+251. Decided 2026-12-28 (D-197): an observation may be joined with what you said yourself, and the rune is then named in your words. Three full runs still to make, same commands as item 249.
+252. Three runs from before D-197 ($1.94; $14.16 of the $30 spent): duplicates are within target (3.0%, 0.0%, 4.5%). The journal fault is back in two of three and asking again did not help. Next, cheaply: `for i in 1 2 3 4; do make eval FIXTURE=journal_one NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done` after `git pull --ff-only`. It now shows which model answered each call.
+253. D-198: six journal runs ($0.41; $14.57 of the $30 spent) ruled out a fallback model and a difference in what was shown. A thin reading is now asked for again up to twice, naming the unused statements. Next: three full runs on the latest commit for the three-out-of-three bar.
+254. Done: three live runs on `3450561` met every target, three out of three ($2.32; $16.89 of the $30 spent). Next: merge into `main` on the owner's word, then the owner re-runs their own session (item 241).
 
 ## Milestones
 
@@ -931,16 +958,24 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 
 - `make dev` on the working tree: `GET /api/v1/health` returned `{"status":"ok"}` on :8000 and through the web proxy on :5173; the page served with the title "Mental Atlas".
 - Not checked: a literal fresh clone. CI passed on `main` for the M1, M2 and M3 merges; later runs were not checked when this was written.
-230. After `make migrate` (to 0058): try the second list (D-173 to D-178). Say if the question when leaving the journal is worded as you would, and if Body signals is now clear.
-231. Done 2026-12-27: verdicts are given in Review, with notes and what was missed (D-179).
-233. The phone app: read `docs/PHONE.md`, `make install`, `make migrate` (to 0060), then `make phone-ios` (needs a Mac with Xcode) or `make phone-android` (needs Android Studio). First look: narrow a browser window below 760 px. Notes on anything are wanted; nothing of it has been on a real phone.
-234. The owner is thinking about it (2026-12-27): how the phone reaches the computer without a cable. `make phone-serve` at home, or Tailscale from anywhere, which is another company's service (D-181). Choose your own password first. Nothing is set up until they say.
-235. Decide later, when it is wanted: the paid Apple Developer Program (the app otherwise stops opening after 7 days until it is installed again), and whether the app may ever notify.
-236. Done 2026-12-27 on the owner's word: "atlas" for "map" in the persona (version 2) and in four notes of the vocabulary (D-183).
-237. Write real numbers in the Bad Day Plan: on a phone each is now one press from a call.
-232. After `make migrate` (to 0059): in a review, add a note to a finding and say something was missed; then open Review quality, read the report and check that nothing in it is too private to share. Export before you wipe your data.
 
 ## Session log (newest first, keep the last 10)
+
+### 2026-12-29 (Fewer, truer runes: the types settled and the live bar met, D-192 to D-198)
+
+- Done: vocabulary version 9 from the owner's markup of the type guide (life events, a turning point the owner confirms, the kind "condition"); `make eval NAMES=1` lists what invented sessions left, each model call and why a fixture did not finish; a concept with a field that does not fit keeps its type; a thin reading is asked for again, up to twice; a repair adds nothing it was not asked to repair; a rune joined from the owner's words and someone's observation is named in the owner's words; `docs/plan/GROWING.md` for the owner to think with.
+- Verified by: every part of `make verify` before each commit (1,822 backend, 524 web at the end), `make eval-fake` with every target met, and the browser suite after the last change to a screen.
+- Live runs: by the owner, on invented sessions in a scratch database. The last three, on `3450561`, met every target (duplicates 1.4% to 4.1%, precision 93% to 96%, recall 90% to 93%). $16.89 of the $30 spent in all.
+- Not verified: anything on the owner's own session; that is the next step and theirs alone.
+- Next: item 241.
+
+### 2026-12-28 (Fewer, truer runes, D-184 to D-188)
+
+- Done: an invented session of 122 turns with the owner's problem built into it, and measures for it; a grouping step over the whole source; prompts and matching that lean towards one rune for the inner types; no lines from a rune to the owner; a draft guide to the types; a review by rune, where statements are optional.
+- Verified by: every part of `make verify` (1810 backend, 523 web), the whole browser suite (55 passed, the 2 for medication skipped while it is off) with a new spec for a rune with things folded in, and `make eval-fake` on all five fixtures with every target met. The review was looked at on a computer and at phone width.
+- Live runs: four, by the owner on their computer, $2.41 (D-189, D-190). Duplicates on the long invented session went from 14% to under 4% over all five, and lines to the owner from 7 to 0. With D-190, three runs: positions, lines to the owner and runes standing for two things are right in all three; duplicates (4.0% to 5.3%) and precision (85% to 93%) sit at their targets, so one run of three met everything. The long session gives 35 to 39 runes, a third of them things said once.
+- Not verified: whether a real model groups as the prompt asks, and what the extra call costs. The review was looked at with three short sentences, not with a whole session.
+- Next: items 238 and 239.
 
 ### 2026-12-27 (Five notes, and the app for iPhone and Android, D-180 to D-183)
 
@@ -1007,27 +1042,6 @@ Done when a check-in takes under 30 seconds on a phone-width screen and its note
 - Live runs: none.
 - Not verified: how the music sounds under a real recording; no sound could be heard where this was built. The browser suite was not run again after these three changes.
 - Next: the owner's look, then their own sessions.
-
-### 2026-12-23 (The owner's second notes: pages over the atlas, the Universe, constellations stored and citable, D-133 to D-137)
-
-- Done: "Universe" where the screen said "sky". Ljós is larger, stands left of the corner buttons and says "…". Every page now lies over the atlas, which stays mounted and still under it: the panels ease away, the atlas dims, a cross at the top right (or Escape, or a press beside the page) brings it back as it was. Back is at the top right. The white ring left after a press and Escape is gone. Constellations: the server works out which runes are in which and sends them with the map; the owner can name one and write a note on it, each change logged; Ljós is given the constellations that hold what a message touches, with the owner's name and note, cites them by handle, and must word them as a possibility. Migration 0052.
-- Verified by: every part of `make verify` (1633 backend, 422 web). The whole browser suite on a scratch stack: 44 passed, and the 2 for medication skipped while it is off. Looked at in a browser on the demo at 1440 and 390 px: pages over the atlas and back, with the runes at the same places before, under and after; Back at the top right; no ring after a press and Escape. The constellation view with its name and note was exercised by the browser suite, not looked at by eye.
-- Live runs: none. Ljós citing a constellation was tested with the scripted model only.
-- Not verified: how a real model uses the constellations it is given. Anything on a real phone. The owner's own atlas.
-- Seen: a key pressed in the first moment after a page opened was lost, because the page listened for keys a little after it was drawn; it now listens from the moment it is drawn. The music's button was under the page laid over the atlas and could not be pressed; it is above it now. Both were found by the browser tests.
-- Where this machine differed: as in the entry below (a stand-in for S3; the installed browser).
-- Unfinished: step 3 of the constellations, on the owner's word. The rest of the top bar.
-- Next: the owner's look, then their own sessions.
-
-### 2026-12-23 (The owner's first notes on the journeys: Ljós's picture, the atlas as home, the top bar, D-129 to D-132)
-
-- Done: Ljós is the owner's picture. The atlas is home; the home page of M7 is removed. The top bar went from sixteen links to one button ("Add to your atlas": Check-in, Journal, Therapy, Body signals, Sources, in a sheet with Ljós), Review with its count, and two menus. What home had for today is a "For today" menu. Medication is switched off on screen by one flag and nothing of it is deleted. Ljós is in the bottom right corner of every page and opens the conversation in a window with a solid ground; the conversation's own page has the same ground. On the atlas: the chosen rune opens on the right, Back and Escape unwind one press at a time, a link to a rune works while the atlas is open, every type is in the filters, each filter row says what it is, constellations have their own sign, and "Worth a look" says what it is. No migration, no vocabulary change, no notification, no service added, no change to the persona file or to any safety script or threshold. The backend is untouched.
-- Verified by: every part of `make verify` (1620 backend, 417 web). The whole browser suite on a scratch stack: 43 passed, and the 2 for medication skipped while it is off. Looked at in a browser on the demo (an invented life) at 1440, 1280 and 390 px: the atlas as home, the filters and their hints, a part of life, a constellation, a rune and back again, the Add sheet, the window from the corner, and the conversation's page.
-- Live runs: none.
-- Not verified: anything on a real phone or on a machine with a graphics card. The owner's own atlas.
-- Where this machine differed: MinIO's image could not be pulled here, so a stand-in for S3 was used for the test and demo stacks, and the browser the tests ask for was pointed at the one installed. Neither touches the repository.
-- Unfinished: constellations as something stored, with summaries, that Ljós can bring into a conversation. It touches the schema and a model would write the summaries, so it is a proposal for the owner and nothing of it is built (item 200). The rest of the top bar, which the owner said comes later.
-- Next: the owner's look, then the rest of the top bar.
 
 ## Known issues
 

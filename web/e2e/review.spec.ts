@@ -138,3 +138,43 @@ test('review, commit, delete and restore', async ({ page }, testInfo) => {
   const after = await openMapForThisSource(page)
   await expect(after.getByRole('button', { name: /^Sensation: knotted stomach/ })).toHaveCount(1)
 })
+
+// D-188: what comes from the same place is one rune; it can be taken out again, words can be
+// left out of it, and the review is finished without going through what was said.
+test('a rune shows what was folded into it, and gives it back', async ({ page }, testInfo) => {
+  await signIn(page)
+  await openAddSource(page)
+  await page.getByRole('radio', { name: 'Text' }).check()
+  await page.getByLabel('Title').fill(TITLE)
+  await page
+    .getByRole('textbox', { name: 'Text' })
+    .fill('I kept checking the door tonight. I rewrote one slide eleven times. I rewrote the note to the landlord too.')
+  await page.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(page.getByTestId('source-status')).toHaveText('Needs you: review what was found', { timeout: 60_000 })
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: /^Review/ }).click()
+  await page.getByRole('link', { name: TITLE }).click()
+
+  const rune = page.getByRole('article', { name: 'making sure' })
+  await expect(rune.getByText('Also said as')).toBeVisible()
+  await rune.getByRole('button', { name: 'Not this one: I rewrote the note to the landlord too' }).click()
+  await expect(rune.getByText('Not in this rune')).toBeVisible()
+  await rune.getByRole('button', { name: 'Make its own rune: checking repeatedly' }).click()
+  await expect(rune.getByText('Its own rune', { exact: true })).toBeVisible()
+  await expect(rune.getByText('Not in this rune')).toBeVisible()
+  for (const [name, width] of [['wide', 1280], ['phone', 390]] as const) {
+    await page.setViewportSize({ width, height: 844 })
+    await page.screenshot({ path: testInfo.outputPath(`folded-${name}.png`), fullPage: true })
+  }
+  await page.setViewportSize({ width: 1280, height: 800 })
+
+  // The runes are decided, and nobody opened the list of what was said.
+  const kinds = page.getByRole('navigation', { name: 'What there is to review' })
+  await expect(kinds.getByRole('button', { name: /^Everything that was said/ })).toContainText('optional')
+  await page.getByRole('button', { name: 'Commit to the atlas' }).click()
+  await page.goto('/sources')
+  await page.getByRole('link', { name: new RegExp(TITLE) }).click()
+  await expect(page.getByTestId('source-status')).toHaveText('Ready', { timeout: 60_000 })
+  const map = await openMapForThisSource(page)
+  await expect(map.getByRole('button', { name: /^Behaviour: making sure/ })).toHaveCount(1)
+  await expect(map.getByRole('button', { name: /^Behaviour: checking repeatedly/ })).toHaveCount(1)
+})

@@ -2637,3 +2637,169 @@ more were not reached.
   - The vocabulary stays at version 8. No value changed and no prompt holds these notes, and an export is only restored at the version it was written at, so a new number would shut out the owner's export for nothing.
 - Not run: the live companion scorecard, which costs money. The change is one sentence.
 - Approved by owner: yes, 2026-12-27.
+
+## D-184 (2026-12-28) A session as long as a real one, and measures for too many runes
+
+- Context: The owner reviewed part of their first real session and stopped. One thing said in several ways had become several runes, each with the same connections, and a passing position had become a belief. The scorecard could not have shown it: its four fixtures are read in one window each.
+- Decision:
+  - A fifth invented fixture, `session_three`: 122 turns, read in seven windows. It has one habit told five ways, two fears told five ways each, an open question with three positions on it, one decision the speaker calls a fork in their life, and a wish that comes from another part of life. Its people, places and themes were chosen to be unlike the owner's.
+  - The expected answer is the grouped one. Several runes where one is expected count as duplicates.
+  - New measures: runes per source, connections per rune, connections to the owner, and "Runes that should not be" (target 0), which counts what a fixture lists under `forbidden`. That list was written before and never read.
+  - "I am scared" now names a fear, as "angry" names anger, "ashamed" shame, "proud" pride and "sad" sadness. The pipeline compared the first letters of words, so these were stored as hypotheses although the speaker had said them. For feelings only: what names a diagnosis is as strict as before.
+  - `make eval FIXTURE=session_three` runs one fixture.
+- Not run: the live baseline. The cloud container has no provider key and cannot be given one safely, so live scorecards are run by the owner on their own computer, within the $30 they allowed on 2026-12-28.
+- Approved by owner: the plan, 2026-12-28.
+
+## D-185 (2026-12-28) What comes from the same place is one rune, before the owner sees it
+
+- Context: A source is read in windows of about twenty turns, and both prompts said "when unsure, keep them apart; they can be merged later". Nobody merges two hundred runes.
+- Decision:
+  - A grouping step (`pipeline/grouping.py`, prompt `group_v1`) after the last window: one model call sees every candidate of the inner types together (feeling, sensation, belief, behaviour, need, value, goal, situation) and says which come from the same place, and what the rune is. It may also give one candidate a better type or a name that lasts.
+  - Where somebody stands on an open question is evidence for the question, a Situation named "whether ...", and not a belief (the owner's answer, 2026-12-28).
+  - Code decides what is done about it. A group that names something it was not shown, has a candidate already used, has no name or is of a type not allowed is refused, and its candidates stay as they were read. People, groups, traits and so every diagnosis are never shown or formed. A guess folded with a guess is still a hypothesis. When the model declines, nothing changes.
+  - A group may join a rune already in the atlas. Its name, type and description are not touched (rule 4).
+  - Connections follow. One that would now go from a rune to itself is gone, and the same one is kept once. A belief ABOUT somebody that is now part of a question becomes: the question INVOLVES them.
+  - What was folded in is kept on the run (`folded`), for the review to show and undo. Names of the same type become other names of the rune, so the next source finds it by them.
+  - The model is shown the statements the candidates rest on, and not the whole transcript as planned: a different prompt and tool cannot reuse the cached transcript, and the statements are what it needs.
+  - `concepts_v5` and `match_v2` ask for one rune where v4 and v1 asked for two, for the inner types only. People, groups, events and traits are as strict as before. The model is asked about a possible match from a similarity of 0.60 for the inner types (0.75 for the rest); 0.60 is a starting value.
+  - A new measure, "Two things in one rune" (target 0), so that tuning cannot succeed by folding too much.
+- Not yet measured with a live model.
+- Approved by owner: the plan, 2026-12-28.
+
+## D-186 (2026-12-28) No line from a rune to the owner
+
+- Context: Every belief, need, trait and goal had a line to the owner's own rune. Nothing in the app reads them, and they hid the lines that say something.
+- Decision:
+  - Relationships with the owner at one end are left out, in the prompt and in code. A rune is the owner's unless a line says whose it is.
+  - Kept: belonging to a group; what they once held and no longer do (HOLDS with an end date), because that is the only place it is written; and what they hold together with somebody else, because otherwise it would read as only the other's.
+  - The vocabulary still says "A belief about oneself points at the owner's Person node", on ABOUT. That is for the owner to change, with D-187.
+  - Lines already in an atlas are left alone. The owner starts again from an empty one.
+- Measure: "Connections to the owner", target 0.
+- Approved by owner: the plan, 2026-12-28. The three exceptions, not yet.
+
+## D-187 (2026-12-28) A guide to the types, for the owner to mark up
+
+- `docs/TYPES.md` is a draft: for each type one sentence it must fit, examples that fit and that do not, and where those go. At its end it lists what would change in the vocabulary, a new kind of Event ("turning point") among it.
+- Nothing in `ontology/atlas.yaml` changes until the owner approves it (rule 6).
+- Approved by owner: not yet.
+
+## D-188 (2026-12-28) A review goes by rune
+
+- Context: A review held every rune, connection and statement, and each had to be decided before the commit. A real session could not be finished.
+- Decision:
+  - Approving a rune approves the statements behind it, unless the owner has already answered on one. "Everything that was said" is a list to look at, last and optional.
+  - A review can be committed once every rune, unsorted item and suggested change is decided. Connections left alone go in as proposed, and the page says how many before the button is pressed. Suggested changes still need the owner's own yes. Rule 18 holds: nothing goes in before the owner's commit.
+  - A rune shows what the grouping folded into it ("Also said as"). "Make its own rune" takes one out, with its statements. It comes without connections, because those were found for the whole. A statement that something else in the rune also rests on stays there too.
+  - "Not this one" takes one quote out of that rune only. The plan said to reject the statement, but that would take it out of every other rune too. The statement itself is kept.
+  - Both are kept in the decision's `edited_payload` (`left_out`, `made_own`), also for a rune that joins one already in the atlas, so no migration. Approving the rune afterwards does not undo them. A rune cannot be left with no words: it is rejected instead.
+- Approved by owner: the plan, 2026-12-28.
+
+## D-189 (2026-12-28) Only things of one type are one thing
+
+- Context: The owner made the first two live runs (item 238, $1.23 of the $30). On the long invented session the old pipeline stored 43 runes with 14% duplicates and 7 lines to the owner. The new one, over all five sessions: 4.8% duplicates, 0 lines to the owner, 0 positions stored as beliefs. It also failed in a new way. A rune stood for two different beliefs, and in the short sessions a sensation, a calm and two guessed feelings were gone. One guessed feeling came out as something said outright.
+- Likely cause: the grouping step put candidates of different types into one rune. The evidence of a sensation then counted as words that name the feeling, which breaks rule 11.
+- Decision:
+  - Code now holds it, whatever the model answers. A group takes in only candidates of the type it forms. What is of another type stays as it was read, and the rest of the group is still formed (`other_type` in the run's counts).
+  - Two cases file a candidate under another type. A position goes behind an open question, a Situation, and its evidence there is implied: a question nobody named is a hypothesis. A Behaviour done once becomes an Event, keeps its name as another name, and keeps what was said outright.
+  - A candidate that was only given a lasting name or another type is kept in `folded` too, so the review shows what it was read as. "Make its own rune" is offered only where the rune keeps some words.
+  - `group_v2` says this, and that two convictions which could each be true without the other are two beliefs. `concepts_v6` says that the two tests are against recording a thing twice, and no reason to leave out something said once.
+  - The scorecard's notes now say, per source, how many runes and connections there are and what grouping did, and for something missed whether grouping made it part of a rune of another type. Types, counts and the fixture's own names only.
+- Not yet measured with a live model.
+
+## D-190 (2026-12-28) A position is a guess at the question; a circumstance is not
+
+- Context: The owner ran D-189 live on all five invented sessions ($0.84; $2.41 of the $30 so far). Every target was met but one: recall 93.1%, precision 95.0%, type accuracy 98.2%, duplicates 3.8%, no line to the owner, no rune standing for two things. One position on the open question was stored as a belief. Two Situations came out as hypotheses that the speaker had named outright. The long session gave 35 runes: 16 of the 17 expected, and 16 beyond the fixture.
+- Likely cause of the two statuses: D-189 made everything of another type that became part of a Situation implied. That is right for a position on a question, and wrong for a circumstance that a window read under another type.
+- Decision:
+  - Evidence becomes implied only behind an open question, which is a Situation named "whether ...", as the prompts ask. The test is on that English word; the prompts and names are English.
+  - A circumstance takes in other Situations, or the one candidate that was it under another type. That candidate keeps its names and what was said of it. Anything else in such a group stays as it was read.
+  - `group_v3` asks for a second pass over beliefs, needs and goals once a question is formed, and names the circumstance case. `concepts_v7` says the statement that says what is being decided names the question, and that a circumstance is a Situation.
+  - The scorecard's notes now say, for what is stored beyond the fixture, how much of it rests on one statement and how much rests only on statements an expected rune of its type rests on (one more telling that the name did not give away). A forbidden rune is shown with the fixture's own fragment it matched and whether grouping formed it. A wrong status says what grouping made the rune from.
+- Open: whether something said once in a long session should be a rune at all.
+- Result, three live runs by the owner ($2.44; $4.85 of the $30 in all):
+  - In all three: no position stored as a belief, no line to the owner, no rune standing for two things, type accuracy 96% to 98%, status accuracy 96% to 98%, recall 88% to 90%.
+  - Duplicates 5.3%, 4.0%, 5.0% against a target of 5%. Precision 93.4%, 92.0%, 85.0% against 90%. So one run of three met every target, and each of the others missed one. The bar of three out of three (D-090) is not met.
+  - The long session gave 35, 35 and 39 runes. Of the 16 to 18 beyond the fixture, 12 to 15 rest on one statement, and none rests only on what an expected rune rests on. So what is left over is mostly things said once, not repeats.
+  - In the long session two or three Events were judged unsupported in every run, and one expected Event was not found under any name the fixture knows. Events are not grouped, so this comes from the reading of each part. Why is not known: the notes cannot show a stored name (rule 9).
+  - In the last run the judge also refused four expected runes in the short sessions that rest on the statements the fixture gives for them. The judge is a model too, and differs between runs.
+- Not tuned further on these numbers. The prompts change again when the owner has answered `docs/TYPES.md`, and the runs after that are the ones to hold to three out of three.
+
+## D-191 (2026-12-28) Said by the owner while reading the type guide
+
+- Context: The owner is marking up `docs/TYPES.md` (D-187) and asked about its edges in conversation. These are their answers so far. Nothing here is in the vocabulary yet: it is applied together with the rest of the guide, as version 9.
+- Approved: a kind "condition" under Situation, for something physical that has a course (a broken leg, hair loss, an illness being treated). Trait of kind "diagnosis" stays for a diagnosis that is stated and named, under its rule.
+- Decided for now: no Desire type. A want is a Goal when it can be finished, a Need when going without it hurts, and a Value when it is about the life one wants. Open: a stage before "open" for a goal that is only wished for.
+- Approved: the scorecard may print what was stored for invented sessions. To be built for the invented sessions in the scratch database only, as an exception to rule 9 that never covers the owner's own data.
+
+## D-192 (2026-12-28) Vocabulary version 9: the type guide, applied
+
+- Context: The owner read `docs/TYPES.md` (D-187), tested its edges in conversation (D-191) and said to apply all of it, with one change: where the guide proposed a kind "turning point" for an Event, they wanted two things. A large occasion of a life is a kind the reader may recognise. Whether life went another way after an occasion is a mark the reader may suggest, with care, and that is theirs to settle.
+- Approved by the owner, and now in `ontology/atlas.yaml` version 9 (migration 0061):
+  - Belief holds whichever way the present situation ends. Behaviour is something a person tends to do, and a thing done once is an Event. A Situation includes an open question, with the positions taken on it as its evidence. A Feeling is an emotion with what it is lastingly about. The meaning of ABOUT no longer says that a belief about oneself points at the owner's own rune (D-186 removed those lines).
+  - Situation has the kind `condition` (D-191).
+  - Event has the kind `life_event`: finishing school, a move to another city or country, a marriage or a separation, a birth, the death of someone close, a serious illness, a job begun or lost. A model may give it.
+  - An Event has two fields for a turning point. `life_turned` is what the reader thought: `said` when the owner's own words say so, `suggested` when it is a careful guess. `turning_point` is the owner's answer and only the owner sets it (`turning_point` or `not_a_turning_point`).
+- How the turning point is kept honest:
+  - Code lowers `said` to `suggested` unless the event rests on an explicit statement of the owner's own. A model cannot set the owner's answer: the field is owner-only, so it is dropped if returned.
+  - The prompt asks for `suggested` sparingly: a life event that plainly changed where or how they live, or one they tell at length as having changed things. A death, a loss or a parting is not suggested unless they say what it changed.
+  - Until the owner answers, the rune's card shows "Possible turning point" or "Turning point, in your words". After, it shows "Turning point" or nothing. Review asks "Was it one?" on such an event with the two answers, and the rune's own controls can change it later.
+- The owner's question, whether a wish is a Need or a Value by how severe it is: yes, in effect. What decides is how much hangs on it. Going without a need harms the person; a value is about the life they want. A wish for more adventure is a Value ("an adventurous life"). A wish to leave a home where one is not safe is a Goal, since it can be finished, and it rests on a Need for safety. The guide and the prompts now say "harms" where they said "hurts".
+- Also in the prompts (`concepts_v8`, `group_v4`): the sentence each type must fit, and the three questions that sort a want. "I believe in honesty" is a Value; "I believe in astrology" is a Belief.
+- No Desire type, and no new type at all: twelve types stay (D-191). Still open: a stage for a goal that is only wished for.
+- The invented long session expects its death as a life event, and knows more names for it.
+- Not measured live yet. The runs that follow are the ones held to three out of three (D-090).
+
+## D-193 (2026-12-28) The scorecard may name what invented sessions left
+
+- Context: Three live runs could not explain why some Events in the long invented session were judged unsupported, or under what name an expected one was stored: the notes never print a stored name (rule 9). The owner allowed the scorecard to print what it needs (D-191).
+- Decision: `make eval NAMES=1` lists every rune each fixture left: type, kind, status, name, turning-point fields, and the turns of the transcript it rests on, with a mark on a guess. It prints no quote and no statement text.
+- Why this is safe: a scorecard reads only the fixtures in `evals/fixtures/synthetic/`, which are invented and public in this repository, and refuses to run on anything but a scratch database. Nothing of the owner's can pass through it.
+- Rule 9 in `CLAUDE.md` now names this one exception. It stands for everything else: logs, tests, the app, and the owner's own data.
+- Off unless asked for. `make eval-fake NAMES=1` is not wired, since a replay stores what the fixture says.
+
+## D-194 (2026-12-28) A field that does not fit costs the field, not the type
+
+- Context: The owner ran D-192 live three times with names shown ($2.44; $7.29 of the $30 in all). One run met every target. One brought two beliefs together (two things in one rune: 1). One had 5.6% duplicates against 5%. Recall 86.2% in all three, precision 90.8%, 90.1%, 93.0%, type accuracy 90.9%, 92.6%, 94.3%.
+- What the names showed: in every run the long invented session left four or five runes as unsorted that the reading had typed correctly: the death, the sale of the instrument, leaving the island, working nights, and one telling of the open question. All are Events or Situations with a time that is no calendar date ("the spring I turned seventeen", "at nineteen").
+- Cause: a concept whose fields fail their type was sent whole to unsorted (`invalid_attributes`), and so was one with a kind its type does not have. The date fields had no stated format. An unsorted rune is not grouped, matched as its type or scored as it, which explains the expected Event never found (D-190), the question stored twice with one half a hypothesis, and part of the low type accuracy.
+- Decision:
+  - After the repair attempt, a field that still fails is left out and the concept keeps its type. A kind the type does not have is left out the same way. Counted in the run as `kept_without_a_field`. A diagnosis is never trimmed this way: without its kind it would be another thing, so it goes the old way.
+  - `concepts_v9` says a date is YYYY-MM-DD and only when the statements give one; otherwise the time goes in the name or description.
+  - A type the vocabulary does not have still goes to unsorted.
+- Also seen, not changed: three fears about health stay three runes where the fixture expects one (fear of the illness, of the clinic's finding, of the heart stopping). The reading may be right and the fixture too coarse; to look at with the owner. Something done once is now read as an Event even when the fixture expects the habit ("rewriting one slide eleven times"): that follows the approved meaning of Behaviour, and the two fixtures may need to follow it.
+- Not measured live yet.
+- Result, three live runs by the owner ($2.35; $9.64 of the $30 in all): nothing was stored as unsorted in any run, and the first run met every target with the best numbers so far (recall 91.4%, precision 94.0%, type accuracy 98.1%, duplicates 4.8%). In the other two the short invented journal entry left one rune where eight or nine are expected, which alone took recall to 79.3% and 82.8% and raised the duplicate rate (5 of 57 and 4 of 59 expected runes found twice or more, with fewer found at all). No drop was counted for it. The same case replayed with the fake model keeps every rune, so the cause is not known. `make eval NAMES=1` now also lists what each call of the reading returned and what the checks counted, to tell a short answer from a loss afterwards.
+
+## D-195 (2026-12-28) A reading that passes over most of what was said is asked for again
+
+- Context: Four live runs of the invented journal entry alone ($0.16; $9.80 of the $30 in all), with what each call returned shown (D-194). In two of them the reading itself returned one concept for the whole entry, with nothing dropped and nothing lost afterwards; in the other two it returned eight and nine. The same happened in two of the three full runs before. It was not seen in any run before `concepts_v9`, whose one new sentence is about dates, and the entry names a time that is no date. Why the answer ends early is not known.
+- Decision: when a window holds four statements or more and an answer's concepts rest on fewer than half of them, the window is read once more with a line saying so, and the answer resting on more statements is kept. Every statement was kept because it says something, so most should stand behind a concept. Counted in the run as `asked_again`; the unused answer is kept on the run as `thin`.
+- Cost: one more call for such a window only.
+- Not measured live yet.
+- Result of D-195, three full live runs by the owner ($2.42; $12.22 of the $30 in all): the journal entry gave eight or nine runes every time and the second reading was never needed. Recall 93.1%, 91.4%, 93.1%. None of the three met every target: duplicates 8.0%, 7.2%, 9.4%; precision 89.3%, 92.8%, 85.9%; two things in one rune 1, 0, 1. What each call returned explains most of it, in D-196.
+
+## D-196 (2026-12-28) A repair adds nothing it was not asked to repair
+
+- Context: with every call's answer listed (D-194), the duplicates in three live runs have three sources.
+  - The repair call. Asked to mend a relationship, it sometimes gave the window's concepts again under other names, and each became a second rune: a second offsite, a second audition, a second death, a second goal. Seen in three fixtures over the three runs.
+  - The long fixture's own fragments. "cello" also matched the promise about the cello money and a scene with the cello case, and "clinic" matched a planned talk about the clinic. Those are other events, counted as repeats.
+  - Fears left apart: the illness, what the clinic will find, the heart stopping, not reaching an age. Grouping kept them as two to four runes, since each has its own occasion.
+- Decision:
+  - Of a repair's answer, only the concepts that were sent for repair are taken. Its relationships are all taken, as before.
+  - `session_three` matches the sale by "selling" or "sold" with the instrument, and the appointment by its date.
+  - `group_v5`: what a feeling is about is the lasting matter, not the occasion that brings it up. `concepts_v10`: a wish or a want is not a Feeling (the wish to be left alone was read as a feeling in every run, where the guide makes it a Need).
+- Left for the owner: in the first short session two beliefs said in one breath ("not good enough", "will be found out") are brought together by grouping in two runs of three, and the fixture expects two. Either the fixture is too fine or grouping leans too far.
+- Not measured live yet.
+
+## D-197 (2026-12-28) A rune of the owner's words and someone else's is named in the owner's
+
+- Context: In the first short invented session a therapist says "you expect to be found out" and the person answers "maybe"; later the person says they are not good enough for the job. Grouping made one stated belief of the two, named in a blend of both, in two live runs of three. Asked whether such things may be joined at all, the owner pressed for the reason, and a ban did not hold up: an observation that says what the person also says is the commonest good case, and is evidence behind it.
+- Decision, agreed by the owner:
+  - Joining stays allowed. Each statement keeps its own speaker and basis, as before.
+  - When a group holds something the owner said outright and something only said of them, the rune takes the name the owner's own candidate had. Code does this; the model's blended name is not used. The other wording stays as one of the rune's names, shown in review under "Also said as".
+  - A group with nothing said by the owner is unchanged: it stays observed, a hypothesis.
+  - The fixture accepts one rune or two for that pair (`or_part_of`).
+- The limit: whether two things are the same is still the model's judgement. Review by rune can take one out again (D-188).
+- Result of D-196, three live runs by the owner made before D-197 ($1.94; $14.16 of the $30 in all): duplicates 3.0%, 0.0% and 4.5%, so the repair fix holds. The long session did not finish in the second run, for a reason the scorecard did not say. The journal entry again left one rune in two runs of three, and there the second reading (D-195) returned one concept as well. So asking again is no cure, and what is shown or which model answers must differ between a good run and a bad one. `make eval NAMES=1` now lists every model call with the model that answered and its tokens, the statements a thin reading was shown, and the stage code when a fixture does not finish. Statement text is printed here for the first time; it is the invented fixture's own, in the scratch database, under D-193.
+- D-198: a thin reading is asked for again up to twice, and the later asks name the statements nothing rests on yet. Six live runs of the journal entry alone by the owner ($0.41; $14.57 of the $30 in all) showed: the same model answered every call, so no fallback is involved, and the statements shown were the same in good and bad readings. The first reading was thin in five of six (one concept, about 200 tokens out, always the coming event); the second ask gave the full answer all five times, where in the batch before it had failed twice. So the cause is the model closing its answer early on a short entry, which code cannot prevent, only catch. A third ask that says what was left unused makes a run with no full answer rare. It costs a few cents on short entries only; the long session never needed it. Also seen: grouping turned "rewriting a slide over and over" into an event in three of six. Left as it is: read strictly, a thing done on one evening is an event, and the type target holds over the five fixtures.
+- Result of D-196 to D-198, three live runs by the owner on `3450561` ($2.32; $16.89 of the $30 in all): every target met in all three, which is the three-out-of-three bar of D-090. Recall 89.7%, 93.1%, 89.7%; precision 94.1%, 93.1%, 95.9%; type 96.3%, 98.2%, 94.5%; duplicates 1.5%, 1.4%, 4.1%; two things in one rune 0 each time. The journal entry was whole each time (asked again once, in one run). Still seen and left for the owner's own session to judge: the health fears in the long session stay two or three runes; "to be left alone" is read as a feeling or a belief instead of a need; once, grouping made a belief part of a situation.

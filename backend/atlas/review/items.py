@@ -15,6 +15,7 @@ from enum import StrEnum
 from typing import Any
 
 from atlas.db.ids import new_id
+from atlas.domain.text import normalize_name
 from atlas.review.fingerprints import (
     change_fingerprint,
     edge_fingerprint,
@@ -49,6 +50,10 @@ class Reason(StrEnum):
 
 # What the owner may change on each kind of item. Never a quote or a speaker.
 STATEMENT_FIELDS = ("text", "kind", "about_time_text", "about_from", "about_to")
+# What the owner may say about how a rune was put together (D-188): quotes that do not
+# belong to it, by statement id, and what was folded in that is a rune of its own, by
+# `folded_key`. Allowed on one that joins a rune in the atlas as well.
+REGROUPING = ("left_out", "made_own")
 NODE_FIELDS = ("name", "description", "type", "kind", "attributes", "life_area", "aliases")
 # A concept already in the atlas can also be shown in other life areas, and be placed in
 # chapters of the owner's life.
@@ -95,6 +100,63 @@ class Applied:
 def is_reviewed(node: Mapping[str, Any]) -> bool:
     """An existing concept that is only a relationship's end proposes nothing about itself."""
     return bool(node["is_new"] or node["evidence"])
+
+
+def folded_key(folded: Mapping[str, Any]) -> str:
+    """What was folded into a rune is named by its type and name, as a run after this one
+    would find it again."""
+    return f"{folded['type']}|{folded['name']}"
+
+
+def folded_in(node: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """What a proposed rune holds besides itself. The one it took its name from is itself."""
+    itself = (node["type"], normalize_name(node["name"]))
+    found = {folded_key(f): f for f in node.get("folded", [])}
+    return [f for f in found.values() if (f["type"], normalize_name(f["name"])) != itself]
+
+
+def staying(node: Mapping[str, Any], payload: Mapping[str, Any] | None) -> list[dict[str, Any]]:
+    """The evidence a rune keeps, once the owner has said what does not belong to it.
+
+    Words that something else folded in also rests on stay with the rune.
+    """
+    payload = payload or {}
+    out, own = set(payload.get("left_out", [])), set(payload.get("made_own", []))
+    apart = [f for f in folded_in(node) if folded_key(f) in own]
+    if apart:
+        gone = {s for f in apart for s in f["statement_ids"]}
+        names = {folded_key(f) for f in apart}
+        for other in node.get("folded", []):
+            if folded_key(other) not in names:
+                gone -= set(other["statement_ids"])
+        out |= gone
+    return [link for link in node["evidence"] if link["statement_id"] not in out]
+
+
+def _made_own(node: Mapping[str, Any], payload: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """The runes the owner took out of this one. They come without connections: those were
+    found for the whole."""
+    own = set(payload.get("made_own", []))
+    made = []
+    for folded in folded_in(node):
+        evidence = [e for e in node["evidence"] if e["statement_id"] in folded["statement_ids"]]
+        if folded_key(folded) not in own or not evidence:
+            continue
+        made.append(
+            {
+                "node_id": str(new_id()),
+                "is_new": True,
+                "type": folded["type"],
+                "name": folded["name"],
+                "description": folded.get("description") or "",
+                "kind": folded.get("kind"),
+                "attributes": dict(folded.get("attributes") or {}),
+                "names": [folded["name"]],
+                "evidence": copy.deepcopy(evidence),
+                "folded": [],
+            }
+        )
+    return made
 
 
 def edge_key(edge: Mapping[str, Any]) -> str:
@@ -171,7 +233,9 @@ def apply_rulings(
     Cascades, as section 6A sets them out: a rejected statement is removed as evidence
     everywhere; a rejected concept takes the relationships that need it (an Event that
     is only a relationship's context is cleared from it); a new concept or a
-    relationship left with no evidence is rejected with it, and so is a change.
+    relationship left with no evidence is rejected with it, and so is a change. What the
+    owner took out of a rune (D-188) is written as a rune of its own, even when the rune
+    it was in is left out with nothing to rest on.
     """
     out = Applied(drafts=[], proposal={**proposal, "nodes": [], "edges": [], "changes": []})
 
@@ -198,6 +262,7 @@ def apply_rulings(
 
     renamed: dict[str, str] = {}  # Proposal node id -> the id it is written under.
     dropped: set[tuple[str, str]] = set()  # (type, name) of concepts left out.
+    taken_out: list[dict[str, Any]] = []  # Runes the owner took out of the one they were in.
     for node in proposal["nodes"]:
         decided = ruling(ItemKind.NODE, node["node_id"])
         if decided.verdict is Verdict.REJECTED:
@@ -207,6 +272,13 @@ def apply_rulings(
         node = copy.deepcopy(node)
         had_evidence = bool(node["evidence"])
         node["evidence"] = live_evidence(node["evidence"])
+        if decided.verdict is Verdict.EDITED and decided.edited_payload:
+            own = _made_own(node, decided.edited_payload)
+            node["evidence"] = staying(node, decided.edited_payload)
+            # Their names are theirs, or the next source would find this rune by them.
+            theirs = {normalize_name(o["name"]) for o in own if o["type"] == node["type"]}
+            node["names"] = [n for n in node["names"] if normalize_name(n) not in theirs]
+            taken_out += own
         if not node["is_new"] and decided.as_new:
             # The owner says this is not the existing concept: it becomes a new one.
             renamed[node["node_id"]] = str(new_id())
@@ -221,6 +293,7 @@ def apply_rulings(
             continue
         out.proposal["nodes"].append(node)
 
+    out.proposal["nodes"] += taken_out
     kept = {node["node_id"] for node in out.proposal["nodes"]}
     for edge in proposal["edges"]:
         decided = ruling(ItemKind.EDGE, edge_key(edge))

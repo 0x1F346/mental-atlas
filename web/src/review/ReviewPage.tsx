@@ -162,7 +162,7 @@ export default function ReviewPage() {
     )
   }
 
-  const newLeft = [...doc.concepts, ...doc.unsorted, ...doc.relationships, ...doc.statements].some((item) => !item.decision)
+  const newLeft = [...doc.concepts, ...doc.unsorted, ...doc.relationships].some((item) => !item.decision)
   const names = new Map<string, string>()
   for (const c of [...doc.concepts, ...doc.unsorted]) names.set(c.key, c.name)
   for (const r of doc.relationships) names.set(r.key, relationshipLabel(r))
@@ -178,6 +178,8 @@ export default function ReviewPage() {
   const undecided = left(shown)
   const at = step ? { step: step.id, page } : null
   const next = nextPlace(steps, at)
+  const nothing = doc.total === 0 && doc.statements.length === 0
+  const loose = doc.can_commit ? left(steps.find((one) => one.id === 'connections')?.items ?? []) : 0
   const elsewhere = next && !(next.step === at?.step && next.page === at.page) ? next : null
   const nextTitle = steps.find((one) => one.id === elsewhere?.step)?.title
 
@@ -201,14 +203,14 @@ export default function ReviewPage() {
           <h1>{doc.source.title}</h1>
           {doc.source.question && <AskedAs question={doc.source.question} />}
           <p className="lede">
-            {doc.total === 0
+            {nothing
               ? 'Nothing was found in this for your atlas. There is nothing to decide.'
-              : 'Nothing from this source is in your atlas yet. Go through it a page at a time, in any order. Your decisions are kept when you leave.'}
+              : 'Nothing from this source is in your atlas yet. Go through it a page at a time, in any order. Approving a rune approves the words behind it. Your decisions are kept when you leave.'}
           </p>
         </header>
 
         {/* Nothing to decide: one press puts it away (D-141). */}
-        {doc.total === 0 ? (
+        {nothing ? (
           <div className="review-bar" role="status">
             <button type="button" disabled={busy} onClick={commit}>
               Put it away
@@ -226,6 +228,12 @@ export default function ReviewPage() {
             <button type="button" disabled={busy || !doc.can_commit} onClick={commit}>
               Commit to the atlas
             </button>
+            {loose > 0 && (
+              <p className="muted review-loose">
+                {loose === 1 ? '1 connection is' : `${loose} connections are`} not decided. If you commit now,{' '}
+                {loose === 1 ? 'it is' : 'they are'} added as proposed.
+              </p>
+            )}
           </div>
         )}
         {error && (
@@ -265,10 +273,12 @@ export default function ReviewPage() {
                         type="button"
                         aria-current={one.id === step.id ? 'step' : undefined}
                         // Opened at the first page of it that still wants a decision.
-                        onClick={() => goTo(nextPlace([one], null) ?? { step: one.id, page: 0 })}
+                        onClick={() => goTo(nextPlace([{ ...one, optional: false }], null) ?? { step: one.id, page: 0 })}
                       >
                         <span>{one.title}</span>
-                        {waiting === 0 ? (
+                        {one.optional ? (
+                          <span className="muted">optional</span>
+                        ) : waiting === 0 ? (
                           <span className="review-step-done">
                             <Icon name="supports" size={13} />
                             <span className="visually-hidden">all decided</span>
@@ -292,7 +302,7 @@ export default function ReviewPage() {
                   {step.title} <span className="muted">({step.items.length})</span>
                 </h2>
                 <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
-                {pages > 1 && left(step.items) > 0 && (
+                {pages > 1 && !step.optional && left(step.items) > 0 && (
                   <button
                     type="button"
                     className="linklike"
@@ -319,7 +329,7 @@ export default function ReviewPage() {
                 ))}
               </div>
               <div className="review-foot">
-                {undecided > 0 ? (
+                {undecided > 0 && !step.optional ? (
                   <button type="button" disabled={busy} onClick={approvePage}>
                     {undecided === shown.length ? `Approve these ${undecided}` : `Approve the other ${undecided}`}
                     {elsewhere ? ' and go on' : ''}
@@ -329,7 +339,9 @@ export default function ReviewPage() {
                     {elsewhere.step === step.id ? 'Next page' : `On to ${nextTitle?.toLowerCase()}`}
                   </button>
                 ) : (
-                  <p className="muted">Everything is decided. Commit it when you are ready.</p>
+                  <p className="muted">
+                    {doc.can_commit ? 'Everything is decided. Commit it when you are ready.' : 'Nothing to decide here.'}
+                  </p>
                 )}
                 <Pager page={page} pages={pages} of={step.title.toLowerCase()} onPage={(to) => goTo({ step: step.id, page: to })} />
               </div>
@@ -342,7 +354,13 @@ export default function ReviewPage() {
   )
 }
 
-function Quotes({ quotes }: { quotes: ReviewQuote[] }) {
+/** The words something rests on. On a rune, each can be taken out of it (D-188). */
+function Quotes({ quotes, goesTo, onLeave }: {
+  quotes: ReviewQuote[]
+  /** The rune of its own that some of these words go to instead. */
+  goesTo?: (key: string) => string | undefined
+  onLeave?: (key: string, out: boolean) => void
+}) {
   return (
     <ul className="quotes review-quotes">
       {quotes.map((q, index) => (
@@ -350,10 +368,84 @@ function Quotes({ quotes }: { quotes: ReviewQuote[] }) {
           <span className={`speaker speaker-${q.speaker_role}`}>{SPEAKERS[q.speaker_role]}</span>
           {q.stance === 'contradicts' && <span className="tag">Contradicts</span>}
           {q.basis === 'implied' && <span className="tag basis-implied">Implied</span>}
+          {q.left_out && <span className="tag">Not in this rune</span>}
+          {!q.left_out && goesTo?.(q.statement_key) && <span className="tag">Goes to “{goesTo(q.statement_key)}”</span>}
+          {onLeave && !goesTo?.(q.statement_key) && (
+            <button
+              type="button"
+              className="linklike review-leave"
+              aria-label={`${q.left_out ? 'Put back' : 'Not this one'}: ${q.quote}`}
+              onClick={() => onLeave(q.statement_key, !q.left_out)}
+            >
+              {q.left_out ? 'Put back' : 'Not this one'}
+            </button>
+          )}
           <blockquote>{q.quote}</blockquote>
         </li>
       ))}
     </ul>
+  )
+}
+
+type Folded = ReviewConcept['folded'][number]
+
+/** What else was said that the pipeline took to be this rune, each with a way out of it. */
+function AlsoSaidAs({ folded, type, canOwn, onOwn }: {
+  folded: Folded[]
+  type: NodeType
+  /** Whether the rune would still have words behind it without this one. */
+  canOwn: (one: Folded) => boolean
+  onOwn?: (key: string, own: boolean) => void
+}) {
+  return (
+    <div className="review-folded">
+      <p className="filter-label">Also said as</p>
+      <ul>
+        {folded.map((f) => (
+          <li key={f.key}>
+            <span>
+              {f.name}
+              {f.type !== type && <span className="muted"> · {TYPE_LABELS[f.type].toLowerCase()}</span>}
+            </span>
+            {f.made_own && <span className="tag">Its own rune</span>}
+            {onOwn && (f.made_own || canOwn(f)) && (
+              <button
+                type="button"
+                className="linklike"
+                aria-label={`${f.made_own ? 'Put back' : 'Make its own rune'}: ${f.name}`}
+                onClick={() => onOwn(f.key, !f.made_own)}
+              >
+                {f.made_own ? 'Put back' : 'Make its own rune'}
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** What the reader thought about an event, shown as a question until the owner answers. */
+function TurningPoint({ said, answer, onAnswer }: { said: boolean; answer: string; onAnswer?: (answer: string) => void }) {
+  if (answer) {
+    return <p className="review-asks">{answer === 'turning_point' ? 'You said this was a turning point.' : 'You said this was not a turning point.'}</p>
+  }
+  return (
+    <div className="review-turning row">
+      <p className="review-asks">
+        {said ? 'Read as a turning point, from your own words. Was it one?' : 'This may have been a turning point for you. Was it one?'}
+      </p>
+      {onAnswer && (
+        <>
+          <button type="button" className="small quiet" onClick={() => onAnswer('turning_point')}>
+            It was
+          </button>
+          <button type="button" className="small quiet" onClick={() => onAnswer('not_a_turning_point')}>
+            It was not
+          </button>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -362,13 +454,44 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
   const editable = c.is_new || c.decision?.as_new === true
   const needed = c.needed_by.length
   const relationship = relationshipOf(c.attributes)
-  const otherNames = namesToShow(c.aliases, relationship)
+  const foldedNames = new Set(c.folded.map((f) => f.name.toLowerCase()))
+  const otherNames = namesToShow(c.aliases, relationship).filter((name) => !foldedNames.has(name.toLowerCase()))
+  const [error, setError] = useState<string | null>(null)
+  const refused = c.decision?.verdict === 'rejected'
+
+  /** Say what does not belong here. The whole list goes each time; an empty one puts it all back. */
+  async function regroup(change: { left_out?: string[]; made_own?: string[] }) {
+    setError(null)
+    try {
+      await decide(c.key, { verdict: 'edited', edited: change, as_new: c.decision?.as_new ?? false })
+    } catch (failure) {
+      setError(failure instanceof ApiFailure ? failure.message : 'Could not save that.')
+    }
+  }
+  /** Whether life went another way after this is the owner's to say (D-192). */
+  async function sayTurningPoint(answer: string) {
+    setError(null)
+    try {
+      const edited = { attributes: { ...c.attributes, turning_point: answer } }
+      await decide(c.key, { verdict: 'edited', edited, as_new: c.decision?.as_new ?? false })
+    } catch (failure) {
+      setError(failure instanceof ApiFailure ? failure.message : 'Could not save that.')
+    }
+  }
+  const without = (all: string[], key: string, on: boolean) => (on ? [...all, key] : all.filter((one) => one !== key))
+  const leftOut = c.quotes.filter((q) => q.left_out).map((q) => q.statement_key)
+  const own = c.folded.filter((f) => f.made_own)
+  const goesTo = (key: string) =>
+    c.folded.some((f) => !f.made_own && f.statement_keys.includes(key))
+      ? undefined
+      : own.find((f) => f.statement_keys.includes(key))?.name
+
   return (
     <article className={`review-item${c.decision ? ` decided-${c.decision.verdict}` : ''}`} aria-label={c.name}>
       <div className="review-item-head">
         <span className="kind">
           <Icon name={typeIcon(c.type)} size={15} /> {TYPE_LABELS[c.type]}
-          {c.kind ? ` · ${c.kind.replace('_', ' ')}` : ''}
+          {c.kind ? ` · ${c.kind.replace(/_/g, ' ')}` : ''}
           {relationship ? ` · ${relationship}` : ''} · {LIFE_AREA_LABELS[c.life_area]}
         </span>
         <DecisionBadge decision={c.decision} />
@@ -376,6 +499,13 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
       <h4>{c.name}</h4>
       {otherNames.length > 0 && <p className="muted">Also called {otherNames.join(', ')}</p>}
       {c.description && <p className="description">{c.description}</p>}
+      {c.type === 'event' && typeof c.attributes.life_turned === 'string' && (
+        <TurningPoint
+          said={c.attributes.life_turned === 'said'}
+          answer={typeof c.attributes.turning_point === 'string' ? c.attributes.turning_point : ''}
+          onAnswer={editable && !refused ? (answer) => void sayTurningPoint(answer) : undefined}
+        />
+      )}
       {!c.is_new && (
         <p className="review-asks">
           {c.joins?.name === c.name
@@ -392,7 +522,28 @@ function ConceptCard({ concept: c, decide, names }: { concept: ReviewConcept; de
         )}
       </p>
       <StatusLine status={c.status} line={c.status_line} hypothesis={c.is_hypothesis} />
-      <Quotes quotes={c.quotes} />
+      <Quotes
+        quotes={c.quotes}
+        goesTo={goesTo}
+        onLeave={
+          refused || c.quotes.length < 2
+            ? undefined
+            : (key, out) => regroup({ left_out: without(leftOut, key, out).map((one) => one.replace(/^statement:/, '')) })
+        }
+      />
+      {c.folded.length > 0 && (
+        <AlsoSaidAs
+          folded={c.folded}
+          type={c.type}
+          canOwn={(one) => c.quotes.some((q) => !q.left_out && !one.statement_keys.includes(q.statement_key))}
+          onOwn={refused ? undefined : (key, on) => regroup({ made_own: without(own.map((f) => f.key), key, on) })}
+        />
+      )}
+      {error && (
+        <p role="alert" className="error">
+          {error}
+        </p>
+      )}
       {c.type === 'person' && c.is_new && !c.decision && <WhoIsThis concept={c} decide={decide} />}
       <Actions
         itemKey={c.key}
@@ -702,7 +853,7 @@ function StatementCard({ statement: s, decide, names }: { statement: ReviewState
   const [editing, setEditing] = useState(false)
   const used = s.evidence_for.length
   return (
-    <article className={`review-item${s.decision ? ` decided-${s.decision.verdict}` : ''}`} aria-label={`Statement: ${s.text}`}>
+    <article className={`review-item${s.decision ? ` decided-${s.decision.verdict}` : ''}`} aria-label={`Said: ${s.text}`}>
       <div className="review-item-head">
         <span className={`speaker speaker-${s.speaker_role}`}>{SPEAKERS[s.speaker_role]}</span>
         <span className="tag">{s.kind}</span>
@@ -718,7 +869,7 @@ function StatementCard({ statement: s, decide, names }: { statement: ReviewState
         label={`statement “${s.text}”`}
         decide={decide}
         note={s.note}
-        does="Approve: these words are kept, as what the runes and connections above rest on."
+        does="Approve: these words are kept, as what runes and connections rest on. Reject: they are taken out of all of them."
         onEdit={() => setEditing(!editing)}
         rejectWarning={
           used

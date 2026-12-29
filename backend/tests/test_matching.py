@@ -18,7 +18,7 @@ def never(*_: object) -> tuple[bool, str]:
 
 
 def run(p: Proposed, cs: list[Candidate], v: list[float] | None, decide=never):  # type: ignore[no-untyped-def]
-    return resolve(p, cs, v, accept=0.9, review=0.75, decide=decide)
+    return resolve(p, cs, v, accept=0.9, review=0.75, review_inner=0.6, decide=decide)
 
 
 def test_exact_name_or_alias_within_the_type_is_accepted() -> None:
@@ -46,6 +46,22 @@ def test_similarity_thresholds() -> None:
     assert (same.decision, same.matched_node_id) == ("model_same", "1")
     assert (different.decision, different.matched_node_id) == ("model_different", None)
     assert asked == ["1", "1"] and same.candidate_ids == ["1"]
+
+
+def test_what_is_felt_or_done_is_asked_about_sooner_than_who_it_is() -> None:
+    """Below 0.75 a person or an event is new. A behaviour may be the same thing put
+    another way, so the model is asked (D-185)."""
+
+    def same(*_: object) -> tuple[bool, str]:
+        return True, "another way it shows up"
+
+    at_065 = [0.65, 0.7599]
+    habit = candidate("1", "behaviour", "rehearsing before speaking", [1.0, 0.0])
+    joined = run(proposed("behaviour", "rewriting a message"), [habit], at_065, same)
+    assert (joined.decision, joined.matched_node_id) == ("model_same", "1")
+    for type_ in ("person", "group", "trait"):
+        known = candidate("2", type_, "somebody", [1.0, 0.0])
+        assert run(proposed(type_, "somebody else"), [known], at_065).decision == "new"
 
 
 def test_people_never_match_on_similarity_alone() -> None:

@@ -1,5 +1,5 @@
 {
-  "vocabulary_version": 8,
+  "vocabulary_version": 9,
   "record_statements": {
     "name": "record_statements",
     "description": "Record the statements found in the current window of the transcript.",
@@ -150,11 +150,13 @@
                   {
                     "type": "string",
                     "enum": [
+                      "condition",
                       "coping_tool",
                       "diagnosis",
                       "employer",
                       "family",
                       "friend_circle",
+                      "life_event",
                       "other",
                       "physical",
                       "strength"
@@ -184,6 +186,14 @@
                   "end": {
                     "type": "string",
                     "description": "Situation only. When the situation ended"
+                  },
+                  "life_turned": {
+                    "type": "string",
+                    "enum": [
+                      "said",
+                      "suggested"
+                    ],
+                    "description": "Event only. Set when life went another way after this occasion: said when the owner's own words say so, suggested when it is a careful guess. Leave unset when unsure."
                   },
                   "when": {
                     "type": "string",

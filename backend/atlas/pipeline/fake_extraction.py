@@ -32,6 +32,7 @@ BEHAVIOURS = {
     "went for a run": "going for a run", "running calms": "going for a run",
     "checking": "checking repeatedly", "rewrote": "rewriting the same thing",
 }  # fmt: skip
+SAME_PLACE = {"checking repeatedly", "rewriting the same thing"}
 SENSATIONS = {"could not breathe": ("not being able to breathe", "chest"),
               "stomach": ("stomach in knots", "stomach")}  # fmt: skip
 _RELATIVE = re.compile(r"\bmy (mum|mother|father|dad|manager|partner|sister|brother)\b", re.I)
@@ -383,6 +384,17 @@ def fake_changes(request: ToolCall) -> dict[str, Any]:
     }
 
 
+def fake_groups(request: ToolCall) -> dict[str, Any]:
+    """Two habits that come from the same place, for the browser tests. Nothing else is
+    brought together: tests script groups, and a fixture's come from the oracle."""
+    shown = request.context["candidates"].items()
+    members = [handle for handle, one in shown if one["name"] in SAME_PLACE]
+    if len(members) < 2:
+        return {"runes": []}
+    formed = {"type": "behaviour", "name": "making sure", "description": "", "joins": ""}
+    return {"runes": [{**formed, "members": members}]}
+
+
 def default_handlers() -> dict[str, Handler]:
     return {
         "changes": fake_changes,
@@ -397,5 +409,6 @@ def default_handlers() -> dict[str, Handler]:
         "statements_repair": fake_empty_repair,
         "concepts": fake_concepts,
         "concepts_repair": fake_empty_repair,
+        "concepts_group": fake_groups,
         "match_decision": fake_match_decision,
     }

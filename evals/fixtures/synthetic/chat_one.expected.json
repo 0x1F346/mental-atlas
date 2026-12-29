@@ -279,18 +279,6 @@
           "supports"
         ]
       ]
-    },
-    {
-      "type": "HOLDS",
-      "from": "me",
-      "to": "again",
-      "evidence": [
-        [
-          "a4",
-          "explicit",
-          "supports"
-        ]
-      ]
     }
   ],
   "silent_segments": [

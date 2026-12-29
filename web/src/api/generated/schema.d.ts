@@ -2158,7 +2158,8 @@ export interface paths {
         put?: never;
         /**
          * Commit Review
-         * @description Once every item has a decision, queue the commit stage, which applies them.
+         * @description Once every rune and suggested change has a decision, queue the commit stage, which
+         *     applies them. Connections and statements left alone go in as they were proposed.
          */
         post: operations["commit_review_api_v1_sources__source_id__review_commit_post"];
         delete?: never;
@@ -5963,6 +5964,8 @@ export interface components {
             decision: components["schemas"]["ReviewDecisionOut"] | null;
             /** Description */
             description: string;
+            /** Folded */
+            folded: components["schemas"]["ReviewFoldedOut"][];
             /** Is Hypothesis */
             is_hypothesis: boolean;
             /** Is New */
@@ -6037,6 +6040,21 @@ export interface components {
             node_id: string;
             type: components["schemas"]["NodeType"];
         };
+        /**
+         * ReviewFoldedOut
+         * @description Something else that was said, which the pipeline took to be the same rune.
+         */
+        ReviewFoldedOut: {
+            /** Key */
+            key: string;
+            /** Made Own */
+            made_own: boolean;
+            /** Name */
+            name: string;
+            /** Statement Keys */
+            statement_keys: string[];
+            type: components["schemas"]["NodeType"];
+        };
         /** ReviewList */
         ReviewList: {
             /** Building */
@@ -6082,6 +6100,11 @@ export interface components {
         /** ReviewQuoteOut */
         ReviewQuoteOut: {
             basis: components["schemas"]["EvidenceBasis"];
+            /**
+             * Left Out
+             * @default false
+             */
+            left_out: boolean;
             /** Quote */
             quote: string;
             speaker_role: components["schemas"]["SpeakerRole"];

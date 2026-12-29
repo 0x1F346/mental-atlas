@@ -4,7 +4,7 @@ Check constraints by table, and the trigger function that enforces relationship
 endpoint rules. Migrations apply these; a test compares them with the live database.
 """
 
-VOCABULARY_VERSION = 8
+VOCABULARY_VERSION = 9
 
 CHECK_CONSTRAINTS: dict[str, dict[str, str]] = {
     "sources": {
@@ -20,7 +20,7 @@ CHECK_CONSTRAINTS: dict[str, dict[str, str]] = {
     },
     "nodes": {
         "ck_nodes_type": "type IN ('person', 'group', 'situation', 'event', 'feeling', 'sensation', 'belief', 'behaviour', 'need', 'value', 'goal', 'trait', 'role', 'pattern', 'tension', 'blind_spot', 'unsorted')",
-        "ck_nodes_kind": "(kind IS NULL OR (type = 'group' AND kind IN ('family', 'employer', 'friend_circle', 'other')) OR (type = 'behaviour' AND kind IN ('coping_tool')) OR (type = 'trait' AND kind IN ('strength', 'diagnosis', 'physical', 'other'))) AND (type NOT IN ('trait') OR kind IS NOT NULL)",
+        "ck_nodes_kind": "(kind IS NULL OR (type = 'group' AND kind IN ('family', 'employer', 'friend_circle', 'other')) OR (type = 'situation' AND kind IN ('condition')) OR (type = 'event' AND kind IN ('life_event')) OR (type = 'behaviour' AND kind IN ('coping_tool')) OR (type = 'trait' AND kind IN ('strength', 'diagnosis', 'physical', 'other'))) AND (type NOT IN ('trait') OR kind IS NOT NULL)",
         "ck_nodes_status": "status IN ('stated', 'observed', 'hypothesis')",
         "ck_nodes_state": "state IN ('active', 'merged', 'retracted')",
         "ck_nodes_noticed_by": "noticed_by <@ ARRAY['self', 'therapist', 'ai']::text[]",

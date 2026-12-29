@@ -40,6 +40,7 @@ from atlas.domain.people import PRONOUNS, is_pronoun, lasting, own_name, real_na
 from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import collapse_whitespace, normalize_name
 from atlas.pipeline import changes as changing
+from atlas.pipeline import grouping
 from atlas.pipeline.matching import Candidate, Decision, Proposed, cosine, resolve
 from atlas.pipeline.prompts import load_prompt, prompt_version
 from atlas.pipeline.review import pause_for_review, reviewing
@@ -59,10 +60,11 @@ from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
 
 PROMPT = "concepts"
-PROMPT_VERSION = 4
+PROMPT_VERSION = 10
 MATCH_PROMPT = "match"
-MATCH_PROMPT_VERSION = 1
+MATCH_PROMPT_VERSION = 2
 SHORTLIST_SIZE = 20
+TURNING_POINT_READ = "life_turned"
 MAX_NAME_CHARS = 200
 OWNER_NAMES = frozenset({"me", "i", "myself", "the owner", "owner", "the client", "client", "self"})
 EXPLICIT_STEM = 4
@@ -104,6 +106,8 @@ class Pending:
     node_id: str | None = None  # Set when it is an existing node.
     names: list[str] = field(default_factory=list)
     evidence: list[EvidenceDraft] = field(default_factory=list)
+    # The candidates that became part of it, as they were read (D-185).
+    folded: list[dict[str, Any]] = field(default_factory=list)
 
 
 @dataclass
@@ -130,6 +134,10 @@ class Working:
     edges: list[EdgeDraft] = field(default_factory=list)
     dropped: dict[str, int] = field(default_factory=dict)
     to_unsorted: int = 0
+    # Concepts kept under their type after a field or kind that did not fit was left out.
+    trimmed: int = 0
+    # Windows read a second time because the first answer passed over most of them.
+    asked_again: int = 0
     repaired: int = 0
 
     def drop(self, code: str) -> None:
@@ -284,7 +292,47 @@ def _clean_attributes(model: Any, value: object, drop: tuple[str, ...] = ()) -> 
     return dict(model(**known).model_dump(mode="json", exclude_none=True))
 
 
+def _without_misfits(item: dict[str, Any], code: str) -> dict[str, Any] | None:
+    """The same concept without what did not fit its type, or None when nothing can go.
+
+    A date given as "when I was nineteen" is no date, and a kind the type does not have is
+    no kind. Neither says the type was wrong.
+    """
+    if code == "kind_not_allowed":
+        return {**item, "kind": None}
+    if code != "invalid_attributes":
+        return None
+    try:
+        model = NODE_ATTRIBUTE_MODELS[NodeType(str(item.get("type")))]
+    except (ValueError, KeyError):
+        return None
+    raw = item.get("attributes")
+    kept = {}
+    for key, value in (raw if isinstance(raw, dict) else {}).items():
+        try:
+            _clean_attributes(model, {key: value})
+        except ValidationError:
+            continue
+        kept[key] = value
+    return {**item, "attributes": kept}
+
+
 _WORD = re.compile(r"[a-z0-9']+")
+
+
+# Feelings that are said in a word with another opening than their name (D-184), by the
+# opening of the name. Only the same feeling in another form: "I am scared" names a fear,
+# "I am worried" does not.
+_SAID_AS = {
+    "fear": {
+        "afraid", "scared", "scares", "frightened", "frightens", "frightening",
+        "terrified", "terrifies",
+    },
+    "ange": {"angry"},
+    "sham": {"ashamed"},
+    "prid": {"proud"},
+    "sadn": {"sad", "saddened"},
+}  # fmt: skip
 
 
 def _names_it(name: str, statement: StatementDraft) -> bool:
@@ -296,6 +344,15 @@ def _names_it(name: str, statement: StatementDraft) -> bool:
     said = _WORD.findall(statement.quote.casefold())
     stems = [word[:EXPLICIT_STEM] for word in normalize_name(name).split() if len(word) > 2]
     return any(word.startswith(stem) for stem in stems for word in said)
+
+
+def _names_the_feeling(name: str, statement: StatementDraft) -> bool:
+    if _names_it(name, statement):
+        return True
+    said = set(_WORD.findall(statement.quote.casefold()))
+    return any(
+        said & _SAID_AS.get(word[:EXPLICIT_STEM], set()) for word in normalize_name(name).split()
+    )
 
 
 _RESTATES = re.compile(r"^(the owner's|their|his|her|my)\s+", re.IGNORECASE)
@@ -346,11 +403,10 @@ def validate_concept(
     # The AI never creates a diagnosis: it needs a statement in which the owner or the
     # therapist names it. A feeling is explicit only if the speaker actually named it.
     for link in evidence:
-        named = _names_it(name, by_id[link.statement_id])
         if (
             node_type is NodeType.FEELING
             and link.basis == EvidenceBasis.EXPLICIT.value
-            and not named
+            and not _names_the_feeling(name, by_id[link.statement_id])
         ):
             link.basis = EvidenceBasis.IMPLIED.value
     if node_type is NodeType.TRAIT and kind == DIAGNOSIS_KIND:
@@ -373,6 +429,15 @@ def validate_concept(
         )
     except ValidationError:
         return "invalid_attributes"
+
+    if attributes.get(TURNING_POINT_READ) == "said" and not any(
+        link.basis == EvidenceBasis.EXPLICIT.value
+        and link.stance == EvidenceStance.SUPPORTS.value
+        and by_id[link.statement_id].speaker_role == SpeakerRole.SELF.value
+        for link in evidence
+    ):
+        # Only the owner's own words say that their life turned. Anything else is a guess.
+        attributes[TURNING_POINT_READ] = "suggested"
 
     if node_type is NodeType.PERSON:
         description = person_description(description, attributes.get("relationship_to_owner"))
@@ -568,6 +633,16 @@ def fold(
     concepts = data.get("concepts")
     for item in concepts if isinstance(concepts, list) else []:
         checked = validate_concept(item, window, by_id)
+        if isinstance(checked, str) and final and isinstance(item, dict):
+            # A field or a kind that does not fit costs that field, not the type (D-194).
+            # Never a diagnosis: without its kind it would be another thing.
+            trimmed = (
+                None if item.get("kind") == DIAGNOSIS_KIND else _without_misfits(item, checked)
+            )
+            again = validate_concept(trimmed, window, by_id) if trimmed else checked
+            if isinstance(again, Pending):
+                checked = again
+                work.trimmed += 1
         if isinstance(checked, str):
             fail("concepts", item, checked)
             continue
@@ -740,6 +815,41 @@ def trial_run(session: Session, trial_id: uuid.UUID, stage: Stage) -> Run:
     return run
 
 
+# A window this small can honestly hold one concept.
+THIN_FROM = 4
+THIN_TRIES = 2
+THIN_ANSWER = (
+    "That answer rests on few of the statements above. Read every statement again and "
+    "return the whole answer: every concept and relationship the statements support, "
+    "including those you already gave."
+)
+
+
+def _thin_ask(data: dict[str, Any], window: dict[str, StatementDraft]) -> str:
+    """The second ask, naming the statements the answer left unused."""
+    unused = [handle for handle in window if handle not in _cited(data, window)]
+    return f"{THIN_ANSWER} Nothing yet rests on: {', '.join(f'[{h}]' for h in unused)}."
+
+
+def _cited(data: dict[str, Any], window: dict[str, StatementDraft]) -> set[str]:
+    """The statements of the window that an answer's concepts rest on."""
+    found: set[str] = set()
+    for section in ("concepts", "unsorted"):
+        items = data.get(section)
+        for item in items if isinstance(items, list) else []:
+            evidence = item.get("evidence") if isinstance(item, dict) else None
+            for link in evidence if isinstance(evidence, list) else []:
+                if isinstance(link, dict) and link.get("statement") in window:
+                    found.add(str(link["statement"]))
+    return found
+
+
+def _is_thin(data: dict[str, Any], window: dict[str, StatementDraft]) -> bool:
+    """Whether an answer leaves most of the window unused. Every statement was kept
+    because it says something, so most should stand behind a concept."""
+    return len(window) >= THIN_FROM and len(_cited(data, window)) * 2 < len(window)
+
+
 def concepts_stage(ctx: StageContext) -> Outcome:
     batch = batch_of(ctx.run)
     if ctx.trial is not None:
@@ -802,6 +912,30 @@ def concepts_stage(ctx: StageContext) -> Outcome:
             )
         )
         add_usage(usage, result.usage)
+        for _ in range(THIN_TRIES):
+            if not _is_thin(result.data, window):
+                break
+            # An answer that passes over most of what was said is asked for again, at
+            # most twice, and the fullest is kept (D-195, D-198).
+            again = ctx.providers.extraction.call(
+                ToolCall(
+                    model,
+                    system,
+                    [TextBlock(ask), TextBlock(_thin_ask(result.data, window))],
+                    tool,
+                    purpose="concepts",
+                    context=context,
+                    effort=effort,
+                    fallbacks=fallbacks,
+                )
+            )
+            add_usage(usage, again.usage)
+            work.asked_again += 1
+            if len(_cited(again.data, window)) > len(_cited(result.data, window)):
+                raw_calls.append({"window": [span.start, span.end], "thin": result.data})
+                result = again
+            else:
+                raw_calls.append({"window": [span.start, span.end], "thin": again.data})
         raw_calls.append({"window": [span.start, span.end], "output": result.data})
         refs: dict[str, tuple[str, str]] = {}
         failed = fold(work, result.data, window, refs, final=False)
@@ -830,7 +964,7 @@ def concepts_stage(ctx: StageContext) -> Outcome:
             add_usage(usage, repair.usage)
             raw_calls.append({"window": [span.start, span.end], "repair": repair.data})
             returned = _item_keys(repair.data)
-            fold(work, repair.data, window, refs, final=True)
+            fold(work, _only_repairs(repair.data, failed), window, refs, final=True)
             for failure in failed:
                 if _item_key(failure["in"], failure["item"]) in returned:
                     work.repaired += 1
@@ -838,9 +972,14 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                     # The repair left it out: settle the original as it stands.
                     fold(work, {failure["in"]: [failure["item"]]}, window, refs, final=True)
 
+    grouped = grouping.consolidate(ctx, work, usage)
+    drop_lines_to_owner(work)
     decisions = match_pending(ctx, work, usage)
     proposal = build_proposal(work, decisions)
     versions = prompt_version(PROMPT, PROMPT_VERSION)
+    if grouped.output is not None:
+        raw_calls.append({"group": grouped.output})
+        versions += f"+{prompt_version(grouping.PROMPT, grouping.PROMPT_VERSION)}"
     changes = changing.Suggested([])
     if ctx.trial is None and reviewing(ctx.session, ctx.source):
         # Only the owner's yes makes a change, so none is proposed when nobody will be asked.
@@ -861,9 +1000,13 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                 "unsorted": sum(
                     1 for n in proposal["nodes"] if n["type"] == NodeType.UNSORTED.value
                 ),
+                "folded": grouped.folded,
+                "groups_refused": grouped.counts,
                 "changes": len(changes.changes),
                 "changes_dropped": changes.dropped,
                 "sent_to_unsorted": work.to_unsorted,
+                "kept_without_a_field": work.trimmed,
+                "asked_again": work.asked_again,
                 "repaired": work.repaired,
                 "dropped": work.dropped,
             },
@@ -895,6 +1038,22 @@ def _item_key(section: str, item: object) -> tuple[str, ...]:
     return (section, normalize_name(str(item.get("name") or "")))
 
 
+def _only_repairs(data: dict[str, Any], failed: list[dict[str, Any]]) -> dict[str, Any]:
+    """A repair's answer without the concepts nobody asked it to repair (D-196).
+
+    A repair asked to mend a relationship has been seen to give the window's concepts
+    again under new names, and each became a second rune. Relationships are all kept:
+    one that was already read joins the one there.
+    """
+    asked = {_item_key(f["in"], f["item"]) for f in failed}
+    kept = dict(data)
+    for section in ("concepts", "unsorted"):
+        items = data.get(section)
+        if isinstance(items, list):
+            kept[section] = [item for item in items if _item_key(section, item) in asked]
+    return kept
+
+
 def _item_keys(data: dict[str, Any]) -> set[tuple[str, ...]]:
     keys: set[tuple[str, ...]] = set()
     for section in ("concepts", "relationships", "unsorted"):
@@ -906,6 +1065,25 @@ def _item_keys(data: dict[str, Any]) -> set[tuple[str, ...]]:
 def load_vocabulary_block() -> str:
     path = Path(__file__).resolve().parents[1] / "domain/generated/vocabulary_prompt.md"
     return path.read_text().strip()
+
+
+def drop_lines_to_owner(work: Working) -> None:
+    """Leave out the relationships that only say a concept is the owner's own (D-186).
+
+    Everything in the atlas is theirs unless it says whose it is, so a line from each
+    concept to the owner says nothing and hides the lines that do. Kept are belonging to a
+    group, what the owner once held and no longer does, and what they hold with someone else.
+    """
+    own = {f"node:{n.id}" for n in work.existing.values() if n.attributes.get("is_self")}
+    holding = (RelationshipType.HOLDS.value, RelationshipType.HAS.value)
+    shared = {e.to_key for e in work.edges if e.type in holding and e.from_key not in own}
+    work.edges = [
+        edge
+        for edge in work.edges
+        if not own & {edge.from_key, edge.to_key}
+        or edge.type == RelationshipType.BELONGS_TO.value
+        or (edge.type in holding and (edge.valid_to is not None or edge.to_key in shared))
+    ]
 
 
 # --- Matching and the proposal ----------------------------------------------
@@ -977,6 +1155,7 @@ def match_pending(ctx: StageContext, work: Working, usage: dict[str, int]) -> li
             vector,
             accept=settings.match_accept_threshold,
             review=settings.match_review_threshold,
+            review_inner=settings.match_review_threshold_inner,
             decide=decide,
         )
         pending.node_id = decision.matched_node_id
@@ -1013,7 +1192,9 @@ def build_proposal(work: Working, decisions: list[Decision]) -> dict[str, Any]:
                 "attributes": pending.attributes,
                 "names": [],
                 "evidence": [],
+                "folded": [],
             }
+        entry["folded"] += pending.folded
         entry["names"] += [n for n in pending.names if n not in entry["names"]]
         seen = {(e["statement_id"], e["stance"]) for e in entry["evidence"]}
         entry["evidence"] += [

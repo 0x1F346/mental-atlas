@@ -39,8 +39,7 @@ export default function ReviewQueuePage() {
               <span className="source-card-text">
                 <span className="source-card-title">{item.title}</span>
                 <span className="source-card-meta">
-                  {KIND_LABELS[item.kind]} · {formatDate(item.occurred_at)} · {item.decided} of {item.total}{' '}
-                  decided
+                  {KIND_LABELS[item.kind]} · {formatDate(item.occurred_at)} · {item.total > 0 ? `${item.decided} of ${item.total} decided` : 'Nothing to decide'}
                 </span>
               </span>
             </Link>

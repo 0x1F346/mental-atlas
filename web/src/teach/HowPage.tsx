@@ -37,8 +37,10 @@ export default function HowPage() {
         <h2>Check what was found</h2>
         <p>
           What was found waits in <Link to="/review">Review</Link>, each thing beside the words it came from. Approve
-          it, change it, or reject it: one kind of thing at a time, ten to a page. It may also suggest changes to what is already in your atlas, such as something
-          that is over now. Unless you switched Review off in Settings, nothing is added or changed until you say so.
+          it, change it, or reject it: one kind of thing at a time, ten to a page. What seems to come from the same
+          place is one rune, and you can take anything out of it again. Review may also suggest changes to what is
+          already in your atlas, such as something that is over now. Unless you switched Review off in Settings, nothing
+          is added or changed until you say so.
         </p>
         <p>
           Anything found can carry a note from you, such as “too strong”, and at the foot of a review you can say what

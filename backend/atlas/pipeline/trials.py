@@ -36,6 +36,7 @@ SLOT_OF_PURPOSE = {
     "statements_repair": "statements",
     "concepts": "concepts",
     "concepts_repair": "concepts",
+    "concepts_group": "concepts",
     "match_decision": "match",
 }
 MAX_LABEL = 80

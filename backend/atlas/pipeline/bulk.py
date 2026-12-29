@@ -33,7 +33,9 @@ PAYLOAD_KEY = "batch"
 ANSWERS_KEY = "batch_answers"
 
 BULK_STAGES = (Stage.STATEMENTS, Stage.CONCEPTS)
-BATCHED_PURPOSES = frozenset({"statements", "statements_repair", "concepts", "concepts_repair"})
+BATCHED_PURPOSES = frozenset(
+    {"statements", "statements_repair", "concepts", "concepts_repair", "concepts_group"}
+)
 
 
 class Pending(Exception):

@@ -45,6 +45,8 @@ def test_the_owner_only_fields_are_the_approved_ones() -> None:
         NodeType.PERSON: frozenset({"vital_status", "time_status"}),
         NodeType.GROUP: frozenset({"time_status"}),
         NodeType.GOAL: frozenset({"category"}),
+        # Whether an occasion was a turning point is the owner's to say (D-192).
+        NodeType.EVENT: frozenset({"turning_point"}),
         NodeType.ROLE: frozenset({"time_status"}),
         **dict.fromkeys(RESOLVABLE, frozenset({"time_status"})),
     } == OWNER_ONLY_FIELDS

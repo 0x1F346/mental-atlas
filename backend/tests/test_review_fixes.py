@@ -2,6 +2,7 @@
 
 import uuid
 
+import pytest
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -95,6 +96,31 @@ def test_a_feeling_is_stated_only_if_the_quote_names_it(
     assert (
         db.scalars(select(Node).where(Node.normalized_name == "read")).one().status == "hypothesis"
     )
+
+
+@pytest.mark.parametrize(
+    ("said", "feeling", "status"),
+    [
+        ("I am scared of the letter", "fear of the letter", "stated"),
+        ("I was so angry with him", "anger", "stated"),
+        ("I am ashamed of it", "shame", "stated"),
+        ("I am sad about the house", "sadness", "stated"),
+        ("I am worried about the exam", "fear", "hypothesis"),  # Another feeling, or a weaker one.
+        ("I oiled the saddle", "sadness", "hypothesis"),
+    ],
+)
+def test_a_feeling_said_in_another_form_of_its_word_is_still_named(
+    db: Session, user_id: uuid.UUID, providers: Providers, said: str, feeling: str, status: str
+) -> None:
+    scripted(
+        providers, [statement(said, "feeling")], {"concepts": [concept("c1", "feeling", feeling)]}
+    )
+    process(
+        user_id,
+        providers,
+        Fixture("said", "journal", "Said", JOURNAL.occurred_at, [("self", said)], {}),
+    )
+    assert node(db, feeling).status == status
 
 
 def test_two_sources_matched_before_either_commits_share_their_concepts(

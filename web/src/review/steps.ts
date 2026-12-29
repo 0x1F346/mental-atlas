@@ -13,6 +13,8 @@ export interface Step {
   title: string
   /** What these are, where the title alone does not say it. */
   says?: string
+  /** To look at if the owner likes. A review is not waiting for it (D-188). */
+  optional?: boolean
   group: BulkGroup
   nodeType?: NodeType
   items: { key: string; decided: boolean }[]
@@ -49,16 +51,9 @@ export function stepsOf(doc: ReviewWindow): Step[] {
     {
       id: 'connections',
       title: 'Connections',
-      says: 'How one rune bears on another.',
+      says: 'How one rune bears on another. Any you leave are added as they are when you commit.',
       group: 'relationships',
       items: slim(doc.relationships),
-    },
-    {
-      id: 'statements',
-      title: 'Statements',
-      says: 'What was said, in short. The runes and connections rest on these.',
-      group: 'statements',
-      items: slim(doc.statements),
     },
     {
       id: 'unsorted',
@@ -66,6 +61,14 @@ export function stepsOf(doc: ReviewWindow): Step[] {
       says: 'These seemed to matter and fit nowhere.',
       group: 'unsorted',
       items: slim(doc.unsorted),
+    },
+    {
+      id: 'statements',
+      title: 'Everything that was said',
+      says: 'What the runes and connections rest on. There is nothing you have to do here: approving a rune approves its words.',
+      optional: true,
+      group: 'statements',
+      items: slim(doc.statements),
     },
   ]
   return steps.filter((step) => step.items.length > 0)
@@ -77,7 +80,8 @@ export const left = (items: Step['items']) => items.filter((item) => !item.decid
 
 /** The next page with something still to decide, after this one and then round from the start. */
 export function nextPlace(steps: readonly Step[], from: Place | null): Place | null {
-  const all = steps.flatMap((step) =>
+  // What is optional is never led to.
+  const all = steps.filter((step) => !step.optional).flatMap((step) =>
     Array.from({ length: pagesOf(step) }, (_, page) => ({ step: step.id, page, left: left(onPage(step.items, page)) })),
   )
   const here = from ? all.findIndex((place) => place.step === from.step && place.page === from.page) : -1

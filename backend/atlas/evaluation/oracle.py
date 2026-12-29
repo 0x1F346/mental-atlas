@@ -16,6 +16,26 @@ from atlas.providers.fakes import Handler
 AREAS = ("love", "family", "friendships", "work", "body_health", "self")
 
 
+def tellings(expected: dict[str, Any]) -> list[dict[str, Any]]:
+    """The candidates a fixture's windows give. A concept with `heard_as` comes as one for
+    each way it was said (D-185), for the grouping step to bring together."""
+    out: list[dict[str, Any]] = []
+    for concept in expected["concepts"]:
+        heard = concept.get("heard_as")
+        if not heard:
+            out.append(concept)
+            continue
+        told: dict[tuple[str, str], list[list[str]]] = {}
+        for (type_, name), cited in zip(heard, concept["evidence"], strict=True):
+            told.setdefault((type_, name), []).append(cited)
+        out += [
+            {"key": f"{concept['key']}_{i}", "told_of": concept["key"], "type": type_,
+             "name": name, "weights": concept["weights"], "evidence": evidence}
+            for i, ((type_, name), evidence) in enumerate(told.items())
+        ]  # fmt: skip
+    return out
+
+
 def oracle_handlers(fixtures: list[Fixture]) -> dict[str, Handler]:
     # A conversation's first owner turn can be a greeting any fixture might share, so a
     # fixture is known by its longest turn.
@@ -66,14 +86,21 @@ def oracle_handlers(fixtures: list[Fixture]) -> dict[str, Handler]:
 
         refs: dict[str, str] = {"me": owner} if owner else {}
         mentions: list[dict[str, Any]] = []
-        for concept in expected["concepts"]:
+        types = {concept["key"]: concept["type"] for concept in expected["concepts"]}
+        told: set[str] = set()
+        for concept in tellings(expected):
             evidence = cite(concept["evidence"])
             known = shortlisted(concept)
+            told_of = concept.get("told_of", concept["key"])
             if known:
-                refs[concept["key"]] = known
+                refs.setdefault(told_of, known)
             if not evidence:
                 continue
-            refs[concept["key"]] = concept["key"]
+            # Of several tellings in one window, a relationship holds on to the one that
+            # already is what the concept will be.
+            if told_of not in told or concept["type"] == types[told_of]:
+                refs[told_of] = concept["key"]
+            told.add(told_of)
             mentions.append(
                 {"ref": concept["key"], "existing_id": known, "type": concept["type"],
                  "name": concept["name"], "also_called": concept.get("aliases", []),
@@ -91,4 +118,29 @@ def oracle_handlers(fixtures: list[Fixture]) -> dict[str, Handler]:
         ]  # fmt: skip
         return {"concepts": mentions, "relationships": relationships, "unsorted": []}
 
-    return {**default_handlers(), "statements": statements, "concepts": concepts}
+    def groups(request: ToolCall) -> dict[str, Any]:
+        """The expected concepts, from the candidates each was heard as."""
+        shown = {
+            (entry["type"], entry["name"]): handle
+            for handle, entry in request.context["candidates"].items()
+        }
+        runes = []
+        for fixture in fixtures:
+            for concept in fixture.expected.get("concepts", []):
+                heard = dict.fromkeys(
+                    (type_, name) for type_, name in concept.get("heard_as") or []
+                )
+                members = [shown[one] for one in heard if one in shown]
+                if members:
+                    runes.append(
+                        {"members": members, "joins": "", "type": concept["type"],
+                         "name": concept["name"], "description": ""}
+                    )  # fmt: skip
+        return {"runes": runes}
+
+    return {
+        **default_handlers(),
+        "statements": statements,
+        "concepts": concepts,
+        "concepts_group": groups,
+    }

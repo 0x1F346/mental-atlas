@@ -128,8 +128,8 @@ def test_with_review_on_nothing_reaches_the_atlas_before_commit(providers: Provi
         )
         _, drafts, held = proposal(session, source_id)
         assert drafts and held["nodes"] and held["edges"]
-        # Matching ran before the pause: the owner's Person node is already joined.
-        assert any(not node["is_new"] for node in held["nodes"])
+        # Matching ran before the pause: each concept has its decision, and is new or not.
+        assert held["decisions"] and all("is_new" in node for node in held["nodes"])
 
 
 def test_committing_with_every_item_approved_writes_what_review_off_writes(

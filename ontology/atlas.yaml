@@ -5,7 +5,7 @@
 # To change it: get the owner's approval, edit this file, raise `version`,
 # run `make generate`, and add a migration.
 
-version: 8
+version: 9
 
 # ---------------------------------------------------------------------------
 # Node types
@@ -38,7 +38,8 @@ node_types:
   situation:
     label: Situation
     group: core
-    meaning: An ongoing circumstance that could change or end.
+    meaning: An ongoing circumstance that could change or end. An open question is one; the positions taken on it are its evidence.
+    kinds: [condition]
     fields:
       start: {type: date, meaning: When the situation began, if known.}
       end: {type: date, meaning: When the situation ended, if it has.}
@@ -47,14 +48,17 @@ node_types:
     label: Event
     group: core
     meaning: One dated occasion, past or planned.
+    kinds: [life_event]
     fields:
+      life_turned: {type: enum, values: [said, suggested], meaning: "Set when life went another way after this occasion: said when the owner's own words say so, suggested when it is a careful guess. Leave unset when unsure."}
+      turning_point: {type: enum, values: [turning_point, not_a_turning_point], owner_only: true, meaning: "Whether the owner counts this as a turning point. Unset means not decided."}
       when: {type: date, meaning: The date of the occasion, as precisely as known.}
       precision: {type: enum, values: [day, month, year, approximate, unknown], meaning: How precise `when` is.}
       occurrence: {type: enum, values: [happened, planned], meaning: Whether the occasion has happened or is planned.}
   feeling:
     label: Feeling
     group: core
-    meaning: An emotion.
+    meaning: An emotion, with what it is lastingly about.
     fields:
       time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   sensation:
@@ -67,13 +71,13 @@ node_types:
   belief:
     label: Belief
     group: core
-    meaning: A standing conviction about oneself, a person or the world. Judgements of people are Beliefs.
+    meaning: A standing conviction about oneself, a person or the world. Judgements of people are Beliefs. It holds whichever way the present situation ends.
     fields:
       time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
   behaviour:
     label: Behaviour
     group: core
-    meaning: Something a person does.
+    meaning: Something a person tends to do. A thing done once is an Event.
     kinds: [coping_tool]
     fields:
       time_status: {type: enum, values: [current, past, resolved, tentative], owner_only: true, meaning: "Where this stands in the owner's life today: current, past, resolved (worked through), or not yet certain."}
@@ -153,7 +157,7 @@ relationship_types:
   ABOUT:
     from: [feeling, belief, need, goal]
     to: [person, group, situation, event, trait, role]
-    meaning: What it concerns. A belief about oneself points at the owner's Person node.
+    meaning: What it concerns.
   CAME_FROM:
     from: [belief, value, behaviour, need, trait]
     to: [event, person, group, situation]
