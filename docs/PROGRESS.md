@@ -276,6 +276,7 @@ In order. Nothing below has been done unless marked.
 249. Four runs of the journal alone on 2026-12-28 ($0.16; $9.80 of the $30 spent) showed the reading itself returning one concept in two of them. D-195 asks again in that case. Next: three full runs, `for i in 1 2 3; do make eval NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done`, after `git pull --ff-only`.
 250. Three full runs on 2026-12-28 ($2.42; $12.22 of the $30 spent): the journal is whole again, none met every target (duplicates 7% to 9%). D-196 fixes a repair step that stored things twice. Three more runs, same commands as item 249. Your call: are "I am not good enough for this job" and "I will be found out" one rune or two?
 251. Decided 2026-12-28 (D-197): an observation may be joined with what you said yourself, and the rune is then named in your words. Three full runs still to make, same commands as item 249.
+252. Three runs from before D-197 ($1.94; $14.16 of the $30 spent): duplicates are within target (3.0%, 0.0%, 4.5%). The journal fault is back in two of three and asking again did not help. Next, cheaply: `for i in 1 2 3 4; do make eval FIXTURE=journal_one NOTES=1 NAMES=1 2>&1 | grep -v '^{"ts"'; done` after `git pull --ff-only`. It now shows which model answered each call.
 
 ## Milestones
 

@@ -222,8 +222,15 @@ def run_eval(
                     session.scalars(select(ProviderCall).where(ProviderCall.source_id == source_id))
                 )
                 if source is None or source.status != "ready":
+                    # Why, by the stage's own code. It carries no content.
+                    last = session.scalars(
+                        select(Run)
+                        .where(Run.source_id == source_id, Run.error.is_not(None))
+                        .order_by(Run.started_at.desc())
+                    ).first()
+                    why = f" ({last.kind}: {last.error})" if last else ""
                     session.expunge_all()
-                    failed.append(fixture.name)
+                    failed.append(f"{fixture.name}{why}")
                     continue
                 # The judge stays on the default extraction model whatever is being
                 # scored, so two model sets are judged by the same reader.

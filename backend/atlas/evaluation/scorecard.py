@@ -7,7 +7,17 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from atlas.db.models import Edge, Evidence, LifeArea, Node, NodeAlias, Run, Segment, Statement
+from atlas.db.models import (
+    Edge,
+    Evidence,
+    LifeArea,
+    Node,
+    NodeAlias,
+    ProviderCall,
+    Run,
+    Segment,
+    Statement,
+)
 from atlas.domain.generated.vocabulary import NodeType, RecordState, RelationshipType
 from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import normalize_name
@@ -174,6 +184,22 @@ def _rests_on(session: Session, node_id: uuid.UUID, key_of: dict[uuid.UUID, str]
     return ", ".join(keys + ([f"{other} not in the fixture"] if other else [])) or "nothing"
 
 
+def _calls(session: Session, source_id: uuid.UUID, name: str) -> list[str]:
+    """Each model call made for the source: its purpose, the model that answered, which
+    can be another than the one asked when a request was declined, and its tokens."""
+    calls = session.scalars(
+        select(ProviderCall)
+        .where(ProviderCall.source_id == source_id)
+        .order_by(ProviderCall.created_at, ProviderCall.id)
+    )
+    return [
+        f"{name}: call {call.purpose} answered by {call.model}: {call.input_tokens} in, "
+        f"{call.cache_read_tokens} read, {call.cache_write_tokens} written, "
+        f"{call.output_tokens} out"
+        for call in calls
+    ]
+
+
 def _returned(name: str, output: dict[str, Any]) -> list[str]:
     """What each call of the reading gave back, before any check, and what the checks
     counted. Shows whether something was never read or was lost afterwards."""
@@ -236,7 +262,16 @@ def stored_names(session: Session, source_id: uuid.UUID, fixture: Fixture) -> li
         .where(Node.is_system.is_(False))
         .order_by(Node.type, Node.name)
     )
-    lines = _returned(fixture.name, _concepts_run(session, source_id))
+    output = _concepts_run(session, source_id)
+    lines = _calls(session, source_id, fixture.name) + _returned(fixture.name, output)
+    if any("thin" in call for call in output.get("calls", [])):
+        # What a thin reading was shown: the statements, in the order said.
+        for s in sorted(statements, key=lambda s: (turn[s.id], s.quote_start_char)):
+            about = f", about {s.about_time_text}" if s.about_time_text else ""
+            lines.append(
+                f"{fixture.name}: shown turn {turn[s.id]} ({s.speaker_role}, {s.kind}{about}): "
+                f'"{s.text}"'
+            )
     for node in nodes:
         kind = f"/{node.kind}" if node.kind else ""
         more = {k: v for k, v in node.attributes.items() if k in ("life_turned", "turning_point")}
