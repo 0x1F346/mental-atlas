@@ -130,6 +130,14 @@ def _matches(names: set[str], fragments: list[str]) -> bool:
     return any(fragment in name for fragment in fragments for name in names)
 
 
+def _is(names: set[str], fragments: list[str], want: dict[str, Any]) -> bool:
+    """Whether a stored rune is this expected one. A fixture's `not` lists what a name
+    may say that makes it another thing: an event dated by this one is not a second
+    telling of it."""
+    apart = [f.casefold() for f in want.get("not", [])]
+    return _matches(names, fragments) and not _matches(names, apart)
+
+
 def connections(session: Session, statement_ids: list[uuid.UUID]) -> list[Edge]:
     """The relationships a source gave evidence to."""
     edge_ids = select(Evidence.target_id).where(
@@ -421,7 +429,7 @@ def score_fixture(
     may_join: list[tuple[dict[str, Any], StoredNode]] = []
     for want in expected["concepts"]:
         fragments = [f.casefold() for f in want["match"]] + [normalize_name(want["name"])]
-        by_name = [n for n in stored_nodes if _matches(n.names, fragments)]
+        by_name = [n for n in stored_nodes if _is(n.names, fragments, want)]
         same_type = [n for n in by_name if n.type == want["type"]]
         if by_name:
             typed += 1 if same_type else 0

@@ -137,9 +137,16 @@ def _made_own(node: Mapping[str, Any], payload: Mapping[str, Any]) -> list[dict[
     """The runes the owner took out of this one. They come without connections: those were
     found for the whole."""
     own = set(payload.get("made_own", []))
+    live = {link["statement_id"] for link in node["evidence"]}
     made = []
     for folded in folded_in(node):
-        evidence = [e for e in node["evidence"] if e["statement_id"] in folded["statement_ids"]]
+        # As it was read before it joined: joining can change how a statement stands
+        # behind the whole, and a hypothesis must come back a hypothesis (rule 11).
+        # A proposal from before these were kept has only the rune's own.
+        links = folded.get("links") or [
+            e for e in node["evidence"] if e["statement_id"] in folded["statement_ids"]
+        ]
+        evidence = [e for e in links if e["statement_id"] in live]
         if folded_key(folded) not in own or not evidence:
             continue
         made.append(
@@ -235,7 +242,7 @@ def apply_rulings(
     is only a relationship's context is cleared from it); a new concept or a
     relationship left with no evidence is rejected with it, and so is a change. What the
     owner took out of a rune (D-188) is written as a rune of its own, even when the rune
-    it was in is left out with nothing to rest on.
+    it was in is rejected or left out with nothing to rest on.
     """
     out = Applied(drafts=[], proposal={**proposal, "nodes": [], "edges": [], "changes": []})
 
@@ -268,6 +275,10 @@ def apply_rulings(
         if decided.verdict is Verdict.REJECTED:
             out.count(ItemKind.NODE)
             dropped.add((node["type"], node["name"]))
+            if decided.edited_payload:
+                # What the owner took out of it first is a rune of its own all the same.
+                rest = {**node, "evidence": live_evidence(node["evidence"])}
+                taken_out += _made_own(rest, decided.edited_payload)
             continue
         node = copy.deepcopy(node)
         had_evidence = bool(node["evidence"])

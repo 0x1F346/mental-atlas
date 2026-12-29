@@ -2,6 +2,7 @@ data/
 .env
 .env.local
 CLAUDE.local.md
+review-file*.json
 .claude/settings.local.json
 
 # Python

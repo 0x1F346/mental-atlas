@@ -24,7 +24,7 @@ def test_oracle_run_meets_every_target_and_cleans_up(tmp_path: Path, owner_engin
     line = json.loads(history.read_text().splitlines()[-1])
     assert line["providers"] == "oracle" and line["all_met"] is True
     assert line["prompt_versions"] == [
-        "concepts_v10+group_v5", "statements_chat_v1", "statements_v2",
+        "concepts_v13+group_v6", "statements_chat_v1", "statements_v4",
     ]  # fmt: skip
     # The conversation fixture went the way a real one does, and nothing of Ljós's
     # stuck: no statement from an owner turn that only agrees, no concept from his words.
@@ -72,3 +72,13 @@ def test_a_statement_from_mere_agreement_fails_the_scorecard() -> None:
     # With no conversation among the fixtures the two measures are absent, not failed.
     card, met = render(base)
     assert met is True and "n/a" in card
+
+
+def test_an_event_dated_by_another_is_not_a_second_telling_of_it() -> None:
+    from atlas.evaluation.scorecard import _is
+
+    want = {"match": ["selling the piano"], "not": ["a year after"]}
+    fragments = ["selling the piano"]
+    assert _is({"selling the piano at twenty"}, fragments, want)
+    assert not _is({"moving north, a year after selling the piano"}, fragments, want)
+    assert _is({"moving north, a year after selling the piano"}, fragments, {"match": fragments})

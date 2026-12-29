@@ -28,7 +28,7 @@ from atlas.evaluation.fixtures import Fixture, fixture_names, ingest, load_fixtu
 from atlas.evaluation.oracle import oracle_handlers
 from atlas.evaluation.scorecard import TARGETS, render, score_fixture
 from atlas.pipeline import sources
-from atlas.pipeline.stages import Stage
+from atlas.pipeline.stages import Stage, StageError
 from atlas.providers.base import Providers, ToolCall
 from atlas.providers.fakes import FakeExtractionModel
 from tests.conftest import run_pipeline
@@ -322,6 +322,63 @@ def test_a_quote_that_is_not_verbatim_gets_one_repair_then_is_dropped(
     assert sum(counted["dropped"].values()) == 2
 
 
+def test_a_stretch_nothing_was_kept_from_is_read_once_more(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen in a real session: a run of turns left no statement at all (D-201)."""
+    filler = " The week went by and the days ran into each other, one much like the last." * 5
+    session = dataclasses.replace(
+        JOURNAL,
+        kind="therapy_session",
+        turns=[
+            ("self", "I could not sit still all day."),
+            ("therapist", "Tell me more about that."),
+            ("self", "I keep saying yes to things I have no room for." + filler),
+            ("therapist", "And what happens then?"),
+            ("self", "I felt dread about the review." + filler),
+        ],
+    )
+    asks: list[list[str]] = []
+
+    def statements(request: ToolCall) -> dict[str, Any]:
+        handles = [segment["handle"] for segment in request.context["segments"]]
+        asks.append(handles)
+        if len(asks) == 1:
+            return {"statements": [statement("I could not sit still all day")]}
+        return {
+            "statements": [
+                statement("I felt dread about the review", "feeling", segment="S4"),
+                statement("I could not sit still all day"),  # outside the stretch: refused
+            ]
+        }
+
+    scripted(providers, [], {}).handlers["statements"] = statements
+    source_id = process(user_id, providers, session)
+
+    assert asks == [["S0", "S1", "S2", "S3", "S4"], ["S1", "S2", "S3", "S4"]]
+    quotes = set(db.scalars(select(Statement.quote)))
+    assert quotes == {"I could not sit still all day", "I felt dread about the review"}
+    counted = run_counts(db, source_id, "statements")
+    assert (counted["asked_again"], counted["filled"]) == (1, 1)
+    assert counted["dropped"] == {"unknown_segment": 1}
+
+
+def test_a_short_stretch_with_nothing_kept_is_left_alone(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    asks: list[ToolCall] = []
+
+    def statements(request: ToolCall) -> dict[str, Any]:
+        asks.append(request)
+        return {"statements": []}
+
+    scripted(providers, [], {}).handlers["statements"] = statements
+    source_id = process(user_id, providers, JOURNAL)
+
+    assert len(asks) == 1
+    assert run_counts(db, source_id, "statements")["asked_again"] == 0
+
+
 def test_the_model_never_chooses_the_speaker_role(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:
@@ -464,6 +521,30 @@ def test_a_second_thin_answer_is_asked_for_once_more_and_no_further(
     assert len(asked) == 3
 
 
+def test_a_second_ask_that_fails_keeps_the_answer_in_hand(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    quotes = ["I could not sit still all day", "I felt dread about the review",
+              "My hands were cold", "I want to ask for more time"]  # fmt: skip
+    entry = dataclasses.replace(JOURNAL, turns=[("self", ". ".join(quotes) + ".")])
+    asked: list[int] = []
+
+    def answer(_: ToolCall) -> dict[str, object]:
+        asked.append(1)
+        if len(asked) > 1:
+            raise StageError("model_output_truncated")
+        thin = [concept("c1", "behaviour", "pacing")]
+        return {"concepts": thin, "relationships": [], "unsorted": []}
+
+    scripted(providers, [statement(q) for q in quotes], {})
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers["concepts"] = answer
+    process(user_id, providers, entry)
+    assert len(asked) == 2
+    assert "pacing" in {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+
+
 def test_a_repair_adds_no_concept_it_was_not_asked_to_repair(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:
@@ -487,6 +568,107 @@ def test_a_repair_adds_no_concept_it_was_not_asked_to_repair(
     names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
     assert {"pacing", "dread"} <= names
     assert not names & {"walking up and down", "dread of the review"}
+
+
+def test_a_connection_the_vocabulary_has_no_place_for_asks_for_no_repair(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen in a real session: a repair call for each window, mending nothing (D-202)."""
+    repairs: list[ToolCall] = []
+
+    def repair(request: ToolCall) -> dict[str, Any]:
+        repairs.append(request)
+        return {"concepts": [], "relationships": [], "unsorted": []}
+
+    scripted(
+        providers,
+        [statement("I could not sit still all day"), statement("I felt dread about the review", "feeling")],
+        {
+            "concepts": [concept("c1", "behaviour", "pacing"), concept("c2", "feeling", "dread", cites="T2")],
+            "relationships": [{"type": "SERVES", "from": "c1", "to": "c2",
+                "evidence": [{"statement": "T2", "stance": "supports", "basis": "implied"}]}],
+        },
+        concepts_repair=repair,
+    )  # fmt: skip
+    source_id = process(user_id, providers, JOURNAL)
+
+    assert not repairs
+    assert run_counts(db, source_id, "concepts")["dropped"]["endpoints_not_allowed"] == 1
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"pacing", "dread"} <= names
+
+
+def test_an_event_nobody_said_happened_is_not_stored(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen in a real session: a therapist's guess at where something came from was stored
+    as an event in the owner's past, though nobody said it happened (D-203)."""
+    session = dataclasses.replace(
+        JOURNAL,
+        kind="therapy_session",
+        turns=[
+            ("self", "I moved to the coast last spring."),
+            ("therapist", "Perhaps a move in your teens unsettled you."),
+        ],
+    )
+    repairs: list[ToolCall] = []
+
+    def repair(request: ToolCall) -> dict[str, Any]:
+        repairs.append(request)
+        return {}
+
+    scripted(
+        providers,
+        [
+            statement("I moved to the coast last spring"),
+            statement("Perhaps a move in your teens unsettled you", "observation", "S1"),
+        ],
+        {
+            "concepts": [
+                concept("c1", "event", "Moving to the coast"),
+                concept("c2", "event", "A move in my teens", "implied", cites="T2"),
+                concept("c3", "feeling", "feeling unsettled", "implied", cites="T2"),
+            ],
+        },
+        concepts_repair=repair,
+    )
+    source_id = process(user_id, providers, session)
+
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"Moving to the coast", "feeling unsettled"} <= names
+    assert "A move in my teens" not in names
+    assert not repairs
+    assert run_counts(db, source_id, "concepts")["dropped"]["event_nobody_said"] == 1
+
+
+def test_where_a_feeling_came_from_and_what_led_to_a_situation_are_stored(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Vocabulary version 10 (D-205): both pass the reading and the database's own check."""
+    cited = [{"statement": "T1", "stance": "supports", "basis": "explicit"}]
+    entry = dataclasses.replace(
+        JOURNAL, turns=[("self", "The cold sweats came from the crash. The night shifts wore me out.")]
+    )  # fmt: skip
+    scripted(
+        providers,
+        [statement("The cold sweats came from the crash"), statement("The night shifts wore me out")],
+        {
+            "concepts": [
+                concept("c1", "sensation", "cold sweats"),
+                concept("c2", "event", "the crash"),
+                concept("c3", "situation", "working night shifts", cites="T2"),
+                concept("c4", "situation", "being worn out", cites="T2"),
+            ],
+            "relationships": [
+                {"type": "CAME_FROM", "from": "c1", "to": "c2", "evidence": cited},
+                {"type": "LED_TO", "from": "c3", "to": "c4",
+                 "evidence": [{"statement": "T2", "stance": "supports", "basis": "explicit"}]},
+            ],
+        },
+    )  # fmt: skip
+    process(user_id, providers, entry)
+    db.expire_all()
+    assert {edge.type for edge in db.scalars(select(Edge))} >= {"CAME_FROM", "LED_TO"}
 
 
 def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
@@ -532,6 +714,7 @@ def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     assert counted["sent_to_unsorted"] == 1
     assert counted["dropped"] == {
         "no_valid_evidence": 1, "malformed": 1, "endpoints_not_allowed": 1, "unknown_relationship": 1,
+        "line_to_owner": 1,
     }  # fmt: skip
     # "Me" is the owner's existing node, not a second person.
     people = db.scalars(select(Node).where(Node.type == "person")).all()

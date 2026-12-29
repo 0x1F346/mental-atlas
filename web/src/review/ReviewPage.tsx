@@ -368,8 +368,9 @@ function Quotes({ quotes, goesTo, onLeave }: {
           <span className={`speaker speaker-${q.speaker_role}`}>{SPEAKERS[q.speaker_role]}</span>
           {q.stance === 'contradicts' && <span className="tag">Contradicts</span>}
           {q.basis === 'implied' && <span className="tag basis-implied">Implied</span>}
-          {q.left_out && <span className="tag">Not in this rune</span>}
-          {!q.left_out && goesTo?.(q.statement_key) && <span className="tag">Goes to “{goesTo(q.statement_key)}”</span>}
+          {/* Words behind a rune made its own go with it, whatever was said of them here. */}
+          {q.left_out && !goesTo?.(q.statement_key) && <span className="tag">Not in this rune</span>}
+          {goesTo?.(q.statement_key) && <span className="tag">Goes to “{goesTo(q.statement_key)}”</span>}
           {onLeave && !goesTo?.(q.statement_key) && (
             <button
               type="button"

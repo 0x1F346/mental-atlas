@@ -691,7 +691,9 @@ def _store(
         loaded.decisions[(kind, key)] = decision
     decision.verdict = verdict.value
     decision.reason = reason.value if reason else None
-    decision.edited_payload = edited if verdict is Verdict.EDITED else None
+    # A rejected rune keeps only what was made a rune of its own out of it.
+    made_own = {k: v for k, v in (edited or {}).items() if k == "made_own" and v}
+    decision.edited_payload = edited if verdict is Verdict.EDITED else (made_own or None)
     decision.as_new = as_new
     decision.carried_from = None
     decision.decided_at = datetime.datetime.now(datetime.UTC)
@@ -814,7 +816,9 @@ def _decide_node(db: Session, loaded: Loaded, key: str, body: ReviewDecisionIn) 
     elif body.verdict is Verdict.EDITED:
         edited = _earlier_edit(loaded, ItemKind.NODE, key)
     verdict = body.verdict
-    if verdict is not Verdict.REJECTED:
+    if verdict is Verdict.REJECTED:
+        edited = {"made_own": regrouped["made_own"]} if regrouped.get("made_own") else None
+    else:
         # What was taken out of a rune stays out of it, whatever else is decided later.
         edited = {k: v for k, v in (edited or {}).items() if k not in REGROUPING} | regrouped
         verdict = Verdict.EDITED if edited else Verdict.APPROVED

@@ -23,12 +23,12 @@ from atlas.pipeline.prompts import load_prompt, prompt_version
 from atlas.pipeline.quotes import locate_quote, overlap_ratio
 from atlas.pipeline.runner import StageContext
 from atlas.pipeline.stages import Next, Outcome, Stage, StageError
-from atlas.pipeline.windows import Window, windows
+from atlas.pipeline.windows import WINDOW_SEGMENTS, Window, windows
 from atlas.providers.base import TextBlock, ToolCall
 from atlas.questions.store import question_answered_by
 
 PROMPT = "statements"
-PROMPT_VERSION = 2
+PROMPT_VERSION = 4
 # A conversation with Ljós has its own prompt: his turns are context, never evidence.
 CHAT_PROMPT = "statements_chat"
 CHAT_PROMPT_VERSION = 1
@@ -36,6 +36,8 @@ CHAT_PROMPT_VERSION = 1
 ANSWER_PROMPT = "answer"
 ANSWER_PROMPT_VERSION = 1
 DUPLICATE_OVERLAP = 0.5
+# The owner speaking this much with nothing kept from it is a stretch to read again (D-201).
+GAP_CHARS = 600
 ROLE_LABELS = {"self": "ME", "therapist": "THERAPIST", "other": "OTHER"}
 
 
@@ -187,6 +189,28 @@ def deduplicate(drafts: list[StatementDraft]) -> list[StatementDraft]:
     return kept
 
 
+def gaps(segments: list[SegmentView], drafts: list[StatementDraft]) -> list[Window]:
+    """Stretches the owner spoke in at length and nothing was kept from (D-201).
+
+    Seen in a real session: sixteen turns in a row, most of what one window held, left no
+    statement, and what was said there reached no rune. Each stretch is read once more.
+    """
+    said = {draft.segment_idx for draft in drafts}
+    found: list[Window] = []
+    run: list[SegmentView] = []
+    for segment in [*segments, None]:
+        if segment is not None and segment.idx not in said:
+            run.append(segment)
+            continue
+        owners = sum(len(s.text) for s in run if s.role == SpeakerRole.SELF.value)
+        if owners >= GAP_CHARS:
+            for start in range(0, len(run), WINDOW_SEGMENTS):
+                part = run[start : start + WINDOW_SEGMENTS]
+                found.append(Window(part[0].idx, part[-1].idx + 1))
+        run = []
+    return found
+
+
 def add_usage(total: dict[str, int], usage: dict[str, int]) -> None:
     for key, value in usage.items():
         total[key] = total.get(key, 0) + int(value)
@@ -323,6 +347,34 @@ def statements_stage(ctx: StageContext) -> Outcome:
             code = str(failure["error"])
             dropped[code] = dropped.get(code, 0) + 1
 
+    # A stretch nothing was kept from is read once more, by itself.
+    stretches = gaps(segments, drafts)
+    again: list[ToolCall] = []
+    for stretch in stretches:
+        view = segments[stretch.start - first : stretch.end - first]
+        context = {
+            "segments": [{"handle": s.handle, "role": s.role, "text": s.text} for s in view],
+            "source_date": ctx.source.occurred_at.date().isoformat(),
+        }
+        ask = (
+            f"Window: segments {view[0].handle} to {view[-1].handle}. Nothing was recorded "
+            "from these segments. Read them again and record the statements whose quotes "
+            "lie in them. If nothing in them is a statement, return none."
+        )
+        again.append(request(ask, context, []))
+    filled = 0
+    for stretch, result in zip(stretches, call_all(extraction, again), strict=True):
+        add_usage(usage, result.usage)
+        raw_calls.append({"window": [stretch.start, stretch.end], "again": result.data})
+        proposed = result.data.get("statements", [])
+        for item in proposed if isinstance(proposed, list) else []:
+            checked = validate_statement(item, by_handle, stretch)
+            if isinstance(checked, StatementDraft):
+                drafts.append(checked)
+                filled += 1
+            else:
+                dropped[checked] = dropped.get(checked, 0) + 1
+
     unique = deduplicate(drafts)
     return Next(
         Stage.CONCEPTS,
@@ -334,6 +386,8 @@ def statements_stage(ctx: StageContext) -> Outcome:
                 "statements": len(unique),
                 "duplicates": len(drafts) - len(unique),
                 "repaired": repaired,
+                "asked_again": len(stretches),
+                "filled": filled,
                 "dropped": dropped,
             },
         },

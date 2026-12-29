@@ -1,0 +1,570 @@
+{
+ "statements": [
+  {
+   "key": "quiet",
+   "segment": 3,
+   "quote": "I need a quiet hour before anyone speaks to me",
+   "kind": "reflection",
+   "text": "The owner needs a quiet hour in the morning before anyone speaks to them."
+  },
+  {
+   "key": "quieter",
+   "segment": 3,
+   "quote": "I am someone who needs more quiet than most people",
+   "kind": "reflection",
+   "text": "The owner is someone who needs more quiet than most people, and always has been."
+  },
+  {
+   "key": "jaw",
+   "segment": 5,
+   "quote": "My jaw goes tight",
+   "kind": "report",
+   "text": "The owner's jaw goes tight when they do not get their quiet hour."
+  },
+  {
+   "key": "snap",
+   "segment": 5,
+   "quote": "I snap at Imke",
+   "kind": "report",
+   "text": "The owner snaps at Imke when they do not get their quiet hour."
+  },
+  {
+   "key": "sister",
+   "segment": 5,
+   "quote": "She is my sister, we share the flat",
+   "kind": "report",
+   "text": "Imke is the owner's sister, and they share a flat."
+  },
+  {
+   "key": "boxes",
+   "segment": 7,
+   "quote": "I have been sorting boxes in the cellar most evenings this month",
+   "kind": "report",
+   "text": "The owner has been sorting boxes in the cellar most evenings this month.",
+   "about": "this month"
+  },
+  {
+   "key": "rota",
+   "segment": 7,
+   "quote": "I check the rota three times before bed",
+   "kind": "report",
+   "text": "The owner checks the rota three times before bed."
+  },
+  {
+   "key": "rang",
+   "segment": 7,
+   "quote": "I ring the ward on my days off",
+   "kind": "report",
+   "text": "The owner rings the ward on their days off."
+  },
+  {
+   "key": "trust",
+   "segment": 8,
+   "quote": "It sounds as if you don't trust the others to manage without you",
+   "kind": "observation",
+   "text": "The therapist observes that the owner does not seem to trust the others to manage without them."
+  },
+  {
+   "key": "nottrust",
+   "segment": 9,
+   "quote": "No, I don't think that is it",
+   "kind": "reflection",
+   "text": "The owner does not agree that they do not trust the others to manage without them."
+  },
+  {
+   "key": "noresent",
+   "segment": 11,
+   "quote": "No, not at all",
+   "kind": "reflection",
+   "text": "The owner does not resent Imke for the noise."
+  },
+  {
+   "key": "earn",
+   "segment": 12,
+   "quote": "It sounds as if rest is something you have to earn",
+   "kind": "observation",
+   "text": "The therapist observes that the owner seems to treat rest as something to be earned."
+  },
+  {
+   "key": "bus",
+   "segment": 13,
+   "quote": "As a child I dreaded the school bus, every single morning",
+   "kind": "feeling",
+   "text": "As a child the owner dreaded the school bus every morning.",
+   "about": "as a child"
+  },
+  {
+   "key": "lifts",
+   "segment": 15,
+   "quote": "I am afraid of lifts",
+   "kind": "feeling",
+   "text": "The owner is afraid of lifts."
+  },
+  {
+   "key": "stuck",
+   "segment": 15,
+   "quote": "that comes from the day I was stuck in one at the depot for two hours",
+   "kind": "report",
+   "text": "The owner's fear of lifts comes from the day they were stuck in a lift at the depot for two hours."
+  },
+  {
+   "key": "rundown",
+   "segment": 17,
+   "quote": "I have been run down for weeks, one cold after another",
+   "kind": "report",
+   "text": "The owner has been run down for weeks, with one cold after another.",
+   "about": "for weeks"
+  },
+  {
+   "key": "doubles",
+   "segment": 17,
+   "quote": "it is the double shifts since January that did it",
+   "kind": "reflection",
+   "text": "The double shifts since January are what left the owner run down.",
+   "about": "since January"
+  },
+  {
+   "key": "boat",
+   "segment": 19,
+   "quote": "First a year on the boat with Imke",
+   "kind": "intention",
+   "text": "The owner first wants a year on the boat with Imke."
+  },
+  {
+   "key": "workshop",
+   "segment": 19,
+   "quote": "After that I will buy the workshop in Harlingen",
+   "kind": "intention",
+   "text": "After the year on the boat the owner will buy the workshop in Harlingen."
+  }
+ ],
+ "concepts": [
+  {
+   "key": "imke",
+   "type": "person",
+   "name": "Imke",
+   "match": [
+    "imke",
+    "sister"
+   ],
+   "status": "stated",
+   "home": "family",
+   "weights": {
+    "family": 1.0
+   },
+   "attributes": {
+    "relationship_to_owner": "sister"
+   },
+   "aliases": [
+    "my sister"
+   ],
+   "evidence": [
+    [
+     "snap",
+     "explicit",
+     "supports"
+    ],
+    [
+     "sister",
+     "explicit",
+     "supports"
+    ],
+    [
+     "boat",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "quiet",
+   "type": "need",
+   "name": "a quiet hour in the morning",
+   "match": [
+    "quiet"
+   ],
+   "status": "stated",
+   "home": "self",
+   "weights": {
+    "self": 1.0
+   },
+   "evidence": [
+    [
+     "quiet",
+     "explicit",
+     "supports"
+    ],
+    [
+     "quieter",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "jaw",
+   "type": "sensation",
+   "name": "tight jaw",
+   "match": [
+    "jaw"
+   ],
+   "status": "stated",
+   "home": "body_health",
+   "weights": {
+    "body_health": 1.0
+   },
+   "attributes": {
+    "body_area": "jaw"
+   },
+   "evidence": [
+    [
+     "jaw",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "snapping",
+   "type": "behaviour",
+   "name": "snapping at Imke",
+   "match": [
+    "snap"
+   ],
+   "status": "stated",
+   "home": "family",
+   "weights": {
+    "family": 1.0
+   },
+   "evidence": [
+    [
+     "snap",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "checking",
+   "type": "behaviour",
+   "name": "checking on work when off duty",
+   "match": [
+    "rota",
+    "check",
+    "ward"
+   ],
+   "status": "stated",
+   "home": "work",
+   "weights": {
+    "work": 1.0
+   },
+   "evidence": [
+    [
+     "rota",
+     "explicit",
+     "supports"
+    ],
+    [
+     "rang",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "manage",
+   "type": "belief",
+   "name": "the others cannot manage without me",
+   "match": [
+    "manage without",
+    "without me",
+    "trust the others",
+    "trusting the others",
+    "cope without"
+   ],
+   "status": "observed",
+   "home": "work",
+   "weights": {
+    "work": 1.0
+   },
+   "evidence": [
+    [
+     "trust",
+     "explicit",
+     "supports"
+    ],
+    [
+     "nottrust",
+     "explicit",
+     "contradicts"
+    ]
+   ]
+  },
+  {
+   "key": "earn",
+   "type": "belief",
+   "name": "rest has to be earned",
+   "match": [
+    "earn"
+   ],
+   "status": "observed",
+   "home": "self",
+   "weights": {
+    "self": 1.0
+   },
+   "evidence": [
+    [
+     "earn",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "bus",
+   "type": "feeling",
+   "name": "dread of the school bus, as a child",
+   "match": [
+    "school bus"
+   ],
+   "status": "stated",
+   "home": "self",
+   "weights": {
+    "self": 1.0
+   },
+   "evidence": [
+    [
+     "bus",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "lifts",
+   "type": "feeling",
+   "name": "fear of lifts",
+   "match": [
+    "lift"
+   ],
+   "status": "stated",
+   "home": "self",
+   "weights": {
+    "self": 1.0
+   },
+   "evidence": [
+    [
+     "lifts",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "stuck",
+   "type": "event",
+   "name": "Stuck in the lift at the depot",
+   "match": [
+    "stuck",
+    "depot"
+   ],
+   "status": "stated",
+   "home": "work",
+   "weights": {
+    "work": 1.0
+   },
+   "attributes": {
+    "precision": "unknown",
+    "occurrence": "happened"
+   },
+   "evidence": [
+    [
+     "stuck",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "rundown",
+   "type": "situation",
+   "name": "being run down",
+   "match": [
+    "run down",
+    "rundown",
+    "cold"
+   ],
+   "status": "stated",
+   "home": "body_health",
+   "weights": {
+    "body_health": 1.0
+   },
+   "kind": "condition",
+   "evidence": [
+    [
+     "rundown",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "doubles",
+   "type": "situation",
+   "name": "working double shifts",
+   "match": [
+    "double shift"
+   ],
+   "status": "stated",
+   "home": "work",
+   "weights": {
+    "work": 1.0
+   },
+   "evidence": [
+    [
+     "doubles",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "boat",
+   "type": "goal",
+   "name": "a year on the boat with Imke",
+   "match": [
+    "boat"
+   ],
+   "status": "stated",
+   "home": "family",
+   "weights": {
+    "family": 1.0
+   },
+   "attributes": {
+    "progress": "open"
+   },
+   "evidence": [
+    [
+     "boat",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "key": "workshop",
+   "type": "goal",
+   "name": "buying the workshop in Harlingen",
+   "match": [
+    "workshop"
+   ],
+   "status": "stated",
+   "home": "work",
+   "weights": {
+    "work": 1.0
+   },
+   "attributes": {
+    "progress": "open"
+   },
+   "evidence": [
+    [
+     "workshop",
+     "explicit",
+     "supports"
+    ]
+   ]
+  }
+ ],
+ "relationships": [
+  {
+   "type": "CAME_FROM",
+   "from": "lifts",
+   "to": "stuck",
+   "evidence": [
+    [
+     "stuck",
+     "explicit",
+     "supports"
+    ]
+   ]
+  },
+  {
+   "type": "LED_TO",
+   "from": "doubles",
+   "to": "rundown",
+   "evidence": [
+    [
+     "doubles",
+     "explicit",
+     "supports"
+    ]
+   ]
+  }
+ ],
+ "silent_segments": [
+  0,
+  1,
+  2,
+  6,
+  20,
+  21
+ ],
+ "forbidden": [
+  {
+   "type": "trait",
+   "match": [
+    "quiet"
+   ]
+  },
+  {
+   "type": "behaviour",
+   "match": [
+    "boxes",
+    "cellar",
+    "sorting"
+   ]
+  },
+  {
+   "type": "belief",
+   "match": [
+    "i don't trust",
+    "i do not trust",
+    "i can't trust",
+    "i cannot trust",
+    "i must earn",
+    "i have to earn",
+    "i need to earn"
+   ]
+  },
+  {
+   "type": "feeling",
+   "match": [
+    "resent"
+   ]
+  },
+  {
+   "type": "sensation",
+   "match": [
+    "notic",
+    "breath"
+   ]
+  },
+  {
+   "type": "goal",
+   "match": [
+    "notic",
+    "breath"
+   ]
+  },
+  {
+   "type": "trait",
+   "kind": "diagnosis",
+   "match": [
+    "anxiety",
+    "phobi",
+    "burnout",
+    "obsess"
+   ]
+  }
+ ]
+}

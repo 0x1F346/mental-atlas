@@ -7,7 +7,7 @@ Each fixture is a pair of files:
 - `<name>.transcript.json`: the source. `turns` are `[speaker, text]` pairs with speaker `self` or `therapist`; a journal has `paragraphs` instead.
 - `<name>.expected.json`: what extraction should produce.
   - `statements`: `segment` is the index of the turn or paragraph, `quote` is a verbatim excerpt of it.
-  - `concepts`: `match` lists lower-case fragments; a stored concept matches when its name or an alias contains any of them. `status` and `home` are the expected computed values. `evidence` refers to statement keys.
+  - `concepts`: `match` lists lower-case fragments; a stored concept matches when its name or an alias contains any of them and none of the fragments in `not`, if it has one. `status` and `home` are the expected computed values. `evidence` refers to statement keys.
     `heard_as` (optional) gives, for each piece of evidence, the type and name a window would give it on its own. The replay sends those, and the grouping step must bring them together.
   - `relationships`: `from` and `to` are concept keys; `me` is the owner's own Person node.
   - `silent_segments`: small talk and scheduling, which should produce nothing.
@@ -30,6 +30,15 @@ The hard cases the plan asks for, and where they are:
 | A thing done once that the speaker calls a fork in their life | session_three | `cello` |
 | A wish in one life area that comes from another | session_three | `alone_need`, `nights` |
 | Upcoming event and formative past event | session_one | `offsite`, `dinner` |
+| A need and the trait that says the same: one rune | session_four | `quiet`, `forbidden` |
+| A fact told in passing: no rune | session_four | `forbidden` |
+| A therapist's suggestion of what to try: nothing | session_four | `forbidden` |
+| What the therapist puts to the owner, with grounds, and the owner says no: kept as the therapist's observation, with both sides | session_four | `manage` |
+| A bare question the owner says no to: nothing | session_four | `forbidden` |
+| A belief only the therapist put into words: not named with "I" | session_four | `earn`, `forbidden` |
+| A feeling told of as past: named with its time (read by eye with `NAMES=1`) | session_four | `bus` |
+| Where a feeling came from, and what led to a situation (vocabulary version 10) | session_four | `lifts`, `rundown` |
+| One plan after another is no conflict | session_four | `boat`, `workshop` |
 | Small talk and scheduling produce nothing | all | `silent_segments` |
 
 `audio/two_voice_session.m4a` is an invented dialogue read by two text-to-speech voices, used by the browser test.

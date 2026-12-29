@@ -140,7 +140,7 @@ def test_the_run_keeps_what_was_folded_in_for_the_review(
     members = ["rewriting messages", "rehearsing calls"]
     source_id, _ = heard(providers, user_id, [rune(members, "behaviour", "rehearsing first")])
     run = db.scalars(select(Run).where(Run.source_id == source_id, Run.kind == "concepts")).one()
-    assert run.raw_output is not None and run.prompt_version == "concepts_v10+group_v5"
+    assert run.raw_output is not None and run.prompt_version == "concepts_v13+group_v6"
     nodes = {n["name"]: n for n in run.raw_output["proposal"]["nodes"]}
     folded = nodes["rehearsing first"]["folded"]
     assert [(f["type"], f["name"], len(f["statement_ids"])) for f in folded] == [
@@ -181,6 +181,27 @@ def test_only_things_of_one_type_are_one_thing(
     assert said_for(db, runes["to be ready"]) == {SAID[2]}
     counts = run_counts(db, source_id, "concepts")
     assert (counts["folded"], counts["groups_refused"]) == (1, {"other_type": 2})
+
+
+def test_a_description_written_for_more_than_the_rune_takes_in_is_not_used(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen in a real session: a rune's description told of a feeling the group was
+    refused, and the feeling stood beside it as its own rune (D-204)."""
+    read = [
+        concept("a", "behaviour", "rewriting messages", cites="T1", description="Six drafts each."),
+        concept("b", "behaviour", "rehearsing calls", cites="T2"),
+        concept("c", "feeling", "fear of going blank", cites="T3"),
+    ]
+    whole = {
+        **rune(["rewriting messages", "rehearsing calls", "fear of going blank"],
+               "behaviour", "over-preparing"),
+        "description": "Rewrites and rehearses, afraid of going blank.",
+    }  # fmt: skip
+    heard(providers, user_id, [whole], read)
+    runes = stored(db)
+    assert {"over-preparing", "fear of going blank"} <= set(runes)
+    assert runes["over-preparing"].description == "Six drafts each."
 
 
 def test_a_circumstance_read_as_something_else_keeps_what_was_said_of_it(
@@ -426,3 +447,36 @@ def test_no_line_only_says_that_a_rune_is_the_owners(
         ("HOLDS", "Water is safe"),
         ("BELONGS_TO", "the swimming club"),
     }
+
+
+def test_two_runes_of_one_type_never_share_a_name(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """A candidate renamed to what another is already called is that other (D-200)."""
+    source_id, _ = heard(
+        providers, user_id, [rune(["rewriting messages"], "behaviour", "rehearsing calls")]
+    )
+    runes = stored(db)
+    assert "rewriting messages" not in runes
+    assert said_for(db, runes["rehearsing calls"]) == set(SAID[0:2])
+    assert run_counts(db, source_id, "concepts")["folded"] == 1
+
+
+def test_a_feeling_under_a_new_name_is_stated_only_by_words_that_name_it(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    named = [concept("c", "feeling", "scared of going blank", cites="T3")]
+    heard(providers, user_id, [], named)
+    assert stored(db)["scared of going blank"].status == "stated"
+
+
+def test_a_feeling_renamed_to_one_nobody_named_is_a_guess(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    named = [concept("c", "feeling", "scared of going blank", cites="T3"), CONCEPTS[0]]
+    heard(
+        providers, user_id, [rune(["scared of going blank"], "feeling", "anger at the school")],
+        named,
+    )  # fmt: skip
+    found = stored(db)
+    assert found["anger at the school"].status == "hypothesis", sorted(found)

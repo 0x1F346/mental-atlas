@@ -1,4 +1,4 @@
-.PHONY: phone-ios phone-android phone-serve audit demo eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
+.PHONY: phone-ios phone-android phone-serve audit demo eval-analysis eval-analysis-fake import eval-companion eval-companion-fake eval-safety eval-safety-fake e2e-scratch smoke reembed relayout review-file backup restore-check bucket-versioning eval-fake e2e dev infra api worker web test lint types generate generate-check migrate eval smoke verify install
 
 BACKEND := backend
 WEB := web
@@ -102,6 +102,11 @@ reembed:
 # More choices (kind, dates, title): `cd backend && uv run python -m atlas.importers --help`.
 import:
 	cd $(BACKEND) && uv run python -m atlas.importers $(FORMAT) "$(abspath $(FROM))" $(if $(DRY),--dry-run,) $(if $(DIRECT),--direct,) $(if $(KIND),--kind $(KIND),)
+
+# Write the newest source's review to one file, for the owner to hand over (D-199).
+# It holds what was said: the file is ignored by git and readable by its owner only.
+review-file:
+	cd $(BACKEND) && uv run python -m atlas.cli review-file --out "$(abspath $(or $(OUT),review-file.json))" $(if $(SOURCE),--source $(SOURCE),)
 
 # Place every landmark under the current layout version (M6F-T8). No outside call.
 relayout:
