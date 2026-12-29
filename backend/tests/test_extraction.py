@@ -428,6 +428,42 @@ def test_an_answer_that_passes_over_most_of_what_was_said_is_asked_for_again(
     assert run_counts(db, source_id, "concepts")["asked_again"] == 1
 
 
+def test_a_second_thin_answer_is_asked_for_once_more_and_no_further(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen live: the second answer was as thin as the first (D-198)."""
+    quotes = ["I could not sit still all day", "I felt dread about the review",
+              "My hands were cold", "I want to ask for more time"]  # fmt: skip
+    entry = dataclasses.replace(JOURNAL, turns=[("self", ". ".join(quotes) + ".")])
+    thin = [concept("c1", "behaviour", "pacing")]
+    full = [*thin, concept("c2", "feeling", "dread", cites="T2"),
+            concept("c3", "feeling", "unease", cites="T4")]  # fmt: skip
+    asked: list[str] = []
+
+    def answer(request: ToolCall) -> dict[str, object]:
+        asked.append(request.user[-1].text)
+        found = full if len(asked) == 3 else thin
+        return {"concepts": found, "relationships": [], "unsorted": []}
+
+    scripted(providers, [statement(q) for q in quotes], {})
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers["concepts"] = answer
+    source_id = process(user_id, providers, entry)
+    names = {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+    assert {"pacing", "dread", "unease"} <= names
+    assert run_counts(db, source_id, "concepts")["asked_again"] == 2
+    # The later asks name what was left unused, and not what was used.
+    assert "[T2]" in asked[1] and "[T1]" not in asked[1].split("Nothing yet rests on")[1]
+
+    # Thin every time: three asks and no more.
+    asked.clear()
+    full = thin
+    model.handlers["concepts"] = answer
+    process(user_id, providers, dataclasses.replace(entry, title="Another evening"))
+    assert len(asked) == 3
+
+
 def test_a_repair_adds_no_concept_it_was_not_asked_to_repair(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:

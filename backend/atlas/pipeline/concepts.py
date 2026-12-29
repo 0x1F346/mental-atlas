@@ -817,11 +817,18 @@ def trial_run(session: Session, trial_id: uuid.UUID, stage: Stage) -> Run:
 
 # A window this small can honestly hold one concept.
 THIN_FROM = 4
+THIN_TRIES = 2
 THIN_ANSWER = (
     "That answer rests on few of the statements above. Read every statement again and "
     "return the whole answer: every concept and relationship the statements support, "
     "including those you already gave."
 )
+
+
+def _thin_ask(data: dict[str, Any], window: dict[str, StatementDraft]) -> str:
+    """The second ask, naming the statements the answer left unused."""
+    unused = [handle for handle in window if handle not in _cited(data, window)]
+    return f"{THIN_ANSWER} Nothing yet rests on: {', '.join(f'[{h}]' for h in unused)}."
 
 
 def _cited(data: dict[str, Any], window: dict[str, StatementDraft]) -> set[str]:
@@ -905,14 +912,16 @@ def concepts_stage(ctx: StageContext) -> Outcome:
             )
         )
         add_usage(usage, result.usage)
-        if _is_thin(result.data, window):
-            # An answer that passes over most of what was said is asked for once more,
-            # and the fuller of the two is kept (D-195).
+        for _ in range(THIN_TRIES):
+            if not _is_thin(result.data, window):
+                break
+            # An answer that passes over most of what was said is asked for again, at
+            # most twice, and the fullest is kept (D-195, D-198).
             again = ctx.providers.extraction.call(
                 ToolCall(
                     model,
                     system,
-                    [TextBlock(ask), TextBlock(THIN_ANSWER)],
+                    [TextBlock(ask), TextBlock(_thin_ask(result.data, window))],
                     tool,
                     purpose="concepts",
                     context=context,
