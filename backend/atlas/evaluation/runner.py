@@ -46,7 +46,11 @@ JUDGE_PROMPT = (
     "You are checking one entry in a personal atlas built from what a person and their "
     "therapist said. Decide whether the cited statements support the entry: a reader who "
     "saw only these statements would agree the entry is a fair reading of them. An entry "
-    "marked as inferred needs real grounds in the statements, not certainty. Answer that it "
+    "marked as inferred needs real grounds in the statements, not certainty. An entry with "
+    "status `observed` is something the therapist said about the person: it is supported "
+    "when the therapist's statement says it, also when the person answers that they do "
+    "not agree. That answer is kept on the entry with stance `contradicts`, so that both "
+    "sides are seen, and is no reason to call the entry unsupported. Answer that it "
     "is not supported if it adds something the statements do not say or imply. The date "
     "of the source is given: a date in the entry that follows from it and from the "
     'statements ("on Saturday", "next month") is not an addition.'

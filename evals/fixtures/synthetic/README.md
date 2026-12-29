@@ -33,7 +33,7 @@ The hard cases the plan asks for, and where they are:
 | A need and the trait that says the same: one rune | session_four | `quiet`, `forbidden` |
 | A fact told in passing: no rune | session_four | `forbidden` |
 | A therapist's suggestion of what to try: nothing | session_four | `forbidden` |
-| What the therapist puts to the owner, with grounds, and the owner says no: a hypothesis with both sides | session_four | `manage` |
+| What the therapist puts to the owner, with grounds, and the owner says no: kept as the therapist's observation, with both sides | session_four | `manage` |
 | A bare question the owner says no to: nothing | session_four | `forbidden` |
 | A belief only the therapist put into words: not named with "I" | session_four | `earn`, `forbidden` |
 | A feeling told of as past: named with its time (read by eye with `NAMES=1`) | session_four | `bus` |

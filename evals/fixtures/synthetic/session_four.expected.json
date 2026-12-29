@@ -282,7 +282,7 @@
     "trusting the others",
     "cope without"
    ],
-   "status": "hypothesis",
+   "status": "observed",
    "home": "work",
    "weights": {
     "work": 1.0
@@ -290,7 +290,7 @@
    "evidence": [
     [
      "trust",
-     "implied",
+     "explicit",
      "supports"
     ],
     [
@@ -436,9 +436,9 @@
     "boat"
    ],
    "status": "stated",
-   "home": "self",
+   "home": "family",
    "weights": {
-    "self": 1.0
+    "family": 1.0
    },
    "attributes": {
     "progress": "open"
