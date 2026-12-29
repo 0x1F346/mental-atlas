@@ -1,8 +1,8 @@
 """The review written to one file, for the owner to hand over (D-199)."""
 
+import fnmatch
 import json
 import stat
-import subprocess
 import uuid
 from pathlib import Path
 
@@ -41,9 +41,7 @@ def test_the_file_holds_the_whole_review_and_only_its_owner_can_read_it(
 
 
 def test_the_default_file_is_one_git_ignores() -> None:
+    # Read from the ignore file itself: the tests also run in a copy with no repository.
     root = Path(__file__).resolve().parents[2]
-    ignored = subprocess.run(
-        ["git", "-C", str(root), "check-ignore", "-q", "review-file.json"],
-        check=False,
-    )
-    assert ignored.returncode == 0
+    patterns = (root / ".gitignore").read_text(encoding="utf-8").split()
+    assert any(fnmatch.fnmatch("review-file.json", pattern) for pattern in patterns)
