@@ -36,3 +36,32 @@ def test_the_name_is_left_alone_when_all_or_none_of_it_is_the_owners() -> None:
         "new",
         "d",
     )
+
+
+def test_two_new_runes_of_one_type_and_name_are_proposed_as_one() -> None:
+    """Written as two they would be one node, with what they share written twice."""
+    from atlas.pipeline.concepts import build_proposal
+
+    work = Working(statements={"T1": said("s1", "self"), "T2": said("s2", "self")}, existing={})
+    first, second = belief("I am too slow", "s1"), belief("I am too  slow", "s1")
+    first.key, second.key = "P1", "P2"
+    second.evidence.append(EvidenceDraft("s2", "supports", "implied"))
+    work.pending = {"P1": first, "P2": second}
+    nodes = build_proposal(work, [])["nodes"]
+    assert len(nodes) == 1
+    assert [(e["statement_id"], e["basis"]) for e in nodes[0]["evidence"]] == [
+        ("s1", "explicit"),
+        ("s2", "implied"),
+    ]
+
+
+def test_handles_are_read_alike_with_and_without_brackets() -> None:
+    from atlas.pipeline.concepts import _cited
+
+    window = {"T1": said("s1", "self"), "T2": said("s2", "self")}
+    answer = {
+        "concepts": [
+            {"evidence": [{"statement": "[T1]"}, {"statement": " T2 "}, {"statement": ["T1"]}]}
+        ]
+    }
+    assert _cited(answer, window) == {"T1", "T2"}

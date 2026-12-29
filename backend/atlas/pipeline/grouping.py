@@ -17,7 +17,7 @@ left as separate candidates. Nothing said is ever lost here.
 """
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 from typing import TYPE_CHECKING, Any
 
 from atlas.domain.generated.vocabulary import (
@@ -244,7 +244,7 @@ def apply(
             )
         members = fitting
         if not members:
-            grouped.refused += 1
+            grouped.refuse("nothing_fits")
             continue
         if joins:
             target = work.existing_pending(near[joins].id)
@@ -258,17 +258,52 @@ def apply(
             description = str(item.get("description") or "")
             if same:
                 name, description = _in_own_words(work, members, name, description)
+            # Two runes of one type never share a name. A candidate that already has the
+            # name is the same thing and joins; anything else that has it stands.
+            others = _named(work, formed, name, members)
+            shown = {candidate.key for candidate in candidates.values()}
+            if any(o.key not in shown or o.key in taken for o in others):
+                grouped.refuse("name_taken")
+                continue
+            members = [*members, *others]
+            folding = members[1:]
             _become(target, members, formed, name, description, same=same)
         for member in folding:
             _fold_into(target, member, joining=bool(joins))
             moved[member.key] = target.key
             del work.pending[member.key]
+        _named_outright(work, target)
         taken |= {member.key for member in members}
         grouped.formed += 1
         grouped.folded += len(folding)
     work.by_name = {name: moved.get(key, key) for name, key in work.by_name.items()}
     work.edges = _repoint(work, moved)
     return grouped
+
+
+def _named(work: "Working", formed: str, name: str, members: "list[Pending]") -> "list[Pending]":
+    """What else in this source already has the type and name a group would take."""
+    wanted, inside = normalize_name(name), {member.key for member in members}
+    return [
+        pending
+        for key, pending in work.pending.items()
+        if key not in inside and pending.type == formed and normalize_name(pending.name) == wanted
+    ]
+
+
+def _named_outright(work: "Working", target: "Pending") -> None:
+    """A feeling is named outright only by words that name it, under the name the rune
+    now has. The reading checked this against each candidate's own name, which another
+    name has since replaced: the rune is not stated by words for a different feeling."""
+    from atlas.pipeline.concepts import _names_the_feeling
+
+    if target.type != NodeType.FEELING.value:
+        return
+    by_id = {statement.id: statement for statement in work.statements.values()}
+    for link in target.evidence:
+        said = by_id.get(link.statement_id)
+        if link.basis == EXPLICIT and (said is None or not _names_the_feeling(target.name, said)):
+            link.basis = IMPLIED
 
 
 def _members(
@@ -295,6 +330,8 @@ def _folded(member: "Pending") -> dict[str, Any]:
         "kind": member.kind,
         "attributes": dict(member.attributes),
         "statement_ids": list(dict.fromkeys(e.statement_id for e in member.evidence)),
+        # As it was read, before joining: a rune made its own again gets these back.
+        "links": [asdict(e) for e in member.evidence],
     }
 
 
@@ -346,7 +383,8 @@ def _become(
     if not same:
         for link in target.evidence:
             link.basis = IMPLIED
-    kinds = {member.kind for member in members if member.type == formed}
+    # One kind among them is the rune's kind. Two different kinds are none.
+    kinds = {member.kind for member in members if member.type == formed and member.kind}
     target.kind = kinds.pop() if len(kinds) == 1 else None
     if target.type != formed:
         target.attributes = {}
@@ -354,7 +392,7 @@ def _become(
             target.attributes = {"occurrence": "happened"}
     target.type, target.name = formed, name
     target.names = _unlike(names)
-    target.description = collapse_whitespace(description)
+    target.description = collapse_whitespace(description) or target.description
 
 
 def _fold_into(target: "Pending", member: "Pending", *, joining: bool) -> None:
@@ -396,9 +434,11 @@ def _repoint(work: "Working", moved: Mapping[str, str]) -> "list[EdgeDraft]":
         edge.to_key = moved.get(edge.to_key, edge.to_key)
         if edge.context_key is not None:
             edge.context_key = moved.get(edge.context_key, edge.context_key)
-        if edge.from_key == edge.to_key or edge.from_key not in work.pending:
+        if edge.from_key == edge.to_key:
+            work.drop("within_one_rune")
             continue
-        if edge.to_key not in work.pending:
+        if edge.from_key not in work.pending or edge.to_key not in work.pending:
+            work.drop("unknown_endpoint")
             continue
         ends = (
             NodeType(work.pending[edge.from_key].type),

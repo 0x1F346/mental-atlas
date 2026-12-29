@@ -39,6 +39,7 @@ from atlas.domain.generated.vocabulary import (
 from atlas.domain.people import PRONOUNS, is_pronoun, lasting, own_name, real_names
 from atlas.domain.rules import DIAGNOSIS_KIND
 from atlas.domain.text import collapse_whitespace, normalize_name
+from atlas.logging import get_logger
 from atlas.pipeline import changes as changing
 from atlas.pipeline import grouping
 from atlas.pipeline.matching import Candidate, Decision, Proposed, cosine, resolve
@@ -58,6 +59,8 @@ from atlas.pipeline.statements import (
 from atlas.pipeline.windows import windows
 from atlas.providers.base import TextBlock, ToolCall
 from atlas.review.edits import kept_drafts
+
+log = get_logger("atlas.pipeline.concepts")
 
 PROMPT = "concepts"
 PROMPT_VERSION = 10
@@ -258,6 +261,11 @@ def _clean_weights(value: object) -> dict[str, float]:
     return {key: round(weight / total, 4) for key, weight in weights.items()}
 
 
+def _handle(value: object) -> str:
+    """A statement's handle as the model wrote it, with or without its brackets."""
+    return value.strip().strip("[]").strip() if isinstance(value, str) else ""
+
+
 def _clean_evidence(
     value: object, window: dict[str, StatementDraft], weights: dict[str, float] | None
 ) -> list[EvidenceDraft]:
@@ -266,7 +274,7 @@ def _clean_evidence(
     for item in value if isinstance(value, list) else []:
         if not isinstance(item, dict):
             continue
-        statement = window.get(str(item.get("statement", "")).strip().strip("[]"))
+        statement = window.get(_handle(item.get("statement")))
         try:
             stance = EvidenceStance(str(item.get("stance")))
             basis = EvidenceBasis(str(item.get("basis")))
@@ -290,6 +298,11 @@ def _clean_attributes(model: Any, value: object, drop: tuple[str, ...] = ()) -> 
         if key in model.model_fields and key not in drop and item not in (None, "")
     }
     return dict(model(**known).model_dump(mode="json", exclude_none=True))
+
+
+def _is_diagnosis(item: dict[str, Any]) -> bool:
+    """Whether the model gave it the kind of a diagnosis, however it spaced or cased it."""
+    return str(item.get("kind") or "").strip().casefold() == DIAGNOSIS_KIND
 
 
 def _without_misfits(item: dict[str, Any], code: str) -> dict[str, Any] | None:
@@ -335,6 +348,79 @@ _SAID_AS = {
 }  # fmt: skip
 
 
+# Words of a name that name nothing: "fear of the dark" is not named by "the".
+_SAYS_NOTHING = frozenset(
+    [
+        "the",
+        "and",
+        "for",
+        "with",
+        "about",
+        "that",
+        "this",
+        "these",
+        "those",
+        "from",
+        "into",
+        "over",
+        "under",
+        "not",
+        "but",
+        "when",
+        "what",
+        "who",
+        "whom",
+        "whose",
+        "which",
+        "while",
+        "than",
+        "then",
+        "them",
+        "they",
+        "their",
+        "there",
+        "here",
+        "have",
+        "has",
+        "had",
+        "was",
+        "were",
+        "are",
+        "being",
+        "been",
+        "will",
+        "would",
+        "could",
+        "should",
+        "can",
+        "may",
+        "might",
+        "must",
+        "its",
+        "his",
+        "her",
+        "our",
+        "your",
+        "you",
+        "all",
+        "any",
+        "some",
+        "more",
+        "most",
+        "much",
+        "many",
+        "very",
+        "too",
+        "also",
+        "just",
+        "only",
+        "own",
+        "out",
+        "off",
+    ]
+)
+
+
 def _names_it(name: str, statement: StatementDraft) -> bool:
     """Whether the speaker's own words (the verbatim quote) contain a word of the name.
 
@@ -342,7 +428,11 @@ def _names_it(name: str, statement: StatementDraft) -> bool:
     their opening letters, so "relief" is named by "relieved" but "joy" not by "enjoy".
     """
     said = _WORD.findall(statement.quote.casefold())
-    stems = [word[:EXPLICIT_STEM] for word in normalize_name(name).split() if len(word) > 2]
+    stems = [
+        word[:EXPLICIT_STEM]
+        for word in normalize_name(name).split()
+        if len(word) > 2 and word not in _SAYS_NOTHING
+    ]
     return any(word.startswith(stem) for stem in stems for word in said)
 
 
@@ -609,7 +699,7 @@ def fold(
             "kind_required",
             "invalid_attributes",
         )
-        is_diagnosis = isinstance(item, dict) and item.get("kind") == DIAGNOSIS_KIND
+        is_diagnosis = isinstance(item, dict) and _is_diagnosis(item)
         if (
             section == "concepts"
             and vocabulary_misfit
@@ -636,9 +726,7 @@ def fold(
         if isinstance(checked, str) and final and isinstance(item, dict):
             # A field or a kind that does not fit costs that field, not the type (D-194).
             # Never a diagnosis: without its kind it would be another thing.
-            trimmed = (
-                None if item.get("kind") == DIAGNOSIS_KIND else _without_misfits(item, checked)
-            )
+            trimmed = None if _is_diagnosis(item) else _without_misfits(item, checked)
             again = validate_concept(trimmed, window, by_id) if trimmed else checked
             if isinstance(again, Pending):
                 checked = again
@@ -839,8 +927,9 @@ def _cited(data: dict[str, Any], window: dict[str, StatementDraft]) -> set[str]:
         for item in items if isinstance(items, list) else []:
             evidence = item.get("evidence") if isinstance(item, dict) else None
             for link in evidence if isinstance(evidence, list) else []:
-                if isinstance(link, dict) and link.get("statement") in window:
-                    found.add(str(link["statement"]))
+                handle = _handle(link.get("statement")) if isinstance(link, dict) else ""
+                if handle in window:
+                    found.add(handle)
     return found
 
 
@@ -917,18 +1006,23 @@ def concepts_stage(ctx: StageContext) -> Outcome:
                 break
             # An answer that passes over most of what was said is asked for again, at
             # most twice, and the fullest is kept (D-195, D-198).
-            again = ctx.providers.extraction.call(
-                ToolCall(
-                    model,
-                    system,
-                    [TextBlock(ask), TextBlock(_thin_ask(result.data, window))],
-                    tool,
-                    purpose="concepts",
-                    context=context,
-                    effort=effort,
-                    fallbacks=fallbacks,
+            try:
+                again = ctx.providers.extraction.call(
+                    ToolCall(
+                        model,
+                        system,
+                        [TextBlock(ask), TextBlock(_thin_ask(result.data, window))],
+                        tool,
+                        purpose="concepts",
+                        context=context,
+                        effort=effort,
+                        fallbacks=fallbacks,
+                    )
                 )
-            )
+            except StageError as error:
+                # The answer in hand is a good one. A second ask that fails costs nothing.
+                log.warning("concepts.thin_ask_failed", code=error.code, source_id=ctx.source.id)
+                break
             add_usage(usage, again.usage)
             work.asked_again += 1
             if len(_cited(again.data, window)) > len(_cited(result.data, window)):
@@ -1077,13 +1171,16 @@ def drop_lines_to_owner(work: Working) -> None:
     own = {f"node:{n.id}" for n in work.existing.values() if n.attributes.get("is_self")}
     holding = (RelationshipType.HOLDS.value, RelationshipType.HAS.value)
     shared = {e.to_key for e in work.edges if e.type in holding and e.from_key not in own}
-    work.edges = [
+    kept = [
         edge
         for edge in work.edges
         if not own & {edge.from_key, edge.to_key}
         or edge.type == RelationshipType.BELONGS_TO.value
         or (edge.type in holding and (edge.valid_to is not None or edge.to_key in shared))
     ]
+    for _ in range(len(work.edges) - len(kept)):
+        work.drop("line_to_owner")
+    work.edges = kept
 
 
 # --- Matching and the proposal ----------------------------------------------
@@ -1172,9 +1269,16 @@ def build_proposal(work: Working, decisions: list[Decision]) -> dict[str, Any]:
     """Turn the working state into what the commit stage inserts."""
     node_ids: dict[str, str] = {}
     nodes: dict[str, dict[str, Any]] = {}
+    # Two new runes of one type and name would be written as one node, and what they
+    # share would be written twice. They are one rune here already. Events are told
+    # apart by more than a name, and unsorted items by nothing.
+    named: dict[tuple[str, str], str] = {}
+    apart = (NodeType.EVENT.value, NodeType.UNSORTED.value)
     for key, pending in work.pending.items():
         is_new = pending.node_id is None
         node_id = pending.node_id or str(new_id())
+        if is_new and pending.type not in apart:
+            node_id = named.setdefault((pending.type, normalize_name(pending.name)), node_id)
         node_ids[key] = node_id
         entry = nodes.get(node_id)
         if entry is None:

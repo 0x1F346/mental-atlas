@@ -426,3 +426,36 @@ def test_no_line_only_says_that_a_rune_is_the_owners(
         ("HOLDS", "Water is safe"),
         ("BELONGS_TO", "the swimming club"),
     }
+
+
+def test_two_runes_of_one_type_never_share_a_name(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """A candidate renamed to what another is already called is that other (D-200)."""
+    source_id, _ = heard(
+        providers, user_id, [rune(["rewriting messages"], "behaviour", "rehearsing calls")]
+    )
+    runes = stored(db)
+    assert "rewriting messages" not in runes
+    assert said_for(db, runes["rehearsing calls"]) == set(SAID[0:2])
+    assert run_counts(db, source_id, "concepts")["folded"] == 1
+
+
+def test_a_feeling_under_a_new_name_is_stated_only_by_words_that_name_it(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    named = [concept("c", "feeling", "scared of going blank", cites="T3")]
+    heard(providers, user_id, [], named)
+    assert stored(db)["scared of going blank"].status == "stated"
+
+
+def test_a_feeling_renamed_to_one_nobody_named_is_a_guess(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    named = [concept("c", "feeling", "scared of going blank", cites="T3"), CONCEPTS[0]]
+    heard(
+        providers, user_id, [rune(["scared of going blank"], "feeling", "anger at the school")],
+        named,
+    )  # fmt: skip
+    found = stored(db)
+    assert found["anger at the school"].status == "hypothesis", sorted(found)

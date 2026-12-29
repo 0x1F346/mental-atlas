@@ -28,7 +28,7 @@ from atlas.evaluation.fixtures import Fixture, fixture_names, ingest, load_fixtu
 from atlas.evaluation.oracle import oracle_handlers
 from atlas.evaluation.scorecard import TARGETS, render, score_fixture
 from atlas.pipeline import sources
-from atlas.pipeline.stages import Stage
+from atlas.pipeline.stages import Stage, StageError
 from atlas.providers.base import Providers, ToolCall
 from atlas.providers.fakes import FakeExtractionModel
 from tests.conftest import run_pipeline
@@ -464,6 +464,30 @@ def test_a_second_thin_answer_is_asked_for_once_more_and_no_further(
     assert len(asked) == 3
 
 
+def test_a_second_ask_that_fails_keeps_the_answer_in_hand(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    quotes = ["I could not sit still all day", "I felt dread about the review",
+              "My hands were cold", "I want to ask for more time"]  # fmt: skip
+    entry = dataclasses.replace(JOURNAL, turns=[("self", ". ".join(quotes) + ".")])
+    asked: list[int] = []
+
+    def answer(_: ToolCall) -> dict[str, object]:
+        asked.append(1)
+        if len(asked) > 1:
+            raise StageError("model_output_truncated")
+        thin = [concept("c1", "behaviour", "pacing")]
+        return {"concepts": thin, "relationships": [], "unsorted": []}
+
+    scripted(providers, [statement(q) for q in quotes], {})
+    model = providers.extraction
+    assert isinstance(model, FakeExtractionModel)
+    model.handlers["concepts"] = answer
+    process(user_id, providers, entry)
+    assert len(asked) == 2
+    assert "pacing" in {n.name for n in db.scalars(select(Node).where(Node.is_system.is_(False)))}
+
+
 def test_a_repair_adds_no_concept_it_was_not_asked_to_repair(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:
@@ -532,6 +556,7 @@ def test_misfits_go_to_unsorted_and_broken_items_are_dropped(
     assert counted["sent_to_unsorted"] == 1
     assert counted["dropped"] == {
         "no_valid_evidence": 1, "malformed": 1, "endpoints_not_allowed": 1, "unknown_relationship": 1,
+        "line_to_owner": 1,
     }  # fmt: skip
     # "Me" is the owner's existing node, not a second person.
     people = db.scalars(select(Node).where(Node.type == "person")).all()

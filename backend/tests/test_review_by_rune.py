@@ -181,3 +181,33 @@ def test_a_rune_keeps_some_words_and_only_what_is_in_it_can_be_taken_out(
     key = concept(window(signed_in, waiting), REHEARSING)["key"]
     refused = decide(signed_in, waiting, key, verdict="edited", edited=edited)
     assert (refused.status_code, refused.json()["error"]["code"]) == (422, code)
+
+
+def test_what_was_made_its_own_outlives_the_rune_it_was_taken_from(
+    signed_in: TestClient, providers: Providers, waiting: str, db: Session
+) -> None:
+    """Rejecting the rune afterwards is not taking back what was taken out of it."""
+    key = concept(window(signed_in, waiting), REHEARSING)["key"]
+    decide(signed_in, waiting, key, verdict="edited", edited={"made_own": [CALLS]})
+    assert decide(signed_in, waiting, key, verdict="rejected", reason="other").status_code == 200
+    finish(signed_in, providers, waiting)
+    nodes = stored(db)
+    assert REHEARSING not in nodes
+    assert said_for(db, nodes["rehearsing calls"]) == {SAID[1]}
+
+
+def test_a_rune_made_its_own_comes_back_as_it_was_read() -> None:
+    """Joining can change how a statement stands behind the whole. A guess stays a guess."""
+    from atlas.review.items import _made_own
+
+    guess = {"statement_id": "s1", "stance": "supports", "basis": "implied"}
+    node = {
+        "type": "feeling", "name": "dread",
+        "evidence": [{**guess, "basis": "explicit"}, {**guess, "statement_id": "s2"}],
+        "folded": [
+            {"type": "feeling", "name": "dread", "statement_ids": ["s2"]},
+            {"type": "feeling", "name": "unease", "statement_ids": ["s1"], "links": [guess]},
+        ],
+    }  # fmt: skip
+    made = _made_own(node, {"made_own": ["feeling|unease"]})
+    assert [(m["name"], m["evidence"]) for m in made] == [("unease", [guess])]
