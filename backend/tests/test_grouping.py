@@ -183,6 +183,27 @@ def test_only_things_of_one_type_are_one_thing(
     assert (counts["folded"], counts["groups_refused"]) == (1, {"other_type": 2})
 
 
+def test_a_description_written_for_more_than_the_rune_takes_in_is_not_used(
+    db: Session, user_id: uuid.UUID, providers: Providers
+) -> None:
+    """Seen in a real session: a rune's description told of a feeling the group was
+    refused, and the feeling stood beside it as its own rune (D-204)."""
+    read = [
+        concept("a", "behaviour", "rewriting messages", cites="T1", description="Six drafts each."),
+        concept("b", "behaviour", "rehearsing calls", cites="T2"),
+        concept("c", "feeling", "fear of going blank", cites="T3"),
+    ]
+    whole = {
+        **rune(["rewriting messages", "rehearsing calls", "fear of going blank"],
+               "behaviour", "over-preparing"),
+        "description": "Rewrites and rehearses, afraid of going blank.",
+    }  # fmt: skip
+    heard(providers, user_id, [whole], read)
+    runes = stored(db)
+    assert {"over-preparing", "fear of going blank"} <= set(runes)
+    assert runes["over-preparing"].description == "Six drafts each."
+
+
 def test_a_circumstance_read_as_something_else_keeps_what_was_said_of_it(
     db: Session, user_id: uuid.UUID, providers: Providers
 ) -> None:

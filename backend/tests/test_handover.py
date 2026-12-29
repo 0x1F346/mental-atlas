@@ -36,6 +36,7 @@ def test_the_file_holds_the_whole_review_and_only_its_owner_can_read_it(
     document = json.loads(path.read_text(encoding="utf-8"))
     assert counts["segments"] == len(fixture.turns) == len(document["segments"])
     assert counts["runes"] == len(document["reading"]["proposal"]["nodes"]) > 0
+    assert document["statements_reading"]["counts"]["statements"] == counts["statements"]
     assert counts["statements"] == len(document["statements"]) > 0
     assert {s["role"] for s in document["segments"]} >= {"self"}
 

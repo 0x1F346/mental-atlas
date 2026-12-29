@@ -238,7 +238,8 @@ def apply(
         )
         # What is of another type is another thing, and stays as it was read.
         fitting = _fitting(members, formed, question)
-        if len(fitting) < len(members):
+        partial = len(fitting) < len(members)
+        if partial:
             grouped.counts[OTHER_TYPE] = (
                 grouped.counts.get(OTHER_TYPE, 0) + len(members) - len(fitting)
             )
@@ -255,7 +256,9 @@ def apply(
             same = _same_thing(target.type, formed) or (
                 formed == NodeType.SITUATION.value and not question
             )
-            description = str(item.get("description") or "")
+            # A description written for more than the rune takes in says too much of it:
+            # with something left out, the first member keeps its own (D-204).
+            description = "" if partial else str(item.get("description") or "")
             if same:
                 name, description = _in_own_words(work, members, name, description)
             # Two runes of one type never share a name. A candidate that already has the

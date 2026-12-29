@@ -490,6 +490,15 @@ def validate_concept(
         return "kind_not_allowed"
     if kind is None and node_type in KIND_REQUIRED:
         return "kind_required"
+    # An event is something that happened. One read only out of another speaker's
+    # words, with nobody having said it took place, is a guess at a past (D-203).
+    if node_type is NodeType.EVENT and not any(
+        link.basis == EvidenceBasis.EXPLICIT.value
+        or by_id[link.statement_id].speaker_role == SpeakerRole.SELF.value
+        for link in evidence
+        if link.statement_id in by_id
+    ):
+        return "event_nobody_said"
     # The AI never creates a diagnosis: it needs a statement in which the owner or the
     # therapist names it. A feeling is explicit only if the speaker actually named it.
     for link in evidence:
@@ -1033,6 +1042,11 @@ def concepts_stage(ctx: StageContext) -> Outcome:
         raw_calls.append({"window": [span.start, span.end], "output": result.data})
         refs: dict[str, tuple[str, str]] = {}
         failed = fold(work, result.data, window, refs, final=False)
+        if failed and all(_past_mending(failure) for failure in failed):
+            # Nothing to ask for: each is settled as it stands, and no call is made (D-202).
+            for failure in failed:
+                fold(work, {failure["in"]: [failure["item"]]}, window, refs, final=True)
+            failed = []
         if failed:
             # One repair attempt with the errors attached.
             repair = ctx.providers.extraction.call(
@@ -1130,6 +1144,19 @@ def _item_key(section: str, item: object) -> tuple[str, ...]:
     if section == "relationships":
         return (section, str(item.get("type")), str(item.get("from")), str(item.get("to")))
     return (section, normalize_name(str(item.get("name") or "")))
+
+
+def _past_mending(failure: dict[str, Any]) -> bool:
+    """A connection between two types the vocabulary does not join (D-202).
+
+    Seen in a real session: eleven of twelve windows asked for a repair over these alone,
+    and ten of the answers mended nothing. The two things were read rightly; it is the
+    connection that has no place, and a second ask cannot give it one.
+    """
+    return (failure["in"], failure["error"]) in (
+        ("relationships", "endpoints_not_allowed"),
+        ("concepts", "event_nobody_said"),
+    )
 
 
 def _only_repairs(data: dict[str, Any], failed: list[dict[str, Any]]) -> dict[str, Any]:

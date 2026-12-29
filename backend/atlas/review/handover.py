@@ -17,7 +17,7 @@ from atlas.db.models import Node, ReviewDecision, Run, Segment, Source, Speaker
 from atlas.pipeline.commit import proposal_runs
 from atlas.pipeline.stages import Stage
 
-FORMAT = 1
+FORMAT = 2
 
 
 def newest_source(session: Session) -> Source | None:
@@ -70,6 +70,11 @@ def build(session: Session, source: Source) -> dict[str, Any]:
             for s in segments
         ],
         "statements": drafts,
+        # What each window of the first stage answered, and what was refused or asked
+        # for again: without it a stretch that left no statement cannot be explained.
+        "statements_reading": {
+            key: (statements_run.raw_output or {}).get(key) for key in ("calls", "counts")
+        },
         "reading": output,
         "joined": [
             {"node_id": str(n.id), "type": n.type, "kind": n.kind, "name": n.name} for n in existing
