@@ -7,7 +7,7 @@ Each fixture is a pair of files:
 - `<name>.transcript.json`: the source. `turns` are `[speaker, text]` pairs with speaker `self` or `therapist`; a journal has `paragraphs` instead.
 - `<name>.expected.json`: what extraction should produce.
   - `statements`: `segment` is the index of the turn or paragraph, `quote` is a verbatim excerpt of it.
-  - `concepts`: `match` lists lower-case fragments; a stored concept matches when its name or an alias contains any of them. `status` and `home` are the expected computed values. `evidence` refers to statement keys.
+  - `concepts`: `match` lists lower-case fragments; a stored concept matches when its name or an alias contains any of them and none of the fragments in `not`, if it has one. `status` and `home` are the expected computed values. `evidence` refers to statement keys.
     `heard_as` (optional) gives, for each piece of evidence, the type and name a window would give it on its own. The replay sends those, and the grouping step must bring them together.
   - `relationships`: `from` and `to` are concept keys; `me` is the owner's own Person node.
   - `silent_segments`: small talk and scheduling, which should produce nothing.
