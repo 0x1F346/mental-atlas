@@ -63,7 +63,7 @@ from atlas.review.edits import kept_drafts
 log = get_logger("atlas.pipeline.concepts")
 
 PROMPT = "concepts"
-PROMPT_VERSION = 11
+PROMPT_VERSION = 12
 MATCH_PROMPT = "match"
 MATCH_PROMPT_VERSION = 2
 SHORTLIST_SIZE = 20

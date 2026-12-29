@@ -53,10 +53,9 @@
   {
    "key": "rang",
    "segment": 7,
-   "quote": "last week I rang the ward on my day off",
+   "quote": "I ring the ward on my days off",
    "kind": "report",
-   "text": "Last week the owner rang the ward on their day off.",
-   "about": "last week"
+   "text": "The owner rings the ward on their days off."
   },
   {
    "key": "trust",
